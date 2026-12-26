@@ -1,0 +1,60 @@
+@import '@fontsource/tenor-sans/latin.css';
+@import '@fontsource/tenor-sans/latin-ext.css';
+@import '@fontsource-variable/figtree';
+
+/* DESTETICAL: a clinic with the calm of a spa. White light, petrol, and one curve: the smile. */
+[data-theme='destetical'] {
+  --bg: #ffffff; --surface: #eef6f6; --ink: #0d2b33; --muted: #4c666d;
+  --accent: #0e6f86; --accent-ink: #ffffff; --accent-2: #0e6f86;
+  --font-display: 'Tenor Sans', 'Optima', sans-serif; --font-body: 'Figtree Variable', system-ui, sans-serif;
+  --display-weight: 400; --display-tracking: -0.025em; --radius: 32px; --h2: clamp(40px, 6.2vw, 112px);
+  --statement-bg: #0b4351; --statement-ink: #eefaf8; --statement-accent: #a9ecdc;
+  --ph-bg: #0b3f4d; --hero-bg: #ffffff; --hero-ink: #0d2b33; --rv-from: inset(0 0 99% 0);
+}
+[data-theme='destetical'] .btn--wa { --btn-bg: #0e6f86; --btn-ink: #fff; }
+[data-theme='destetical'] .hero__kicker { display: none; }
+[data-theme='destetical'] body:has(.hero--split) .topbar:not(.is-solid), [data-theme='destetical'] body:has(.hero--split) .topbar:not(.is-solid) .topbar__name { color: #0d2b33; }
+/* The photo ends in a smile, and the same curve is drawn once more in petrol just under it. */
+[data-theme='destetical'] .hero--split { background: #fff; grid-template-columns: 1fr; }
+[data-theme='destetical'] .hero.hero--split .hero__media { overflow: hidden; clip-path: ellipse(92% 100% at 50% 0); animation: de-smile 1.5s var(--ease-io) both; }
+@keyframes de-smile { from { clip-path: ellipse(92% 42% at 50% 0); } to { clip-path: ellipse(92% 100% at 50% 0); } }
+[data-theme='destetical'] .hero--split .hero__media::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(rgb(255 255 255 / 0.85), transparent); }
+[data-theme='destetical'] .hero__art { z-index: 1; overflow: visible; inset: 0 0 auto; height: 0; }
+[data-theme='destetical'] .hero--split .hero__content { position: relative; z-index: 2; }
+.de-curve { position: absolute; left: 0; top: 0; width: 100%; height: 52svh; overflow: visible; animation: de-draw 1.8s 0.5s var(--ease-io) both; }
+.de-curve path { fill: none; stroke: #0e6f86; stroke-width: 2; vector-effect: non-scaling-stroke; }
+@keyframes de-draw { from { clip-path: inset(0 100% -20% 0); } to { clip-path: inset(0 0 -20% 0); } }
+[data-theme='destetical'] .hero.hero--split h1 { font-size: min(14.5vw, 11svh); line-height: 0.96; letter-spacing: -0.03em; }
+[data-theme='destetical'] .hero h1 .w:nth-child(2) { font-size: 0.52em; color: #0e6f86; letter-spacing: -0.02em; }
+@media (max-width: 899px) {
+  [data-theme='destetical'] .hero.hero--split .hero__media { height: 46svh; }
+  [data-theme='destetical'] .hero.hero--split .hero__content { padding-block: 34px 26px; gap: 14px; }
+  .de-curve { height: 48.6svh; }
+}
+@media (min-width: 900px) {
+  [data-theme='destetical'] .hero--split { grid-template-rows: 58svh 1fr; }
+  [data-theme='destetical'] .hero--split .hero__media { order: 0; height: 58svh; }
+  .de-curve { height: 61svh; }
+  [data-theme='destetical'] .hero--split .hero__content { grid-template-columns: 1.35fr 1fr; column-gap: 6vw; max-width: none; width: 100%; justify-self: stretch; padding: 0 var(--gutter) 40px; align-content: end; gap: 16px 6vw; }
+  [data-theme='destetical'] .hero.hero--split h1 { grid-row: 1 / span 3; align-self: end; font-size: min(10.4vw, 21svh); }
+}
+/* Arcs that open into one wide smile. */
+.de-arcs { left: 50%; bottom: -6svh; width: max(150vw, 130svh); height: auto; transform: translateX(-50%); }
+.de-arcs path { fill: none; stroke: #a9ecdc; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: de-arc linear both; animation-timeline: --m; animation-range: entry calc(20% + var(--k) * 12%) contain calc(20% + var(--k) * 14%); }
+@keyframes de-arc { to { stroke-dashoffset: 0; } }
+@supports not (animation-timeline: view()) { .de-arcs path { stroke-dashoffset: 0; } }
+[data-theme='destetical'] .de-moment { align-items: start; }
+[data-theme='destetical'] .de-moment .wrap { padding-top: 17svh; text-align: center; }
+[data-theme='destetical'] .de-moment .moment__text { font-size: min(11.6vw, 13svh); max-width: 15ch; margin-inline: auto; }
+
+[data-theme='destetical'] #ambiente { --bg: #cfeee6; --muted: #32565b; background: var(--bg); }
+[data-theme='destetical'] #menu { background: #fff; }
+@media (min-width: 860px) { [data-theme='destetical'] .dish__top { flex-wrap: nowrap; align-items: center; } [data-theme='destetical'] .dish h3 { font-size: clamp(26px, 4.4vw, 84px); } }
+[data-theme='destetical'] #galeria { background: #eef6f6; }
+[data-theme='destetical'] #recorrido { --bg: #0b4351; --surface: #11596b; --ink: #eefaf8; --muted: #b7dcdc; --accent: #a9ecdc; --accent-ink: #0b3a45; background: var(--bg); color: var(--ink); }
+[data-theme='destetical'] .perks { --big: min(clamp(44px, 8.6vw, 150px), 15svh); }
+[data-theme='destetical'] .perks li:nth-child(even) { color: var(--accent); }
+[data-theme='destetical'] .gallery .frame:nth-child(odd) { border-radius: 32px 32px 50% 50% / 32px 32px 18% 18%; }
+@media (min-width: 900px) and (max-height: 800px) { [data-theme='destetical'] .hero--split { grid-template-rows: 52svh 1fr; } [data-theme='destetical'] .hero--split .hero__media { height: 52svh; } .de-curve { height: 55svh; } [data-theme='destetical'] .hero.hero--split h1 { font-size: min(10.4vw, 19svh); } }
+@media (max-width: 899px) and (max-height: 790px) { [data-theme='destetical'] .hero.hero--split .hero__media { height: 38svh; } .de-curve { height: 40.6svh; } }
+@media (max-width: 859px) { [data-theme='destetical'] .perks { --big: min(13.4vw, 8.4svh); } }

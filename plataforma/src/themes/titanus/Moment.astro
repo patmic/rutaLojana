@@ -1,0 +1,25 @@
+---
+/** One dot in the middle; as the page moves, five circles of people join it and the whole class breathes. */
+import Split from '../../components/Split.astro';
+const rings = [0, 1, 2, 3, 4].map((k) => {
+  const n = 7 + k * 7;
+  const r = 96 + k * 88;
+  return { k, dots: Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + k * 0.21;
+    return { x: (Math.cos(a) * r).toFixed(1), y: (Math.sin(a) * r).toFixed(1), s: (25 - k * 2.6 + ((i * 7) % 5) * 1.2).toFixed(1), c: ['#efe8da', '#8fd3b6', '#2f8f74'][(i + k) % 3] };
+  }) };
+});
+---
+<section class="moment moment--pin ti-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <svg class="ti-class" viewBox="-500 -500 1000 1000">
+        <g class="ti-breath">
+          {rings.map((r) => <g class="ti-ring scrub" style={`--k:${r.k}`}>{r.dots.map((d) => <circle cx={d.x} cy={d.y} r={d.s} fill={d.c} />)}</g>)}
+          <circle r="44" fill="#ff9a4d" />
+        </g>
+      </svg>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="Entrena acompañado y <em>avanza</em> de verdad." /></p></div>
+  </div>
+</section>

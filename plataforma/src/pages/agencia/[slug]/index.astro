@@ -1,0 +1,131 @@
+---
+/** One business in the console: status and plan, payments, and who can come into its panel. */
+import Panel from '../../../layouts/Panel.astro';
+import { currentUser, homeOf } from '../../../server/saas/http.ts';
+import { getBusiness, listPayments, PLANS, standing, STATUSES, today } from '../../../server/saas/business.ts';
+import { listUsers } from '../../../server/saas/accounts.ts';
+import { seedTenant } from '../../../server/saas/live';
+import { ACCOUNT, day, PLAN, PLAN_HINT, STATUS } from '../../../server/saas/words.ts';
+import { webUrl } from '../../../server/saas/http.ts';
+
+export const prerender = false;
+
+const user = currentUser(Astro.cookies);
+if (!user) return Astro.redirect('/panel/');
+if (user.role !== 'agencia') return Astro.redirect(homeOf(user));
+const t = seedTenant(Astro.params.slug);
+if (!t) return Astro.redirect('/agencia/');
+
+const b = getBusiness(t.slug, t.status);
+const account = ACCOUNT[standing(b)];
+const payments = listPayments(t.slug);
+const owners = listUsers().filter((u) => u.tenant === t.slug);
+const HINT = { demo: 'muestra todo, con la nota de demo', activo: 'publicada para Google, según su plan', suspendido: 'nadie ve la web ni se puede editar' };
+---
+<Panel title={`${t.name} · Consola`}>
+  <header class="top"><div class="top__in" style="max-width:1180px"><a class="icon" href="/agencia/" aria-label="Volver a los negocios"><svg class="ico"><use href="#i-back" /></svg></a><h1>{t.name}</h1></div></header>
+  <main class="wide">
+    <div class="bar">
+      <a class="btn btn--slim" href={`/panel/${t.slug}/`}>Editar su página</a>
+      <a class="btn btn--line btn--slim" href={webUrl(t.slug, Astro.url)} target="_blank" rel="noopener">Ver la web</a>
+    </div>
+    <div class="cols">
+      <form class="card" data-api="/api/agencia/negocio/" method="post">
+        <h2>Estado y plan</h2>
+        <input type="hidden" name="tenant" value={t.slug} />
+        <label class="field"><span>Estado</span><select class="in" name="status">{STATUSES.map((s) => <option value={s} selected={s === b.status}>{STATUS[s].label}: {HINT[s]}</option>)}</select></label>
+        <label class="field"><span>Plan</span><select class="in" name="plan">{PLANS.map((p) => <option value={p} selected={p === b.plan}>{PLAN[p]}: {PLAN_HINT[p]}</option>)}</select></label>
+        <label class="field"><span>Mensualidad en dólares</span><input class="in num" name="monthly" inputmode="decimal" value={(b.monthlyCents / 100).toFixed(2)} required /></label>
+        <label class="field"><span>Mostrar la demo hasta</span><input class="in" type="date" name="demoUntil" value={b.demoUntil ?? ''} /><small>Solo cuenta mientras es demo. Vacío, no vence.</small></label>
+        <label class="field"><span>Notas internas</span><textarea class="in" name="notes" maxlength="2000">{b.notes}</textarea></label>
+        <p class="err" role="alert" hidden></p>
+        <p class="good" role="status" data-saved hidden></p>
+        <button class="btn">Guardar</button>
+      </form>
+
+      <div class="stack">
+        <section class="card">
+          <div class="bar" style="justify-content:space-between"><h2>Cobros</h2><span class={`tag ${account.tone}`}>{account.label}{b.paidUntil && ` hasta el ${day(b.paidUntil)}`}</span></div>
+          <form class="stack" data-api="/api/agencia/cobro/" method="post">
+            <input type="hidden" name="tenant" value={t.slug} />
+            <div class="row2">
+              <label class="field"><span>Valor</span><input class="in num" name="amount" inputmode="decimal" placeholder={(b.monthlyCents / 100).toFixed(2)} required /></label>
+              <label class="field"><span>Qué cubre</span><select class="in" name="months"><option value="1">1 mes</option>{[2, 3, 6, 12].map((n) => <option value={n}>{n} meses</option>)}<option value="0">Pago inicial</option></select></label>
+            </div>
+            <div class="row2">
+              <label class="field"><span>Fecha</span><input class="in" type="date" name="paidOn" value={today()} max={today()} required /></label>
+              <label class="field"><span>Nota</span><input class="in" name="note" maxlength="200" placeholder="Efectivo" /></label>
+            </div>
+            <p class="err" role="alert" hidden></p>
+            <button class="btn btn--line">Registrar cobro</button>
+          </form>
+          {payments.length > 0 && (
+            <ul class="lines">
+              {payments.map((p, n) => (
+                <li>
+                  <span><strong class="num">${(p.cents / 100).toFixed(2)}</strong> · {p.months ? `${p.months} ${p.months === 1 ? 'mes' : 'meses'}` : 'Pago inicial'}<br /><span class="soft small">{day(p.paidOn)}{p.note && ` · ${p.note}`} · {p.author}</span></span>
+                  {n === 0 && <form data-api="/api/agencia/cobro/" data-confirm="¿Anular este cobro? Se quita del registro y se devuelve la fecha anterior." method="post"><input type="hidden" name="tenant" value={t.slug} /><input type="hidden" name="void" value={p.id} /><button class="link">Anular</button></form>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section class="card">
+          <h2>Acceso al panel</h2>
+          <div class="good stack" data-link hidden style="gap:10px">
+            <p></p>
+            <div class="copy"><input class="in" readonly aria-label="Enlace de acceso" /><button type="button" class="btn">Copiar</button></div>
+          </div>
+          {owners.length > 0 && (
+            <ul class="lines">
+              {owners.map((u) => (
+                <li>
+                  <span><strong>{u.name}</strong><br /><span class="soft small">{u.email} · {u.disabled ? 'Sin acceso' : u.active ? 'Activo' : 'Todavía no elige su contraseña'}</span></span>
+                  <span class="bar" style="gap:0 14px">
+                    {!u.disabled && <form data-api="/api/agencia/acceso/" method="post"><input type="hidden" name="action" value="enlace" /><input type="hidden" name="user" value={u.id} /><button class="link">Enlace nuevo</button></form>}
+                    <form data-api="/api/agencia/acceso/" data-confirm={u.disabled ? undefined : `¿Quitar el acceso a ${u.name}? Se cierra su sesión ahora mismo.`} method="post"><input type="hidden" name="action" value={u.disabled ? 'encender' : 'apagar'} /><input type="hidden" name="user" value={u.id} /><button class="link">{u.disabled ? 'Devolver acceso' : 'Quitar acceso'}</button></form>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form class="stack" data-api="/api/agencia/acceso/" method="post">
+            <input type="hidden" name="action" value="crear" />
+            <input type="hidden" name="tenant" value={t.slug} />
+            <label class="field"><span>Nombre del dueño o encargado</span><input class="in" name="name" maxlength="80" autocomplete="off" required /></label>
+            <label class="field"><span>Correo</span><input class="in" name="email" type="email" autocomplete="off" required /></label>
+            <p class="err" role="alert" hidden></p>
+            <button class="btn btn--line">Dar acceso</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+</Panel>
+<script>
+  import { wireForms } from '../../../scripts/send';
+  const box = document.querySelector<HTMLElement>('[data-link]')!;
+  const input = box.querySelector('input')!;
+  const copy = box.querySelector('button')!;
+  copy.addEventListener('click', async () => {
+    input.select();
+    try { await navigator.clipboard.writeText(input.value); copy.textContent = 'Copiado'; } catch { /* it stays selected, to copy by hand */ }
+  });
+  // The page reloads to show the new state, so the confirmation has to survive the reload.
+  const saved = document.querySelector<HTMLElement>('[data-saved]')!;
+  if (sessionStorage.getItem('saved') === location.pathname) { saved.textContent = 'Guardado'; saved.hidden = false; }
+  sessionStorage.removeItem('saved');
+  wireForms((form, data) => {
+    if (!data.link) {
+      if (form.contains(saved)) sessionStorage.setItem('saved', location.pathname);
+      return location.reload();
+    }
+    input.value = data.link;
+    copy.textContent = 'Copiar';
+    box.querySelector('p')!.textContent = data.mailed ? 'Le mandamos el enlace a su correo. También puedes pasárselo tú:' : 'Mándale este enlace por WhatsApp para que elija su contraseña. Sirve una vez y dura 7 días.';
+    box.hidden = false;
+    box.scrollIntoView({ block: 'center' });
+    if (form.querySelector('[name=action]')?.getAttribute('value') === 'crear') form.reset();
+  });
+</script>

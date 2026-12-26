@@ -1,0 +1,492 @@
+---
+/** Donuts Factory: donuts come down the belt; tap them to fill the box of six. */
+import '@fontsource-variable/unbounded';
+import '@fontsource-variable/nunito-sans';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('donuts-factory');
+const [s] = n.sedes;
+/** Flavours are examples for the demo; the owner sends the real list. */
+const sabores = [
+  { n: 'Chocolate', g: '#5b2a1c', c: ['#ffd166', '#ff5d8f', '#fff'] },
+  { n: 'Fresa', g: '#ff7fa8', c: ['#fff', '#ffd166', '#c81d4e'] },
+  { n: 'Vainilla', g: '#fff1cf', c: ['#ff5d8f', '#36c5d8', '#ffb703'] },
+  { n: 'Glaseada', g: '#f7dcb0', c: [] },
+  { n: 'Maracuyá', g: '#ffb703', c: ['#5b2a1c', '#fff', '#d95f02'] },
+  { n: 'Menta', g: '#8fe0c4', c: ['#5b2a1c', '#5b2a1c', '#fff'] },
+  { n: 'Coco', g: '#fffdf6', c: ['#f3e6cf', '#f3e6cf', '#e5d3b3'] },
+  { n: 'Café', g: '#a9714b', c: ['#fff1cf', '#5b2a1c', '#fff1cf'] },
+  { n: 'Mora', g: '#8a2f63', c: ['#fff', '#ff9ec0', '#ffd166'] },
+];
+const colores = ['#ff5d8f', '#ffd166', '#36c5d8', '#fff', '#8a2f63'];
+const chispas = [
+  [50, 17, 20],
+  [67, 22, 70],
+  [79, 36, -30],
+  [84, 54, 40],
+  [77, 71, 10],
+  [62, 82, -50],
+  [44, 84, 30],
+  [27, 76, 80],
+  [17, 60, -20],
+  [17, 41, 50],
+  [27, 25, -60],
+  [38, 27, 15],
+  [70, 47, 85],
+  [60, 70, 0],
+  [30, 62, -40],
+  [58, 31, 45],
+];
+const dibuja = (x: (typeof sabores)[number]) =>
+  `<circle cx="50" cy="52" r="46" fill="#d9964a"/><circle cx="50" cy="50" r="45" fill="#e9ad62"/><path fill="${x.g}" d="M50 8c9 0 12 5 20 7s13 5 15 13 8 12 8 22-6 12-7 20-7 12-15 15-12 8-21 8-13-6-21-8-12-7-15-15-7-13-7-20 6-13 8-21 7-12 15-14S41 8 50 8Z"/><path fill="#fff" opacity=".35" d="M22 34c5-10 14-16 24-17 3 0 3 4 0 4.500-9 1-16 6-20 14-2 3-5 1-4-1.500Z"/>${x.c.length ? chispas.map(([a, b, r], i) => `<rect x="${a - 3.6}" y="${b - 1.3}" width="7.200" height="2.700" rx="1.300" fill="${x.c[i % x.c.length]}" transform="rotate(${r} ${a} ${b})"/>`).join('') : ''}<circle cx="50" cy="51" r="15.500" fill="#c98238"/><circle cx="50" cy="52.500" r="13.500" fill="var(--piso)"/>`;
+/** Every flavour is drawn once and used wherever it is needed; the hole shows the ground (--piso). */
+const id = (x: (typeof sabores)[number]) => `dona-${sabores.indexOf(x)}`;
+const dona = (x: (typeof sabores)[number]) => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${id(x)}"/></svg>`;
+---
+
+<Sitio n={n}>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    {sabores.map((x) => (
+      <symbol id={id(x)} viewBox="0 0 100 100" set:html={dibuja(x)} />
+    ))}
+  </svg>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="lluvia" aria-hidden="true">
+      {[...Array(18)].map((_, i) => (
+        <i style={`--x:${(i * 37) % 100};--t:${5 + ((i * 7) % 5)};--d:${(i * 13) % 9};--g:${i * 53}deg;background:${colores[i % 5]}`}></i>
+      ))}
+    </div>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>Donuts Factory</h1>
+      <p data-entra style="--i:1">
+        La fábrica de donas del centro de Loja. Arma tu caja y pasa por ella desde las dos de la tarde.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn choco" href="#caja">
+          Armar mi caja
+        </a>
+        <a class="btn nube" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          WhatsApp
+        </a>
+        <a class="btn nube" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <div class="fabrica" aria-hidden="true">
+      {[sabores, [...sabores].reverse()].map((linea) => (
+        <div class="banda">
+          <div class="banda__d">
+            {[...linea, ...linea, ...linea].map((x) => (
+              <span set:html={dona(x)} />
+            ))}
+          </div>
+          <div class="banda__c"></div>
+        </div>
+      ))}
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="taller" id="caja">
+      <div>
+        <h2>Arma tu caja de seis</h2>
+        <ul>
+          {sabores.map((x) => (
+            <li>
+              <button type="button" data-dona={x.n}>
+                <span set:html={dona(x)} />
+                {x.n}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p>Los sabores cambian según el día. Te confirmamos por WhatsApp cuáles salieron.</p>
+      </div>
+      <div class="caja">
+        <div class="caja__d" aria-live="polite">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <button type="button" class="nido" data-i={i} aria-label={`Espacio ${i + 1}, vacío`}></button>
+          ))}
+        </div>
+        <p class="caja__r">Faltan 6 donas</p>
+        <a class="btn choco caja__b" data-wa={num(s)} target="_blank" rel="noopener" aria-disabled="true">
+          <Icono n="wa" />
+          <span>Llena la caja</span>
+        </a>
+        <button type="button" class="caja__x">
+          Vaciar caja
+        </button>
+      </div>
+    </section>
+
+    <section class="mas">
+      <Foto id="donuts-factory/hero" sizes="(min-width:900px) 60vw, 100vw" ampliar />
+      <div>
+        <h2>También hay cachitos y pan de jamón</h2>
+        <p>Y un cafecito para acompañar. Pregunta qué salió del horno.</p>
+        <a class="btn choco" href={wa(n, 'Hola, ¿tienen cachitos y pan de jamón hoy?')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Preguntar si hay hoy
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Azuay y Juan José Peña" />
+</Sitio>
+
+<script>
+  import { pon, todos, uno } from '../../kit/cliente';
+  const TOTAL = 6;
+  const nidos = todos<HTMLButtonElement>('.nido');
+  const ir = uno<HTMLAnchorElement>('.caja__b');
+  let caja: string[] = [];
+
+  function pinta() {
+    nidos.forEach((nido, i) => {
+      const sabor = caja[i] ?? '';
+      nido.setAttribute('aria-label', sabor ? `${sabor}. Toca para quitar` : `Espacio ${i + 1}, vacío`);
+      if (nido.dataset.d === sabor) return;
+      nido.dataset.d = sabor;
+      nido.replaceChildren(...(sabor ? [uno(`[data-dona="${sabor}"] svg`).cloneNode(true)] : []));
+    });
+    const faltan = TOTAL - caja.length;
+    uno('.caja__r').textContent = faltan === 0 ? 'Caja lista' : faltan === 1 ? 'Falta 1 dona' : `Faltan ${faltan} donas`;
+    uno('.caja__b span').textContent = faltan ? 'Llena la caja' : 'Pedir esta caja';
+    ir.setAttribute('aria-disabled', String(faltan > 0));
+    if (faltan) return ir.removeAttribute('href');
+    const cuenta = [...new Set(caja)].map((sabor) => `• ${caja.filter((x) => x === sabor).length} × ${sabor}`);
+    pon(ir, `Hola, quisiera una caja de seis donas:\n${cuenta.join('\n')}`);
+  }
+
+  todos<HTMLElement>('[data-dona]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (caja.length < TOTAL) caja.push(b.dataset.dona!);
+      pinta();
+    }),
+  );
+  nidos.forEach((nido, i) =>
+    nido.addEventListener('click', () => {
+      caja.splice(i, 1);
+      pinta();
+    }),
+  );
+  uno('.caja__x').addEventListener('click', () => {
+    caja = [];
+    pinta();
+  });
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --rosa: #ffb3cb;
+    --fucsia: #ff5d8f;
+    --cielo: #c9f0f5;
+    --choco: #44190f;
+    --crema: #fff6ea;
+    --piso: var(--rosa);
+    --boton: var(--choco);
+    --boton-tinta: #fff;
+    --legal: var(--choco);
+    --legal-tinta: #f0cfc4;
+    --cierre: var(--rosa);
+    --cierre-tinta: var(--choco);
+    --pin: var(--choco);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Nunito Sans Variable', sans-serif;
+    background: var(--crema);
+    color: var(--choco);
+  }
+  h1,
+  h2 {
+    font-family: 'Unbounded Variable', sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+  }
+  .btn {
+    border-radius: 999px;
+    font-weight: 750;
+  }
+  .choco,
+  .ir {
+    background: var(--choco);
+    color: #fff;
+  }
+  .nube {
+    background: #fff;
+  }
+  .hero {
+    background: var(--rosa);
+  }
+  .hero h1 {
+    font-size: min(14.8vw, 9.6svh);
+    line-height: 0.92;
+  }
+  .hero__b {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero__b > :first-child {
+    grid-column: 1 / -1;
+  }
+  .hero__b .nube {
+    padding-inline: 12px;
+  }
+
+  /* The factory fills what the words leave: two belts, or a single one when the screen is low. */
+  .fabrica {
+    grid-row: 2;
+    container-type: size;
+    overflow: clip;
+  }
+  .banda {
+    --d: 38cqh;
+    height: 50cqh;
+    display: grid;
+    align-content: end;
+  }
+  .banda__d {
+    display: flex;
+    width: max-content;
+    animation: banda 38s linear infinite;
+  }
+  .banda__d span {
+    width: var(--d);
+    margin-inline: calc(var(--d) * 0.06);
+  }
+  .banda__c {
+    height: 10cqh;
+    margin-top: calc(var(--d) * -0.05);
+    background: repeating-linear-gradient(90deg, #6b2d1f 0 6px, transparent 6px 54px), var(--choco);
+    animation: rodillo 1.8s linear infinite;
+  }
+  .banda + .banda :is(.banda__d, .banda__c) {
+    animation-direction: reverse;
+  }
+  .mueve .banda {
+    translate: calc(var(--p, 0) * -34vw);
+    margin-right: -34vw;
+  }
+  .mueve .banda + .banda {
+    translate: calc(var(--p, 0) * 34vw);
+    margin: 0 0 0 -34vw;
+  }
+  @container (max-height: 330px) {
+    .banda {
+      --d: 76cqh;
+      height: 100cqh;
+    }
+    .banda + .banda {
+      display: none;
+    }
+    .banda__c {
+      height: 19cqh;
+    }
+  }
+  @keyframes banda {
+    to {
+      transform: translateX(-33.3333%);
+    }
+  }
+  @keyframes rodillo {
+    to {
+      background-position-x: -54px, 0;
+    }
+  }
+
+  .lluvia {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .lluvia i {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: -20px;
+    width: 18px;
+    height: 7px;
+    border-radius: 9px;
+    opacity: 0;
+    animation: llueve calc(var(--t) * 1s) calc(var(--d) * -1s) linear infinite;
+  }
+  @keyframes llueve {
+    from {
+      opacity: 1;
+      transform: rotate(var(--g));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(104svh) rotate(calc(var(--g) + 540deg));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .banda__d,
+    .banda__c,
+    .lluvia i {
+      animation: none !important;
+    }
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(12.4vw, 23svh);
+      margin-bottom: clamp(8px, 2.4svh, 24px);
+    }
+    .hero__b .nube {
+      padding-inline: 24px;
+    }
+  }
+
+  .taller {
+    padding: 72px var(--lado);
+  }
+  .taller h2,
+  .mas h2 {
+    font-size: clamp(2rem, 9vw, 4.6rem);
+    line-height: 1;
+  }
+  .taller ul {
+    --piso: var(--crema);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 8px;
+    margin: 28px 0 18px;
+  }
+  .taller li button {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    font-weight: 750;
+    font-size: 16px;
+  }
+  .taller li span {
+    width: 100%;
+    max-width: 128px;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .taller li button:active span {
+    transform: scale(0.86) rotate(24deg);
+    transition-duration: 0.12s;
+  }
+  .caja {
+    --piso: #fff;
+    background: var(--fucsia);
+    border-radius: 30px;
+    padding: 16px;
+    margin-top: 34px;
+  }
+  .caja__d {
+    background: #fff;
+    border-radius: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 14px;
+  }
+  .nido {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2.5px #ffd3e0;
+  }
+  .nido svg {
+    animation: cae 0.45s cubic-bezier(0.34, 1.5, 0.64, 1);
+  }
+  .nido:not(:empty) {
+    box-shadow: none;
+  }
+  @keyframes cae {
+    from {
+      transform: translateY(-46px) scale(1.15) rotate(-40deg);
+      opacity: 0;
+    }
+  }
+  .caja__r {
+    text-align: center;
+    font:
+      800 1.25rem 'Unbounded Variable',
+      sans-serif;
+    letter-spacing: -0.03em;
+    margin: 18px 0 14px;
+  }
+  .caja__b {
+    width: 100%;
+  }
+  .caja__b[aria-disabled='true'] {
+    background: #fff;
+    color: var(--choco);
+    opacity: 0.75;
+  }
+  .caja__x {
+    display: block;
+    margin: 6px auto 0;
+    min-height: 46px;
+    padding: 0 20px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .mas {
+    background: var(--cielo);
+  }
+  .mas .marco {
+    height: 84vw;
+  }
+  .mas > div {
+    padding: 46px var(--lado) 70px;
+  }
+  .mas p {
+    margin: 16px 0 24px;
+    font-size: 1.18rem;
+  }
+
+  @media (min-width: 900px) {
+    .taller {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6vw;
+      padding: 120px var(--lado);
+      align-items: center;
+    }
+    .taller ul {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .caja {
+      margin: 0;
+      padding: 26px;
+    }
+    .caja__d {
+      padding: 26px;
+      gap: 16px;
+    }
+    .mas {
+      display: grid;
+      grid-template-columns: 6fr 5fr;
+      align-items: center;
+    }
+    .mas .marco {
+      height: 100%;
+      min-height: 600px;
+      max-height: 760px;
+    }
+    .mas > div {
+      padding: 60px var(--lado);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .taller li button:hover span {
+      transform: rotate(20deg) scale(1.05);
+    }
+  }
+</style>

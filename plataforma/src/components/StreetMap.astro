@@ -1,0 +1,35 @@
+---
+/**
+ * The streets around a business, painted with its own colours (scripts/street-maps.mjs draws them).
+ * Touching it opens the listing in Google Maps. A location without a drawing keeps Google's frame.
+ */
+import type { Location } from '../lib/schema';
+import { mapEmbedSrc } from '../lib/links';
+
+interface Props { id: string; loc: Location; name: string }
+const { id, loc, name } = Astro.props;
+type Drawing = Partial<Record<'major' | 'mid' | 'minor' | 'foot' | 'river' | 'water' | 'green', string>> & { labels: [string, string][] };
+const drawings = import.meta.glob<Drawing>('../data/maps/*.json', { eager: true, import: 'default' });
+const map = drawings[`../data/maps/${id}.json`];
+---
+{map ? (
+  <a class="streets" href={loc.mapsUrl} target="_blank" rel="noopener" aria-label={`${name} en el mapa, ${loc.address}. Abrir en Google Maps`}>
+    <svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {map.green && <path class="st-green" d={map.green} />}
+      {map.water && <path class="st-water" d={map.water} />}
+      {map.river && <path class="st-river" d={map.river} />}
+      {map.foot && <path class="st-foot" d={map.foot} />}
+      {map.minor && <path class="st-minor" d={map.minor} />}
+      {map.mid && <path class="st-mid" d={map.mid} />}
+      {map.major && <><path class="st-edge" d={map.major} /><path class="st-major" d={map.major} /></>}
+      {map.labels.map(([label, d], k) => (
+        <><path id={`st-${id}-${k}`} d={d} fill="none" /><text class="st-name"><textPath href={`#st-${id}-${k}`} startOffset="50%" text-anchor="middle">{label}</textPath></text></>
+      ))}
+    </svg>
+    <span class="streets__pin" aria-hidden="true"><i></i><b>{name}</b></span>
+    <span class="streets__open" aria-hidden="true">Abrir en Google Maps</span>
+  </a>
+  <a class="streets__credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+) : (
+  <iframe src={mapEmbedSrc(loc)} title={`Mapa de ${name}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+)}

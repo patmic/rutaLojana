@@ -1,0 +1,59 @@
+@import '@fontsource/italiana/latin.css';
+@import '@fontsource-variable/figtree';
+
+/* Arsenia: dinner by the fire. Neutral black, ivory, one hairline of brass and very large, thin type. */
+[data-theme='arsenia'] {
+  --bg: #0e0c0a; --surface: #181512; --ink: #f0e8da; --muted: #a89f90;
+  --accent: #d8b070; --accent-ink: #14100a; --accent-2: #8c6d3a;
+  --font-display: 'Italiana', 'Didot', Georgia, serif; --font-body: 'Figtree Variable', system-ui, sans-serif;
+  --display-weight: 400; --display-tracking: 0; --radius: 0px; --radius-sm: 0px; --h2: clamp(44px, 7vw, 128px);
+  --statement-bg: #0e0c0a; --statement-ink: #f0e8da; --statement-accent: #d8b070;
+  --ph-bg: #1d1814; --stage-bg: radial-gradient(56% 50% at 50% 46%, #4a3517, #120f0c 76%);
+  --hero-scrim: linear-gradient(180deg, rgb(14 12 10 / 0.55) 0%, rgb(14 12 10 / 0) 30%, rgb(14 12 10 / 0.25) 55%, #0e0c0a 100%);
+  --map-filter: grayscale(1) invert(0.92) contrast(0.85) sepia(0.25);
+  --wa: #1b1713;
+}
+[data-theme='arsenia'] body { font-weight: 350; }
+[data-theme='arsenia'] .btn { border-radius: 0; font-weight: 500; min-height: 56px; }
+[data-theme='arsenia'] .btn--wa { --btn-bg: #d8b070; --btn-ink: #14100a; }
+[data-theme='arsenia'] .fab { color: #d8b070; border: 1px solid #d8b070; }
+[data-theme='arsenia'] .topbar__name { font-size: 24px; letter-spacing: 0.04em; }
+
+/* Name centred over the embers, like the first page of a printed carta. */
+[data-theme='arsenia'] .hero__content { justify-items: center; text-align: center; gap: 18px; padding-bottom: clamp(48px, 7svh, 84px); }
+[data-theme='arsenia'] .hero__kicker { letter-spacing: 0.02em; text-transform: none; font-size: 17px; color: #d8b070; opacity: 1; }
+[data-theme='arsenia'] .hero h1 { font-size: min(25vw, 38svh, 400px); line-height: 0.86; letter-spacing: -0.01em; }
+[data-theme='arsenia'] .hero h1 .w:nth-child(2) { display: block; font-size: 0.17em; letter-spacing: 0.62em; margin: 0.5em -0.6em 0 0; line-height: 1; }
+[data-theme='arsenia'] .hero h1 .w__in { animation: none; }
+[data-theme='arsenia'] .hero h1 .c { animation: ar-letter 1.6s var(--ease-out) both; animation-delay: calc(0.25s + var(--c) * 0.05s); }
+@keyframes ar-letter { from { opacity: 0; transform: translateY(0.18em); filter: blur(8px); } }
+[data-theme='arsenia'] .hero__facts { justify-content: center; padding-right: 0; color: #cfc4b1; }
+@media (max-width: 859px) { [data-theme='arsenia'] .hero__facts { padding-inline: 34px; } [data-theme='arsenia'] .hero__actions { width: 100%; } }
+@media (max-width: 859px) { [data-theme='arsenia'] .hero__content { padding-inline: 16px; } }
+.ar-frame { position: absolute; inset: 0; }
+.ar-frame rect { x: 14px; y: 14px; width: calc(100% - 28px); height: calc(100% - 28px); fill: none; stroke: #d8b070; stroke-opacity: 0.5; stroke-width: 1; stroke-dasharray: 1; animation: ar-draw 2.8s 0.3s var(--ease-io) both; }
+@keyframes ar-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (max-width: 859px) { .ar-frame { display: none; } }
+
+[data-theme='arsenia'] .ar-moment .moment__text { text-align: center; margin-inline: auto; max-width: 17ch; font-size: clamp(42px, 6.6vw, 116px); }
+.ar-chakana { inset: 0; margin: auto; width: min(150vw, 108svh); height: min(150vw, 108svh); stroke: #d8b070; }
+.ar-chakana path, .ar-chakana circle { stroke-width: 0.022; stroke-dasharray: 1; opacity: calc(0.62 - var(--k) * 0.09); animation: ar-draw linear both; animation-timeline: --m; animation-range: entry 45% cover calc(48% + var(--k) * 4%); }
+
+[data-theme='arsenia'] .section-head { justify-items: center; text-align: center; margin-inline: auto; }
+[data-theme='arsenia'] .find-order { justify-self: center; text-align: center; }
+[data-theme='arsenia'] #ver-3d .section-head, [data-theme='arsenia'] #recorrido .section-head { justify-items: start; text-align: left; margin-inline: 0; }
+@media (min-width: 860px) {
+  [data-theme='arsenia'] .featured { height: clamp(520px, 84svh, 940px); column-gap: clamp(32px, 7vw, 130px); }
+  [data-theme='arsenia'] .dish:nth-child(2):not(:last-child) { padding-bottom: clamp(18px, calc(7vw - 14px), 116px); }
+  /* The second photo starts lower, but both names share one line. */
+  [data-theme='arsenia'] section#menu .dish:nth-child(2) .dish__media { margin-top: 9svh; }
+}
+[data-theme='arsenia'] .dish h3 { font-size: clamp(26px, 2.4vw, 42px); }
+[data-theme='arsenia'] .cat h3 { font-size: clamp(34px, 3vw, 52px); color: var(--accent); }
+[data-theme='arsenia'] .row__name { font-family: var(--font-display); font-weight: 400; font-size: clamp(21px, 1.7vw, 29px); }
+[data-theme='arsenia'] .price--ask { border-width: 1px; border-radius: 0; font-weight: 500; }
+[data-theme='arsenia'] .chips a { border-radius: 0; border-width: 0 0 1px; padding: 0 4px; margin-right: 16px; font-weight: 500; }
+[data-theme='arsenia'] .chips a[aria-current='true'] { background: none; color: var(--accent); border-color: var(--accent); }
+[data-theme='arsenia'] .frame img { filter: saturate(0.88) contrast(1.04) brightness(0.94); }
+[data-theme='arsenia'] #visitanos { background: #14110e; }
+[data-theme='arsenia'] .visit-card address { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3.4vw, 60px); line-height: 1.1; }

@@ -1,0 +1,358 @@
+---
+/**
+ * Staff page: the open orders of one business, for whoever has its link. Never indexed. It answers,
+ * at arm's length and in this order: what is due now, for whom and how, and what still has to be made.
+ * A visual aid only; marking an order here is the same as marking it on its sheet.
+ */
+import { openTenant } from '../../../../server/saas/live';
+import { orderWays } from '../../../../lib/ordering';
+import { isStaffKey } from '../../../../server/orders/store.ts';
+
+export const prerender = false;
+
+const t = openTenant(Astro.params.slug);
+if (!t?.catalog.ordering || !isStaffKey(t.slug, Astro.params.key)) return new Response('Este enlace no es válido.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex' } });
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex, nofollow, noarchive');
+Astro.response.headers.set('referrer-policy', 'no-referrer'); // the address is the key: never tell it to other sites
+const places = orderWays(t).places;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pedidos · {t.shortName ?? t.name}</title>
+    <style is:global>
+      :root { --ink: #14181d; --soft: #55606c; --line: #d9dee4; --paper: #fff; --floor: #eef1f4; --eat: #0b5cad; --take: #7a3fa0; --home: #a4470b; --late: #c01f2e; --ok: #14733a; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { margin: 0; background: var(--floor); color: var(--ink); font: 17px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif; padding-bottom: 96px; -webkit-tap-highlight-color: transparent; }
+      button, input, select { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--eat); outline-offset: 2px; }
+      .top { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #fff; padding: 10px 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .top__row { min-width: 0; display: flex; align-items: center; gap: 10px; }
+      .top h1 { margin: 0; font-size: 18px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .top time { font-variant-numeric: tabular-nums; font-weight: 700; }
+      .sound { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #5a6572; background: none; color: #fff; font-size: 15px; font-weight: 600; }
+      .sound[aria-pressed='true'] { background: #fff; color: var(--ink); border-color: #fff; }
+      .find { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 0; background: #fff; color: var(--ink); }
+      .place { min-height: 48px; border-radius: 10px; border: 0; padding: 0 10px; max-width: 42%; background: #fff; color: var(--ink); }
+      .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .tabs button { min-height: 48px; border: 0; border-radius: 10px; background: #2b323b; color: #fff; font-weight: 600; font-size: 16px; padding: 0 4px; white-space: nowrap; }
+      .tabs button[aria-pressed='true'] { background: #fff; color: var(--ink); }
+      .tabs b { font-size: 20px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+      .offline { background: var(--late); color: #fff; padding: 10px 14px; font-weight: 600; }
+      main { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+      .col { display: none; gap: 14px; align-content: start; }
+      .col.is-on { display: grid; }
+      .col > h2 { display: none; margin: 0; font-size: 20px; }
+      .make { background: #fff7d6; border: 1px solid #e8d68c; border-radius: 14px; padding: 4px 14px; }
+      .make summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+      .make ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+      .make li { display: grid; grid-template-columns: 2.4em 1fr; }
+      .make li b { font-size: 20px; line-height: 1.2; }
+      .card { background: var(--paper); border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+      .card.is-late { border: 3px solid var(--late); }
+      .card.is-new { animation: arrive 1.6s ease-out; }
+      @keyframes arrive { 0%, 60% { background: #dff5e6; } }
+      .card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 0; }
+      .code { font: 800 34px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.06em; }
+      .mode { padding: 7px 12px; border-radius: 8px; color: #fff; font-weight: 700; font-size: 16px; background: var(--take); }
+      .mode--servirse { background: var(--eat); }
+      .mode--domicilio { background: var(--home); }
+      .who { padding: 4px 14px 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+      .when { padding: 0 14px; color: var(--soft); }
+      .when strong { color: var(--ink); }
+      .is-late .when strong { color: var(--late); }
+      .items { list-style: none; margin: 10px 0 0; padding: 0 14px; border-top: 1px solid var(--line); }
+      .items li { display: grid; grid-template-columns: 2.3em 1fr; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 19px; line-height: 1.25; }
+      .items li:last-child { border-bottom: 0; }
+      .items b { font-size: 22px; line-height: 1.1; }
+      .items small { display: block; color: var(--soft); font-size: 16px; }
+      .items .more { display: block; padding: 8px 0 2px; font-size: 15px; font-weight: 700; color: var(--home); border-bottom: 0; }
+      .note { margin: 4px 14px 0; padding: 10px 12px; background: #fff7d6; border-radius: 10px; font-weight: 600; overflow-wrap: anywhere; }
+      .card a { color: var(--eat); text-underline-offset: 3px; }
+      .address { display: block; margin: 8px 14px 0; font-weight: 600; min-height: 32px; overflow-wrap: anywhere; }
+      .acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 14px; }
+      .acts button { min-height: 56px; border-radius: 12px; border: 2px solid transparent; font-weight: 700; font-size: 18px; }
+      .go { background: var(--ok); color: #fff; }
+      .go--deliver { background: var(--eat); }
+      .off { background: #fff; border-color: var(--line) !important; padding: 0 16px; color: var(--soft); font-size: 16px !important; }
+      .open { grid-column: 1 / -1; text-align: center; font-size: 15px; min-height: 32px; }
+      .is-closed .code { font-size: 24px; }
+      .is-closed .state { font-weight: 700; color: var(--ok); }
+      .is-closed .state--cancelado { color: var(--late); }
+      .none { padding: 40px 20px; text-align: center; color: var(--soft); }
+      .toast { position: fixed; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 10; max-width: 520px; margin-inline: auto; background: var(--ink); color: #fff; border-radius: 14px; padding: 10px 10px 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+      .toast button { min-height: 48px; padding: 0 20px; border-radius: 10px; border: 0; background: #ffd84d; color: #14181d; font-weight: 800; }
+      @media (min-width: 900px) {
+        .tabs { display: none; }
+        .top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+        main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.8fr); padding: 18px; gap: 18px; }
+        .col { display: grid; }
+        .col > h2 { display: block; }
+        .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); align-items: start; }
+      }
+      .cards { display: grid; gap: 14px; }
+      @media (prefers-reduced-motion: reduce) { .card.is-new { animation: none; } }
+    </style>
+  </head>
+  <body data-slug={t.slug} data-key={Astro.params.key}>
+    <header class="top">
+      <div class="top__row">
+        <h1>{t.shortName ?? t.name}</h1>
+        <time id="clock"></time>
+        <button type="button" class="sound" id="sound" aria-pressed="false">Sonido: no</button>
+      </div>
+      <div class="top__row">
+        <input class="find" id="find" type="search" autocomplete="off" placeholder="Buscar código o nombre" aria-label="Buscar código o nombre" />
+        {places.length > 0 && (
+          <select class="place" id="place" aria-label="Local">
+            <option value="">Todos los locales</option>
+            {places.map((p) => <option>{p}</option>)}
+          </select>
+        )}
+      </div>
+      <div class="tabs" role="group" aria-label="Pedidos">
+        <button type="button" data-tab="nuevos" aria-pressed="true">Por hacer <b>0</b></button>
+        <button type="button" data-tab="listos" aria-pressed="false">Listos <b>0</b></button>
+        <button type="button" data-tab="cerrados" aria-pressed="false">Cerrados <b>0</b></button>
+      </div>
+    </header>
+    <div class="offline" id="offline" role="alert" hidden>Sin conexión. Lo que ves puede estar atrasado; reintentando…</div>
+
+    <main>
+      <section class="col is-on" data-col="nuevos">
+        <h2>Por hacer</h2>
+        <details class="make" id="make" hidden><summary>Falta preparar</summary><ul></ul></details>
+        <div class="cards"></div>
+      </section>
+      <section class="col" data-col="listos"><h2>Listos para entregar</h2><div class="cards"></div></section>
+      <section class="col" data-col="cerrados"><h2>Cerrados</h2><div class="cards"></div></section>
+    </main>
+    <div class="toast" id="toast" role="status" hidden><span></span><button type="button">Deshacer</button></div>
+
+    <script>
+      type Line = { name: string; choice: string; qty: number };
+      type Card = {
+        id: string; code: string; customer: string; note: string; status: 'listo' | 'entregado' | 'cancelado' | null;
+        delivery?: { mode: 'retirar' | 'servirse' | 'domicilio'; time: string; address: string; place: string };
+        createdAt: number; dueAt: number; changedAt: number; rounds: { n: number; at: number; lines: Line[] }[];
+      };
+      type Col = 'nuevos' | 'listos' | 'cerrados';
+      type Board = Record<Col, Card[]> & { now: number; prepare: Line[] };
+
+      const { slug, key } = document.body.dataset as { slug: string; key: string };
+      const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+      const COLS: Col[] = ['nuevos', 'listos', 'cerrados'];
+      const MODE = { retirar: 'Retira', servirse: 'Come aquí', domicilio: 'Domicilio' };
+      const EMPTY = { nuevos: 'No hay pedidos por hacer. Los nuevos aparecen aquí solos.', listos: 'Nada esperando entrega.', cerrados: 'Aún no se cierra ningún pedido.' };
+      const LATE_MIN = 20;
+      const clock = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit', hour12: false });
+
+      let board: Board | undefined;
+      let skew = 0; // this device's clock against the server's
+      let known: Set<string> | undefined;
+      let fresh = new Set<string>();
+      const parts = new Map<string, number>();
+      let waiting: { id: string; status: string; timer: number } | undefined; // a mark that can still be undone
+      const now = () => Date.now() + skew;
+
+      const el = (tag: string, cls = '', text = '') => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text) e.textContent = text;
+        return e;
+      };
+      const span = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim());
+
+      function when(o: Card) {
+        const p = el('p', 'when');
+        p.style.margin = '0';
+        const diff = Math.round((o.dueAt - now()) / 60_000);
+        const strong = el('strong', '', o.delivery?.time
+          ? diff > 0 ? `Para las ${o.delivery.time}, en ${span(diff)}` : diff === 0 ? `Para las ${o.delivery.time}, ahora` : `Era para las ${o.delivery.time}, hace ${span(-diff)}`
+          : diff >= 0 ? 'Recién llegó' : `Espera hace ${span(-diff)}`);
+        p.append(strong, ` · pedido a las ${clock.format(o.createdAt)}`);
+        return p;
+      }
+
+      function card(o: Card, col: Col) {
+        const late = col === 'nuevos' && now() - o.dueAt > LATE_MIN * 60_000;
+        const c = el('article', `card${late ? ' is-late' : ''}${fresh.has(o.id) ? ' is-new' : ''}${col === 'cerrados' ? ' is-closed' : ''}`);
+        const head = el('div', 'card__head');
+        head.append(el('span', 'code', o.code));
+        if (o.delivery) head.append(el('span', `mode mode--${o.delivery.mode}`, MODE[o.delivery.mode]));
+        c.append(head, el('div', 'who', o.customer));
+
+        if (col === 'cerrados') {
+          const p = el('p', 'when');
+          p.style.margin = '0 0 12px';
+          p.append(el('span', `state state--${o.status}`, o.status === 'cancelado' ? 'Cancelado' : 'Entregado'), ` a las ${clock.format(o.changedAt)} · `);
+          const a = el('a', '', 'ver hoja') as HTMLAnchorElement;
+          a.href = `/${slug}/pedido/${o.id}/`;
+          p.append(a);
+          c.append(p);
+          return c;
+        }
+
+        c.append(when(o));
+        if (o.delivery?.place && !(document.querySelector<HTMLSelectElement>('#place')?.value)) c.append(el('p', 'when', `Local: ${o.delivery.place}`));
+        if (o.delivery?.address) {
+          const a = el('a', 'address', o.delivery.address) as HTMLAnchorElement;
+          a.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.delivery.address}, Loja, Ecuador`)}`;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          c.append(a);
+        }
+        if (o.note) c.append(el('p', 'note', o.note));
+        const ul = el('ul', 'items');
+        o.rounds.forEach((r) => {
+          if (r.n > 1) ul.append(el('li', 'more', `Agregó a las ${clock.format(r.at)}`));
+          r.lines.forEach((l) => {
+            const li = el('li');
+            const d = el('span', '', l.name);
+            if (l.choice) d.append(el('small', '', l.choice));
+            li.append(el('b', '', String(l.qty)), d);
+            ul.append(li);
+          });
+        });
+        c.append(ul);
+
+        const acts = el('div', 'acts');
+        const go = el('button', `go${col === 'listos' ? ' go--deliver' : ''}`, col === 'listos' ? 'Entregado' : 'Está listo') as HTMLButtonElement;
+        go.type = 'button';
+        go.addEventListener('click', () => mark(o, col === 'listos' ? 'entregado' : 'listo'));
+        const off = el('button', 'off', 'Cancelar') as HTMLButtonElement;
+        off.type = 'button';
+        off.addEventListener('click', () => mark(o, 'cancelado'));
+        const a = el('a', 'open', 'Abrir la hoja del pedido') as HTMLAnchorElement;
+        a.href = `/${slug}/pedido/${o.id}/`;
+        acts.append(go, off, a);
+        c.append(acts);
+        return c;
+      }
+
+      function render() {
+        if (!board) return;
+        const text = $<HTMLInputElement>('#find').value.trim().toLowerCase();
+        const bare = text.replace(/[^a-z0-9]/g, '');
+        const hit = (o: Card) => !text || (bare && o.code.toLowerCase().startsWith(bare)) || o.customer.toLowerCase().includes(text);
+        COLS.forEach((col) => {
+          const all = board![col].filter((o) => o.id !== waiting?.id);
+          const shown = all.filter(hit);
+          $(`[data-tab=${col}] b`).textContent = String(text ? shown.length : all.length);
+          const box = $(`[data-col=${col}] .cards`);
+          box.replaceChildren(...(shown.length ? shown.map((o) => card(o, col)) : [el('p', 'none', text ? 'Ninguno coincide.' : EMPTY[col])]));
+        });
+        const make = $<HTMLDetailsElement>('#make');
+        make.hidden = !!text || board.nuevos.length < 2;
+        make.querySelector('summary')!.textContent = `Falta preparar en total: ${board.prepare.reduce((n, l) => n + l.qty, 0)}`;
+        make.querySelector('ul')!.replaceChildren(...board.prepare.map((l) => {
+          const li = el('li');
+          li.append(el('b', '', String(l.qty)), el('span', '', l.name + (l.choice ? ` · ${l.choice}` : '')));
+          return li;
+        }));
+        document.title = `${board.nuevos.length ? `(${board.nuevos.length}) ` : ''}Pedidos`;
+        $('#clock').textContent = clock.format(now());
+      }
+
+      async function load() {
+        const place = document.querySelector<HTMLSelectElement>('#place')?.value;
+        const res = await fetch(`/api/${slug}/mesero/${key}/${place ? `?local=${encodeURIComponent(place)}` : ''}`, { cache: 'no-store' }).catch(() => undefined);
+        $('#offline').textContent = res?.status === 404 ? 'Este enlace ya no es válido. Pide el nuevo al encargado.' : 'Sin conexión. Lo que ves puede estar atrasado; reintentando…';
+        $('#offline').hidden = !!res?.ok;
+        if (!res?.ok) return;
+        board = (await res.json()) as Board;
+        skew = board.now - Date.now();
+        // New orders, and orders that got a new part, stand out and may ring.
+        const active = [...board.nuevos, ...board.listos];
+        fresh = new Set(known ? active.filter((o) => !known!.has(o.id) || (parts.get(o.id) ?? o.rounds.length) < o.rounds.length).map((o) => o.id) : []);
+        known = new Set(COLS.flatMap((c) => board![c].map((o) => o.id)));
+        active.forEach((o) => parts.set(o.id, o.rounds.length));
+        if (fresh.size) ring();
+        render();
+        fresh.clear();
+      }
+
+      // ---- marking, with a few seconds to take it back ----
+      const send = (id: string, status: string) =>
+        fetch(`/api/${slug}/pedidos/${id}/`, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'status', status }) }).catch(() => undefined);
+      async function commit() {
+        if (!waiting) return;
+        const w = waiting;
+        clearTimeout(w.timer);
+        $('#toast').hidden = true;
+        const res = await send(w.id, w.status);
+        waiting = waiting === w ? undefined : waiting;
+        await load();
+        if (!res?.ok) { $('#offline').hidden = false; }
+      }
+      async function mark(o: Card, status: 'listo' | 'entregado' | 'cancelado') {
+        if (waiting) await commit();
+        waiting = { id: o.id, status, timer: window.setTimeout(commit, 5000) };
+        $('#toast span').textContent = `${o.code} ${status === 'listo' ? 'está listo' : status}`;
+        $('#toast').hidden = false;
+        render();
+      }
+      $('#toast button').addEventListener('click', () => {
+        if (waiting) clearTimeout(waiting.timer);
+        waiting = undefined;
+        $('#toast').hidden = true;
+        render();
+      });
+      addEventListener('pagehide', () => { if (waiting) send(waiting.id, waiting.status); });
+
+      // ---- sound: browsers need a tap first, so it is a button ----
+      let audio: AudioContext | undefined;
+      function ring() {
+        if (!audio) return;
+        [0, 0.22].forEach((at) => {
+          const o = audio!.createOscillator();
+          const g = audio!.createGain();
+          o.frequency.value = at ? 1175 : 880;
+          g.gain.setValueAtTime(0.0001, audio!.currentTime + at);
+          g.gain.exponentialRampToValueAtTime(0.4, audio!.currentTime + at + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, audio!.currentTime + at + 0.2);
+          o.connect(g).connect(audio!.destination);
+          o.start(audio!.currentTime + at);
+          o.stop(audio!.currentTime + at + 0.21);
+        });
+        navigator.vibrate?.([200, 100, 200]);
+      }
+      $('#sound').addEventListener('click', (e) => {
+        const b = e.currentTarget as HTMLButtonElement;
+        if (audio) { audio.close(); audio = undefined; } else { audio = new AudioContext(); ring(); }
+        b.setAttribute('aria-pressed', String(!!audio));
+        b.textContent = audio ? 'Sonido: sí' : 'Sonido: no';
+        if (audio) (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<unknown> } }).wakeLock?.request('screen').catch(() => {});
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        document.querySelectorAll<HTMLElement>('[data-col]').forEach((c) => c.classList.toggle('is-on', c.dataset.col === b.dataset.tab));
+        scrollTo(0, 0);
+      }));
+      $('#find').addEventListener('input', () => {
+        render();
+        // On a phone, go to the list where the match is.
+        const on = document.querySelector('[data-tab][aria-pressed=true]') as HTMLElement;
+        if ($<HTMLInputElement>('#find').value.trim() && on.querySelector('b')!.textContent === '0')
+          [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')].find((b) => b.querySelector('b')!.textContent !== '0')?.click();
+      });
+      const placeBox = document.querySelector<HTMLSelectElement>('#place');
+      if (placeBox) {
+        placeBox.value = localStorage.getItem(`local:${slug}`) ?? '';
+        placeBox.addEventListener('change', () => { localStorage.setItem(`local:${slug}`, placeBox.value); known = undefined; load(); });
+      }
+
+      load();
+      setInterval(() => { if (!document.hidden) load(); }, 8000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    </script>
+  </body>
+</html>

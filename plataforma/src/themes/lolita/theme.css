@@ -1,0 +1,23 @@
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/manrope';
+
+/* Salón Lolita: historic, warm, homely. Cream paper, forest green, terracotta. */
+[data-theme='lolita'] {
+  --bg: #f6f0e4;
+  --surface: #fffaf0;
+  --ink: #1f2a22;
+  --muted: #5e6458;
+  --accent: #b5532b;
+  --accent-ink: #fff8ef;
+  --accent-2: #2f4a3a;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Manrope Variable', system-ui, sans-serif;
+  --display-weight: 560;
+  --display-tracking: -0.025em;
+  --radius: 6px;
+  --statement-bg: #2f4a3a;
+  --statement-accent: #f0b48a;
+  --ph-bg: #3b2a1f;
+}
+[data-theme='lolita'] .hero h1 { font-style: italic; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+[data-theme='lolita'] .section-head h2 { font-variation-settings: 'SOFT' 60; }

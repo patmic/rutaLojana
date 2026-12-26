@@ -1,0 +1,822 @@
+{
+  "slug": "tamal-lojano",
+  "name": "El Tamal Lojano",
+  "rubro": "cafeteria",
+  "theme": "tamal",
+  "tagline": "El tamal de toda la vida, calientito, con café y en dos locales de Loja.",
+  "intro": "Cafetería familiar donde el tamal lojano es el rey. Pasa por un desayuno, una merienda o pídelo para llevar y que te lo llevemos a casa.",
+  "priceRange": "$5–10",
+  "cuisine": [
+    "Cafetería lojana",
+    "Comida típica",
+    "Ecuatoriana"
+  ],
+  "locations": [
+    {
+      "name": "Local 1",
+      "address": "18 de Noviembre e Imbabura",
+      "mapsQuery": "El Tamal Lojano, 18 de Noviembre e Imbabura, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=3180256667054665921",
+      "lat": -3.9945731,
+      "lng": -79.204208,
+      "phone": "+593984958808",
+      "phoneDisplay": "098 495 8808",
+      "hours": [
+        {
+          "days": "Lunes a viernes",
+          "time": "8:00 – 20:30"
+        },
+        {
+          "days": "Sábado",
+          "time": "8:00 – 12:00 y 15:30 – 20:00"
+        },
+        {
+          "days": "Domingo",
+          "time": "8:00 – 12:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Fr 08:00-20:30",
+        "Sa 08:00-12:00",
+        "Sa 15:30-20:00",
+        "Su 08:00-12:00"
+      ]
+    },
+    {
+      "name": "Local 2",
+      "address": "José Antonio Eguiguren y 18 de Noviembre 1565",
+      "mapsQuery": "El Tamal Lojano, José Antonio Eguiguren y 18 de Noviembre 1565, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=14966802617813728461",
+      "lat": -3.9963304,
+      "lng": -79.2037704,
+      "phone": "+593987721143",
+      "phoneDisplay": "098 772 1143",
+      "hours": [
+        {
+          "days": "Lunes a sábado",
+          "time": "9:00 – 20:00"
+        },
+        {
+          "days": "Domingo",
+          "time": "8:30 – 12:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Sa 09:00-20:00",
+        "Su 08:30-12:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Los favoritos de la casa. Pregunta los precios al pedir y revisa lo que hay en cada local.",
+    "categories": [
+      {
+        "name": "Tradicionales",
+        "items": [
+          {
+            "name": "Tamal de pollo",
+            "description": "El tamal lojano de siempre, relleno de pollo.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/tamal-lojano/tamal-hoja.webp",
+              "alt": "Tamal envuelto en hoja, listo para abrir",
+              "credit": "Koffermejia, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Xoco_triangular_en_hoja_de_caballero.jpg"
+            },
+            "details": {
+              "story": [
+                "El tamal lojano es masa de maíz molido, batida con manteca y caldo, rellena y envuelta en hoja de achira, que le da su aroma. Se cocina al vapor por más de una hora.",
+                "En Loja es el desayuno y el cafecito de la tarde de toda la vida, casi siempre con un café de chuspa o una taza de chocolate."
+              ],
+              "steps": [
+                "Se pela y se muele el maíz.",
+                "La masa se bate con manteca y caldo hasta que quede suave.",
+                "Se rellena, se envuelve en hoja de achira y se amarra.",
+                "Se cocina al vapor y se sirve caliente."
+              ],
+              "includes": [
+                "Masa de maíz",
+                "Pollo desmenuzado",
+                "Hoja de achira"
+              ]
+            }
+          },
+          {
+            "name": "Tamal de cerdo",
+            "description": "Con relleno de cerdo, bien sabroso.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/tamal-lojano/tamal-cerdo.webp",
+              "alt": "Tamal abierto en su hoja, con relleno de carne y salsa verde",
+              "credit": "Alejandra Mendoza Santillan, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Tamal_de_salsa_verde.jpg",
+              "focus": "50% 40%"
+            },
+            "details": {
+              "story": [
+                "El tamal lojano es masa de maíz molido, batida con manteca y caldo, rellena y envuelta en hoja de achira, que le da su aroma. Se cocina al vapor por más de una hora.",
+                "En Loja es el desayuno y el cafecito de la tarde de toda la vida, casi siempre con un café de chuspa o una taza de chocolate."
+              ],
+              "steps": [
+                "Se pela y se muele el maíz.",
+                "La masa se bate con manteca y caldo hasta que quede suave.",
+                "Se rellena, se envuelve en hoja de achira y se amarra.",
+                "Se cocina al vapor y se sirve caliente."
+              ],
+              "includes": [
+                "Masa de maíz",
+                "Carne de cerdo",
+                "Hoja de achira"
+              ]
+            }
+          },
+          {
+            "name": "Tamal de quesillo",
+            "description": "Con quesillo, suave y calientito.",
+            "photo": {
+              "src": "/photos/tamal-lojano/tamal-hoja.webp",
+              "alt": "Tamal envuelto en hoja, listo para abrir",
+              "credit": "Koffermejia, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Xoco_triangular_en_hoja_de_caballero.jpg"
+            },
+            "details": {
+              "story": [
+                "El tamal lojano es masa de maíz molido, batida con manteca y caldo, rellena y envuelta en hoja de achira, que le da su aroma. Se cocina al vapor y se sirve calientito."
+              ],
+              "steps": [
+                "Se muele el maíz.",
+                "La masa se bate con manteca y caldo.",
+                "Se rellena, se envuelve en hoja de achira y se amarra.",
+                "Se cocina al vapor."
+              ],
+              "includes": [
+                "Masa de maíz",
+                "Quesillo",
+                "Hoja de achira"
+              ]
+            }
+          },
+          {
+            "name": "Humita",
+            "description": "De choclo tierno, para el café.",
+            "details": {
+              "story": [
+                "La humita se hace con choclo tierno molido, queso y un toque de dulce o de sal, envuelta en las mismas hojas del choclo y cocinada al vapor. Es suave y algo dulce."
+              ]
+            },
+            "photo": {
+              "src": "/photos/tamal-lojano/humitas.webp",
+              "alt": "Humita abierta sobre su hoja de choclo",
+              "credit": "E4024, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Humitas_(open).jpg",
+              "focus": "50% 50%"
+            }
+          },
+          {
+            "name": "Quimbolito",
+            "description": "Dulce y esponjoso, al vapor.",
+            "details": {
+              "story": [
+                "El quimbolito es el dulce de la casa: una masa esponjosa de harina, mantequilla y huevo, con pasas, cocinada al vapor en hoja de achira. Va perfecto con el café."
+              ]
+            },
+            "photo": {
+              "src": "/photos/tamal-lojano/quimbolitos.webp",
+              "alt": "Café con quimbolitos envueltos en hoja",
+              "credit": "TupakAmaruIshkay, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_Quimbolitos.jpg",
+              "focus": "50% 50%"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Motes",
+        "items": [
+          {
+            "name": "Mote con chicharrón",
+            "description": "Mote tierno con chicharrón crocante.",
+            "details": {
+              "story": [
+                "El mote es maíz seco cocido hasta que se abre y queda tierno. Con chicharrón de cerdo crocante es un clásico de la sierra."
+              ],
+              "steps": [
+                "Se remoja y se cocina el mote.",
+                "Se fríe el cerdo en su propia grasa.",
+                "Se sirve junto, bien caliente."
+              ],
+              "includes": [
+                "Mote",
+                "Chicharrón",
+                "Cebolla curtida"
+              ]
+            }
+          },
+          {
+            "name": "Mote pillo",
+            "description": "Mote salteado con huevo, como se come en Loja.",
+            "details": {
+              "story": [
+                "El mote pillo es mote revuelto en la paila con huevo, cebolla y achiote. Sencillo, rendidor y muy del sur del Ecuador."
+              ],
+              "steps": [
+                "Se hace un refrito con cebolla y achiote.",
+                "Se añade el mote cocido.",
+                "Se incorpora el huevo y se revuelve.",
+                "Se termina con cebollín."
+              ],
+              "includes": [
+                "Mote",
+                "Huevo",
+                "Cebolla",
+                "Achiote"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Sánduches",
+        "items": [
+          {
+            "name": "Prensado mixto",
+            "description": "Prensado calientito con jamón y queso.",
+            "details": {
+              "story": [
+                "El prensado es un sánduche que se aplasta en plancha caliente hasta que el pan queda crocante y el relleno se funde."
+              ],
+              "steps": [
+                "Se arma el pan con jamón y queso.",
+                "Se prensa en la plancha.",
+                "Se sirve caliente."
+              ],
+              "includes": [
+                "Pan",
+                "Jamón",
+                "Queso"
+              ]
+            }
+          },
+          {
+            "name": "Prensado de queso",
+            "description": "Prensado y con queso derretido.",
+            "details": {
+              "story": [
+                "Un prensado de queso es pan dorado y aplastado en la plancha, con el queso derretido adentro. El compañero perfecto del café."
+              ],
+              "steps": [
+                "Se arma el pan con queso.",
+                "Se prensa en la plancha.",
+                "Se sirve caliente."
+              ],
+              "includes": [
+                "Pan",
+                "Queso",
+                "Mantequilla"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Bebidas calientes y frías",
+        "items": [
+          {
+            "name": "Café de chucho",
+            "description": "Café de olla, el de toda la vida.",
+            "details": {
+              "story": [
+                "Es el café de antes, hecho en casa y colado en tela, de aroma fuerte. Así se ha tomado siempre en muchas casas lojanas."
+              ],
+              "steps": [
+                "Se calienta el agua.",
+                "Se pasa el café molido por el colador de tela.",
+                "Se sirve caliente."
+              ],
+              "includes": [
+                "Café molido",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Aguas aromáticas",
+            "description": "Para acompañar el tamal.",
+            "details": {
+              "story": [
+                "Las aguas aromáticas son infusiones de hierbas como cedrón, toronjil o manzanilla. Calientan sin pesar."
+              ],
+              "steps": [
+                "Se calienta el agua.",
+                "Se deja reposar la infusión unos minutos.",
+                "Se cuela y se sirve."
+              ],
+              "includes": [
+                "Hierbas aromáticas",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Café con leche",
+            "details": {
+              "story": [
+                "Mitad café, mitad leche caliente: la taza de siempre para acompañar un tamal o una humita."
+              ],
+              "steps": [
+                "Se pasa el café.",
+                "Se calienta la leche.",
+                "Se mezclan al gusto."
+              ],
+              "includes": [
+                "Café",
+                "Leche"
+              ]
+            },
+            "options": [
+              {
+                "label": "Leche",
+                "choices": [
+                  "Entera",
+                  "Deslactosada"
+                ]
+              },
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Leche con chocolate",
+            "details": {
+              "story": [
+                "Chocolate disuelto en leche caliente, una bebida que en la sierra acompaña la merienda desde hace generaciones."
+              ],
+              "steps": [
+                "Se calienta la leche.",
+                "Se disuelve el chocolate.",
+                "Se bate para que haga espuma."
+              ],
+              "includes": [
+                "Leche",
+                "Chocolate o cacao",
+                "Azúcar"
+              ]
+            }
+          },
+          {
+            "name": "Capuccino",
+            "details": {
+              "story": [
+                "El capuchino nació en Italia: espresso, leche caliente y una capa generosa de espuma."
+              ],
+              "steps": [
+                "Se prepara el espresso.",
+                "Se vaporiza la leche.",
+                "Se sirve la leche con su espuma sobre el café."
+              ],
+              "includes": [
+                "Espresso",
+                "Leche",
+                "Canela o cacao"
+              ]
+            },
+            "options": [
+              {
+                "label": "Leche",
+                "choices": [
+                  "Entera",
+                  "Deslactosada"
+                ]
+              },
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Jugos",
+            "description": "Pregunta las frutas del día.",
+            "details": {
+              "story": [
+                "El Ecuador tiene fruta todo el año, y un jugo recién licuado es la forma más rica de aprovecharla. Pregunta qué frutas hay hoy."
+              ],
+              "steps": [
+                "Se lava y pela la fruta.",
+                "Se licúa con agua o leche.",
+                "Se cuela si hace falta y se sirve."
+              ],
+              "includes": [
+                "Fruta fresca",
+                "Agua o leche",
+                "Azúcar al gusto"
+              ]
+            },
+            "options": [
+              {
+                "label": "Preparado",
+                "choices": [
+                  "En agua",
+                  "En leche"
+                ]
+              },
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Batidos",
+            "details": {
+              "story": [
+                "El batido es fruta licuada con leche hasta quedar espeso y cremoso. Refresca y también llena."
+              ],
+              "steps": [
+                "Se trocea la fruta.",
+                "Se licúa con leche y hielo.",
+                "Se sirve al momento."
+              ],
+              "includes": [
+                "Fruta",
+                "Leche",
+                "Azúcar al gusto"
+              ]
+            }
+          },
+          {
+            "name": "Agua sin gas",
+            "details": {
+              "story": [
+                "Agua embotellada sin gas, para acompañar cualquier plato."
+              ],
+              "steps": [],
+              "includes": [
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Temperatura",
+                "choices": [
+                  "Bien fría",
+                  "Al ambiente"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Coca Cola",
+            "details": {
+              "story": [
+                "La gaseosa de cola de siempre, para acompañar lo que pidas."
+              ],
+              "steps": [],
+              "includes": [
+                "Agua carbonatada",
+                "Azúcar",
+                "Saborizantes"
+              ]
+            },
+            "options": [
+              {
+                "label": "Temperatura",
+                "choices": [
+                  "Bien fría",
+                  "Al ambiente"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Especialidades de verde",
+        "items": [
+          {
+            "name": "Empanada de verde de pollo",
+            "description": "Masa de verde rellena, bien dorada.",
+            "details": {
+              "story": [
+                "La empanada de verde usa masa de plátano verde en lugar de harina de trigo. Frita queda crocante por fuera y suave por dentro."
+              ],
+              "steps": [
+                "Se cocina y se maja el verde.",
+                "Se estira la masa y se rellena.",
+                "Se cierra y se fríe hasta dorar."
+              ],
+              "includes": [
+                "Plátano verde",
+                "Pollo",
+                "Cebolla"
+              ]
+            }
+          },
+          {
+            "name": "Bolón de verde con chicharrón",
+            "photo": {
+              "src": "/photos/tamal-lojano/bolon.webp",
+              "alt": "Bolón de verde recién hecho",
+              "credit": "Z thomas, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Bol%C3%B3n_de_verde_Santa_cruz_2021-11-14.jpg",
+              "focus": "50% 50%"
+            },
+            "details": {
+              "story": [
+                "El bolón es verde o maduro majado, mezclado con su relleno y formado en una bola grande. Es un desayuno que llena y que sabe a casa."
+              ],
+              "steps": [
+                "Se fríe o se cocina el plátano.",
+                "Se maja todavía caliente.",
+                "Se mezcla con el relleno.",
+                "Se forma la bola y se dora."
+              ],
+              "includes": [
+                "Plátano verde",
+                "Chicharrón",
+                "Sal"
+              ]
+            }
+          },
+          {
+            "name": "Bolón de maduro con queso",
+            "details": {
+              "story": [
+                "El bolón es verde o maduro majado, mezclado con su relleno y formado en una bola grande. Es un desayuno que llena y que sabe a casa."
+              ],
+              "steps": [
+                "Se fríe o se cocina el plátano.",
+                "Se maja todavía caliente.",
+                "Se mezcla con el relleno.",
+                "Se forma la bola y se dora."
+              ],
+              "includes": [
+                "Plátano maduro",
+                "Queso",
+                "Sal"
+              ]
+            }
+          },
+          {
+            "name": "Tigrillo tradicional",
+            "description": "Con queso, huevo y chicharrón.",
+            "details": {
+              "story": [
+                "El tigrillo es un desayuno del sur del Ecuador, muy querido en Loja y El Oro: verde cocido, majado y revuelto en la paila con huevo y queso."
+              ],
+              "steps": [
+                "Se cocina el verde hasta que esté suave.",
+                "Se maja en trozos.",
+                "Se saltea con un refrito de cebolla.",
+                "Se le mezcla huevo y queso y se sirve caliente."
+              ],
+              "includes": [
+                "Plátano verde",
+                "Huevo",
+                "Queso",
+                "Chicharrón"
+              ]
+            }
+          },
+          {
+            "name": "Tigrillo especial",
+            "description": "Con queso, huevo, chicharrón, chorizo y ensalada.",
+            "details": {
+              "story": [
+                "La versión más completa del tigrillo: verde majado con huevo y queso, más chicharrón, chorizo y ensalada. Para llegar con hambre."
+              ],
+              "steps": [
+                "Se cocina el verde hasta que esté suave.",
+                "Se maja en trozos.",
+                "Se saltea con un refrito de cebolla.",
+                "Se le mezcla huevo y queso y se sirve caliente."
+              ],
+              "includes": [
+                "Plátano verde",
+                "Huevo y queso",
+                "Chicharrón y chorizo",
+                "Ensalada"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Porciones",
+        "items": [
+          {
+            "name": "Porción de queso",
+            "details": {
+              "story": [
+                "Queso fresco, suave y poco salado, el acompañante habitual del mote, la humita o el verde."
+              ],
+              "steps": [
+                "Se corta el queso fresco.",
+                "Se sirve en plato aparte."
+              ],
+              "includes": [
+                "Queso fresco"
+              ]
+            }
+          },
+          {
+            "name": "Huevos revueltos",
+            "details": {
+              "story": [
+                "Huevos batidos y cocinados a fuego suave para que queden cremosos."
+              ],
+              "steps": [
+                "Se baten los huevos.",
+                "Se cocinan en la sartén removiendo.",
+                "Se sirven calientes."
+              ],
+              "includes": [
+                "Huevo",
+                "Mantequilla o aceite",
+                "Sal"
+              ]
+            }
+          },
+          {
+            "name": "Huevo frito",
+            "details": {
+              "story": [
+                "Un huevo frito, el complemento de siempre para el verde o el mote."
+              ],
+              "steps": [
+                "Se calienta la sartén.",
+                "Se fríe el huevo.",
+                "Se sirve de inmediato."
+              ],
+              "includes": [
+                "Huevo",
+                "Aceite",
+                "Sal"
+              ]
+            }
+          },
+          {
+            "name": "Porción de chicharrón",
+            "details": {
+              "story": [
+                "Trozos de cerdo cocidos y fritos en su propia grasa hasta quedar dorados y crocantes."
+              ],
+              "steps": [
+                "Se trocea el cerdo y se sazona.",
+                "Se cocina a fuego lento.",
+                "Se dora en su grasa."
+              ],
+              "includes": [
+                "Cerdo",
+                "Sal",
+                "Ajo"
+              ]
+            }
+          },
+          {
+            "name": "Porción de ají",
+            "details": {
+              "story": [
+                "El ají criollo no falta en la mesa lojana: se muele y se mezcla con cebolla, tomate de árbol u otros ingredientes, según la casa."
+              ],
+              "steps": [
+                "Se limpia el ají.",
+                "Se muele o licúa.",
+                "Se sazona al gusto."
+              ],
+              "includes": [
+                "Ají",
+                "Cebolla",
+                "Sal"
+              ]
+            }
+          },
+          {
+            "name": "Porción de mayonesa",
+            "details": {
+              "story": [
+                "Salsa cremosa de aceite y huevo, para quien quiera sumarla a su sánduche o bolón."
+              ],
+              "steps": [
+                "Se porciona.",
+                "Se sirve aparte."
+              ],
+              "includes": [
+                "Aceite",
+                "Huevo",
+                "Limón"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true,
+    "ordering": true
+  },
+  "features": [
+    "Delivery",
+    "Para llevar",
+    "Aceptamos reservas",
+    "Wifi"
+  ],
+  "whatsappMessage": "Hola, El Tamal Lojano. Quisiera hacer un pedido.",
+  "photos": {
+    "hero": {
+      "src": "/photos/tamal-lojano/hero.webp",
+      "alt": "Humitas recién salidas del horno sobre un plato oscuro",
+      "credit": "YesselNay, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Huminta_al_horno.jpg",
+      "focus": "50% 50%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/tamal-lojano/humitas.webp",
+        "alt": "Humita abierta sobre su hoja de choclo",
+        "credit": "E4024, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Humitas_(open).jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/tamal-lojano/humitas-plato.webp",
+        "alt": "Humitas servidas en plato",
+        "credit": "JordiCuber, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Humitas_(3).jpg",
+        "focus": "50% 40%"
+      },
+      {
+        "src": "/photos/tamal-lojano/quimbolitos.webp",
+        "alt": "Café con quimbolitos envueltos en hoja",
+        "credit": "TupakAmaruIshkay, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_Quimbolitos.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/tamal-lojano/bolon.webp",
+        "alt": "Bolón de verde recién hecho",
+        "credit": "Z thomas, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Bol%C3%B3n_de_verde_Santa_cruz_2021-11-14.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/tamal-lojano/bolon-queso.webp",
+        "alt": "Bolón de queso y chicharrón servido en plato blanco",
+        "credit": "Pablo Jarrín, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Bolon_ecuatoriano_de_queso_y_chicharr%C3%B3n.jpg",
+        "focus": "50% 45%"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "El tamal, desde todos los ángulos",
+    "text": "Gíralo en 3D antes de pedirlo y míralo tal como llega a tu mesa."
+  },
+  "tour": {
+    "title": "Conoce el local antes de venir",
+    "text": "Mira las mesas y la entrada antes de pasar por tu tamal.",
+    "scenes": [
+      {
+        "name": "Salón",
+        "src": "/tours/cafeteria/salon.webp",
+        "yaw": 15,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/comfy_cafe"
+      }
+    ]
+  }
+}

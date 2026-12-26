@@ -1,0 +1,183 @@
+---
+/**
+ * One page per catalog item, only for businesses with catalog.detailPages on: big photo (opens the
+ * viewer), what it is and how it is made (or, for a service, the steps), the options to order it,
+ * its 3D model when there is one, and the 360° tour further down.
+ */
+import Site from '../../../layouts/Site.astro';
+import Icon from '../../../components/Icon.astro';
+import Photo from '../../../components/Photo.astro';
+import ModelStage from '../../../components/ModelStage.astro';
+import Tour from '../../../components/Tour.astro';
+import Order from '../../../components/Order.astro';
+import { liveTenant } from '../../../server/saas/live';
+import { notice } from '../../../server/saas/notice.ts';
+import { latest } from '../../../server/saas/revisions.ts';
+import { formatPrice, itemPath, itemSlug, publicUrl, whatsappHref } from '../../../lib/links';
+import { RUBRO_CONFIG, isFood as sellsFood } from '../../../rubros';
+import { SAMPLE_MODEL } from '../../../lib/sample';
+import { THEMES } from '../../../themes/registry';
+
+export const prerender = false;
+
+const live = liveTenant(Astro.params.slug);
+if (live?.view !== 'visible') return notice(live);
+const t = live.tenant;
+const found = !t.catalog.detailPages ? undefined : t.catalog.categories
+  .flatMap((c) => c.items.map((item) => ({ item, category: c.name })))
+  .find((x) => itemSlug(x.item.name) === Astro.params.item);
+if (!found) {
+  // A renamed item keeps its first address as its id, so links already shared still arrive.
+  const renamed = t.catalog.detailPages && latest(t.slug)?.content.categories.flatMap((c) => c.items).find((i) => i.id === Astro.params.item);
+  return Astro.redirect(renamed ? itemPath(t.slug, renamed.name) : `/${t.slug}/#menu`, 302);
+}
+Astro.response.headers.set('cache-control', 'no-cache');
+const { item, category } = found;
+const theme = THEMES[t.theme];
+const cfg = RUBRO_CONFIG[t.rubro];
+const main = t.locations[0];
+const isFood = sellsFood(t.rubro); // a dish, not a service
+// Its own scan; in a demo, the sample meanwhile. An active business never shows a sample to its customers.
+const scanned = !!item.model3d && item.model3d !== SAMPLE_MODEL;
+const model = !isFood || !t.model3d ? undefined : scanned ? item.model3d : t.status === 'demo' ? SAMPLE_MODEL : undefined;
+const d = item.details;
+const ordering = t.catalog.ordering && item.available;
+const showPrice = t.catalog.showPrices && item.price !== undefined;
+const pageUrl = publicUrl(t.slug, itemPath(t.slug, item.name), Astro.url);
+const ctaText = isFood ? 'Pedir por WhatsApp' : cfg.primaryCta;
+const ctaMessage = isFood
+  ? `Hola, quiero pedir ${item.name}: ${pageUrl}`
+  : `Hola, quiero agendar una cita para ${item.name}: ${pageUrl}`;
+const others = t.catalog.categories.flatMap((c) => c.items).filter((i) => i.name !== item.name && i.photo).slice(0, 3);
+const credits = [item.photo, ...(t.tour?.scenes ?? [])].filter((p) => p?.credit);
+---
+<Site tenant={t} themeColor={theme.themeColor} title={`${item.name} · ${t.shortName ?? t.name}`} description={item.description}>
+  <header class="topbar is-solid">
+    <a class="topbar__back" href={`/${t.slug}/#menu`}><span aria-hidden="true">←</span> {t.catalog.title ?? cfg.catalogTitle}</a>
+    <a class="topbar__name" href={`/${t.slug}/`}>{t.shortName ?? t.name}</a>
+  </header>
+
+  <main id="menu" class="item">
+    <section class:list={['item__hero', 'wrap', !item.photo && 'item__hero--plain']}>
+      {item.photo && <Photo photo={item.photo} label={item.name} eager class="item__photo" vt={`foto-${itemSlug(item.name)}`} />}
+      <div class="item__body" data-enter>
+        <span class="eyebrow">{category}</span>
+        <h1>{item.name}</h1>
+        {item.description && <p class="item__lead">{item.description}</p>}
+        {item.tags.length > 0 && <p class="row__tags">{item.tags.map((tag) => <span class="tag">{tag}</span>)}</p>}
+        {showPrice && <p class="item__price"><span class="price">{formatPrice(item.price)}</span></p>}
+
+        {/* One action only: add to the order, or ask by WhatsApp. The 3D button is the small extra. */}
+        <form class="item__order" onsubmit="return false">
+          {ordering && item.options.map((o) => (
+            <label class="opt order__field">{o.label}
+              <select data-label={o.label}>{o.choices.map((c) => <option>{c}</option>)}</select>
+            </label>
+          ))}
+          {ordering ? (
+            <button type="button" class="btn" data-add={item.name}><span class="add__label">Agregar a mi pedido</span></button>
+          ) : (
+            <a class="btn btn--wa" href={whatsappHref(main, ctaMessage)} target="_blank" rel="noopener"><Icon name="whatsapp" />{ctaText}</a>
+          )}
+          {model && (
+            <button type="button" class="btn btn--ghost item__3d-open" data-open-3d><Icon name="cube" />Ver en 3D</button>
+          )}
+        </form>
+      </div>
+    </section>
+
+    {d && (d.story.length > 0 || d.steps.length > 0 || d.includes.length > 0) && (
+      <section class="section" id="historia"><div class="wrap story">
+        {d.story.length > 0 && (
+          <div>
+            <h2>{isFood ? 'La historia del plato' : 'En qué consiste'}</h2>
+            {d.story.map((p) => <p>{p}</p>)}
+          </div>
+        )}
+        {d.steps.length > 0 && (
+          <div>
+            <h2>{isFood ? 'Cómo se prepara' : 'Paso a paso'}</h2>
+            <ol class="item__steps">{d.steps.map((s) => <li>{s}</li>)}</ol>
+          </div>
+        )}
+        {(d.includes.length > 0 || d.excludes.length > 0) && (
+          <div class="item__lists">
+            {d.includes.length > 0 && (
+              <div><h3>{isFood ? 'Lleva' : 'Incluye'}</h3><ul>{d.includes.map((s) => <li>{s}</li>)}</ul></div>
+            )}
+            {d.excludes.length > 0 && (
+              <div><h3>No incluye</h3><ul>{d.excludes.map((s) => <li>{s}</li>)}</ul></div>
+            )}
+          </div>
+        )}
+        {!isFood && (
+          <a class="btn btn--wa" href={whatsappHref(main, ctaMessage)} target="_blank" rel="noopener"><Icon name="whatsapp" />{ctaText}</a>
+        )}
+      </div></section>
+    )}
+
+    {model && (
+      <section class="section item__3d" id="ver-3d" aria-labelledby="item-3d">
+        <div class="wrap m3d">
+          <div class="section-head" style="margin:0">
+            <span class="eyebrow">Ver en 3D</span>
+            <h2 id="item-3d">Así llega a tu mesa</h2>
+            <p class="m3d__note">Muévelo con el dedo para verlo por todos lados.{!scanned && ' Modelo de ejemplo: aquí va el plato real, escaneado en el local.'}</p>
+          </div>
+          <ModelStage src={model} alt={item.name} />
+        </div>
+      </section>
+    )}
+
+    <Tour tenant={t} />
+
+    {others.length > 0 && (
+      <section class="section item__more" id="mas"><div class="wrap">
+        <h2>{isFood ? 'También te puede gustar' : 'También te puede interesar'}</h2>
+        <div class="featured">
+          {others.map((o) => (
+            <a class="dish" href={itemPath(t.slug, o.name)}>
+              <Photo photo={o.photo} label={o.name} zoom={false} vt={`foto-${itemSlug(o.name)}`} />
+              <h3>{o.name}</h3>
+            </a>
+          ))}
+        </div>
+      </div></section>
+    )}
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <strong>{t.name}</strong>
+      <span>{main.address}, Loja · <a href={`tel:${main.phone}`}>{main.phoneDisplay}</a></span>
+      {t.status === 'demo' && <span class="demo-note">Demo preparada para {t.name}. Fotos y modelos de referencia: se reemplazan por los del local.</span>}
+      {credits.length > 0 && (
+        <details class="credits">
+          <summary>Créditos de las fotos</summary>
+          <ul>{credits.map((p) => <li>{p!.source ? <a href={p!.source} target="_blank" rel="noopener">{p!.credit}</a> : p!.credit}</li>)}</ul>
+        </details>
+      )}
+    </div>
+  </footer>
+
+  {model && (
+    <dialog class="lb m3d-full" aria-label={`${item.name} en 3D`}>
+      <div class="m3d-full__stage"><ModelStage src={model} alt={item.name} full /></div>
+      <div class="lb__bar"><button type="button" class="lb__btn" data-close-3d aria-label="Cerrar">×</button></div>
+    </dialog>
+  )}
+
+  {t.catalog.ordering && <Order tenant={t} />}
+  <a class="fab" href={whatsappHref(main, t.whatsappMessage)} target="_blank" rel="noopener" aria-label={`Escribir a ${t.name} por WhatsApp`}>
+    <Icon name="whatsapp" />
+  </a>
+</Site>
+
+<script>
+  const full = document.querySelector<HTMLDialogElement>('.m3d-full');
+  document.querySelector('[data-open-3d]')?.addEventListener('click', () => full?.showModal());
+  full?.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t === full || t.closest('[data-close-3d]')) full.close();
+  });
+</script>

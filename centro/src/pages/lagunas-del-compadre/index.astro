@@ -1,0 +1,493 @@
+---
+/** Lagunas del Compadre: a mountain map of contour lines and a packing list that sends what you are missing. */
+import '@fontsource-variable/sofia-sans-extra-condensed';
+import '@fontsource-variable/commissioner';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('lagunas-del-compadre');
+const [s] = n.sedes;
+const listas: Record<string, string[]> = {
+  'Un día de caminata': [
+    'Mochila pequeña',
+    'Botas o zapatos de agarre',
+    'Impermeable',
+    'Botella de agua',
+    'Gorra y bloqueador',
+    'Linterna',
+  ],
+  'Acampar una noche': ['Carpa', 'Bolsa de dormir', 'Aislante', 'Cocineta y gas', 'Linterna', 'Impermeable', 'Botas'],
+  'Ir de pesca': ['Caña y carrete', 'Anzuelos y señuelos', 'Botas de caucho', 'Impermeable', 'Gorra', 'Navaja'],
+};
+/** Contour lines of an invented hill: nested wobbly rings, generated once at build time. */
+const curvas = [...Array(15)].map((_, k) => {
+  const r = 40 + k * 46;
+  const pts = [...Array(73)].map((__, i) => {
+    const a = (i * Math.PI) / 36;
+    const w = r * (1 + 0.13 * Math.sin(a * 3 + k * 0.22) + 0.08 * Math.cos(a * 5 - k * 0.3));
+    return `${(560 + w * 1.35 * Math.cos(a)).toFixed(0)} ${(380 + w * Math.sin(a)).toFixed(0)}`;
+  });
+  return `M${pts.join('L')}Z`;
+});
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <Foto id="lagunas-del-compadre/hero" prioridad sizes="100vw" class="hero__f" />
+    <svg class="cotas" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {curvas.map((d, i) => (
+        <path d={d} style={`--i:${i}`} class={i % 4 ? '' : 'g'} />
+      ))}
+    </svg>
+    <div class="niebla" aria-hidden="true">
+      <i></i>
+      <i></i>
+      <i></i>
+    </div>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>
+        <span>Lagunas del</span> Compadre
+      </h1>
+      <p data-entra style="--i:1">
+        Todo para acampar, caminar y pescar. Equípate en el centro de Loja antes de subir.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn lona" href="#lista">
+          Armar mi mochila
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="lista" id="lista">
+      <svg class="mapa-c" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {curvas.map((d, i) => (
+          <path d={d} class={i % 4 ? '' : 'g'} />
+        ))}
+      </svg>
+      <h2>¿Qué te falta?</h2>
+      <div class="plan" role="group" aria-label="Plan">
+        {Object.keys(listas).map((k, i) => (
+          <button type="button" aria-pressed={i === 1 ? 'true' : 'false'} data-l={JSON.stringify(listas[k])}>
+            {k}
+          </button>
+        ))}
+      </div>
+      <p>Marca lo que ya tienes.</p>
+      <ul class="cosas"></ul>
+      <div class="lista__r">
+        <p aria-live="polite"></p>
+        <a class="btn lona" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir lo que falta
+        </a>
+      </div>
+    </section>
+
+    <section class="fotos">
+      <Foto id="lagunas-del-compadre/carpa" sizes="(min-width:900px) 60vw, 100vw" ampliar />
+      <Foto id="lagunas-del-compadre/botas" sizes="(min-width:900px) 40vw, 50vw" ampliar />
+      <Foto id="lagunas-del-compadre/niebla" sizes="(min-width:900px) 40vw, 50vw" ampliar />
+    </section>
+
+    <section class="frio">
+      <Foto id="lagunas-del-compadre/fogata" sizes="100vw" />
+      <div>
+        <h2>Arriba hace frío de verdad</h2>
+        <p>
+          En el páramo llueve sin avisar y la noche baja la temperatura. Cuéntanos a dónde vas y te decimos qué llevar y qué dejar en casa.
+        </p>
+        <a class="btn lona" href={wa(n, 'Hola, voy a salir a la montaña. Mi destino es: ')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Preguntar antes de subir
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Juan de Salinas y Simón Bolívar" nota="En la esquina. Al mediodía cerramos un rato." />
+</Sitio>
+
+<script>
+  import { dicho, elegido, elige, pon, todos, uno } from '../../kit/cliente';
+  const planes = uno('.plan');
+  const mochila = uno('.cosas');
+
+  /** What is not ticked yet is what the visitor needs to buy. */
+  function cuenta() {
+    const falta = todos<HTMLInputElement>('input:not(:checked)', mochila).map((cosa) => cosa.value);
+    const plan = dicho(elegido(planes));
+    let resumen = 'Mochila completa. Buen viaje.';
+    if (falta.length) resumen = falta.length === 1 ? 'Te falta 1 cosa' : `Te faltan ${falta.length} cosas`;
+    uno('.lista__r p').textContent = resumen;
+    pon(
+      uno('.lista [data-wa]'),
+      falta.length
+        ? `Hola, voy a ${plan === 'un día de caminata' ? 'caminar un día' : plan}. Me falta:\n${falta.map((cosa) => `• ${cosa}`).join('\n')}\n¿Qué tienen y a qué precio?`
+        : 'Hola, quisiera revisar mi equipo antes de salir.',
+    );
+  }
+  function prepara(b: HTMLButtonElement) {
+    const cosas: string[] = JSON.parse(b.dataset.l!);
+    mochila.innerHTML = cosas
+      .map((cosa) => `<li><label><input type="checkbox" value="${cosa}"><i></i><span>${cosa}</span></label></li>`)
+      .join('');
+    cuenta();
+  }
+  mochila.addEventListener('change', cuenta);
+  elige(planes, prepara);
+  prepara(elegido(planes));
+</script>
+
+<style is:global>
+  :root {
+    --lago: #0c3b4a;
+    --lona: #ff7a1a;
+    --nieve: #eef3f3;
+    --tinta: #07222b;
+    --foco: var(--lona);
+    --boton: var(--lona);
+    --boton-tinta: #1b0a00;
+    --radio: 0;
+    --legal: #07222b;
+    --legal-tinta: #b7ccd1;
+    --cierre: var(--nieve);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--lona);
+    --pin-tinta: #1b0a00;
+  }
+  body {
+    font-family: 'Commissioner Variable', sans-serif;
+    background: var(--nieve);
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-family: 'Sofia Sans Extra Condensed Variable', sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.015em;
+  }
+  .btn {
+    border-radius: 6px;
+    font-weight: 650;
+  }
+  .lona,
+  .ir {
+    background: var(--lona);
+    color: #1b0a00;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .hero {
+    background: var(--lago);
+    color: #fff;
+  }
+  .hero > .hero__f::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--lago), rgb(12 59 74 / 0) 58%);
+  }
+  .hero__t {
+    padding-top: 0;
+  }
+  .hero h1 {
+    font-size: min(27vw, 17.6svh);
+    line-height: 0.76;
+    margin-top: -0.62em;
+  }
+  .hero h1 span {
+    display: block;
+    font-size: 0.46em;
+    line-height: 1;
+  }
+
+  /* First the map of the mountain; then the fog lifts and the place is there. Leaving, the fog comes back. */
+  .hero > :is(.cotas, .niebla) {
+    grid-area: 1 / 1;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: clip;
+  }
+  .cotas path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1;
+    opacity: 0.2;
+  }
+  .cotas .g {
+    stroke-width: 2.4;
+  }
+  .niebla i {
+    position: absolute;
+    inset: 8% -45% -12%;
+    opacity: calc(var(--p, 0) * 1.3);
+    background: radial-gradient(closest-side, rgb(238 243 243 / 0.95), rgb(238 243 243 / 0));
+    translate: calc((1 - var(--p, 1)) * var(--va)) 0;
+  }
+  .niebla i:nth-child(1) {
+    --va: -40%;
+  }
+  .niebla i:nth-child(2) {
+    --va: 46%;
+    top: 30%;
+  }
+  .niebla i:nth-child(3) {
+    --va: -22%;
+    top: 52%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero > .hero__f {
+      animation: despeja 2.2s 0.7s ease-out backwards;
+    }
+    .cotas path {
+      animation: nivel 2.6s calc(var(--i) * 60ms) ease-out backwards;
+    }
+    .niebla i {
+      animation: sube 4s 0.3s cubic-bezier(0.4, 0, 0.3, 1) backwards;
+    }
+  }
+  @keyframes despeja {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes nivel {
+    0% {
+      opacity: 0;
+      transform: scale(0.96);
+      transform-origin: 47% 47%;
+    }
+    35% {
+      opacity: 0.9;
+    }
+  }
+  @keyframes sube {
+    from {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(21.4vw, 44svh);
+      white-space: nowrap;
+    }
+    .hero h1 span {
+      font-size: 0.3em;
+    }
+  }
+
+  .lista {
+    position: relative;
+    padding: 76px var(--lado);
+    overflow: clip;
+    isolation: isolate;
+    background: #dce9e4;
+  }
+  .mapa-c {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  .mapa-c path {
+    fill: none;
+    stroke: #7fb0a2;
+    stroke-width: 1;
+    opacity: 0.75;
+  }
+  .mapa-c .g {
+    stroke-width: 2.2;
+  }
+  .lista h2,
+  .frio h2 {
+    font-size: clamp(4.2rem, 21vw, 11rem);
+    line-height: 0.8;
+  }
+  .plan {
+    display: grid;
+    margin: 26px 0 18px;
+    gap: 8px;
+  }
+  .plan button {
+    min-height: 54px;
+    text-align: left;
+    padding: 0 18px;
+    background: #fff;
+    font-weight: 600;
+    font-size: 1.06rem;
+    border-radius: 6px;
+  }
+  .plan [aria-pressed='true'] {
+    background: var(--lago);
+    color: #fff;
+  }
+  .lista > p {
+    font-size: 1.1rem;
+  }
+  .cosas {
+    margin: 10px 0 24px;
+  }
+  .cosas label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    border-bottom: 1.5px solid var(--lago);
+    cursor: pointer;
+    font-size: 1.16rem;
+    font-weight: 550;
+  }
+  .cosas input {
+    position: absolute;
+    opacity: 0;
+  }
+  .cosas i {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 2.5px solid var(--lago);
+    border-radius: 5px;
+    background: #fff;
+    display: grid;
+    place-items: center;
+  }
+  .cosas input:checked + i {
+    background: var(--lago);
+  }
+  .cosas input:checked + i::after {
+    content: '';
+    width: 15px;
+    height: 7px;
+    border: solid #fff;
+    border-width: 0 0 3px 3px;
+    transform: translateY(-2px) rotate(-45deg);
+  }
+  .cosas input:checked ~ span {
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+  .cosas input:focus-visible + i {
+    outline: 3px solid var(--lona);
+    outline-offset: 3px;
+  }
+  .lista__r p {
+    font:
+      800 2.7rem / 0.95 'Sofia Sans Extra Condensed Variable',
+      sans-serif;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .lista__r .btn {
+    width: 100%;
+  }
+
+  .fotos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .fotos .marco {
+    height: 60vw;
+  }
+  .fotos .marco:first-child {
+    grid-column: 1 / -1;
+    height: 72vw;
+  }
+
+  .frio {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+    color: #fff;
+    background: #0b0503;
+  }
+  .frio > * {
+    grid-area: 1 / 1;
+  }
+  .frio .marco {
+    height: 100%;
+    min-height: 92svh;
+    z-index: -1;
+    opacity: 0.75;
+  }
+  .frio > div {
+    align-self: end;
+    padding: 60px var(--lado);
+    background: linear-gradient(to top, rgb(11 5 3 / 0.92) 60%, transparent);
+  }
+  .frio p {
+    margin: 18px 0 24px;
+    font-size: 1.14rem;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 900px) {
+    .lista {
+      padding: 120px var(--lado);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      align-content: center;
+    }
+    .lista > * {
+      grid-column: 1;
+    }
+    .cosas {
+      grid-column: 2;
+      grid-row: 1 / 5;
+      margin: 0;
+      align-self: center;
+    }
+    .lista .mapa-c {
+      grid-column: auto;
+    }
+    .cosas label {
+      min-height: 74px;
+      font-size: 1.5rem;
+    }
+    .lista__r {
+      margin-top: 30px;
+    }
+    .lista__r .btn {
+      width: auto;
+    }
+    .fotos {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+    .fotos .marco,
+    .fotos .marco:first-child {
+      grid-column: auto;
+      height: 44vw;
+      max-height: 720px;
+    }
+    .frio > div {
+      padding: 120px var(--lado) 80px;
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .frio h2 {
+      grid-row: 1 / 3;
+    }
+    .frio .btn {
+      justify-self: start;
+    }
+  }
+</style>

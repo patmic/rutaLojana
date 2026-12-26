@@ -1,0 +1,514 @@
+{
+  "slug": "pirata-cordovez",
+  "name": "El Pirata Cordovez",
+  "rubro": "restaurante",
+  "theme": "pirata",
+  "tagline": "Mariscos frescos todos los días, sin salir de Loja.",
+  "intro": "Marisquería lojana con dos locales en la ciudad, y también en Zamora y Yantzaza.",
+  "priceRange": "$5–10",
+  "cuisine": [
+    "Mariscos",
+    "Comida ecuatoriana"
+  ],
+  "locations": [
+    {
+      "name": "Parque Bolívar",
+      "address": "18 de Noviembre, sector Parque Bolívar",
+      "mapsQuery": "Pirata Cordovez, 18 de Noviembre, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=14078346519260873161",
+      "lat": -3.9944048,
+      "lng": -79.2048166,
+      "phone": "+593981275586",
+      "phoneDisplay": "098 127 5586",
+      "whatsapp": "+593959712233",
+      "hours": [
+        {
+          "days": "Todos los días",
+          "time": "8:00 – 23:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Su 08:00-23:00"
+      ]
+    },
+    {
+      "name": "Zona Militar",
+      "address": "Machala y Guayaquil, esquina",
+      "mapsQuery": "El Pirata Cordovez Loja Sucursal, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=12980886311325714182",
+      "lat": -3.9809375,
+      "lng": -79.2039375,
+      "phone": "+593939394320",
+      "phoneDisplay": "093 939 4320",
+      "hours": [
+        {
+          "days": "Todos los días",
+          "time": "8:30 – 22:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Su 08:30-22:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "title": "Carta",
+    "intro": "Pregunta los precios y la pesca del día al pedir.",
+    "detailPages": true,
+    "ordering": true,
+    "showPrices": true,
+    "categories": [
+      {
+        "name": "Ceviches y encebollado",
+        "items": [
+          {
+            "name": "Encebollado",
+            "description": "El levantamuertos de la costa, bien servido.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "options": [
+              {
+                "label": "Porción",
+                "choices": [
+                  "Normal",
+                  "Grande"
+                ]
+              }
+            ],
+            "photo": {
+              "src": "/photos/pirata-cordovez/sopa.webp",
+              "credit": "corsi photo, CC BY 2.0, flickr",
+              "source": "https://www.flickr.com/photos/11211909@N00/52062981844",
+              "alt": "Olla de sopa de mariscos con cangrejo"
+            },
+            "details": {
+              "story": [
+                "El encebollado es la sopa más querida de la costa ecuatoriana: albacora, yuca y cebolla curtida con limón.",
+                "Se come a cualquier hora, pero dicen que sabe mejor en la mañana, con chifles y un poco de ají."
+              ],
+              "steps": [
+                "Se cocina la albacora con hierbas.",
+                "La yuca se cuece aparte y espesa el caldo.",
+                "Se arma el plato con cebolla curtida y limón."
+              ],
+              "includes": [
+                "Albacora",
+                "Yuca",
+                "Cebolla curtida"
+              ]
+            }
+          },
+          {
+            "name": "Ceviche de calamar y pulpo",
+            "description": "Dos texturas, un mismo limón.",
+            "featured": true,
+            "options": [
+              {
+                "label": "Porción",
+                "choices": [
+                  "Normal",
+                  "Grande"
+                ]
+              }
+            ],
+            "photo": {
+              "src": "/photos/pirata-cordovez/ceviche-mixto.webp",
+              "alt": "Ceviche peruano con cebolla morada y camote",
+              "credit": "Juan Carlos Fonseca Mata, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Ceviche_de_Per%C3%BA_CM001.jpg",
+              "focus": "50% 50%"
+            },
+            "details": {
+              "story": [
+                "El ceviche ecuatoriano se come jugoso: marisco, limón, cebolla y tomate, con chifles o canguil al lado. Es más caldo que ensalada, y así se disfruta."
+              ],
+              "steps": [
+                "Se cocina o se cura el marisco.",
+                "Se mezcla con limón, cebolla y tomate.",
+                "Se deja reposar para que tome sabor.",
+                "Se sirve frío, con su acompañado."
+              ],
+              "includes": [
+                "Calamar",
+                "Pulpo",
+                "Limón y cebolla"
+              ]
+            }
+          },
+          {
+            "name": "Mix de marisco y conchas",
+            "description": "Para probar de todo.",
+            "photo": {
+              "src": "/photos/pirata-cordovez/ceviche.webp",
+              "credit": "sarahstierch, CC BY 2.0, flickr",
+              "source": "https://www.flickr.com/photos/7633518@N08/52858324022",
+              "alt": "Plato de ceviche con aguacate y limón"
+            },
+            "details": {
+              "story": [
+                "El ceviche ecuatoriano se come jugoso: marisco, limón, cebolla y tomate, con chifles o canguil al lado. Es más caldo que ensalada, y así se disfruta."
+              ],
+              "steps": [
+                "Se cocina o se cura el marisco.",
+                "Se mezcla con limón, cebolla y tomate.",
+                "Se deja reposar para que tome sabor.",
+                "Se sirve frío, con su acompañado."
+              ],
+              "includes": [
+                "Mariscos surtidos",
+                "Conchas",
+                "Limón y cebolla"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Arroces y platos fuertes",
+        "items": [
+          {
+            "name": "Arroz con mariscos",
+            "description": "Suelto, con sabor a mar en cada bocado.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/pirata-cordovez/arroz.webp",
+              "credit": "Red Lobster Lover Joe twitter:RLLoverJoe, dominio pÃºblico, flickr",
+              "source": "https://www.flickr.com/photos/164188154@N05/53854910435",
+              "alt": "Camarones a la plancha sobre arroz con perejil"
+            },
+            "details": {
+              "story": [
+                "El arroz se termina en la paila con el jugo de los mariscos: de ahí le viene el color y el sabor."
+              ],
+              "steps": [
+                "Se saltean los mariscos.",
+                "Se reserva su jugo.",
+                "El arroz se termina en ese jugo."
+              ],
+              "includes": [
+                "Arroz",
+                "Mariscos surtidos"
+              ]
+            }
+          },
+          {
+            "name": "Camarones al ajillo",
+            "description": "Mantequilla, ajo y poco más.",
+            "photo": {
+              "src": "/photos/pirata-cordovez/ajillo.webp",
+              "credit": "France1978, CC BY-SA 2.0, flickr",
+              "source": "https://www.flickr.com/photos/51764518@N02/52270001373",
+              "alt": "Plato de camarones a la plancha con salsa"
+            },
+            "details": {
+              "story": [
+                "Un plato de pocos ingredientes: el truco es no pasar el camarón de cocción."
+              ],
+              "includes": [
+                "Camarones",
+                "Ajo",
+                "Mantequilla"
+              ]
+            }
+          },
+          {
+            "name": "Camarones a la diabla",
+            "description": "Para quien no le teme al ají.",
+            "options": [
+              {
+                "label": "Picante",
+                "choices": [
+                  "Suave",
+                  "Medio",
+                  "Bien picante"
+                ]
+              }
+            ],
+            "photo": {
+              "src": "/photos/pirata-cordovez/langostinos.webp",
+              "credit": "Paul Lowry, CC BY 2.0, flickr",
+              "source": "https://www.flickr.com/photos/10039026@N03/54429661095",
+              "alt": "Langostinos enteros en un plato oscuro"
+            },
+            "details": {
+              "story": [
+                "Camarón salteado en una salsa roja y picante. Pregunta qué tan bravo viene hoy."
+              ],
+              "includes": [
+                "Camarones",
+                "Salsa picante"
+              ]
+            }
+          },
+          {
+            "name": "Churrasco de camarón",
+            "description": "El churrasco, versión puerto.",
+            "details": {
+              "story": [
+                "La idea del churrasco ecuatoriano, con huevo y papas, cambiando la carne por camarón."
+              ],
+              "includes": [
+                "Camarones",
+                "Huevo frito",
+                "Arroz y papas"
+              ]
+            }
+          },
+          {
+            "name": "Cazuela",
+            "description": "De verde y maní, al horno.",
+            "details": {
+              "story": [
+                "La cazuela es de la costa: masa de verde con maní, rellena de pescado o marisco y servida en su barro."
+              ],
+              "includes": [
+                "Verde",
+                "Maní",
+                "Pescado o marisco"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Frituras y bandejas",
+        "items": [
+          {
+            "name": "Corvina frita",
+            "description": "Entera o en filete, bien dorada.",
+            "photo": {
+              "src": "/photos/pirata-cordovez/corvina.webp",
+              "credit": "Thank You (23 Millions+) views, CC BY 2.0, flickr",
+              "source": "https://www.flickr.com/photos/34128007@N04/52508050731",
+              "alt": "Filetes de pescado fritos y crocantes"
+            },
+            "details": {
+              "story": [
+                "Pescado fresco, sazonado y frito al momento, para que quede crocante por fuera y suave por dentro."
+              ],
+              "includes": [
+                "Corvina",
+                "Acompañados de la casa"
+              ]
+            }
+          },
+          {
+            "name": "Chicharrón de pescado",
+            "description": "Bocados crocantes para compartir.",
+            "photo": {
+              "src": "/photos/pirata-cordovez/chicharron.webp",
+              "credit": "Thank You (24 Millions ) views, CC BY 2.0, flickr",
+              "source": "https://www.flickr.com/photos/34128007@N04/53168657572",
+              "alt": "Pescado y mariscos apanados con limón asado"
+            },
+            "details": {
+              "story": [
+                "Pescado fresco, sazonado y frito al momento, para que quede crocante por fuera y suave por dentro."
+              ],
+              "includes": [
+                "Pescado apanado",
+                "Limón"
+              ]
+            }
+          },
+          {
+            "name": "Bandera mixta",
+            "description": "Varios sabores en un solo plato.",
+            "details": {
+              "story": [
+                "La bandera junta varias preparaciones en franjas, como los colores de una bandera. Pregunta qué trae hoy."
+              ],
+              "includes": [
+                "Combinación de la casa"
+              ]
+            }
+          },
+          {
+            "name": "Bandera mixta con pollo",
+            "description": "La bandera, para quien no come solo mar.",
+            "details": {
+              "story": [
+                "La misma idea de la bandera, con pollo en la combinación."
+              ],
+              "includes": [
+                "Combinación de la casa",
+                "Pollo"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Asados y más",
+        "items": [
+          {
+            "name": "Asado de carne con menestra",
+            "description": "Para el que vino a acompañar.",
+            "details": {
+              "story": [
+                "Carne asada, arroz y menestra: el almuerzo más ecuatoriano que hay."
+              ],
+              "includes": [
+                "Carne asada",
+                "Arroz",
+                "Menestra"
+              ]
+            }
+          },
+          {
+            "name": "Chuleta con menestra",
+            "description": "De cerdo, a la plancha.",
+            "details": {
+              "story": [
+                "Chuleta dorada con su menestra espesa y arroz."
+              ],
+              "includes": [
+                "Chuleta de cerdo",
+                "Arroz",
+                "Menestra"
+              ]
+            }
+          },
+          {
+            "name": "Pincho de chuleta",
+            "description": "A la parrilla.",
+            "details": {
+              "story": [
+                "Trozos de chuleta asados en pincho, para comer con la mano."
+              ],
+              "includes": [
+                "Chuleta de cerdo"
+              ]
+            }
+          },
+          {
+            "name": "Pincho de cecina",
+            "description": "El toque lojano.",
+            "details": {
+              "story": [
+                "La cecina lojana, esta vez en pincho."
+              ],
+              "includes": [
+                "Cecina de cerdo"
+              ]
+            }
+          },
+          {
+            "name": "Chaulafán con tallarín",
+            "description": "Arroz y tallarín salteados.",
+            "details": {
+              "story": [
+                "El chaulafán es la herencia china de la cocina ecuatoriana: arroz salteado a fuego fuerte."
+              ],
+              "includes": [
+                "Arroz",
+                "Tallarín"
+              ]
+            }
+          },
+          {
+            "name": "Dedos de pollo",
+            "description": "Los favoritos de los niños.",
+            "details": {
+              "story": [
+                "Tiras de pollo apanadas y crocantes."
+              ],
+              "includes": [
+                "Pollo apanado"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Bebidas",
+        "items": [
+          {
+            "name": "Cerveza",
+            "description": "Bien fría, como pide el ceviche.",
+            "photo": {
+              "src": "/photos/pirata-cordovez/cerveza.webp",
+              "alt": "Vaso alto de cerveza rubia y otro de cerveza oscura sobre la barra",
+              "credit": "Nemracc, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Beer_glass_microbrewery_Heimatliebe_in_Duderstadt,_Lower_Saxony,_Germany.jpg"
+            },
+            "details": {
+              "story": [
+                "Con mariscos, mientras más fría, mejor."
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "features": [
+    "Mariscos frescos",
+    "Delivery",
+    "Para llevar",
+    "Aceptamos reservas",
+    "Pago con tarjeta",
+    "Para ir con niños"
+  ],
+  "whatsappMessage": "Hola, Pirata Cordovez. Quiero hacer un pedido.",
+  "photos": {
+    "hero": {
+      "src": "/photos/pirata-cordovez/ceviche-mixto.webp",
+      "alt": "Ceviche peruano con cebolla morada y camote",
+      "credit": "Juan Carlos Fonseca Mata, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Ceviche_de_Per%C3%BA_CM001.jpg",
+      "focus": "52% 40%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/pirata-cordovez/langostinos.webp",
+        "credit": "Paul Lowry, CC BY 2.0, flickr",
+        "source": "https://www.flickr.com/photos/10039026@N03/54429661095",
+        "alt": "Langostinos enteros en un plato oscuro"
+      },
+      {
+        "src": "/photos/pirata-cordovez/pinchos.webp",
+        "credit": "Red Lobster Lover Joe twitter:RLLoverJoe, dominio pÃºblico, flickr",
+        "source": "https://www.flickr.com/photos/164188154@N05/55243508025",
+        "alt": "Dos pinchos de camarones a la parrilla"
+      },
+      {
+        "src": "/photos/pirata-cordovez/hero.webp",
+        "credit": "Wesley Fryer, CC BY 2.0, flickr",
+        "source": "https://www.flickr.com/photos/31442459@N00/51692452590",
+        "alt": "Camarones dorados con especias"
+      },
+      {
+        "src": "/photos/pirata-cordovez/chicharron.webp",
+        "credit": "Thank You (24 Millions ) views, CC BY 2.0, flickr",
+        "source": "https://www.flickr.com/photos/34128007@N04/53168657572",
+        "alt": "Pescado y mariscos apanados con limón asado"
+      },
+      {
+        "src": "/photos/pirata-cordovez/sopa.webp",
+        "credit": "corsi photo, CC BY 2.0, flickr",
+        "source": "https://www.flickr.com/photos/11211909@N00/52062981844",
+        "alt": "Olla de sopa de mariscos con cangrejo"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Sube a bordo antes de venir",
+    "text": "Mira las mesas y el ambiente del local.",
+    "scenes": [
+      {
+        "name": "Salón",
+        "src": "/tours/cafeteria/salon.webp",
+        "yaw": 15,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/comfy_cafe"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "Tu plato, por todos lados",
+    "text": "Gíralo en 3D antes de pedirlo."
+  }
+}

@@ -1,0 +1,417 @@
+---
+/** Bicimanía: a big wheel that rolls with the scroll, the shop's stock and a workshop ticket. */
+import '@fontsource/kanit/500-italic.css';
+import '@fontsource/kanit/700-italic.css';
+import '@fontsource/kanit/800-italic.css';
+import '@fontsource-variable/instrument-sans';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('bicimania');
+const [s] = n.sedes;
+const cosas = [
+  { n: 'Montaña', f: 'salto', c: 'bicis' },
+  { n: 'Ruta', f: 'ruta', c: 'bicis' },
+  { n: 'Paseo', f: 'morada', c: 'bicis' },
+  { n: 'Ruedas y llantas', f: 'rueda', c: 'repuestos' },
+  { n: 'Cambios y cadena', f: 'cambios', c: 'repuestos' },
+  { n: 'Frenos', f: 'llanta', c: 'repuestos' },
+];
+const fallas = ['Mantenimiento completo', 'Los cambios saltan', 'No frena bien', 'Llanta baja', 'Hace un ruido raro'];
+const dias = ['Hoy', 'Mañana', 'Esta semana'];
+---
+
+<Sitio n={n} tours={['small_workshop']}>
+  <header class="hero" data-p="sale">
+    <Foto id="bicimania/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo hero__f--alta" foco="66% 50%" />
+    <div class="estela" aria-hidden="true">
+      {[
+        [14, 4.2, 0.1],
+        [27, 6.1, 0.5],
+        [39, 5, 0.75],
+        [52, 7.3, 0.3],
+      ].map(([y, t, d]) => (
+        <i style={`--y:${y}%;--t:${t}s;--d:${d}`}></i>
+      ))}
+    </div>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>Bicimanía</h1>
+      <p data-entra style="--i:1">
+        Bicicletas, repuestos y taller en la Emiliano Ortega y Colón.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn lima" href="#taller">
+          Reparar mi bici
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="taller" id="taller" data-p="pasa">
+      <svg class="rueda" viewBox="-200 -200 400 400" aria-hidden="true">
+        <g>
+          <circle r="186" fill="none" stroke="#111" stroke-width="22" stroke-dasharray="11 4" />
+          <circle r="172" fill="none" stroke="#111" stroke-width="5" />
+          {[...Array(28)].map((_, i) => {
+            const a = (i * 2 * Math.PI) / 28;
+            const b = a + (i % 2 ? 0.62 : -0.62);
+            return (
+              <line
+                x1={18 * Math.cos(b)}
+                y1={18 * Math.sin(b)}
+                x2={170 * Math.cos(a)}
+                y2={170 * Math.sin(a)}
+                stroke="#111"
+                stroke-width="1.6"
+              />
+            );
+          })}
+          <circle r="24" fill="#111" />
+          <circle r="9" fill="#d7ff1e" />
+        </g>
+      </svg>
+      <h2>¿Qué tiene tu bici?</h2>
+      <div class="op" data-g="falla" role="group" aria-label="Problema">
+        {fallas.map((x, i) => (
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <div class="op" data-g="dia" role="group" aria-label="Cuándo">
+        {dias.map((x, i) => (
+          <button type="button" aria-pressed={i === 1 ? 'true' : 'false'}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <a class="btn negro" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Agendar en el taller
+      </a>
+    </section>
+
+    <section class="cat">
+      <h2>En la tienda</h2>
+      <div class="filtro" data-filtro=".cat__l" role="group" aria-label="Filtrar">
+        {[
+          ['todo', 'Todo'],
+          ['bicis', 'Bicicletas'],
+          ['repuestos', 'Repuestos'],
+        ].map(([v, t], i) => (
+          <button type="button" data-f={v} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <ul class="cat__l">
+        {cosas.map((c) => (
+          <li data-cat={c.c}>
+            <a href={wa(n, `Hola Bicimanía, busco: ${c.n.toLowerCase()}. ¿Qué tienen y a qué precio?`)} target="_blank" rel="noopener">
+              <Foto id={`bicimania/${c.f}`} sizes="(min-width:900px) 33vw, 100vw" />
+              <b>{c.n}</b>
+              <Icono n="flecha" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="recorre">
+      <h2>El taller por dentro</h2>
+      <Recorrido escenas={[{ nombre: 'El taller', id: 'small_workshop', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Emiliano Ortega y Colón" mapa="antes" />
+</Sitio>
+
+<script>
+  import { dicho, eleccion, elige, pon, todos, uno } from '../../kit/cliente';
+  const pinta = () =>
+    pon(
+      uno('.taller [data-wa]'),
+      `Hola Bicimanía, quisiera llevar mi bici al taller.\n• Qué necesita: ${dicho(eleccion('falla'))}\n• Cuándo: ${dicho(eleccion('dia'))}`,
+    );
+  todos('[data-g]').forEach((grupo) => elige(grupo, pinta));
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --lima: #d7ff1e;
+    --ne: #111;
+    --foco: #111;
+    --boton: var(--lima);
+    --boton-tinta: #111;
+    --radio: 0;
+    --radio-boton: 0;
+    --legal: #111;
+    --velo: #0c0e06;
+    --cierre: #111;
+    --cierre-tinta: #fff;
+    --pin: var(--lima);
+    --pin-tinta: #111;
+  }
+  body {
+    font-family: 'Instrument Sans Variable', sans-serif;
+    background: #fff;
+    color: var(--ne);
+  }
+  h1,
+  h2,
+  .cat b {
+    font-family: Kanit, sans-serif;
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+  }
+  .btn {
+    border-radius: 0;
+    font-weight: 700;
+    clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+  .lima,
+  .ir {
+    background: var(--lima);
+    color: #111;
+  }
+  .negro {
+    background: #111;
+    color: #fff;
+  }
+
+  .hero {
+    color: #fff;
+    --foco: var(--lima);
+  }
+  .hero h1 {
+    font-size: min(19.6vw, 15svh);
+    line-height: 0.8;
+    margin-left: -0.05em;
+    color: var(--lima);
+  }
+  .hero p {
+    margin-top: clamp(14px, 2.8svh, 26px);
+  }
+  .hero .linea,
+  .visita .tel {
+    background: #fff;
+    color: #111;
+    box-shadow: none;
+  }
+  .visita h2 {
+    color: var(--lima);
+    font-size: min(10vw, calc(6svh - 10px), 5.4rem);
+    line-height: 0.9;
+  }
+
+  /* Speed: the name brakes into its place and leaves its trail behind. */
+  .estela {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: clip;
+  }
+  .estela i {
+    position: absolute;
+    right: 100%;
+    top: var(--y);
+    width: 46vw;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--lima));
+    animation: pasa var(--t) calc(var(--t) * var(--d)) linear infinite;
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(18.2vw, 40svh);
+    }
+    .visita h2 {
+      font-size: min(5.2vw, 10svh, 6rem);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero h1[data-entra] {
+      animation: frena 1.1s 0.15s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .estela {
+      display: none;
+    }
+  }
+  @keyframes frena {
+    from {
+      transform: translateX(-90vw) skewX(24deg);
+    }
+    62% {
+      transform: translateX(1.4vw) skewX(-7deg);
+    }
+  }
+  @keyframes pasa {
+    from {
+      transform: none;
+    }
+    30%,
+    to {
+      transform: translateX(260vw);
+    }
+  }
+
+  .taller {
+    position: relative;
+    background: var(--lima);
+    padding: 78px var(--lado);
+    overflow: clip;
+    isolation: isolate;
+  }
+  /* The wheel rolls in from the right without slipping: every turn moves it one circumference. */
+  .rueda {
+    --ancho: 128vw;
+    position: absolute;
+    z-index: -1;
+    width: var(--ancho);
+    max-width: none;
+    right: -78vw;
+    top: -40vw;
+    transform: translateX(calc((0.5 - var(--p, 0.5)) * var(--ancho) * 0.7));
+  }
+  .rueda g {
+    rotate: calc((var(--p, 0.5) - 0.5) * -80deg);
+  }
+  .taller h2,
+  .cat h2,
+  .recorre h2 {
+    font-size: clamp(3.3rem, 15.4vw, 9rem);
+    line-height: 0.86;
+  }
+  .taller h2 {
+    max-width: 6.4em;
+  }
+  .op {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 26px;
+  }
+  .op button {
+    min-height: 50px;
+    padding: 0 17px;
+    background: #fff;
+    font-weight: 600;
+  }
+  .op [aria-pressed='true'] {
+    background: #111;
+    color: var(--lima);
+  }
+  .taller .btn {
+    width: 100%;
+    margin-top: 28px;
+  }
+
+  .cat {
+    padding: 78px 0 60px;
+  }
+  .cat h2 {
+    padding: 0 16px;
+  }
+  .filtro {
+    display: flex;
+    gap: 24px;
+    padding: 20px 16px 22px;
+  }
+  .filtro button {
+    min-height: 48px;
+    font-size: 1.12rem;
+    font-weight: 650;
+  }
+  .filtro [aria-pressed='true'] {
+    box-shadow: inset 0 -5px 0 var(--lima);
+  }
+  .cat__l {
+    display: grid;
+    gap: 26px;
+  }
+  .cat__l a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .cat .marco {
+    grid-column: 1 / -1;
+    height: 70vw;
+  }
+  .cat b {
+    font-size: 2rem;
+    line-height: 1;
+    padding: 14px 16px 0;
+    font-weight: 700;
+  }
+  .cat__l svg {
+    margin: 14px 18px 0 0;
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+  }
+
+  @media (min-width: 900px) {
+    .taller {
+      padding: 130px var(--lado);
+    }
+    .taller h2 {
+      font-size: 7.6vw;
+    }
+    .rueda {
+      --ancho: 54vw;
+      right: -10vw;
+      top: 50%;
+      translate: 0 -50%;
+    }
+    .op {
+      max-width: 44vw;
+    }
+    .taller .btn {
+      width: auto;
+      padding: 0 44px;
+    }
+    .cat {
+      padding: 130px var(--lado) 110px;
+    }
+    .cat h2,
+    .filtro {
+      padding-inline: 0;
+    }
+    .cat__l {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 50px 20px;
+      margin-top: 20px;
+    }
+    .cat .marco {
+      height: 26vw;
+    }
+    .cat b {
+      padding-left: 0;
+      font-size: 2.3rem;
+    }
+    .cat__l svg {
+      transition: transform 0.25s;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cat a:hover svg {
+      transform: translateX(6px);
+    }
+  }
+</style>

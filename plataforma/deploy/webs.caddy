@@ -1,0 +1,96 @@
+# Business demos, installed as /opt/sites.d/webs.caddy. One subdomain each; {$DOMAIN} is set in the
+# machine's Caddy. A subdomain serves only its own business: neither the others nor the status board.
+(webs_demo) {
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
+	header /photos/* Cache-Control "public, max-age=86400"
+	header /tours/* Cache-Control "public, max-age=86400"
+	rewrite / /{args[0]}/
+	@own path /{args[0]} /{args[0]}/* /api/{args[0]}/* /photos/{args[0]}/* /media/{args[0]}/* /og/{args[0]}.jpg /_astro/* /tours/*
+	handle @own {
+		reverse_proxy webs-guardia:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle {
+		respond "No encontramos esta página." 404
+	}
+}
+
+# Owner panel (/panel/) and agency console (/agencia/). It also serves the business pages, for the real
+# preview while a photo is framed.
+panel.{$DOMAIN} {
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+	header X-Robots-Tag "noindex, nofollow"
+	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
+	redir / /panel/
+	reverse_proxy webs-app:4321 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+arsenia.{$DOMAIN} {
+	import webs_demo arsenia
+}
+
+carbonero-balcon.{$DOMAIN} {
+	import webs_demo carbonero-balcon
+}
+
+carbonero-mirador.{$DOMAIN} {
+	import webs_demo carbonero-mirador
+}
+
+destetical-odontologos.{$DOMAIN} {
+	import webs_demo destetical-odontologos
+}
+
+fogon-grill.{$DOMAIN} {
+	import webs_demo fogon-grill
+}
+
+levelx-gym.{$DOMAIN} {
+	import webs_demo levelx-gym
+}
+
+ricuras-sal-dulce.{$DOMAIN} {
+	import webs_demo ricuras-sal-dulce
+}
+
+taller-autocom.{$DOMAIN} {
+	import webs_demo taller-autocom
+}
+
+tamal-lojano.{$DOMAIN} {
+	import webs_demo tamal-lojano
+}
+
+titanus-fitness.{$DOMAIN} {
+	import webs_demo titanus-fitness
+}
+
+total-flex-gym.{$DOMAIN} {
+	import webs_demo total-flex-gym
+}
+
+vivet-veterinaria.{$DOMAIN} {
+	import webs_demo vivet-veterinaria
+}
+
+cecinas-la-y.{$DOMAIN} {
+	import webs_demo cecinas-la-y
+}
+
+repe-y-bolon.{$DOMAIN} {
+	import webs_demo repe-y-bolon
+}
+
+sastreria-manuel-chalan.{$DOMAIN} {
+	import webs_demo sastreria-manuel-chalan
+}
+
+pirata-cordovez.{$DOMAIN} {
+	import webs_demo pirata-cordovez
+}

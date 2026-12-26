@@ -1,0 +1,384 @@
+---
+/** Papas del Soda: the sauce runs down the page, and nobody tells what is in it. */
+import '@fontsource/chango';
+import '@fontsource-variable/onest';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Pedido from '../../kit/Pedido.astro';
+import { negocio } from '../../data/negocios';
+import { ruta, wa } from '../../kit/enlaces';
+const n = negocio('papas-del-soda');
+const [s] = n.sedes;
+const menu = [
+  ['Papas con salsa', 'Papas fritas bañadas en la salsa de la casa.'],
+  ['Salchipapa', 'Papas, salchicha y bastante salsa.'],
+  ['Porción extra de salsa', 'Para los que siempre se quedan cortos.'],
+  ['Refresco', 'Bien frío, para acompañar.'],
+];
+/** The edge of the sauce, with its drips. */
+const chorro =
+  'M0 0H1200V52C1176 52 1172 96 1146 96S1118 58 1090 58 1064 176 1032 176 1002 66 968 66 936 112 904 112 872 60 838 60 808 214 770 214 736 74 700 74 668 128 636 128 604 62 566 62 536 150 504 150 474 70 436 70 404 196 368 196 334 64 300 64 270 104 238 104 206 58 172 58 142 164 110 164 80 70 50 70 22 92 0 92Z';
+---
+
+<Sitio n={n}>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="hero__t">
+      <h1 data-entra>
+        <small>Papas del</small>Soda
+      </h1>
+      <p data-entra style="--i:1">
+        Salchipapas con la salsa de siempre, en la Bernardo Valdivieso.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn lleno" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir por WhatsApp
+        </a>
+        <a class="btn borde" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <Foto id="papas-del-soda/hero" prioridad sizes="(min-width:900px) 52vw, 100vw" class="hero__f" />
+    <svg class="chorro" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+      <path d={chorro} />
+    </svg>
+  </header>
+
+  <main id="contenido">
+    <section class="carta" id="carta" data-p="sube">
+      <svg class="chorro" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d={chorro} />
+      </svg>
+      <h2>¿Qué te servimos?</h2>
+      <ul>
+        {menu.map(([a, b]) => (
+          <li>
+            <div>
+              <h3>{a}</h3>
+              <p>{b}</p>
+              <span>Precio: consultar</span>
+            </div>
+            <button type="button" data-pide={a} aria-label={`Agregar ${a}`}>
+              <Icono n="mas" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="secreto">
+      <h2>¿Qué lleva la salsa?</h2>
+      <p class="secreto__r" aria-live="polite">
+        <span></span>
+        <span></span>
+        <span></span>
+      </p>
+      <button type="button" class="btn secreto__b">
+        Decirme el secreto
+      </button>
+    </section>
+
+    <section class="mesa">
+      <Foto id="papas-del-soda/salsa" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <Foto id="papas-del-soda/mesa" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+    </section>
+  </main>
+  <Pedido n={n} saludo="Hola, quisiera pedir en Papas del Soda:" entrega={['Paso a retirar', 'Para comer ahí']} />
+  <Cierre
+    slot="cierre"
+    n={n}
+    titulo="Bernardo Valdivieso 10-66"
+    nota="Centro de Loja. Cerramos un rato al mediodía y volvemos a las cuatro."
+  />
+</Sitio>
+
+<script>
+  import { uno } from '../../kit/cliente';
+  const respuestas = [
+    'Buen intento.',
+    'Pregunta en el mostrador.',
+    'Tampoco te van a decir.',
+    'Una pista: está buenísima.',
+    'Mejor ven y prueba.',
+  ];
+  const dicho = uno<HTMLElement>('.secreto__r');
+  const boton = uno('.secreto__b');
+  let i = 0;
+  boton.addEventListener('click', () => {
+    dicho.textContent = respuestas[i];
+    dicho.animate(
+      [
+        { transform: 'translateY(14px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+    boton.textContent = i === respuestas.length - 1 ? 'Ya, ya entendí' : 'Dale, dime';
+    i = (i + 1) % respuestas.length;
+  });
+</script>
+
+<style is:global>
+  :root {
+    --rojo: #d7263d;
+    --rosa: #ffd0c2;
+    --papa: #ffc93c;
+    --tinta: #3a0a12;
+    --boton: var(--tinta);
+    --boton-tinta: #fff;
+    --radio-boton: 18px;
+    --hoja: #fff4ee;
+    --hoja-tinta: var(--tinta);
+    --legal: var(--tinta);
+    --legal-tinta: #f3c9c0;
+    --cierre: var(--rosa);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--rojo);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Onest Variable', sans-serif;
+    background: var(--rosa);
+    color: var(--tinta);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: Chango, sans-serif;
+    font-weight: 400;
+  }
+  .btn {
+    border-radius: 18px;
+  }
+  .lleno {
+    background: var(--papa);
+    color: var(--tinta);
+  }
+  .borde {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .hero {
+    background: var(--rojo);
+    color: #fff;
+  }
+  .hero h1 {
+    font-size: min(29vw, 16.4svh);
+    line-height: 0.86;
+    letter-spacing: -0.04em;
+    margin-left: -4px;
+  }
+  .hero h1 small {
+    display: block;
+    font-size: 0.29em;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px 6px;
+    color: var(--papa);
+  }
+  .hero .abierto::before {
+    background: #ffc9b8;
+  }
+  .hero .abierto.si::before {
+    background: #6cf09a;
+  }
+
+  /* The sauce runs over the photo, and over the edge of the menu as you go down. */
+  .chorro {
+    display: block;
+    width: 100%;
+    fill: var(--rojo);
+    transform-origin: top;
+  }
+  .hero .chorro {
+    z-index: 1;
+    grid-area: 2 / 1;
+    height: clamp(56px, 13svh, 150px);
+    margin-top: -1px;
+  }
+  .carta .chorro {
+    position: absolute;
+    left: 0;
+    top: -1px;
+    height: clamp(92px, 12vw, 180px);
+  }
+  .mueve .hero .chorro {
+    transform: scaleY(calc(1 + var(--p, 0) * 1.8));
+  }
+  .mueve .carta .chorro {
+    transform: scaleY(calc(0.12 + var(--p, 1) * 0.96));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero .chorro path {
+      animation: corre 2.4s 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+    }
+  }
+  @keyframes corre {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: minmax(0, 1fr) / 48fr 52fr;
+    }
+    .hero > .hero__t {
+      grid-area: 1 / 1;
+      align-self: center;
+    }
+    .hero > :is(.hero__f, .chorro) {
+      grid-area: 1 / 2;
+    }
+    .hero h1 {
+      font-size: min(13.2vw, 32svh);
+    }
+    .hero p {
+      max-width: 22em;
+    }
+  }
+  .carta {
+    position: relative;
+    padding: 138px 20px 70px;
+  }
+  .carta h2,
+  .secreto h2 {
+    font-size: clamp(2.3rem, 10.5vw, 4.6rem);
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+  }
+  .carta ul {
+    margin-top: 26px;
+  }
+  .carta li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 0;
+    border-top: 3px solid var(--tinta);
+  }
+  .carta li:last-child {
+    border-bottom: 3px solid var(--tinta);
+  }
+  .carta h3 {
+    font-size: 1.45rem;
+    line-height: 1.08;
+  }
+  .carta li p {
+    margin-top: 6px;
+  }
+  .carta li span {
+    display: block;
+    margin-top: 6px;
+    font-weight: 650;
+    color: #a3132a;
+  }
+  .carta button {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--rojo);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    transition:
+      transform 0.2s,
+      background-color 0.2s;
+  }
+  .carta button:active {
+    transform: scale(0.92);
+  }
+  .carta button.puesto {
+    background: #1f8f4d;
+    transform: rotate(90deg);
+  }
+
+  .secreto {
+    background: var(--papa);
+    padding: 74px 20px 80px;
+    text-align: center;
+  }
+  .secreto__r {
+    min-height: 5.2rem;
+    margin: 26px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font:
+      400 clamp(1.5rem, 6.4vw, 3rem) / 1.1 Chango,
+      sans-serif;
+    color: var(--rojo);
+  }
+  .secreto__r span {
+    height: 1em;
+    width: 24%;
+    max-width: 190px;
+    background: var(--tinta);
+    border-radius: 6px;
+  }
+  .secreto__r span:nth-child(2) {
+    width: 34%;
+    max-width: 280px;
+  }
+  .secreto__b,
+  .ir {
+    background: var(--tinta);
+    color: #fff;
+  }
+
+  .mesa {
+    display: grid;
+  }
+  .mesa .marco {
+    height: 78vw;
+  }
+
+  @media (min-width: 900px) {
+    .carta {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 6vw;
+      padding: 230px var(--lado) 110px;
+    }
+    .carta ul {
+      margin: 0;
+    }
+    .carta h3 {
+      font-size: 1.9rem;
+    }
+    .carta h2 {
+      position: sticky;
+      top: 40px;
+      align-self: start;
+    }
+    .secreto {
+      padding: 110px 32px 120px;
+    }
+    .secreto__r {
+      min-height: 7rem;
+    }
+    .mesa {
+      grid-template-columns: 1fr 1fr;
+    }
+    .mesa .marco {
+      height: 44vw;
+      max-height: 640px;
+    }
+  }
+
+  .visita h2 {
+    font-size: min(8.6vw, calc(5.6svh - 12px));
+  }
+  @media (orientation: landscape) {
+    .visita h2 {
+      font-size: min(4vw, 9svh);
+    }
+  }
+</style>

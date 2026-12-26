@@ -1,0 +1,28 @@
+---
+import Panel from '../../layouts/Panel.astro';
+import { currentUser, homeOf } from '../../server/saas/http.ts';
+
+export const prerender = false;
+
+const user = currentUser(Astro.cookies);
+if (user) return Astro.redirect(homeOf(user));
+---
+<Panel title="Entrar al panel">
+  <main class="door">
+    <div class="stack" style="gap:6px">
+      <h1>Entra a tu panel</h1>
+      <p class="soft">Cambia precios, fotos y horarios de tu página.</p>
+    </div>
+    <form class="stack" data-api="/api/panel/entrar/" method="post">
+      <label class="field"><span>Correo</span><input class="in" name="email" type="email" autocomplete="username" inputmode="email" required /></label>
+      <label class="field"><span>Contraseña</span><input class="in" name="password" type="password" autocomplete="current-password" required /></label>
+      <p class="err" role="alert" hidden></p>
+      <button class="btn">Entrar</button>
+    </form>
+    <a href="/panel/recuperar/">Olvidé mi contraseña</a>
+  </main>
+</Panel>
+<script>
+  import { wireForms } from '../../scripts/send';
+  wireForms();
+</script>

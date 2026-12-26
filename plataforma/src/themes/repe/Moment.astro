@@ -1,0 +1,32 @@
+---
+/** A bolón rolls in and becomes the globe: the crust fades while its meridians are drawn. */
+import Split from '../../components/Split.astro';
+let s = 23;
+const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+// Flecks of cheese and toasted plantain, only inside the ball.
+const flecks = Array.from({ length: 62 }, () => {
+  const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 226;
+  return { x: 250 + Math.cos(a) * d, y: 250 + Math.sin(a) * d, rx: 5 + rnd() * 17, ry: 4 + rnd() * 9, t: rnd() * 180, c: ['#fff6d6', '#f3e08a', '#7a5a16', '#d9b13a'][Math.floor(rnd() * 4)] };
+});
+---
+<section class="moment moment--pin re-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <svg class="re-ball scrub" viewBox="0 0 500 500">
+        <circle cx="250" cy="250" r="244" fill="#1d5c34" />
+        <g class="re-crust scrub">
+          <circle cx="250" cy="250" r="244" fill="#c79a2b" />
+          <path d="M250 6a244 244 0 0 1 0 488c90-60 140-150 140-244S340 66 250 6Z" fill="#a67a1c" opacity="0.55" />
+          {flecks.map((f) => <ellipse cx={f.x.toFixed(0)} cy={f.y.toFixed(0)} rx={f.rx.toFixed(0)} ry={f.ry.toFixed(0)} transform={`rotate(${f.t.toFixed(0)} ${f.x.toFixed(0)} ${f.y.toFixed(0)})`} fill={f.c} />)}
+        </g>
+        <circle class="re-line scrub" pathLength="1" cx="250" cy="250" r="242" />
+        {[70, 160].map((rx) => <ellipse class="re-line scrub" pathLength="1" cx="250" cy="250" rx={rx} ry="242" />)}
+        <path class="re-line scrub" pathLength="1" d="M250 8V492" />
+        <path class="re-line scrub" pathLength="1" d="M8 250H492" />
+        <path class="re-line scrub" pathLength="1" d="M42 128Q250 176 458 128" />
+        <path class="re-line scrub" pathLength="1" d="M42 372Q250 324 458 372" />
+      </svg>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="Primero el bolón, <em>después el mundo</em>." /></p></div>
+  </div>
+</section>

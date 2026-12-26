@@ -1,0 +1,33 @@
+---
+/** Where access links arrive. The secret comes after the #, so it is read here and never logged. */
+import Panel from '../../../layouts/Panel.astro';
+
+export const prerender = false;
+---
+<Panel title="Elige tu contraseña">
+  <main class="door">
+    <h1>Elige tu contraseña</h1>
+    <form class="stack" data-api="/api/panel/clave/" method="post">
+      <input type="hidden" name="token" />
+      <label class="field"><span>Contraseña nueva</span><input class="in" name="password" type="password" autocomplete="new-password" minlength="10" required /><small>Al menos 10 caracteres. Una frase corta es fácil de recordar.</small></label>
+      <label class="switch"><input type="checkbox" data-show /> Mostrar la contraseña</label>
+      <p class="err" role="alert" hidden></p>
+      <button class="btn">Guardar y entrar</button>
+    </form>
+    <p class="err" data-broken hidden>Este enlace está incompleto. Ábrelo otra vez desde el mensaje que recibiste.</p>
+  </main>
+</Panel>
+<script>
+  import { wireForms } from '../../../scripts/send';
+  const form = document.querySelector('form')!;
+  const token = location.hash.slice(1);
+  form.querySelector<HTMLInputElement>('[name=token]')!.value = token;
+  if (!token) {
+    form.hidden = true;
+    document.querySelector<HTMLElement>('[data-broken]')!.hidden = false;
+  }
+  form.querySelector<HTMLInputElement>('[data-show]')!.addEventListener('change', (e) => {
+    form.querySelector<HTMLInputElement>('[name=password]')!.type = (e.target as HTMLInputElement).checked ? 'text' : 'password';
+  });
+  wireForms();
+</script>

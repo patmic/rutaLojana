@@ -1,0 +1,95 @@
+---
+/**
+ * Light effects drawn on one small canvas: sparks, city lights, steam, dust, bubbles.
+ * It only runs while it is on screen, never with reduced motion, and never above 1.5x density.
+ */
+interface Props { kind: 'embers' | 'bokeh' | 'steam' | 'dust' | 'bubbles'; count?: number; colors?: string[]; }
+const { kind, count = 40, colors = ['#ffb35c', '#ff6a2b', '#ffe0a3'] } = Astro.props;
+---
+<canvas class={`fx fx--${kind}`} data-fx={kind} data-count={count} data-colors={colors.join('|')} aria-hidden="true"></canvas>
+
+<script>
+  type P = { x: number; y: number; r: number; vx: number; vy: number; life: number; span: number; seed: number; color: string };
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+
+  function start(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const kind = canvas.dataset.fx!;
+    const colors = canvas.dataset.colors!.split('|');
+    let w = 0, h = 0, raf = 0, last = 0;
+    const size = () => {
+      const d = Math.min(devicePixelRatio || 1, 1.5);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * d; canvas.height = h * d;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    const spawn = (first = false): P => {
+      const base = { life: 0, seed: Math.random() * 9, color: colors[Math.floor(Math.random() * colors.length)] };
+      if (kind === 'embers') return { ...base, x: rnd(0, w), y: first ? rnd(0, h) : h + 10, r: rnd(0.7, 2.6), vx: rnd(-8, 14), vy: rnd(-95, -32), span: rnd(3, 7) };
+      if (kind === 'bokeh') return { ...base, x: rnd(0, w), y: rnd(h * 0.25, h), r: rnd(3, Math.min(26, w / 26)), vx: rnd(-3, 3), vy: rnd(-2, 2), span: rnd(4, 10) };
+      if (kind === 'steam') return { ...base, x: rnd(w * 0.35, w * 0.65), y: first ? rnd(0, h) : h, r: rnd(18, 46), vx: rnd(-5, 5), vy: rnd(-34, -16), span: rnd(4, 7) };
+      if (kind === 'bubbles') return { ...base, x: rnd(0, w), y: first ? rnd(0, h) : h + 10, r: rnd(1.5, 6), vx: rnd(-4, 4), vy: rnd(-44, -14), span: rnd(5, 11) };
+      return { ...base, x: rnd(0, w), y: rnd(0, h), r: rnd(0.5, 1.9), vx: rnd(-9, 9), vy: rnd(-7, 7), span: rnd(5, 11) };
+    };
+    // Steam is a soft puff, drawn once and stamped: a plain disc would show its edge.
+    const puff = document.createElement('canvas');
+    puff.width = puff.height = 96;
+    const pc = puff.getContext('2d')!;
+    const soft = pc.createRadialGradient(48, 48, 0, 48, 48, 48);
+    soft.addColorStop(0, 'rgb(255 255 255 / 1)');
+    soft.addColorStop(0.5, 'rgb(255 255 255 / 0.42)');
+    soft.addColorStop(1, 'rgb(255 255 255 / 0)');
+    pc.fillStyle = soft;
+    pc.fillRect(0, 0, 96, 96);
+    size();
+    // Fewer on a small screen: same density, less work.
+    const n = Math.round(Number(canvas.dataset.count) * Math.min(1, 0.45 + w / 2200));
+    const ps = Array.from({ length: n }, () => { const p = spawn(true); p.life = rnd(0, p.span); return p; });
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = kind === 'steam' || kind === 'dust' || kind === 'bubbles' ? 'source-over' : 'lighter';
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        p.life += dt;
+        if (p.life > p.span || p.y < -60) { ps[i] = spawn(); continue; }
+        const k = p.life / p.span;
+        const sway = Math.sin(now / 700 + p.seed * 7) * (kind === 'embers' ? 16 : 6);
+        p.x += (p.vx + sway) * dt;
+        p.y += p.vy * dt;
+        let a = Math.sin(Math.PI * k);
+        if (kind === 'embers') a *= 0.65 + 0.35 * Math.sin(now / 90 + p.seed * 30);
+        if (kind === 'bokeh') a *= 0.34 + 0.14 * Math.sin(now / 600 + p.seed * 20);
+        if (kind === 'steam') a *= 0.13;
+        if (kind === 'dust') a *= 0.5;
+        if (kind === 'bubbles') a *= 0.55;
+        ctx.globalAlpha = Math.max(0, a);
+        const r = kind === 'steam' ? p.r * (1 + k * 1.6) : p.r;
+        if (kind === 'steam') { ctx.drawImage(puff, p.x - r * 1.7, p.y - r * 1.7, r * 3.4, r * 3.4); continue; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, 6.283);
+        if (kind === 'bubbles') { ctx.strokeStyle = p.color; ctx.lineWidth = 1.2; ctx.stroke(); }
+        else { ctx.fillStyle = p.color; ctx.fill(); }
+        if (kind === 'embers') { ctx.globalAlpha *= 0.22; ctx.beginPath(); ctx.arc(p.x, p.y, r * 4, 0, 6.283); ctx.fill(); }
+      }
+    };
+    new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      if (e.isIntersecting) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }).observe(canvas);
+    addEventListener('resize', size);
+  }
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    document.querySelectorAll<HTMLCanvasElement>('canvas[data-fx]').forEach((c) => {
+      if (c.dataset.on) return;
+      c.dataset.on = '1';
+      // After the first paint: the effect never delays the picture or the name.
+      const go = () => start(c);
+      'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 900 }) : setTimeout(go, 300);
+    });
+</script>

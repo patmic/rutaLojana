@@ -1,0 +1,51 @@
+---
+/** Last screen of every page: where it is, when it opens, how to get there and the map. Goes in the "cierre" slot of Sitio. */
+import Horario from './Horario.astro';
+import Icono from './Icono.astro';
+import Mapa from './Mapa.astro';
+import { ficha, ruta, tel } from './enlaces';
+import type { Negocio } from './tipos';
+interface Props {
+  n: Negocio;
+  titulo: string;
+  nota?: string;
+  mapa?: 'antes' | 'despues';
+}
+const { n, titulo, nota, mapa = 'despues' } = Astro.props;
+const [s] = n.sedes;
+---
+
+<section class:list={['visita', mapa === 'antes' && 'visita--mapa']} id="visita">
+  <div class="visita__t">
+    <div>
+      <h2>{titulo}</h2>
+      {nota && <p>{nota}</p>}
+    </div>
+    <div data-r>
+      <Horario sede={s} />
+      <div class="visita__b">
+        <a class="btn ir" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+        {s.tel && (
+          <a class="btn tel" href={tel(s)}>
+            <Icono n="tel" />
+            {s.telVista}
+          </a>
+        )}
+      </div>
+      <div class="visita__l">
+        <a href={ficha(s)} target="_blank" rel="noopener">
+          Ver opiniones en Google
+        </a>
+        {n.redes?.map((r) => (
+          <a href={r.url} target="_blank" rel="noopener">
+            {r.nombre}
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+  <Mapa n={n} />
+</section>

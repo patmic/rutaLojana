@@ -1,0 +1,578 @@
+{
+  "slug": "carbonero-mirador",
+  "name": "El Carbonero Mirador Stalin",
+  "shortName": "Carbonero Mirador",
+  "rubro": "restaurante",
+  "theme": "mirador",
+  "tagline": "Carnes a la parrilla en una terraza con vista, para ver caer la tarde sobre Loja.",
+  "intro": "Una terraza al aire libre con parrilla, música en vivo y parqueadero gratis. Ven en familia, con amigos o trae tu evento y nosotros ponemos la brasa.",
+  "priceRange": "$5–10",
+  "cuisine": [
+    "Parrilla",
+    "Carnes a la brasa"
+  ],
+  "locations": [
+    {
+      "address": "Calle Santa Marianita de Jesús",
+      "mapsQuery": "El Carbonero Mirador Stalin, Calle Santa Marianita de Jesús, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=8931341158478946022",
+      "lat": -4.0007557,
+      "lng": -79.193568,
+      "phone": "+593980260715",
+      "phoneDisplay": "098 026 0715",
+      "hours": [
+        {
+          "days": "Lunes a sábado",
+          "time": "11:00 – 23:30"
+        },
+        {
+          "days": "Domingo",
+          "time": "11:00 – 22:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Sa 11:00-23:30",
+        "Su 11:00-22:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Brasa, terraza y buena compañía. Pregunta por precios y por lo que hay hoy al pedir.",
+    "categories": [
+      {
+        "name": "A la parrilla",
+        "items": [
+          {
+            "name": "Carnes a la parrilla",
+            "description": "Cortes asados a la brasa, para comer en la terraza.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/carbonero-mirador/brasa.webp",
+              "alt": "Carnes sobre la parrilla de leña y brasas",
+              "credit": "Maxd2, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Asado_tradicional_argentino,_le%C3%B1a,_brasas.jpg"
+            },
+            "tags": [
+              "estrella"
+            ],
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "Tres cuartos",
+                  "A punto",
+                  "Medio",
+                  "Bien cocida"
+                ]
+              },
+              {
+                "label": "Acompañado de",
+                "choices": [
+                  "Papas fritas",
+                  "Yuca",
+                  "Arroz",
+                  "Ensalada"
+                ]
+              }
+            ],
+            "model3d": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Avocado/glTF-Binary/Avocado.glb",
+            "details": {
+              "story": [
+                "La parrilla de brasa es de las formas más antiguas de cocinar: la carne se asa despacio sobre el carbón encendido, que le da ese sabor ahumado que ninguna cocina de gas logra.",
+                "El secreto está en el fuego: brasa pareja, sin llama directa, y la carne se voltea pocas veces para que se dore por fuera y quede jugosa por dentro."
+              ],
+              "steps": [
+                "Se prende el carbón y se espera a que quede en brasa, sin llama.",
+                "La carne se sazona solo con sal gruesa antes de ir a la parrilla.",
+                "Se asa al término que pidas y se deja reposar un par de minutos.",
+                "Sale a la mesa recién cortada, con el acompañado que elijas."
+              ],
+              "includes": [
+                "Corte a la brasa",
+                "Un acompañado a elección",
+                "Ají de la casa"
+              ]
+            }
+          },
+          {
+            "name": "Corte grueso a la brasa",
+            "description": "Un corte alto, sellado por fuera y jugoso por dentro.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/carbonero-mirador/tomahawk.webp",
+              "alt": "Tres chuletones con hueso sobre la parrilla",
+              "credit": "StoppedTime, CC0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Tomahawk_steaks_on_the_grill.jpg"
+            },
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "Tres cuartos",
+                  "A punto",
+                  "Medio",
+                  "Bien cocida"
+                ]
+              },
+              {
+                "label": "Acompañado de",
+                "choices": [
+                  "Papas fritas",
+                  "Yuca",
+                  "Arroz",
+                  "Ensalada"
+                ]
+              }
+            ],
+            "model3d": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Avocado/glTF-Binary/Avocado.glb",
+            "details": {
+              "story": [
+                "Los cortes gruesos necesitan más tiempo sobre la brasa: primero se sellan a fuego fuerte y luego se terminan con calor suave, así el centro llega al término exacto."
+              ],
+              "steps": [
+                "Se prende el carbón y se espera a que quede en brasa, sin llama.",
+                "La carne se sazona solo con sal gruesa antes de ir a la parrilla.",
+                "Se asa al término que pidas y se deja reposar un par de minutos.",
+                "Sale a la mesa recién cortada, con el acompañado que elijas."
+              ],
+              "includes": [
+                "Corte grueso",
+                "Un acompañado a elección",
+                "Ají de la casa"
+              ]
+            }
+          },
+          {
+            "name": "Parrillada para compartir",
+            "description": "Varias carnes a la brasa en una sola tabla, para la mesa.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/carbonero-mirador/catering.webp",
+              "alt": "Chorizos y carnes asándose en una parrilla grande",
+              "credit": "Horacio Cambeiro, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Chorizos_en_galeto_estilo_misionero_(con_pollo,_cerdo,_cebollas_y_tomates).jpg"
+            },
+            "options": [
+              {
+                "label": "Para",
+                "choices": [
+                  "2 personas",
+                  "4 personas",
+                  "6 personas"
+                ]
+              },
+              {
+                "label": "Acompañado de",
+                "choices": [
+                  "Papas fritas",
+                  "Yuca",
+                  "Arroz",
+                  "Ensalada"
+                ]
+              }
+            ],
+            "model3d": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Avocado/glTF-Binary/Avocado.glb",
+            "details": {
+              "story": [
+                "La parrillada nació para comer en grupo: una tabla al centro y cada uno se sirve lo que más le gusta. Es el plato de las reuniones de fin de semana."
+              ],
+              "includes": [
+                "Surtido de carnes a la brasa",
+                "Acompañados para la mesa",
+                "Ají de la casa"
+              ]
+            }
+          }
+        ],
+        "note": "Cortes de ejemplo para la demo: se reemplazan por la carta del local."
+      },
+      {
+        "name": "Cervezas",
+        "note": "De ejemplo para la demo: se reemplaza por la carta del local.",
+        "items": [
+          {
+            "name": "Pilsener",
+            "description": "La clásica ecuatoriana, bien fría.",
+            "photo": {
+              "src": "/photos/carbonero-mirador/cerveza.webp",
+              "alt": "Jarra de cerveza dorada con espuma",
+              "credit": "AxtImHause, CC BY 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Glass_beer_mug_full.jpg"
+            },
+            "options": [
+              {
+                "label": "Presentación",
+                "choices": [
+                  "Botella",
+                  "Jarra"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "La Pilsener es una cerveza rubia ecuatoriana, ligera y refrescante, de las que más se ven en las mesas del país."
+              ],
+              "steps": [],
+              "includes": [
+                "Cebada malteada",
+                "Lúpulo",
+                "Agua"
+              ]
+            }
+          },
+          {
+            "name": "Club Premium",
+            "description": "Más suave y dorada.",
+            "options": [
+              {
+                "label": "Presentación",
+                "choices": [
+                  "Botella",
+                  "Jarra"
+                ]
+              }
+            ],
+            "photo": {
+              "src": "/photos/carbonero-mirador/cerveza.webp",
+              "alt": "Jarra de cerveza dorada con espuma",
+              "credit": "AxtImHause, CC BY 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Glass_beer_mug_full.jpg"
+            },
+            "details": {
+              "story": [
+                "La Club es una cerveza rubia ecuatoriana de sabor suave, para tomar bien fría junto a la parrilla."
+              ],
+              "steps": [],
+              "includes": [
+                "Cebada malteada",
+                "Lúpulo",
+                "Agua"
+              ]
+            }
+          },
+          {
+            "name": "Cerveza artesanal",
+            "description": "Pregunta cuál hay hoy.",
+            "photo": {
+              "src": "/photos/carbonero-mirador/cerveza.webp",
+              "alt": "Jarra de cerveza dorada con espuma",
+              "credit": "AxtImHause, CC BY 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Glass_beer_mug_full.jpg"
+            },
+            "details": {
+              "story": [
+                "Las cervezas artesanales se hacen en tandas pequeñas, y cada receta tiene su propio color y aroma. Pregunta cuál hay hoy."
+              ],
+              "steps": [],
+              "includes": [
+                "Malta",
+                "Lúpulo",
+                "Levadura",
+                "Agua"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Cócteles",
+        "note": "De ejemplo para la demo: se reemplaza por la carta del local.",
+        "items": [
+          {
+            "name": "Mojito",
+            "description": "Ron, hierbabuena, limón y soda.",
+            "photo": {
+              "src": "/photos/carbonero-mirador/coctel.webp",
+              "alt": "Cóctel con hielo, lima y hierbabuena",
+              "credit": "Shixart1985, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Colorful_cocktails_with_fresh_ingredients_displayed_on_a_bar_counter.jpg"
+            },
+            "details": {
+              "story": [
+                "El mojito nació en Cuba: ron con hierbabuena, limón, azúcar y soda, muy refrescante."
+              ],
+              "steps": [
+                "Se machaca suave la hierbabuena con azúcar y limón.",
+                "Se añade hielo y ron.",
+                "Se completa con soda y se mezcla."
+              ],
+              "includes": [
+                "Ron",
+                "Hierbabuena",
+                "Limón",
+                "Soda"
+              ]
+            }
+          },
+          {
+            "name": "Piña colada",
+            "description": "Ron, piña y crema de coco.",
+            "details": {
+              "story": [
+                "La piña colada viene de Puerto Rico: dulce, cremosa y con sabor a playa."
+              ],
+              "steps": [
+                "Se juntan ron, piña y crema de coco.",
+                "Se licúa con hielo.",
+                "Se sirve y se decora con piña."
+              ],
+              "includes": [
+                "Ron",
+                "Piña",
+                "Crema de coco"
+              ]
+            }
+          },
+          {
+            "name": "Margarita",
+            "description": "Tequila, limón y borde de sal.",
+            "details": {
+              "story": [
+                "La margarita es el cóctel mexicano de tequila y limón, con el borde de la copa escarchado con sal."
+              ],
+              "steps": [
+                "Se escarcha la copa con sal.",
+                "Se agita el tequila con limón, licor de naranja y hielo.",
+                "Se cuela y se sirve."
+              ],
+              "includes": [
+                "Tequila",
+                "Limón",
+                "Licor de naranja",
+                "Sal"
+              ]
+            }
+          },
+          {
+            "name": "Canelazo",
+            "description": "El caliente de la sierra: naranjilla, canela y aguardiente.",
+            "options": [
+              {
+                "label": "Con o sin trago",
+                "choices": [
+                  "Con aguardiente",
+                  "Sin alcohol"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El canelazo es la bebida caliente de las noches de la sierra: agua de canela con naranjilla y panela, con o sin aguardiente."
+              ],
+              "steps": [
+                "Se hierve el agua con canela y panela.",
+                "Se añade la naranjilla.",
+                "Se agrega el aguardiente si se pide.",
+                "Se sirve bien caliente."
+              ],
+              "includes": [
+                "Canela",
+                "Naranjilla",
+                "Panela",
+                "Aguardiente"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Cafés",
+        "note": "De ejemplo para la demo: se reemplaza por la carta del local.",
+        "items": [
+          {
+            "name": "Americano",
+            "description": "Café pasado, para la sobremesa.",
+            "details": {
+              "story": [
+                "El americano es espresso alargado con agua caliente: suave y largo, ideal para la sobremesa."
+              ],
+              "steps": [
+                "Se prepara el espresso.",
+                "Se añade agua caliente.",
+                "Se sirve enseguida."
+              ],
+              "includes": [
+                "Café",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Capuchino",
+            "description": "Espresso con leche espumada.",
+            "options": [
+              {
+                "label": "Leche",
+                "choices": [
+                  "Entera",
+                  "Deslactosada"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El capuchino nació en Italia: espresso, leche caliente y una capa generosa de espuma."
+              ],
+              "steps": [
+                "Se prepara el espresso.",
+                "Se vaporiza la leche.",
+                "Se sirve la leche con su espuma sobre el café."
+              ],
+              "includes": [
+                "Espresso",
+                "Leche",
+                "Canela o cacao"
+              ]
+            }
+          },
+          {
+            "name": "Café con leche",
+            "description": "Como en casa.",
+            "details": {
+              "story": [
+                "Mitad café, mitad leche caliente: la taza de siempre."
+              ],
+              "steps": [
+                "Se pasa el café.",
+                "Se calienta la leche.",
+                "Se mezclan al gusto."
+              ],
+              "includes": [
+                "Café",
+                "Leche"
+              ]
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Frappé",
+            "description": "Café frío batido con hielo.",
+            "details": {
+              "story": [
+                "El frappé es café frío batido con hielo hasta que queda espumoso."
+              ],
+              "steps": [
+                "Se prepara el café y se enfría.",
+                "Se bate con hielo, leche y azúcar.",
+                "Se sirve al momento."
+              ],
+              "includes": [
+                "Café",
+                "Hielo",
+                "Leche",
+                "Azúcar"
+              ]
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "detailPages": true,
+    "ordering": true,
+    "showPrices": true
+  },
+  "features": [
+    "Terraza con vista",
+    "Música en vivo",
+    "Parqueadero gratis",
+    "Menú infantil",
+    "Delivery",
+    "Catering para eventos"
+  ],
+  "catering": {
+    "title": "Tu evento, a la parrilla",
+    "text": "Llevamos la brasa a tu celebración, o la celebras aquí en la terraza. Cuéntanos qué evento tienes y armamos una propuesta a tu medida.",
+    "points": [
+      "Catering para eventos",
+      "Parrilla para compartir",
+      "Servicio a domicilio",
+      "Consulta por WhatsApp"
+    ]
+  },
+  "whatsappMessage": "Hola, El Carbonero Mirador. Quisiera hacer un pedido o consultar por catering para un evento.",
+  "photos": {
+    "hero": {
+      "src": "/photos/carbonero-mirador/hero.webp",
+      "alt": "Vista del valle de Loja desde las alturas",
+      "credit": "Va de Carro, CC BY 3.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Loja_Ecuador_-_panoramio.jpg",
+      "focus": "50% 55%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/carbonero-mirador/loja-vista.webp",
+        "alt": "Calles y casas de la ciudad de Loja con las montañas al fondo",
+        "credit": "TriiipleThreat, CC BY-SA 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Loja,_Ecuador.jpg"
+      },
+      {
+        "src": "/photos/carbonero-mirador/catering.webp",
+        "alt": "Chorizos y carnes asándose en una parrilla grande",
+        "credit": "Horacio Cambeiro, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Chorizos_en_galeto_estilo_misionero_(con_pollo,_cerdo,_cebollas_y_tomates).jpg"
+      },
+      {
+        "src": "/photos/carbonero-mirador/coctel.webp",
+        "alt": "Cóctel con hielo, lima y hierbabuena",
+        "credit": "Shixart1985, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Colorful_cocktails_with_fresh_ingredients_displayed_on_a_bar_counter.jpg"
+      },
+      {
+        "src": "/photos/carbonero-mirador/tomahawk.webp",
+        "alt": "Tres chuletones con hueso sobre la parrilla",
+        "credit": "StoppedTime, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Tomahawk_steaks_on_the_grill.jpg"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "La parrilla, desde todos los ángulos",
+    "text": "Gira las carnes a la brasa y míralas tal como llegan a tu mesa."
+  },
+  "tour": {
+    "title": "Conoce la terraza antes de venir",
+    "text": "Mira las mesas, la vista y la entrada como si ya estuvieras aquí.",
+    "scenes": [
+      {
+        "name": "Terraza",
+        "src": "/tours/carbonero-mirador/terraza.webp",
+        "credit": "Kaitu, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Photosphere_in_Arcumeggia,_Piazza_Minoia.jpg",
+        "yaw": 150
+      },
+      {
+        "name": "Entrada",
+        "src": "/tours/carbonero-mirador/entrada.webp",
+        "credit": "Cmglee, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Wikimania2016_Esino_Lario_Rosa_delle_Alpi_photosphere.jpg",
+        "yaw": 25
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+---
+/** The lift: its car climbs from floor 1 to floor 4 as the page is read. */
+---
+<div class="le-lift" data-progress aria-hidden="true">
+  {[1, 2, 3, 4].map((f) => <span style={`--f:${f - 1}`}>{f}</span>)}
+  <b>1</b>
+</div>
+<script>
+  const lift = document.querySelector<HTMLElement>('.le-lift');
+  const car = lift?.querySelector('b');
+  lift?.addEventListener('progress', (e) => {
+    const floor = String(1 + Math.round((e as unknown as CustomEvent<number>).detail * 3));
+    if (car && car.textContent !== floor) car.textContent = floor;
+  });
+</script>

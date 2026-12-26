@@ -1,0 +1,202 @@
+{
+  "slug": "destetical-odontologos",
+  "name": "DESTETICAL Odontólogos",
+  "rubro": "dentista",
+  "theme": "destetical",
+  "tagline": "Cuidamos tu sonrisa con atención cercana y de confianza.",
+  "intro": "Atención odontológica en todas las especialidades, en el centro de Loja. Agenda tu cita por WhatsApp.",
+  "locations": [
+    {
+      "address": "10 de Agosto, entre Juan José Peña y 24 de Mayo",
+      "mapsQuery": "DESTETICAL Odontólogos, 10 de Agosto, entre Juan José Peña y 24 de Mayo, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=66069187327020981",
+      "lat": -3.9968266,
+      "lng": -79.1985227,
+      "phone": "+593992782290",
+      "phoneDisplay": "099 278 2290",
+      "whatsappConfirmed": true,
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "intro": "Todas las especialidades. Consulta por tu caso al agendar.",
+    "categories": [
+      {
+        "name": "Especialidades",
+        "items": [
+          {
+            "name": "Odontología general",
+            "description": "Revisión, limpieza y tratamiento de rutina.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/destetical-odontologos/consultorio.webp",
+              "alt": "Sillón dental y equipo en un consultorio limpio",
+              "credit": "Ptrump16, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Hospital_Dental_Engine.jpg"
+            },
+            "details": {
+              "story": [
+                "Es la puerta de entrada al cuidado de tu boca: revisa dientes y encías, encuentra problemas a tiempo y resuelve los más comunes antes de que duelan."
+              ],
+              "steps": [
+                "Conversamos sobre lo que sientes y revisamos tu historia.",
+                "Examen de dientes y encías; radiografía si hace falta.",
+                "Te explicamos lo que encontramos y las opciones.",
+                "Hacemos el tratamiento acordado o agendamos el siguiente paso."
+              ],
+              "includes": [
+                "Revisión",
+                "Limpieza",
+                "Calzas (resinas)",
+                "Plan de tratamiento"
+              ],
+              "excludes": [
+                "Ortodoncia",
+                "Tratamiento de conductos",
+                "Implantes"
+              ]
+            }
+          },
+          {
+            "name": "Ortodoncia",
+            "description": "Alineación de dientes y mordida.",
+            "details": {
+              "story": [
+                "Corrige la posición de los dientes y la mordida con brackets o alineadores. Además de la estética, ayuda a masticar mejor y a limpiar los dientes con más facilidad."
+              ],
+              "steps": [
+                "Evaluación, fotos y radiografías.",
+                "Plan con el tiempo estimado de tratamiento.",
+                "Colocación de brackets o alineadores.",
+                "Controles periódicos hasta terminar y retenedor al final."
+              ]
+            }
+          },
+          {
+            "name": "Estética dental",
+            "description": "Para sonreír con más confianza.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/destetical-odontologos/sonrisa.webp",
+              "alt": "Primer plano de dientes blancos y alineados",
+              "credit": "dozenist, CC BY-SA 3.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/06-10-06smile.jpg"
+            },
+            "details": {
+              "story": [
+                "Mejora el color, la forma y la armonía de tu sonrisa: blanqueamiento, carillas o resinas estéticas, según lo que necesites."
+              ],
+              "steps": [
+                "Revisamos qué te gustaría cambiar.",
+                "Te mostramos las opciones posibles para tu caso.",
+                "Realizamos el tratamiento elegido."
+              ]
+            }
+          },
+          {
+            "name": "Endodoncia",
+            "description": "Tratamiento de conductos.",
+            "details": {
+              "story": [
+                "Es el tratamiento de conductos: se limpia el interior del diente cuando el nervio está inflamado o infectado, para salvar el diente en lugar de sacarlo."
+              ],
+              "steps": [
+                "Radiografía y anestesia local.",
+                "Se limpia y desinfecta el interior del diente.",
+                "Se sellan los conductos.",
+                "Se restaura el diente para que vuelva a funcionar."
+              ]
+            },
+            "photo": {
+              "src": "/photos/destetical-odontologos/instrumental.webp",
+              "alt": "Instrumental odontológico sobre una bandeja junto a una ventana",
+              "credit": "Jon Tyson jontyson, CC0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Dentist_tools_and_window_(Unsplash).jpg"
+            }
+          },
+          {
+            "name": "Implantes",
+            "description": "Consulta si eres candidato.",
+            "details": {
+              "story": [
+                "Un implante reemplaza la raíz de un diente perdido con una pieza que se integra al hueso, sobre la que luego se coloca una corona fija."
+              ],
+              "steps": [
+                "Evaluación y estudio del hueso.",
+                "Colocación del implante.",
+                "Tiempo de integración.",
+                "Colocación de la corona."
+              ]
+            },
+            "photo": {
+              "src": "/photos/destetical-odontologos/implante.webp",
+              "alt": "Modelo dental que muestra implantes y coronas",
+              "credit": "Tiia Monto, CC BY 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Dental_implants.jpg"
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true
+  },
+  "features": [
+    "Todas las especialidades",
+    "Citas por WhatsApp"
+  ],
+  "whatsappMessage": "Hola, DESTETICAL. Quisiera agendar una cita.",
+  "photos": {
+    "hero": {
+      "src": "/photos/destetical-odontologos/hero.webp",
+      "alt": "Consultorio dental luminoso con sillón rojo y equipo moderno",
+      "credit": "Thedentalguy, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/Kneebreak_dental_chair.jpg",
+      "focus": "50% 60%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/destetical-odontologos/instrumental.webp",
+        "alt": "Instrumental odontológico sobre una bandeja junto a una ventana",
+        "credit": "Jon Tyson jontyson, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Dentist_tools_and_window_(Unsplash).jpg"
+      },
+      {
+        "src": "/photos/destetical-odontologos/bandeja.webp",
+        "alt": "Bandeja con instrumental odontológico esterilizado",
+        "credit": "Harrison Keely, CC BY 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Dental_instruments,_tools,_and_equipment_on_a_tray_in_a_dentist%27s_office.jpg"
+      },
+      {
+        "src": "/photos/destetical-odontologos/lampara.webp",
+        "alt": "Lámpara de trabajo de un consultorio dental moderno",
+        "credit": "Harrison Keely, CC BY 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/A_dental_operating_light_in_a_modern_dentist%27s_office.jpg"
+      },
+      {
+        "src": "/photos/destetical-odontologos/colorimetro.webp",
+        "alt": "Guía de color para elegir el tono de los dientes",
+        "credit": "Shaimaa Abdellatif, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Shade_guide.jpg"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Conoce el consultorio antes de tu cita",
+    "text": "Gira la vista y llega con más tranquilidad.",
+    "scenes": [
+      {
+        "name": "Consultorio",
+        "src": "/tours/dentista/consultorio.webp",
+        "credit": "Oliksiy Yakovlyev (Poly Haven), CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Hospital_room_%E2%80%93_Panorama_(Oliksiy_Yakovlyev_via_Poly_Haven).jpg",
+        "yaw": -100
+      }
+    ]
+  }
+}

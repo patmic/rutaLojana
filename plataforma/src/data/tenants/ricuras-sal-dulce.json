@@ -1,0 +1,426 @@
+{
+  "slug": "ricuras-sal-dulce",
+  "name": "Ricuras de sal y dulce",
+  "rubro": "cafeteria",
+  "theme": "ricuras",
+  "tagline": "Café de especialidad y sabores manabitas y lojanos, con desayuno desde las 7.",
+  "intro": "Un rincón tranquilo, dirigido por mujeres, para empezar el día con un buen desayuno, almorzar sin prisa o reservar el salón privado.",
+  "priceRange": "$5–10",
+  "cuisine": [
+    "Café de especialidad",
+    "Comida manabita",
+    "Comida típica lojana"
+  ],
+  "locations": [
+    {
+      "address": "José Joaquín de Olmedo y González Suárez 16-33",
+      "mapsQuery": "Ricuras de sal y dulce, José Joaquín de Olmedo y González Suárez 16-33, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=9609628533309567282",
+      "lat": -4.0060334,
+      "lng": -79.1999493,
+      "phone": "+593999272768",
+      "phoneDisplay": "099 927 2768",
+      "hours": [
+        {
+          "days": "Lunes a sábado",
+          "time": "7:00 – 21:30"
+        },
+        {
+          "days": "Domingo",
+          "time": "7:00 – 18:30"
+        }
+      ],
+      "openingHours": [
+        "Mo-Sa 07:00-21:30",
+        "Su 07:00-18:30"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Empieza por los desayunos y quédate por lo demás. Pregunta los precios y lo que hay hoy al pedir.",
+    "categories": [
+      {
+        "name": "Desayunos",
+        "items": [
+          {
+            "name": "Desayunos de la casa",
+            "description": "Para arrancar el día con calma. Consulta las opciones disponibles.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/ricuras-sal-dulce/tigrillo.webp",
+              "alt": "Tigrillo servido en un plato, desayuno ecuatoriano",
+              "credit": "Kevinmero, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Tigrillo_Ecuador_(gastronom%C3%ADa_Ecuatoriana).jpg",
+              "focus": "50% 50%"
+            },
+            "details": {
+              "story": [
+                "En Ecuador el desayuno es cosa seria: verde o maíz, huevo, queso y una taza caliente para arrancar el día con fuerza."
+              ],
+              "steps": [
+                "Se preparan las masas o el verde del día.",
+                "Se cocinan los huevos al gusto.",
+                "Se pasa el café.",
+                "Se sirve todo calientito."
+              ],
+              "includes": [
+                "Huevo",
+                "Queso",
+                "Pan o verde",
+                "Café"
+              ]
+            }
+          },
+          {
+            "name": "Café de especialidad",
+            "description": "Para acompañar el desayuno.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/ricuras-sal-dulce/latte.webp",
+              "alt": "Café con leche con arte en la espuma",
+              "credit": "FASTILY, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Latte_art_1_2019-01-07.jpg",
+              "focus": "50% 45%"
+            },
+            "details": {
+              "story": [
+                "El café de especialidad es el que se cultiva y tuesta con mucho cuidado y obtiene una alta calificación de catadores. Así se notan sus aromas propios."
+              ],
+              "steps": [
+                "Se muele el grano al momento.",
+                "Se prepara con la dosis y el agua medidas.",
+                "Se sirve recién hecho."
+              ],
+              "includes": [
+                "Café en grano",
+                "Agua",
+                "Leche si se desea"
+              ]
+            },
+            "options": [
+              {
+                "label": "Preparación",
+                "choices": [
+                  "Caliente",
+                  "Frío"
+                ]
+              },
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Comida típica",
+        "items": [
+          {
+            "name": "Lojana 3",
+            "description": "Un plato para probar varios sabores de Loja.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/ricuras-sal-dulce/plato-tipico.webp",
+              "alt": "Plato típico con carne, maduro, mote, papas y aguacate",
+              "credit": "TupakAmaruIshkay, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Carne_Colorada._Cotacachi,_Ecuador.jpg"
+            },
+            "details": {
+              "story": [
+                "Un plato para ir probando: varios sabores de la cocina de Loja reunidos, ideal si vienes por primera vez o no te decides por uno solo. Pregunta qué trae hoy."
+              ],
+              "steps": [
+                "Se preparan las tres porciones.",
+                "Se calientan al momento.",
+                "Se sirven juntas en el plato."
+              ],
+              "includes": [
+                "Tres preparaciones típicas",
+                "Acompañado"
+              ]
+            }
+          },
+          {
+            "name": "Cecina lojana",
+            "details": {
+              "story": [
+                "La cecina lojana es carne de cerdo cortada muy delgada, aliñada y oreada, que luego se asa. Es de lo más representativo de Loja."
+              ],
+              "steps": [
+                "Se corta el cerdo en láminas finas.",
+                "Se aliña con ajo, sal y comino.",
+                "Se deja orear.",
+                "Se asa a la brasa y se sirve con yuca o mote."
+              ],
+              "includes": [
+                "Carne de cerdo",
+                "Ajo y comino",
+                "Yuca o mote"
+              ]
+            }
+          },
+          {
+            "name": "Tigrillo",
+            "photo": {
+              "src": "/photos/ricuras-sal-dulce/hero.webp",
+              "alt": "Tigrillo con una taza de café para el desayuno",
+              "credit": "Rinaldo Wurglitsch, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Tigrillo_con_caf%C3%A9.jpg",
+              "focus": "50% 50%"
+            },
+            "details": {
+              "story": [
+                "El tigrillo es un desayuno del sur del Ecuador, muy querido en Loja y El Oro: verde cocido, majado y revuelto en la paila con huevo y queso."
+              ],
+              "steps": [
+                "Se cocina el verde hasta que esté suave.",
+                "Se maja en trozos.",
+                "Se saltea con un refrito de cebolla.",
+                "Se le mezcla huevo y queso y se sirve caliente."
+              ],
+              "includes": [
+                "Plátano verde",
+                "Huevo",
+                "Queso"
+              ]
+            }
+          },
+          {
+            "name": "Bolones",
+            "details": {
+              "story": [
+                "El bolón es verde o maduro majado, mezclado con su relleno y formado en una bola grande. Es un desayuno que llena y que sabe a casa."
+              ],
+              "steps": [
+                "Se fríe o se cocina el plátano.",
+                "Se maja todavía caliente.",
+                "Se mezcla con el relleno.",
+                "Se forma la bola y se dora."
+              ],
+              "includes": [
+                "Plátano verde",
+                "Queso o chicharrón",
+                "Sal"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Tamales, humitas y quimbolitos",
+        "items": [
+          {
+            "name": "Tamales",
+            "details": {
+              "story": [
+                "El tamal lojano es masa de maíz molido, batida con manteca y caldo, rellena y envuelta en hoja de achira, que le da su aroma. Se cocina al vapor y se sirve calientito."
+              ],
+              "steps": [
+                "Se muele el maíz.",
+                "La masa se bate con manteca y caldo.",
+                "Se rellena, se envuelve en hoja de achira y se amarra.",
+                "Se cocina al vapor."
+              ],
+              "includes": [
+                "Masa de maíz",
+                "Relleno de pollo o cerdo",
+                "Hoja de achira"
+              ]
+            }
+          },
+          {
+            "name": "Humitas",
+            "photo": {
+              "src": "/photos/ricuras-sal-dulce/humitas-plato.webp",
+              "alt": "Humita abierta sobre su hoja",
+              "credit": "JordiCuber, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Humitas_(2).jpg",
+              "focus": "50% 40%"
+            },
+            "details": {
+              "story": [
+                "La humita se hace con choclo tierno molido, queso y un toque de dulce o de sal, envuelta en las hojas del mismo choclo y cocinada al vapor. Es suave y muy de la sierra."
+              ],
+              "steps": [
+                "Se desgrana y se muele el choclo tierno.",
+                "Se mezcla con queso, huevo y mantequilla.",
+                "Se envuelve en hojas de choclo.",
+                "Se cocina al vapor."
+              ],
+              "includes": [
+                "Choclo tierno",
+                "Queso",
+                "Huevo"
+              ]
+            }
+          },
+          {
+            "name": "Quimbolitos",
+            "details": {
+              "story": [
+                "El quimbolito es un bocado dulce y esponjoso, con pasas, cocinado al vapor en hoja de achira. Va perfecto con el café de la tarde."
+              ],
+              "steps": [
+                "Se bate mantequilla con azúcar y huevos.",
+                "Se añade la harina hasta lograr una masa suave.",
+                "Se envuelve en hoja de achira con pasas.",
+                "Se cocina al vapor."
+              ],
+              "includes": [
+                "Harina",
+                "Mantequilla",
+                "Huevo",
+                "Pasas"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Café y té",
+        "items": [
+          {
+            "name": "Café",
+            "description": "Café de especialidad, preparado con cariño.",
+            "photo": {
+              "src": "/photos/ricuras-sal-dulce/latte.webp",
+              "alt": "Café con leche con arte en la espuma",
+              "credit": "FASTILY, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Latte_art_1_2019-01-07.jpg",
+              "focus": "50% 45%"
+            },
+            "details": {
+              "story": [
+                "El café de la sierra y del sur del Ecuador tiene buena fama por su aroma. En Loja se cultiva en los valles y se toma a cualquier hora."
+              ],
+              "steps": [
+                "Se muele el grano.",
+                "Se pasa con agua caliente, sin que hierva.",
+                "Se sirve recién hecho."
+              ],
+              "includes": [
+                "Café molido",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Preparación",
+                "choices": [
+                  "Caliente",
+                  "Frío"
+                ]
+              },
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Té",
+            "details": {
+              "story": [
+                "El té y las infusiones se preparan dejando las hojas en agua bien caliente. Es una bebida suave para cualquier hora."
+              ],
+              "steps": [
+                "Se calienta el agua.",
+                "Se deja reposar la infusión unos minutos.",
+                "Se cuela y se sirve."
+              ],
+              "includes": [
+                "Hojas de té",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "detailPages": true,
+    "ordering": true
+  },
+  "features": [
+    "Desayunos",
+    "Almuerzos",
+    "Salón privado",
+    "Aceptamos reservas",
+    "Menú infantil"
+  ],
+  "whatsappMessage": "Hola, Ricuras de sal y dulce. Quisiera hacer un pedido o una reserva.",
+  "photos": {
+    "hero": {
+      "src": "/photos/ricuras-sal-dulce/cafe.webp",
+      "alt": "Café con arte en la espuma sostenido en la mano",
+      "credit": "Kim Sanso, CC0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg",
+      "focus": "48% 60%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/ricuras-sal-dulce/humitas.webp",
+        "alt": "Humitas servidas en plato",
+        "credit": "E4024, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Humitas_turcas.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/ricuras-sal-dulce/humitas-plato.webp",
+        "alt": "Humita abierta sobre su hoja",
+        "credit": "JordiCuber, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Humitas_(2).jpg",
+        "focus": "50% 40%"
+      },
+      {
+        "src": "/photos/ricuras-sal-dulce/hero.webp",
+        "alt": "Tigrillo con una taza de café para el desayuno",
+        "credit": "Rinaldo Wurglitsch, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Tigrillo_con_caf%C3%A9.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/ricuras-sal-dulce/desayuno.webp",
+        "alt": "Desayuno con café y croissant",
+        "credit": "www.Pixel.la Free Stock Photos, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Coffee-morning-breakfast-croissant_(24300690486).jpg",
+        "focus": "50% 50%"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "Tus ricuras, en 3D",
+    "text": "Mira de cerca el desayuno o el postre antes de pedirlo, girándolo con el dedo."
+  },
+  "tour": {
+    "title": "Conoce el local antes de venir",
+    "text": "Mira el rincón donde vas a desayunar, tu mesa y la entrada.",
+    "scenes": [
+      {
+        "name": "Salón",
+        "src": "/tours/cafeteria/salon.webp",
+        "yaw": 15,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/comfy_cafe"
+      }
+    ]
+  }
+}

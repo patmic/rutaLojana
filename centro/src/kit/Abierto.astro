@@ -1,0 +1,26 @@
+---
+/** "Abierto ahora · cierra a las 20:30", worked out in the browser. Shows nothing when hours are unknown. */
+import type { Negocio } from './tipos';
+interface Props {
+  n: Negocio;
+  class?: string;
+}
+const { n, class: clase } = Astro.props;
+const data = n.sedes.filter((s) => s.abre.length).map((s) => s.abre);
+---
+
+{data.length > 0 && <span class:list={['abierto', clase]} data-abre={JSON.stringify(data)}></span>}
+<script>
+  import { openStatus } from './hours';
+  const els = document.querySelectorAll<HTMLElement>('.abierto');
+  const pinta = () =>
+    els.forEach((el) => {
+      const all = (JSON.parse(el.dataset.abre!) as string[][]).map((h) => openStatus(h, Date.now()));
+      const st = all.find((s) => s?.open) ?? all[0];
+      if (!st) return;
+      el.classList.toggle('si', st.open);
+      el.textContent = st.label;
+    });
+  pinta();
+  setInterval(pinta, 60_000);
+</script>

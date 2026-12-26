@@ -1,0 +1,464 @@
+---
+/** Zait Spa: you point at where it hurts on a drawn figure and the message writes itself. Zait means olive. */
+import '@fontsource-variable/reem-kufi';
+import '@fontsource-variable/mulish';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('zait-spa');
+const [s] = n.sedes;
+const zonas = [
+  { n: 'Cabeza', x: 100, y: 34 },
+  { n: 'Cuello', x: 100, y: 80 },
+  { n: 'Hombros', x: 58, y: 106 },
+  { n: 'Espalda', x: 100, y: 142 },
+  { n: 'Cintura', x: 100, y: 202 },
+  { n: 'Manos', x: 34, y: 246 },
+  { n: 'Piernas', x: 82, y: 300 },
+  { n: 'Pies', x: 82, y: 424 },
+];
+---
+
+<Sitio n={n} tours={['yoga_room']}>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="hero__t">
+      <h1 data-entra>Zait</h1>
+      <p data-entra style="--i:1">
+        Spa en la calle Lourdes. Masajes, faciales y una hora sin que nadie te llame.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn crema" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Reservar mi hora
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <div class="estanque">
+      <div class="oliva">
+        <i aria-hidden="true"></i>
+        <i aria-hidden="true"></i>
+        <i aria-hidden="true"></i>
+        <Foto id="zait-spa/hero" prioridad sizes="(min-width:900px) 55vw, 100vw" foco="60% 50%" class="hero__f" />
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="cuerpo">
+      <h2>¿Dónde te duele?</h2>
+      <div class="figura">
+        <svg viewBox="0 0 200 450" aria-hidden="true">
+          <path
+            fill="#7d8c3b"
+            d="M100 10c15 0 24 11 24 27 0 14-6 24-12 29v12c4 7 14 10 26 13 13 4 18 14 20 30l9 66 9 48c2 9-1 16-7 17-6 0-9-5-11-13l-13-50-9-44c-3 20-4 38-1 58 5 26 7 52 4 80l-6 62-1 58c5 6 9 12 8 17-1 5-8 5-15 5-8 0-11-4-11-12l-3-66-5-72c-1-8-11-8-12 0l-5 72-3 66c0 8-3 12-11 12-7 0-14 0-15-5-1-5 3-11 8-17l-1-58-6-62c-3-28-1-54 4-80 3-20 2-38-1-58l-9 44-13 50c-2 8-5 13-11 13-6-1-9-8-7-17l9-48 9-66c2-16 7-26 20-30 12-3 22-6 26-13V66c-6-5-12-15-12-29 0-16 9-27 24-27z"
+          />
+        </svg>
+        {zonas.map((z) => (
+          <button
+            type="button"
+            aria-pressed="false"
+            data-z={z.n}
+            aria-label={z.n}
+            style={`left:${z.x / 2}%;top:${(z.y / 450) * 100}%`}
+          ></button>
+        ))}
+      </div>
+      <div class="cuerpo__t">
+        <ul>
+          {zonas.map((z) => (
+            <li>
+              <button type="button" aria-pressed="false" data-z={z.n}>
+                {z.n}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p aria-live="polite">Toca una o varias zonas.</p>
+        <a class="btn oscuro" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir cita
+        </a>
+      </div>
+    </section>
+
+    <section class="rito">
+      <article>
+        <Foto id="zait-spa/facial" sizes="(min-width:900px) 33vw, 100vw" ampliar />
+        <h3>Facial</h3>
+        <p>Limpieza e hidratación para la cara que trabaja toda la semana.</p>
+      </article>
+      <article>
+        <Foto id="zait-spa/manos" sizes="(min-width:900px) 33vw, 100vw" ampliar />
+        <h3>Manos</h3>
+        <p>Las que más usas y las que menos cuidas.</p>
+      </article>
+      <article>
+        <Foto id="zait-spa/piedras" sizes="(min-width:900px) 33vw, 100vw" ampliar />
+        <h3>Relajación</h3>
+        <p>Sin prisa, con música baja y el celular guardado.</p>
+      </article>
+    </section>
+
+    <section class="regalo">
+      <Foto id="zait-spa/aceite" sizes="(min-width:900px) 45vw, 100vw" ampliar />
+      <div>
+        <h2>Regala una hora de silencio</h2>
+        <p>Para tu mamá, para tu pareja o para quien lo necesita y no lo pide.</p>
+        <a
+          class="btn crema"
+          href={wa(n, 'Hola Zait Spa, quisiera regalar una sesión. ¿Qué opciones tienen?')}
+          target="_blank"
+          rel="noopener"
+        >
+          <Icono n="wa" />
+          Regalar una sesión
+        </a>
+      </div>
+    </section>
+
+    <section class="recorre">
+      <h2>Respira y mira</h2>
+      <Recorrido escenas={[{ nombre: 'La sala', id: 'yoga_room', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Lourdes 156-28" nota="Entre Simón Bolívar y Sucre." />
+</Sitio>
+
+<script>
+  import { pon, todos, uno } from '../../kit/cliente';
+  const elegidas = new Set<string>();
+  const botones = todos<HTMLButtonElement>('[data-z]');
+  const frase = new Intl.ListFormat('es', { type: 'conjunction' });
+  function pinta() {
+    botones.forEach((b) => b.setAttribute('aria-pressed', String(elegidas.has(b.dataset.z!))));
+    const zonas = frase.format([...elegidas].map((z) => z.toLowerCase()));
+    uno('.cuerpo__t p').textContent = zonas ? `Trabajamos ${zonas}.` : 'Toca una o varias zonas.';
+    pon(
+      uno('.cuerpo [data-wa]'),
+      zonas ? `Hola Zait Spa, siento tensión en: ${zonas}. Quisiera una cita.` : 'Hola Zait Spa, quisiera una cita.',
+    );
+  }
+  botones.forEach((b) =>
+    b.addEventListener('click', () => {
+      const zona = b.dataset.z!;
+      if (!elegidas.delete(zona)) elegidas.add(zona);
+      pinta();
+    }),
+  );
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --oliva: #3d4a1a;
+    --claro: #dfe4bd;
+    --crema: #f9f7e6;
+    --hueso: #7d8c3b;
+    --tinta: #232b0d;
+    --foco: var(--hueso);
+    --boton: var(--oliva);
+    --boton-tinta: #fff;
+    --radio: 30px;
+    --legal: var(--tinta);
+    --legal-tinta: #cdd4a8;
+    --cierre: var(--oliva);
+    --cierre-tinta: var(--crema);
+    --pin: var(--claro);
+    --pin-tinta: var(--tinta);
+  }
+  body {
+    font-family: 'Mulish Variable', sans-serif;
+    font-size: 18px;
+    background: var(--crema);
+    color: var(--tinta);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Reem Kufi Variable', sans-serif;
+    font-weight: 450;
+    letter-spacing: -0.035em;
+    word-spacing: 0.16em;
+  }
+  .btn {
+    border-radius: 999px;
+  }
+  .crema,
+  .ir {
+    background: var(--claro);
+    color: var(--tinta);
+  }
+  .oscuro {
+    background: var(--oliva);
+    color: #fff;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .hero {
+    background: var(--oliva);
+    color: var(--crema);
+  }
+  .hero h1 {
+    font-size: min(45vw, 21svh);
+    line-height: 0.82;
+    margin-left: -0.05em;
+    color: var(--claro);
+  }
+
+  /* A drop of oil that breathes, and the rings it leaves on the water. */
+  .estanque {
+    grid-row: 2;
+    container-type: size;
+    display: grid;
+    place-items: center;
+    margin-bottom: clamp(14px, 3svh, 40px);
+  }
+  .oliva {
+    position: relative;
+    width: min(90cqw, 108cqh);
+    aspect-ratio: 1.14;
+  }
+  .oliva > * {
+    position: absolute;
+    inset: 0;
+    border-radius: 58% 42% 52% 48% / 62% 56% 44% 38%;
+  }
+  .oliva i {
+    border: 1.5px solid var(--claro);
+    opacity: 0;
+  }
+  .oliva i:nth-child(2) {
+    --i: 1;
+  }
+  .oliva i:nth-child(3) {
+    --i: 2;
+  }
+  .mueve .oliva {
+    rotate: calc(var(--p, 0) * 26deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .oliva .marco {
+      animation:
+        gotea 1.6s 0.1s var(--suave) backwards,
+        respira 11s ease-in-out infinite;
+    }
+    .oliva i {
+      animation:
+        respira 11s ease-in-out infinite,
+        onda 6.6s calc(1s + var(--i, 0) * 2.2s) linear infinite;
+    }
+  }
+  @keyframes gotea {
+    from {
+      opacity: 0;
+      transform: translateY(-20svh) scale(0.5, 0.86);
+    }
+  }
+  @keyframes respira {
+    33% {
+      border-radius: 44% 56% 42% 58% / 52% 44% 56% 48%;
+    }
+    66% {
+      border-radius: 52% 48% 60% 40% / 42% 60% 40% 58%;
+    }
+  }
+  @keyframes onda {
+    from {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.42);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: minmax(0, 1fr) / 5fr 6fr;
+    }
+    .hero > .hero__t {
+      grid-area: 1 / 1;
+      align-self: center;
+    }
+    .hero h1 {
+      font-size: min(23vw, calc(52svh - 64px));
+    }
+    .hero p {
+      max-width: 24em;
+    }
+    .estanque {
+      grid-area: 1 / 2;
+      margin: 5svh var(--lado) 5svh 0;
+    }
+  }
+  .cuerpo {
+    background: var(--claro);
+    padding: 78px var(--lado);
+  }
+  .cuerpo h2,
+  .regalo h2,
+  .recorre h2 {
+    font-size: clamp(3rem, 14vw, 7.4rem);
+    line-height: 0.9;
+  }
+  .figura {
+    position: relative;
+    width: min(66vw, 280px);
+    margin: 34px auto 28px;
+    aspect-ratio: 200 / 450;
+  }
+  .figura svg {
+    width: 100%;
+    height: 100%;
+  }
+  .figura button {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .figura button::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--crema);
+    box-shadow: 0 0 0 5px rgb(249 247 230 / 0.32);
+    transition:
+      width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+      height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 0.2s;
+  }
+  .figura [aria-pressed='true']::before {
+    width: 40px;
+    height: 40px;
+    background: #e8572a;
+    box-shadow: 0 0 0 9px rgb(232 87 42 / 0.32);
+  }
+  .cuerpo ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cuerpo li button {
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 99px;
+    background: var(--crema);
+    font-weight: 600;
+  }
+  .cuerpo li [aria-pressed='true'] {
+    background: #c8431a;
+    color: #fff;
+  }
+  .cuerpo__t p {
+    font:
+      450 1.75rem / 1.15 'Reem Kufi Variable',
+      sans-serif;
+    letter-spacing: -0.02em;
+    word-spacing: 0.14em;
+    margin: 24px 0 18px;
+    min-height: 2.3em;
+  }
+  .cuerpo .btn {
+    width: 100%;
+  }
+
+  .rito {
+    padding: 78px var(--lado);
+    display: grid;
+    gap: 44px;
+  }
+  .rito .marco {
+    height: 76vw;
+    border-radius: 30px;
+  }
+  .rito article:nth-child(2) .marco {
+    border-radius: 999px;
+  }
+  .rito h3 {
+    font-size: 2.4rem;
+    line-height: 1;
+    margin: 18px 0 8px;
+  }
+  .rito p {
+    font-size: 1.1rem;
+    line-height: 1.45;
+  }
+
+  .regalo {
+    background: var(--tinta);
+    color: var(--crema);
+  }
+  .regalo .marco {
+    height: 108vw;
+  }
+  .regalo > div {
+    padding: 50px 20px 78px;
+  }
+  .regalo p {
+    margin: 20px 0 26px;
+    font-size: 1.18rem;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 900px) {
+    .cuerpo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5vw;
+      padding: 110px var(--lado);
+      align-items: center;
+    }
+    .cuerpo h2 {
+      grid-column: 2;
+      align-self: end;
+    }
+    .figura {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      width: min(30vw, 380px);
+      margin: 0 auto;
+    }
+    .cuerpo__t {
+      align-self: start;
+      margin-top: 40px;
+    }
+    .cuerpo .btn {
+      width: auto;
+    }
+    .rito {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      padding: 120px var(--lado);
+    }
+    .rito .marco {
+      height: 30vw;
+    }
+    .regalo {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      align-items: center;
+    }
+    .regalo .marco {
+      height: 88vh;
+    }
+    .regalo > div {
+      padding: 60px max(32px, 6vw);
+    }
+  }
+</style>

@@ -1,0 +1,9 @@
+---
+const ticks = Array.from({ length: 13 }, (_, i) => ({ a: -120 + i * 20, big: i % 2 === 0, red: i > 9 }));
+---
+<svg class="au-rev" data-progress viewBox="0 0 100 100" aria-hidden="true">
+  <circle cx="50" cy="50" r="48" fill="#14171a" stroke="#f7c60a" stroke-width="3" />
+  {ticks.map((t) => <path d={`M50 ${t.big ? 18 : 14}V9`} stroke={t.red ? '#ff4a2e' : '#f7f8f8'} stroke-width={t.big ? 3.4 : 2} transform={`rotate(${t.a} 50 50)`} />)}
+  <g class="au-needle"><path d="M50 58L47.4 50 50 16 52.6 50Z" fill="#ff4a2e" /></g>
+  <circle cx="50" cy="50" r="7" fill="#f7c60a" />
+</svg>

@@ -1,0 +1,174 @@
+{
+  "slug": "titanus-fitness",
+  "name": "Titanus Fitness",
+  "rubro": "gimnasio",
+  "theme": "titanus",
+  "tagline": "Clases grupales y coaching personalizado para que avances de verdad.",
+  "intro": "Entrena acompañado: en clases grupales o con un coach que arma el plan contigo. Escríbenos y empezamos.",
+  "locations": [
+    {
+      "address": "Av. Orillas del Zamora y Segundo Puertas Moreno",
+      "mapsQuery": "Titanus Fitness, Av. Orillas del Zamora y Segundo Puertas Moreno, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=10203998726537884161",
+      "lat": -3.9937509,
+      "lng": -79.1998474,
+      "phone": "+593985234389",
+      "phoneDisplay": "098 523 4389",
+      "whatsappConfirmed": true,
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "intro": "Consulta valores y horarios al escribirnos.",
+    "categories": [
+      {
+        "name": "Entrenamiento",
+        "items": [
+          {
+            "name": "Clases grupales",
+            "description": "Entrena en grupo y con motivación.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/titanus-fitness/clase.webp",
+              "alt": "Grupo estirando con los brazos arriba en una clase grupal",
+              "credit": "Drmirshak, CC BY-SA 3.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Naam_Yoga_LA_Class.jpg"
+            },
+            "details": {
+              "story": [
+                "Entrenar en grupo ayuda a no faltar: hay ambiente, ritmo y alguien que dirige. Sirve para distintos niveles, porque cada quien regula su intensidad."
+              ],
+              "steps": [
+                "Preguntas qué clases hay y a qué hora.",
+                "Llegas unos minutos antes con agua y toalla.",
+                "Calientas junto al grupo.",
+                "Sigues la rutina guiada.",
+                "Cierras con estiramiento."
+              ],
+              "includes": [
+                "Calentamiento",
+                "Rutina guiada",
+                "Estiramiento"
+              ]
+            }
+          },
+          {
+            "name": "Coaching personalizado",
+            "description": "Un plan a tu medida y seguimiento de cerca.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/titanus-fitness/coaching.webp",
+              "alt": "Entrenador con una persona haciendo abdominales sobre una pelota",
+              "credit": "PTPioneer, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Personal_training_sit_ups_Stability_ball.jpg"
+            },
+            "details": {
+              "story": [
+                "Acompañamiento uno a uno para avanzar con un plan propio. Va bien si empiezas desde cero, vuelves después de un tiempo o tienes una meta concreta."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas tu meta.",
+                "Conversamos sobre tu experiencia y cualquier molestia o lesión.",
+                "El coach arma tu plan.",
+                "Entrenas con correcciones de técnica.",
+                "Se revisa el avance y se ajusta."
+              ],
+              "includes": [
+                "Plan a tu medida",
+                "Guía de técnica",
+                "Seguimiento"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Planes",
+        "items": [
+          {
+            "name": "Plan mensual",
+            "description": "Consulta el valor y los horarios.",
+            "details": {
+              "story": [
+                "Es la forma más práctica de entrenar con constancia: pagas por un mes y organizas tus días como mejor te quede. Va bien si quieres convertir el ejercicio en costumbre."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué objetivo tienes.",
+                "Te contamos el valor y los horarios vigentes.",
+                "Te inscribes y conoces el espacio.",
+                "Empiezas a entrenar y renuevas cuando quieras seguir."
+              ],
+              "includes": [
+                "Entrenamiento durante el mes",
+                "Orientación para empezar"
+              ],
+              "excludes": [
+                "Suplementos, bebidas y ropa deportiva"
+              ]
+            },
+            "photo": {
+              "src": "/photos/titanus-fitness/sala.webp",
+              "alt": "Clase pequeña de estiramiento sobre colchonetas",
+              "credit": "Travis Jones, Public domain, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/LRMC_Yoga_Class_(8727548).jpg"
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true
+  },
+  "features": [
+    "Clases grupales",
+    "Coaching personalizado"
+  ],
+  "whatsappMessage": "Hola, Titanus Fitness. Quisiera información de clases grupales y coaching.",
+  "photos": {
+    "hero": {
+      "src": "/photos/titanus-fitness/hero.webp",
+      "alt": "Clase grupal de estiramiento en un salón amplio y luminoso",
+      "credit": "Joellepearson, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/Integral_Yoga_Hatha.jpg",
+      "focus": "50% 60%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/titanus-fitness/sala.webp",
+        "alt": "Clase pequeña de estiramiento sobre colchonetas",
+        "credit": "Travis Jones, Public domain, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/LRMC_Yoga_Class_(8727548).jpg"
+      },
+      {
+        "src": "/photos/titanus-fitness/entrenador.webp",
+        "alt": "Entrenador guiando un ejercicio de estiramiento al aire libre",
+        "credit": "PTPioneer, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Personal_training_stretching_instruction.jpg"
+      },
+      {
+        "src": "/photos/titanus-fitness/parque.webp",
+        "alt": "Clase grupal al aire libre en un parque",
+        "credit": "Vahagn, CC BY-SA 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Outdoor_yoga_class_in_Vaduz_Liechtenstein_Himalayan_Yoga_Center.JPG"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Conoce el espacio antes de entrenar",
+    "text": "Gira la vista y mira cómo se ve la sala desde adentro.",
+    "scenes": [
+      {
+        "name": "Sala de máquinas",
+        "src": "/tours/gimnasio/sala.webp",
+        "credit": "Sergej Majboroda (Poly Haven), CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Gym_01_16k_%E2%80%93_Panorama_(Sergej_Majboroda_via_Poly_Haven).jpg",
+        "yaw": 0
+      }
+    ]
+  }
+}
