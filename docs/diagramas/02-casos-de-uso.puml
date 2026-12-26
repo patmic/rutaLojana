@@ -1,0 +1,63 @@
+@startuml 02-casos-de-uso
+!include _estilo.iuml
+title Qué puede hacer cada persona\n<size:11>Bocetos 1, 2, 5 y 7</size>
+left to right direction
+
+actor "Cliente" as cliente
+actor "Personal del negocio" as personal
+actor "Administrador\ndel negocio" as admin
+actor "Superadministrador" as super
+
+package "Cliente" {
+  usecase "Buscar negocios\nen el mapa" as c1
+  usecase "Ver la carta\ny las promociones" as c2
+  usecase "Entrar con su correo" as c3
+  usecase "Entrar con Gmail\no con el celular" as c4 <<idea>>
+  usecase "Hacer un pedido" as c5
+  usecase "Reservar un turno" as c6
+  usecase "Elegir la mesa\nen el plano 3D" as c7 <<idea>>
+  usecase "Calificar la atención" as c8 <<idea>>
+}
+
+package "Negocio" {
+  usecase "Editar carta, promos\ny apariencia" as n1
+  usecase "Confirmar y cobrar\npedidos" as n2
+  usecase "Confirmar reservas" as n3
+  usecase "Ver la bitácora\ny los reportes" as n4 <<idea>>
+  usecase "Ver las mesas ocupadas\nen la tablet" as n5 <<idea>>
+  usecase "Despachar los pedidos\nen cocina" as n6 <<idea>>
+}
+
+package "Plataforma" {
+  usecase "Crear un negocio\ndesde una plantilla" as s1
+  usecase "Activar o quitar\nmódulos" as s2
+  usecase "Suspender\nun negocio" as s3
+  usecase "Vigilar errores\ny tiempos" as s4
+  usecase "Controlar planes\ny cobros" as s5 <<idea>>
+}
+
+cliente --> c1
+cliente --> c2
+cliente --> c5
+cliente --> c6
+cliente --> c8
+c5 ..> c3 : <<include>>
+c6 ..> c3 : <<include>>
+c4 ..> c3 : <<extend>>
+c7 ..> c6 : <<extend>>
+
+personal --> n5
+personal --> n6
+admin --> n1
+admin --> n2
+admin --> n3
+admin --> n4
+
+super --> s1
+super --> s2
+super --> s3
+super --> s4
+super --> s5
+
+$leyenda()
+@enduml

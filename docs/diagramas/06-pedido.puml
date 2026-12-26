@@ -1,0 +1,45 @@
+@startuml 06-pedido
+!include _estilo.iuml
+title Un pedido, del celular a la cocina\n<size:11>Bocetos 1, 5 y 6</size>
+autonumber
+
+actor "Cliente" as c
+participant "Web del negocio" as web
+participant "API" as api
+participant "Servicio\nde pedidos" as ped
+participant "Panel o tablet\ndel negocio" as panel
+participant "Pantalla\nde cocina" as cocina $idea
+participant "App del banco" as banco #FFFFFF
+
+c -> web : elige productos con +
+c -> web : entra con su correo
+web -> api : envía el pedido
+api -> ped : crea el pedido
+note right of ped : El precio lo pone el servidor,\nno el celular
+ped --> panel : aviso en vivo: **enviado**
+
+panel -> ped : acepta
+ped --> web : **confirmado**
+
+group #FEF3C7 Solo en los bocetos
+  panel -> cocina : entra en la cola
+  cocina -> panel : listo para entregar
+end
+
+panel -> ped : activa el cobro
+ped --> web : **en cobro**, muestra el QR
+c -> banco : paga con el QR
+panel -> ped : marca como pagado
+ped --> web : **pagado**
+
+opt El cliente cancela antes de la confirmación, o el negocio antes del pago
+  ped --> web : **cancelado**
+end
+
+group #FEF3C7 Solo en los bocetos: pedir por WhatsApp
+  c -> web : prefiere WhatsApp
+  web -> panel : mensaje con el pedido ya escrito
+end
+
+$leyenda()
+@enduml
