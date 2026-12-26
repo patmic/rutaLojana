@@ -35,3 +35,19 @@ func TestSlots(t *testing.T) {
 		t.Error("el día 8 debe rechazarse")
 	}
 }
+
+func TestMinNotice(t *testing.T) {
+	now := time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
+	s := Settings{MinNoticeMinutes: 90}
+	if got := s.earliest(now, true); !got.Equal(now.Add(90 * time.Minute)) {
+		t.Errorf("el cliente reserva con 90 minutos: %v", got)
+	}
+	if got := s.earliest(now, false); !got.Equal(now) {
+		t.Errorf("el negocio anota sin anticipación: %v", got)
+	}
+	for minutes, want := range map[int]string{30: "30 minutos", 60: "1 hora", 90: "90 minutos", 1440: "24 horas"} {
+		if got := (Settings{MinNoticeMinutes: minutes}).noticeText(); got != want {
+			t.Errorf("%d: esperaba %q, obtuve %q", minutes, want, got)
+		}
+	}
+}

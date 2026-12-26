@@ -62,6 +62,7 @@ func (a *API) Routes(r chi.Router) {
 			r.Use(auth.RequireManager, ownTenant)
 			r.Method("GET", "/api/tenants/{tenant}", httpx.Handler(a.getTenant))
 			r.Method("GET", "/api/tenants/{tenant}/customers", httpx.Handler(a.listCustomers))
+			r.Method("PUT", "/api/tenants/{tenant}/customers/{customer}/block", httpx.Handler(a.blockCustomer))
 			r.Method("PUT", "/api/tenants/{tenant}/profile", httpx.Handler(a.setProfile))
 			r.Method("PUT", "/api/tenants/{tenant}/config", httpx.Handler(a.setConfig))
 		})

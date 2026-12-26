@@ -2,23 +2,45 @@ package api
 
 import (
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"localidad/backend/shared/httpx"
 )
 
 type Settings struct {
-	CapacityPerSlot int             `json:"capacity_per_slot" db:"capacity_per_slot"`
-	MaxPartySize    int             `json:"max_party_size" db:"max_party_size"`
-	SlotMinutes     int             `json:"slot_minutes" db:"slot_minutes"`
-	Timezone        string          `json:"timezone" db:"timezone"`
-	OpeningHours    json.RawMessage `json:"opening_hours" db:"opening_hours"`
+	CapacityPerSlot int `json:"capacity_per_slot" db:"capacity_per_slot"`
+	MaxPartySize    int `json:"max_party_size" db:"max_party_size"`
+	SlotMinutes     int `json:"slot_minutes" db:"slot_minutes"`
+	// Antelación con la que debe reservar un cliente. El negocio puede anotar sin ella.
+	MinNoticeMinutes int             `json:"min_notice_minutes" db:"min_notice_minutes"`
+	Timezone         string          `json:"timezone" db:"timezone"`
+	OpeningHours     json.RawMessage `json:"opening_hours" db:"opening_hours"`
 }
 
 // Mientras el negocio no configure su horario, no ofrece turnos.
 var defaultSettings = Settings{
-	CapacityPerSlot: 20, MaxPartySize: 10, SlotMinutes: 60,
+	CapacityPerSlot: 20, MaxPartySize: 10, SlotMinutes: 60, MinNoticeMinutes: 60,
 	Timezone: "America/Guayaquil", OpeningHours: json.RawMessage(`{}`),
+}
+
+// earliest es el primer momento que se puede reservar.
+func (s Settings) earliest(now time.Time, customer bool) time.Time {
+	if !customer {
+		return now
+	}
+	return now.Add(time.Duration(s.MinNoticeMinutes) * time.Minute)
+}
+
+func (s Settings) noticeText() string {
+	n, one, many := s.MinNoticeMinutes, "minuto", "minutos"
+	if n%60 == 0 {
+		n, one, many = n/60, "hora", "horas"
+	}
+	if n == 1 {
+		return "1 " + one
+	}
+	return strconv.Itoa(n) + " " + many
 }
 
 type hours map[string][2]string

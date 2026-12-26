@@ -10,25 +10,28 @@ export default function App({ session }: MfeProps) {
   const client = useClient(session, "mfe-promos");
   // Al entrar con su cuenta, el cliente recibe también los cupones.
   const promos = useAsync(
-    () => client.get("/api/promos/current"),
+    async () => ({
+      list: await client.get("/api/promos/current"),
+      signedIn: !!customer,
+    }),
     [client, customer?.access_token],
   );
 
   if (promos.error && !promos.data) return <LoadError error={promos.error} retry={promos.reload} />;
   if (!promos.data) return <Skeleton className="h-44" />;
-  if (promos.data.length === 0)
+  if (promos.data.list.length === 0)
     return <Empty title="No hay promociones por ahora">Vuelve pronto.</Empty>;
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:px-0">
-        {promos.data.map((p, i) => (
+        {promos.data.list.map((p, i) => (
           <li key={p.promotion_id} className="w-[86%] shrink-0 snap-center md:w-auto">
             <Banner
               animation={(p.banner.animation as BannerAnimation | undefined) ?? "fade"}
               index={i}
               className="h-full"
             >
-              <PromoCard promo={p} session={session} />
+              <PromoCard promo={p} session={session} signedIn={promos.data.signedIn} />
             </Banner>
           </li>
         ))}
@@ -45,7 +48,13 @@ function headline(p: Promotion) {
 
 const until = new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "long" });
 
-function PromoCard({ promo, session }: { promo: Promotion; session: SiteSession }) {
+interface PromoProps {
+  promo: Promotion;
+  session: SiteSession;
+  signedIn: boolean;
+}
+
+function PromoCard({ promo, session, signedIn }: PromoProps) {
   const big = headline(promo);
   return (
     <article className="flex h-full flex-col gap-2 rounded-card bg-primary p-5 text-on-primary">
@@ -53,7 +62,12 @@ function PromoCard({ promo, session }: { promo: Promotion; session: SiteSession 
       <h3 className="text-2xl font-bold">{promo.title}</h3>
       <p className="text-lg">{promo.description}</p>
       <div className="mt-auto grid gap-3 pt-3">
-        {promo.has_coupon && <Coupon code={promo.coupon_code} session={session} />}
+        {promo.has_coupon &&
+          (signedIn && !promo.coupon_code ? (
+            <p>Este cupón no está disponible para tu cuenta.</p>
+          ) : (
+            <Coupon code={promo.coupon_code} session={session} />
+          ))}
         <p>Hasta el {until.format(new Date(promo.ends_at))}</p>
       </div>
     </article>

@@ -330,6 +330,24 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Customer" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/customers/{customer}/block:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: customer, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: blockTenantCustomer
+      summary: "Bloquea o desbloquea a un cliente solo en este negocio"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CustomerBlockInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Customer" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/catalog/menu:
     get:
       tags: [Carta]
@@ -1114,7 +1132,7 @@ components:
         password: { type: [string, "null"] }
     Customer:
       type: object
-      required: [customer_id, email, name, phone, first_seen, last_seen]
+      required: [customer_id, email, name, phone, first_seen, last_seen, blocked]
       properties:
         customer_id: { type: string }
         email: { type: string }
@@ -1122,6 +1140,12 @@ components:
         phone: { type: string }
         first_seen: { type: string, format: date-time }
         last_seen: { type: string, format: date-time }
+        blocked: { type: boolean, description: "No puede pedir, reservar ni ver cupones en este negocio" }
+    CustomerBlockInput:
+      type: object
+      required: [blocked]
+      properties:
+        blocked: { type: boolean }
     Category:
       type: object
       required: [category_id, name, description, position, is_active]
@@ -1205,11 +1229,12 @@ components:
         animation: { type: string, enum: [slide-in, fade, pulse] }
     Availability:
       type: object
-      required: [date, timezone, max_party_size, slots]
+      required: [date, timezone, max_party_size, min_notice_minutes, slots]
       properties:
         date: { type: string }
         timezone: { type: string }
         max_party_size: { type: integer }
+        min_notice_minutes: { type: integer }
         slots: { type: array, items: { $ref: "#/components/schemas/Slot" } }
     Slot:
       type: object
@@ -1247,11 +1272,12 @@ components:
         status: { $ref: "#/components/schemas/ReservationStatus" }
     ReservationSettings:
       type: object
-      required: [capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours]
+      required: [capacity_per_slot, max_party_size, slot_minutes, min_notice_minutes, timezone, opening_hours]
       properties:
         capacity_per_slot: { type: integer }
         max_party_size: { type: integer }
         slot_minutes: { type: integer }
+        min_notice_minutes: { type: integer, minimum: 0, maximum: 43200, description: "Anticipación mínima para los clientes" }
         timezone: { type: string }
         opening_hours: { type: object, additionalProperties: { type: array, items: { type: string } }, description: "Día 1 (lunes) a 7 (domingo) con apertura y cierre" }
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }

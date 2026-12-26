@@ -169,6 +169,9 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var out Order
 	err = a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
 		ctx := r.Context()
+		if err := db.RequireNotBlocked(ctx, tx, c.Subject); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('orders:' || $1::text, 0))`, auth.Tenant(r)); err != nil {
 			return err
 		}

@@ -1,9 +1,7 @@
 import { Button } from "@localidad/design-system";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { createMap, L, LOJA } from "@localidad/map-kit";
 import { useEffect, useRef } from "react";
 
-const LOJA: L.LatLngTuple = [-3.9931, -79.2042];
 const icon = L.divIcon({
   html: '<span class="rl-pin"></span>',
   className: "",
@@ -31,11 +29,11 @@ export function LocationPicker({
   );
 
   useEffect(() => {
-    const m = L.map(box.current!, { center: start.current, zoom: 15, scrollWheelZoom: false });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
+    const m = createMap(box.current!, {
+      center: start.current,
+      zoom: 15,
+      scrollWheelZoom: false,
+    });
     m.on("click", (e) => change.current(round(e.latlng.lat), round(e.latlng.lng)));
     map.current = m;
     return () => {

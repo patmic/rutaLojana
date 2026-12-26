@@ -1,4 +1,4 @@
-import type { Reservation, ReservationStatus } from "@localidad/api-sdk";
+import { duration, type Reservation, type ReservationStatus } from "@localidad/api-sdk";
 import {
   Badge,
   Button,
@@ -151,7 +151,11 @@ export default function App({ session }: MfeProps) {
             />
           </div>
           <div>
-            <h3 className="mb-2 font-bold">Hora</h3>
+            <h3 className="font-bold">Hora</h3>
+            <p className="mb-2 text-muted">
+              {!!day.data?.min_notice_minutes &&
+                `Reserva con al menos ${duration(day.data.min_notice_minutes)} de anticipación.`}
+            </p>
             {day.error && !day.data ? (
               <LoadError error={day.error} retry={day.reload} />
             ) : !day.data ? (

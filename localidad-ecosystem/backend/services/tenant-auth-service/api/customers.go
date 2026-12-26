@@ -97,7 +97,10 @@ type customer struct {
 	Phone     string    `json:"phone" db:"phone"`
 	FirstSeen time.Time `json:"first_seen" db:"first_seen"`
 	LastSeen  time.Time `json:"last_seen" db:"last_seen"`
+	Blocked   bool      `json:"blocked" db:"blocked"`
 }
+
+const customerCols = `c.customer_id::text, c.email, c.name, c.phone, tc.first_seen, tc.last_seen, tc.blocked_at IS NOT NULL AS blocked`
 
 type customerAccount struct {
 	ID    string `db:"customer_id"`
@@ -179,8 +182,29 @@ func (a *API) verifyCode(w http.ResponseWriter, r *http.Request) error {
 
 func (a *API) listCustomers(w http.ResponseWriter, r *http.Request) error {
 	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]customer, error) {
-		return db.List[customer](ctx, tx, `SELECT c.customer_id::text, c.email, c.name, c.phone, tc.first_seen, tc.last_seen
+		return db.List[customer](ctx, tx, `SELECT `+customerCols+`
 			FROM tenancy.tenant_customers tc JOIN tenancy.customers c USING (customer_id)
 			WHERE tc.tenant_id = $1 ORDER BY tc.last_seen DESC LIMIT 500`, chi.URLParam(r, "tenant"))
+	})
+}
+
+// blockCustomer impide pedir, reservar y ver cupones en este negocio. No toca la cuenta
+// ni lo que el cliente ya tenía en curso.
+func (a *API) blockCustomer(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Blocked *bool `json:"blocked"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.Blocked == nil {
+		return httpx.Invalid("Indica si el cliente queda bloqueado.")
+	}
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (customer, error) {
+		return db.One[customer](ctx, tx, `UPDATE tenancy.tenant_customers tc
+			SET blocked_at = CASE WHEN $3 THEN coalesce(tc.blocked_at, now()) END
+			FROM tenancy.customers c
+			WHERE c.customer_id = tc.customer_id AND tc.tenant_id = $1 AND tc.customer_id = $2
+			RETURNING `+customerCols, chi.URLParam(r, "tenant"), chi.URLParam(r, "customer"), *in.Blocked)
 	})
 }

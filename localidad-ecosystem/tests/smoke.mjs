@@ -297,6 +297,64 @@ step("pedido, cobro con QR y aviso en vivo", async () => {
   await denied(404, "GET", `/api/orders/mine/${o.order_id}/payment-qr`, c);
 });
 
+step("bloqueo de un cliente en un solo negocio", async () => {
+  const c = { token: s.customer, tenant: T };
+  const list = await ok("GET", `/api/tenants/${T}/customers`, { token: s.tamal });
+  const { customer_id } = list.find((x) => x.email === s.email);
+  const path = (tenant) => `/api/tenants/${tenant}/customers/${customer_id}/block`;
+  await denied(403, "PUT", path(T), { token: s.fogon, body: { blocked: true } });
+  await denied(404, "PUT", path(F), { token: s.fogon, body: { blocked: true } });
+  const blocked = await ok("PUT", path(T), { token: s.tamal, body: { blocked: true } });
+  assert.equal(blocked.blocked, true);
+  const body = { notes: "", items: [{ product_id: s.product.product_id, quantity: 1 }] };
+  // La sesión que ya tenía abierta deja de servir para pedir.
+  const refused = await call("POST", "/api/orders", { ...c, body });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.data.code, "customer_blocked");
+  const promos = await ok("GET", "/api/promos/current", c);
+  assert.equal(promos.find((p) => p.has_coupon).coupon_code, null, "bloqueado no ve cupones");
+  await ok("GET", "/api/orders/mine", c);
+  await ok("PUT", path(T), { token: s.super, body: { blocked: false } });
+  const o = await ok("POST", "/api/orders", { ...c, body }, 201);
+  await ok("POST", `/api/orders/mine/${o.order_id}/cancel`, c);
+});
+
+step("reservas: anticipación mínima", async () => {
+  const guest = { token: await customer(F, `pronto-${run}@prueba.test`), tenant: F };
+  const a = { token: s.fogon, tenant: F };
+  const before = await ok("GET", "/api/reservations/settings", a);
+  const save = (minutes) =>
+    ok("PUT", "/api/reservations/settings", {
+      ...a,
+      body: { ...before, min_notice_minutes: minutes },
+    });
+  try {
+    await save(0);
+    let day, slot;
+    for (let d = 1; d < 5 && !slot; d++) {
+      day = `/api/reservations/availability?date=${new Date(Date.now() + d * 864e5).toISOString().slice(0, 10)}`;
+      slot = (await ok("GET", day, guest)).slots[0];
+    }
+    await save(10 * 1440);
+    assert.deepEqual((await ok("GET", day, guest)).slots, []);
+    assert.ok((await ok("GET", day, a)).slots.length, "el negocio sí ve esos turnos");
+    const body = { reserved_for: slot.starts_at, party_size: 1, notes: "" };
+    const early = await call("POST", "/api/reservations", { ...guest, body });
+    assert.equal(early.status, 409);
+    assert.equal(early.data.code, "too_soon");
+    const contact = { customer_name: "Por teléfono", customer_phone: "+593990001235" };
+    const r = await ok("POST", "/api/reservations", { ...a, body: { ...body, ...contact } }, 201);
+    const status = `/api/reservations/${r.reservation_id}/status`;
+    await ok("PUT", status, { ...a, body: { status: "cancelled" } });
+    await denied(422, "PUT", "/api/reservations/settings", {
+      ...a,
+      body: { ...before, min_notice_minutes: -1 },
+    });
+  } finally {
+    await save(before.min_notice_minutes);
+  }
+});
+
 step("reservas: cupos y simultaneidad", async () => {
   const guest = await customer(F, `mesa-${run}@prueba.test`);
   const a = { token: s.fogon, tenant: F };

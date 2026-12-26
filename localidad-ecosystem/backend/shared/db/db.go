@@ -4,6 +4,7 @@ package db
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"localidad/backend/shared/config"
+	"localidad/backend/shared/httpx"
 )
 
 type DB struct{ Pool *pgxpool.Pool }
@@ -51,6 +53,21 @@ func (d *DB) Tx(ctx context.Context, s Scope, fn func(pgx.Tx) error) error {
 		}
 		return fn(tx)
 	})
+}
+
+// CustomerBlocked dice si el negocio de la transacción bloqueó a ese cliente. Se consulta
+// en cada operación porque la sesión del cliente sigue vigente después del bloqueo.
+func CustomerBlocked(ctx context.Context, tx pgx.Tx, customerID string) (blocked bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT app.customer_blocked($1::uuid)`, customerID).Scan(&blocked)
+	return blocked, err
+}
+
+func RequireNotBlocked(ctx context.Context, tx pgx.Tx, customerID string) error {
+	blocked, err := CustomerBlocked(ctx, tx, customerID)
+	if err == nil && blocked {
+		return httpx.NewError(http.StatusForbidden, "customer_blocked", "Este negocio no recibe pedidos ni reservas de tu cuenta. Comunícate con el local.")
+	}
+	return err
 }
 
 // List devuelve siempre un arreglo, nunca null, en el JSON.

@@ -60,7 +60,7 @@ type Reservation struct {
 }
 
 const cols = `reservation_id::text, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, created_at`
-const settingsCols = `capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours`
+const settingsCols = `capacity_per_slot, max_party_size, slot_minutes, min_notice_minutes, timezone, opening_hours`
 
 var phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
@@ -95,6 +95,7 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 		Date         string `json:"date"`
 		Timezone     string `json:"timezone"`
 		MaxPartySize int    `json:"max_party_size"`
+		MinNotice    int    `json:"min_notice_minutes"`
 		Slots        []slot `json:"slots"`
 	}{Date: date.Format(time.DateOnly), Slots: []slot{}}
 	err = a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
@@ -102,7 +103,7 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		out.Timezone, out.MaxPartySize = s.Timezone, s.MaxPartySize
+		out.Timezone, out.MaxPartySize, out.MinNotice = s.Timezone, s.MaxPartySize, s.MinNoticeMinutes
 		slots, err := s.slots(date.Date())
 		if err != nil || len(slots) == 0 {
 			return err
@@ -117,8 +118,9 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 		for _, u := range used {
 			seats[u.ReservedFor.Unix()] = u.Seats
 		}
+		from := s.earliest(time.Now(), !auth.From(r.Context()).CanManage())
 		for _, t := range slots {
-			if t.After(time.Now()) {
+			if t.After(from) {
 				out.Slots = append(out.Slots, slot{t, max(0, s.CapacityPerSlot-seats[t.Unix()])})
 			}
 		}
@@ -164,6 +166,11 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	}
 	var out Reservation
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
+		if customerID != nil {
+			if err := db.RequireNotBlocked(r.Context(), tx, *customerID); err != nil {
+				return err
+			}
+		}
 		// Una reserva a la vez por negocio: dos clientes no pueden tomar el último cupo.
 		if _, err := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended('reservations:' || $1::text, 0))`, auth.Tenant(r)); err != nil {
 			return err
@@ -174,6 +181,9 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 		if in.PartySize < 1 || in.PartySize > s.MaxPartySize {
 			return httpx.Invalid("El número de personas no está permitido.")
+		}
+		if !in.ReservedFor.After(s.earliest(time.Now(), customerID != nil)) {
+			return httpx.NewError(http.StatusConflict, "too_soon", "Este negocio pide reservar con al menos "+s.noticeText()+" de anticipación.")
 		}
 		ok, err := s.isSlot(in.ReservedFor)
 		if err != nil {
@@ -283,12 +293,13 @@ func (a *API) putSettings(w http.ResponseWriter, r *http.Request) error {
 	}
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
 		out, err = db.One[Settings](r.Context(), tx, `INSERT INTO reservations.settings
-			(tenant_id, capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours)
-			VALUES ($1, $2, $3, $4, $5, $6)
+			(tenant_id, capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours, min_notice_minutes)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
 			ON CONFLICT (tenant_id) DO UPDATE SET capacity_per_slot = excluded.capacity_per_slot,
 				max_party_size = excluded.max_party_size, slot_minutes = excluded.slot_minutes,
-				timezone = excluded.timezone, opening_hours = excluded.opening_hours
-			RETURNING `+settingsCols, auth.Tenant(r), in.CapacityPerSlot, in.MaxPartySize, in.SlotMinutes, in.Timezone, in.OpeningHours)
+				timezone = excluded.timezone, opening_hours = excluded.opening_hours,
+				min_notice_minutes = excluded.min_notice_minutes
+			RETURNING `+settingsCols, auth.Tenant(r), in.CapacityPerSlot, in.MaxPartySize, in.SlotMinutes, in.Timezone, in.OpeningHours, in.MinNoticeMinutes)
 		return err
 	})
 	if err != nil {

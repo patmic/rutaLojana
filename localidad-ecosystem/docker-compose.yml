@@ -259,6 +259,7 @@ services:
     environment:
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
       PUBLIC_SITE_URL_TEMPLATE: ${PUBLIC_SITE_URL_TEMPLATE:-http://{tenant}.localhost:4000}
+      PUBLIC_MAP_STYLE_URL: ${PUBLIC_MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${PORTAL_PORT:-4005}:80"
     healthcheck: *frontend-healthcheck
@@ -320,6 +321,7 @@ services:
     environment:
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
       PUBLIC_SITE_URL_TEMPLATE: ${PUBLIC_SITE_URL_TEMPLATE:-http://{tenant}.localhost:4000}
+      PUBLIC_MAP_STYLE_URL: ${PUBLIC_MAP_STYLE_URL:-https://tiles.openfreemap.org/styles/liberty}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_ONBOARDING_PORT:-4010}:80"
     healthcheck: *frontend-healthcheck

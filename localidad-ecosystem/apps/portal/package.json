@@ -12,15 +12,14 @@
   "dependencies": {
     "@localidad/api-sdk": "workspace:*",
     "@localidad/design-system": "workspace:*",
+    "@localidad/map-kit": "workspace:*",
     "@localidad/telemetry-sdk": "workspace:*",
-    "leaflet": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@localidad/build-config": "workspace:*",
-    "@types/leaflet": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "tailwindcss": "catalog:",

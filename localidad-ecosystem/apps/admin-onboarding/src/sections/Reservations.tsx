@@ -1,4 +1,5 @@
 import {
+  duration,
   whatsappUrl,
   type ApiClient,
   type Reservation,
@@ -13,6 +14,7 @@ import {
   Empty,
   LoadError,
   Notice,
+  SelectField,
   Skeleton,
   Switch,
   Tabs,
@@ -167,6 +169,8 @@ function ReservationCard({
   );
 }
 
+const notices = [0, 30, 60, 120, 180, 360, 720, 1440, 2880];
+
 const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 function SettingsForm({ client, value }: { client: ApiClient; value: ReservationSettings }) {
@@ -201,6 +205,21 @@ function SettingsForm({ client, value }: { client: ApiClient; value: Reservation
           <TextField label="Personas por turno" min={1} {...number("capacity_per_slot")} />
           <TextField label="Máximo por reserva" min={1} {...number("max_party_size")} />
           <TextField label="Minutos por turno" min={15} step={5} {...number("slot_minutes")} />
+          <SelectField
+            label="Anticipación mínima"
+            hint="Vale para los clientes. Tú puedes anotar a cualquier hora."
+            fieldClass="sm:col-span-3"
+            value={f.min_notice_minutes}
+            onChange={(e) => change({ min_notice_minutes: Number(e.target.value) })}
+          >
+            {[...new Set([...notices, f.min_notice_minutes])]
+              .sort((a, b) => a - b)
+              .map((m) => (
+                <option key={m} value={m}>
+                  {m === 0 ? "Sin mínimo" : duration(m)}
+                </option>
+              ))}
+          </SelectField>
         </div>
         <ul className="divide-y divide-line">
           {days.map((day, i) => {

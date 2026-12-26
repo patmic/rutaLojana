@@ -1,0 +1,23 @@
+{
+  "name": "@localidad/map-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@localidad/api-sdk": "workspace:*",
+    "@maplibre/maplibre-gl-leaflet": "catalog:",
+    "leaflet": "catalog:",
+    "maplibre-gl": "catalog:"
+  },
+  "devDependencies": {
+    "@types/leaflet": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

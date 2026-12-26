@@ -1,9 +1,6 @@
 import { directionsUrl, siteUrl, type SiteSummary } from "@localidad/api-sdk";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { createMap, L } from "@localidad/map-kit";
 import { useEffect, useRef } from "react";
-
-const LOJA: L.LatLngTuple = [-3.9931, -79.2042];
 
 interface Props {
   sites: SiteSummary[];
@@ -52,11 +49,7 @@ export function CityMap({ sites, selected, onSelect }: Props) {
   select.current = onSelect;
 
   useEffect(() => {
-    const m = L.map(box.current!, { center: LOJA, zoom: 14, scrollWheelZoom: true });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
+    const m = createMap(box.current!, { zoom: 14 });
     map.current = m;
     // Al girar el celular cambia el tamaño del mapa.
     const observer = new ResizeObserver(() => m.invalidateSize());
