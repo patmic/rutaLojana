@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  # Cada servicio expone /metrics. Los que no estén levantados
+  # aparecen como DOWN, y eso es lo esperado al usar un solo profile.
+  - job_name: localidad-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - api-gateway:8000
+          - tenant-auth-service:8000
+          - catalog-service:8000
+          - promos-service:8000
+          - reservations-service:8000
+          - orders-service:8000
+          - observability-service:8000
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "([^:]+):.*"
+        target_label: service

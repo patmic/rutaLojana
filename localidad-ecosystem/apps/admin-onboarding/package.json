@@ -1,0 +1,31 @@
+{
+  "name": "@localidad/admin-onboarding",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@localidad/api-sdk": "workspace:*",
+    "@localidad/design-system": "workspace:*",
+    "@localidad/site-kit": "workspace:*",
+    "@localidad/theme-templates": "workspace:*",
+    "leaflet": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@localidad/build-config": "workspace:*",
+    "@types/leaflet": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

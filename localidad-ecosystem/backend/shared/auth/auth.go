@@ -1,0 +1,138 @@
+// Package auth emite y valida los JWT, y decide qué negocio puede usar cada rol.
+package auth
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+
+	"localidad/backend/shared/config"
+	"localidad/backend/shared/httpx"
+	"localidad/backend/shared/logging"
+)
+
+type Role string
+
+const (
+	Superadmin  Role = "superadmin"   // equipo de Ruta Lojana: accede a todos los negocios
+	TenantAdmin Role = "tenant_admin" // administrador de un solo negocio
+	Customer    Role = "customer"     // cliente del negocio con cuenta: puede reservar
+	Visitor     Role = "visitor"      // quien mira el sitio sin iniciar sesión
+)
+
+type Claims struct {
+	Role     Role     `json:"role"`
+	TenantID string   `json:"tenant_id,omitempty"`
+	Modules  []string `json:"modules,omitempty"`
+	Email    string   `json:"email,omitempty"`
+	Name     string   `json:"name,omitempty"`
+	Phone    string   `json:"phone,omitempty"`
+	jwt.RegisteredClaims
+}
+
+// CanManage indica si puede administrar negocios (el suyo o cualquiera).
+func (c *Claims) CanManage() bool { return c.Role == Superadmin || c.Role == TenantAdmin }
+
+// CanAccess indica si puede operar sobre ese negocio.
+func (c *Claims) CanAccess(tenantID string) bool {
+	return tenantID != "" && (c.Role == Superadmin || c.TenantID == tenantID)
+}
+
+type Tokens struct {
+	secret []byte
+	issuer string
+}
+
+func NewTokens(secret, issuer string) *Tokens { return &Tokens{[]byte(secret), issuer} }
+
+func TokensFromEnv() *Tokens {
+	secret := config.Must("JWT_SECRET")
+	if len(secret) < 32 {
+		panic("JWT_SECRET debe tener al menos 32 caracteres")
+	}
+	return NewTokens(secret, config.String("JWT_ISSUER", "localidad-ecosystem"))
+}
+
+func (t *Tokens) Issue(c Claims, ttl time.Duration) (string, error) {
+	now := time.Now()
+	c.Issuer = t.issuer
+	c.IssuedAt = jwt.NewNumericDate(now)
+	c.ExpiresAt = jwt.NewNumericDate(now.Add(ttl))
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString(t.secret)
+}
+
+func (t *Tokens) Parse(raw string) (*Claims, error) {
+	var c Claims
+	_, err := jwt.ParseWithClaims(raw, &c, func(*jwt.Token) (any, error) { return t.secret, nil },
+		jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer(t.issuer), jwt.WithExpirationRequired())
+	if err != nil {
+		return nil, err
+	}
+	return &c, nil
+}
+
+type claimsKey struct{}
+
+func From(ctx context.Context) *Claims {
+	c, _ := ctx.Value(claimsKey{}).(*Claims)
+	return c
+}
+
+// Authenticate exige un JWT válido.
+func (t *Tokens) Authenticate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !ok {
+			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "unauthorized", "Falta el token de acceso."))
+			return
+		}
+		claims, err := t.Parse(raw)
+		if err != nil {
+			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "unauthorized", "El token no es válido o ya venció."))
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), claimsKey{}, claims)))
+	})
+}
+
+// RequireTenant exige X-Tenant-ID y que el token pueda usar ese negocio.
+func RequireTenant(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get(httpx.TenantHeader)
+		if !httpx.ValidTenantID(id) {
+			httpx.WriteError(w, r, httpx.NewError(http.StatusBadRequest, "tenant_required", "Falta el encabezado X-Tenant-ID o no es válido."))
+			return
+		}
+		if !From(r.Context()).CanAccess(id) {
+			httpx.WriteError(w, r, forbidden())
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func RequireRole(roles ...Role) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			for _, role := range roles {
+				if From(r.Context()).Role == role {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+			httpx.WriteError(w, r, forbidden())
+		})
+	}
+}
+
+var RequireManager = RequireRole(Superadmin, TenantAdmin)
+
+func forbidden() error {
+	return httpx.NewError(http.StatusForbidden, "forbidden", "No tienes permiso para esta operación.")
+}
+
+// Tenant devuelve el negocio ya validado por RequireTenant.
+func Tenant(r *http.Request) string { return logging.FromContext(r.Context()).TenantID }

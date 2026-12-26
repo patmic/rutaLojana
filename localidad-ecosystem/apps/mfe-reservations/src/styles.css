@@ -1,0 +1,10 @@
+@import "@localidad/design-system/tokens.css";
+@source "./";
+
+/* Las utilidades quedan dentro de este módulo: varias hojas de Tailwind en una
+   misma página se pisan entre sí si no tienen alcance. */
+@layer utilities {
+  [data-mfe="mfe-reservations"] {
+    @tailwind utilities;
+  }
+}

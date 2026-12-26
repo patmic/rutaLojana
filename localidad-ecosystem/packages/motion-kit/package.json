@@ -1,0 +1,25 @@
+{
+  "name": "@localidad/motion-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./scroll": "./src/scroll.ts",
+    "./lottie": "./src/lottie.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@localidad/api-sdk": "workspace:*",
+    "gsap": "catalog:",
+    "lottie-web": "catalog:",
+    "motion": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}

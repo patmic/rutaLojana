@@ -1,0 +1,16 @@
+{
+  "name": "@localidad/api-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "generate": "pnpm dlx openapi-typescript@7.13.0 ../../backend/openapi/openapi.yaml -o src/schema.d.ts"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

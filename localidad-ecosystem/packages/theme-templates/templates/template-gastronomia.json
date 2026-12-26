@@ -1,0 +1,60 @@
+{
+  "template_id": "template-gastronomia",
+  "name": "Gastronomía típica",
+  "description": "Cálida y artesanal, para comida tradicional.",
+  "config": {
+    "theme": {
+      "dataTheme": "gastronomia",
+      "colors": {
+        "primary": "#9A3412",
+        "onPrimary": "#FFFFFF",
+        "accent": "#15803D",
+        "background": "#FFFBF5",
+        "surface": "#FFFFFF",
+        "text": "#292017",
+        "muted": "#6B5D4F",
+        "border": "#E9DCCB"
+      },
+      "fonts": {
+        "heading": "Fraunces",
+        "body": "Nunito Sans"
+      },
+      "radius": "1rem",
+      "motion": {
+        "preset": "suave",
+        "durationMs": 500,
+        "scroll": "fade-up",
+        "lottie": null
+      }
+    },
+    "modules": {
+      "catalog": {
+        "enabled": true,
+        "settings": {
+          "layout": "grid",
+          "showPrices": true
+        }
+      },
+      "promos": {
+        "enabled": true,
+        "settings": {
+          "layout": "carousel"
+        }
+      },
+      "reservations": {
+        "enabled": false,
+        "settings": {}
+      },
+      "orders": {
+        "enabled": true,
+        "settings": {}
+      }
+    },
+    "content": {
+      "hero": {
+        "title": "Sabor de nuestra tierra",
+        "subtitle": "Recetas de siempre, hechas hoy."
+      }
+    }
+  }
+}

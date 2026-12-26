@@ -1,0 +1,387 @@
+# Profiles
+#   core          PostgreSQL, migraciones, Mailpit, tenant-auth-service y api-gateway
+#   auth          tenant-auth-service
+#   catalog       catalog-service + mfe-catalog
+#   promos        promos-service + mfe-promos
+#   reservations  reservations-service + mfe-reservations
+#   orders        orders-service + mfe-orders + catalog-service, de donde salen los precios
+#   frontends     portal, shell-host y los cuatro microfrontends
+#   admin         admin-onboarding y admin-monitoring
+#   monitoring    observability-service, admin-monitoring, Prometheus, Loki y Grafana
+#   all           todo
+#
+# Los profiles se combinan:
+#   docker compose --profile core --profile catalog up --build -d
+# postgres y db-migrate están en cada profile que los necesita, porque Compose
+# rechaza un depends_on hacia un servicio cuyo profile no está activo.
+
+x-service: &service
+  restart: unless-stopped
+  networks: [localidad]
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  JWT_SECRET: ${JWT_SECRET:?Copia .env.example como .env y define JWT_SECRET}
+  JWT_ISSUER: ${JWT_ISSUER:-localidad-ecosystem}
+  OBSERVABILITY_URL: http://observability-service:8000
+
+x-backend-healthcheck: &backend-healthcheck
+  test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8000/health]
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 5s
+
+x-frontend-healthcheck: &frontend-healthcheck
+  test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:80/healthz]
+  interval: 15s
+  timeout: 3s
+  retries: 5
+
+x-needs-database: &needs-database
+  postgres:
+    condition: service_healthy
+  db-migrate:
+    condition: service_completed_successfully
+
+services:
+  # --- Datos ---------------------------------------------------------------
+  postgres:
+    <<: *service
+    image: postgres:16-alpine
+    profiles: [core, auth, catalog, promos, reservations, orders, monitoring, all]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-localidad}
+      POSTGRES_USER: ${POSTGRES_USER:-localidad_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copia .env.example como .env y define POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      # -h obliga a usar TCP: durante la inicialización solo responde el socket.
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-migrate:
+    image: postgres:16-alpine
+    profiles: [core, auth, catalog, promos, reservations, orders, monitoring, all]
+    networks: [localidad]
+    restart: "no"
+    entrypoint: [/bin/sh]
+    command: [/database/migrate.sh]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-localidad}
+      PGUSER: ${POSTGRES_USER:-localidad_owner}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      DB_PASSWORD_TENANT_AUTH: ${DB_PASSWORD_TENANT_AUTH:?Falta en .env}
+      DB_PASSWORD_CATALOG: ${DB_PASSWORD_CATALOG:?Falta en .env}
+      DB_PASSWORD_PROMOS: ${DB_PASSWORD_PROMOS:?Falta en .env}
+      DB_PASSWORD_RESERVATIONS: ${DB_PASSWORD_RESERVATIONS:?Falta en .env}
+      DB_PASSWORD_ORDERS: ${DB_PASSWORD_ORDERS:?Falta en .env}
+      DB_PASSWORD_OBSERVABILITY: ${DB_PASSWORD_OBSERVABILITY:?Falta en .env}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+    volumes:
+      - ./backend/database:/database:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --- Backend -------------------------------------------------------------
+  # El gateway no depende de los servicios de dominio: si uno está apagado,
+  # responde 503 en esa ruta y el resto sigue funcionando.
+  api-gateway:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: api-gateway/Dockerfile
+    profiles: [core, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: api-gateway
+      TENANT_AUTH_URL: http://tenant-auth-service:8000
+      CATALOG_URL: http://catalog-service:8000
+      PROMOS_URL: http://promos-service:8000
+      RESERVATIONS_URL: http://reservations-service:8000
+      ORDERS_URL: http://orders-service:8000
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:4000}
+      CORS_ALLOW_ORIGIN_REGEX: ${CORS_ALLOW_ORIGIN_REGEX:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      LOGIN_RATE_LIMIT_PER_MINUTE: ${LOGIN_RATE_LIMIT_PER_MINUTE:-10}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_GATEWAY_PORT:-8180}:8000"
+    healthcheck: *backend-healthcheck
+
+  tenant-auth-service:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: services/tenant-auth-service/Dockerfile
+    profiles: [core, auth, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: tenant-auth-service
+      DATABASE_URL: postgresql://svc_tenant_auth:${DB_PASSWORD_TENANT_AUTH}@postgres:5432/${POSTGRES_DB:-localidad}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
+      CUSTOMER_SESSION_DAYS: ${CUSTOMER_SESSION_DAYS:-30}
+      SMTP_ADDR: ${SMTP_ADDR:-mailpit:1025}
+      SMTP_FROM: ${SMTP_FROM:-Ruta Lojana <no-responder@rutalojana.test>}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?Falta en .env}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?Falta en .env}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${TENANT_AUTH_PORT:-8001}:8000"
+    healthcheck: *backend-healthcheck
+    depends_on: *needs-database
+
+  # Buzón de pruebas: recibe los correos y los muestra, sin enviarlos a nadie.
+  mailpit:
+    <<: *service
+    image: axllent/mailpit:v1.31
+    profiles: [core, auth, all]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MAILPIT_PORT:-8025}:8025"
+
+  catalog-service:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: services/catalog-service/Dockerfile
+    profiles: [catalog, orders, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: catalog-service
+      DATABASE_URL: postgresql://svc_catalog:${DB_PASSWORD_CATALOG}@postgres:5432/${POSTGRES_DB:-localidad}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${CATALOG_PORT:-8002}:8000"
+    healthcheck: *backend-healthcheck
+    depends_on: *needs-database
+
+  promos-service:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: services/promos-service/Dockerfile
+    profiles: [promos, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: promos-service
+      DATABASE_URL: postgresql://svc_promos:${DB_PASSWORD_PROMOS}@postgres:5432/${POSTGRES_DB:-localidad}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PROMOS_PORT:-8003}:8000"
+    healthcheck: *backend-healthcheck
+    depends_on: *needs-database
+
+  reservations-service:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: services/reservations-service/Dockerfile
+    profiles: [reservations, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: reservations-service
+      DATABASE_URL: postgresql://svc_reservations:${DB_PASSWORD_RESERVATIONS}@postgres:5432/${POSTGRES_DB:-localidad}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${RESERVATIONS_PORT:-8004}:8000"
+    healthcheck: *backend-healthcheck
+    depends_on: *needs-database
+
+  orders-service:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: services/orders-service/Dockerfile
+    profiles: [orders, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: orders-service
+      DATABASE_URL: postgresql://svc_orders:${DB_PASSWORD_ORDERS}@postgres:5432/${POSTGRES_DB:-localidad}
+      CATALOG_URL: http://catalog-service:8000
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${ORDERS_PORT:-8006}:8000"
+    healthcheck: *backend-healthcheck
+    depends_on: *needs-database
+
+  observability-service:
+    <<: *service
+    build:
+      context: ./backend
+      dockerfile: services/observability-service/Dockerfile
+    profiles: [monitoring, all]
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: observability-service
+      DATABASE_URL: postgresql://svc_observability:${DB_PASSWORD_OBSERVABILITY}@postgres:5432/${POSTGRES_DB:-localidad}
+      LOKI_URL: http://loki:3100
+      ALERT_ERROR_RATE_THRESHOLD: ${ALERT_ERROR_RATE_THRESHOLD:-0.05}
+      ALERT_WINDOW_SECONDS: ${ALERT_WINDOW_SECONDS:-300}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${OBSERVABILITY_PORT:-8005}:8000"
+    healthcheck: *backend-healthcheck
+    depends_on: *needs-database
+
+  # --- Frontends -----------------------------------------------------------
+  # Las URLs PUBLIC_* las usa el navegador, no los contenedores. Nginx las
+  # escribe en /config.js al arrancar, así una imagen sirve en cualquier entorno.
+  shell-host:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/shell-host/Dockerfile
+    profiles: [frontends, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+      PUBLIC_PORTAL_URL: ${PUBLIC_PORTAL_URL:-http://localhost:4005}
+      PUBLIC_SITE_URL_TEMPLATE: ${PUBLIC_SITE_URL_TEMPLATE:-http://{tenant}.localhost:4000}
+      PUBLIC_MFE_CATALOG_URL: ${PUBLIC_MFE_CATALOG_URL:-http://localhost:4001/mf-manifest.json}
+      PUBLIC_MFE_PROMOS_URL: ${PUBLIC_MFE_PROMOS_URL:-http://localhost:4002/mf-manifest.json}
+      PUBLIC_MFE_RESERVATIONS_URL: ${PUBLIC_MFE_RESERVATIONS_URL:-http://localhost:4003/mf-manifest.json}
+      PUBLIC_MFE_ORDERS_URL: ${PUBLIC_MFE_ORDERS_URL:-http://localhost:4004/mf-manifest.json}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${SHELL_HOST_PORT:-4000}:80"
+    healthcheck: *frontend-healthcheck
+
+  portal:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/portal/Dockerfile
+    profiles: [frontends, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+      PUBLIC_SITE_URL_TEMPLATE: ${PUBLIC_SITE_URL_TEMPLATE:-http://{tenant}.localhost:4000}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORTAL_PORT:-4005}:80"
+    healthcheck: *frontend-healthcheck
+
+  mfe-catalog:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/mfe-catalog/Dockerfile
+    profiles: [catalog, frontends, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MFE_CATALOG_PORT:-4001}:80"
+    healthcheck: *frontend-healthcheck
+
+  mfe-promos:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/mfe-promos/Dockerfile
+    profiles: [promos, frontends, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MFE_PROMOS_PORT:-4002}:80"
+    healthcheck: *frontend-healthcheck
+
+  mfe-reservations:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/mfe-reservations/Dockerfile
+    profiles: [reservations, frontends, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MFE_RESERVATIONS_PORT:-4003}:80"
+    healthcheck: *frontend-healthcheck
+
+  mfe-orders:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/mfe-orders/Dockerfile
+    profiles: [orders, frontends, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MFE_ORDERS_PORT:-4004}:80"
+    healthcheck: *frontend-healthcheck
+
+  admin-onboarding:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/admin-onboarding/Dockerfile
+    profiles: [admin, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+      PUBLIC_SITE_URL_TEMPLATE: ${PUBLIC_SITE_URL_TEMPLATE:-http://{tenant}.localhost:4000}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_ONBOARDING_PORT:-4010}:80"
+    healthcheck: *frontend-healthcheck
+
+  admin-monitoring:
+    <<: *service
+    build:
+      context: .
+      dockerfile: apps/admin-monitoring/Dockerfile
+    profiles: [admin, monitoring, all]
+    environment:
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_MONITORING_PORT:-4011}:80"
+    healthcheck: *frontend-healthcheck
+
+  # --- Observabilidad ------------------------------------------------------
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring, all]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./backend/infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PROMETHEUS_PORT:-9090}:9090"
+
+  loki:
+    <<: *service
+    image: grafana/loki:3.6.24
+    profiles: [monitoring, all]
+    command: [-config.file=/etc/loki/loki-config.yml]
+    volumes:
+      - ./backend/infra/monitoring/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LOKI_PORT:-3100}:3100"
+
+  grafana:
+    <<: *service
+    image: grafana/grafana:13.4.1
+    profiles: [monitoring, all]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Falta en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./backend/infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${GRAFANA_PORT:-3030}:3000"
+    depends_on: [prometheus, loki]
+
+networks:
+  localidad:
+
+volumes:
+  postgres-data:
+  prometheus-data:
+  loki-data:
+  grafana-data:

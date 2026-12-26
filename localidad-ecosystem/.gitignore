@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.turbo/
+.vite/
+.__mf__temp/
+coverage/
+*.log
+
+.env
+.env.*
+!.env.example
+
+
+.DS_Store
+.idea/
+.vscode/

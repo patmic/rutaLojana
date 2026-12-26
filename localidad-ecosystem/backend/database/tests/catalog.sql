@@ -1,0 +1,51 @@
+BEGIN;
+DO $$
+DECLARE foreign_category uuid; n int;
+BEGIN
+  ASSERT (SELECT count(*) FROM catalog.products) = 0, 'sin negocio no debe verse nada';
+
+  -- La bandera de superAdmin no debe servirle a este rol.
+  PERFORM set_config('app.role', 'superadmin', true);
+  ASSERT (SELECT count(*) FROM catalog.products) = 0, 'svc_catalog no debe ser superAdmin';
+
+  PERFORM set_config('app.tenant_id', 'el-fogon', true);
+  ASSERT (SELECT count(*) FROM catalog.products) = 5, 'el-fogon debe ver sus 5 productos';
+  SELECT category_id INTO foreign_category FROM catalog.categories LIMIT 1;
+
+  PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
+  ASSERT (SELECT count(*) FROM catalog.products) = 7, 'tamal-lojano debe ver sus 7 productos';
+
+  UPDATE catalog.products SET price = 0 WHERE tenant_id = 'el-fogon';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  ASSERT n = 0, 'no debe modificar otro negocio';
+  DELETE FROM catalog.products WHERE tenant_id = 'el-fogon';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  ASSERT n = 0, 'no debe borrar en otro negocio';
+
+  BEGIN
+    INSERT INTO catalog.categories (tenant_id, name) VALUES ('el-fogon', 'Intrusa');
+    RAISE EXCEPTION 'insertó en otro negocio';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+
+  BEGIN
+    UPDATE catalog.products SET tenant_id = 'el-fogon';
+    RAISE EXCEPTION 'movió filas a otro negocio';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+
+  BEGIN
+    INSERT INTO catalog.products (tenant_id, category_id, name, price)
+    VALUES ('tamal-lojano', foreign_category, 'Cruzado', 1);
+    RAISE EXCEPTION 'usó una categoría de otro negocio';
+  EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+
+  BEGIN
+    PERFORM 1 FROM tenancy.users;
+    RAISE EXCEPTION 'leyó el esquema de otro servicio';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+ROLLBACK;
+
+-- El contexto muere con la transacción.
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM catalog.products) = 0, 'el contexto sobrevivió a la transacción';
+END $$;

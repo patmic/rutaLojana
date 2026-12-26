@@ -1,0 +1,1376 @@
+openapi: 3.1.0
+info:
+  title: Ruta Lojana
+  version: 0.1.0
+  description: |
+    Contrato del API Gateway. Es la referencia del backend y del SDK:
+    `backend/openapi/contract_test.go` falla si una ruta falta en alguno de los
+    dos lados, y `pnpm --filter @localidad/api-sdk generate` crea los tipos.
+
+    Roles: `visitor` (sin cuenta), `customer` (cliente con cuenta),
+    `tenant_admin` (administra un negocio) y `superadmin` (administra todos).
+servers:
+  - url: http://localhost:8180
+tags:
+  - name: Sitio público
+  - name: Cuentas
+  - name: Negocios
+  - name: Carta
+  - name: Promociones
+  - name: Reservas
+  - name: Pedidos
+  - name: Monitoreo
+paths:
+  /api/public/sites:
+    get:
+      tags: [Sitio público]
+      operationId: listSites
+      summary: "Negocios activos, para el portal y su mapa"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SiteSummary" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/site:
+    get:
+      tags: [Sitio público]
+      operationId: getSite
+      summary: "Tema, contenido y módulos de un negocio"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Site" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/resolve:
+    get:
+      tags: [Sitio público]
+      operationId: resolveDomain
+      summary: "Traduce un dominio propio a su negocio"
+      security: []
+      parameters:
+        - { name: host, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/ResolvedTenant" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/telemetry:
+    post:
+      tags: [Sitio público]
+      operationId: sendTelemetry
+      summary: "Eventos del navegador (acepta sendBeacon con text/plain)"
+      security: []
+      parameters:
+        - { name: tenant, in: query, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TelemetryEvent" } } }
+      responses:
+        "202":
+          description: Aceptado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Accepted" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/login:
+    post:
+      tags: [Cuentas]
+      operationId: login
+      summary: "Entrada del superAdmin y de los administradores de negocio"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LoginInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/visitor:
+    post:
+      tags: [Cuentas]
+      operationId: visitorSession
+      summary: "Token anónimo para ver el sitio de un negocio"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/code:
+    post:
+      tags: [Cuentas]
+      operationId: sendCustomerCode
+      summary: "Envía al correo el código de acceso del cliente"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/EmailInput" } }
+      responses:
+        "202":
+          description: Aceptado
+          content: { application/json: { schema: { $ref: "#/components/schemas/CodeSent" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/verify:
+    post:
+      tags: [Cuentas]
+      operationId: verifyCustomerCode
+      summary: "Comprueba el código; responde profile_required si la cuenta es nueva"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/VerifyCodeInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/templates:
+    get:
+      tags: [Negocios]
+      operationId: listTemplates
+      summary: "Plantillas disponibles. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Template" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants:
+    get:
+      tags: [Negocios]
+      operationId: listTenants
+      summary: "Todos los negocios. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Tenant" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Negocios]
+      operationId: createTenant
+      summary: "Crea un negocio, clona su plantilla y crea su administrador. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CreateTenantInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Negocios]
+      operationId: getTenant
+      summary: "Ficha completa de un negocio"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/profile:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: updateTenantProfile
+      summary: "Nombre, contacto y ubicación"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/TenantProfileInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/config:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: updateTenantConfig
+      summary: "Tema visual y contenido de la portada"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/TenantConfigInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/status:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: setTenantStatus
+      summary: "Activa, suspende o da de baja. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/TenantStatusInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/domain:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: setTenantDomain
+      summary: "Asigna o quita el dominio propio. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DomainInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/modules/{module}:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: module, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: setTenantModule
+      summary: "Activa o desactiva un módulo. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ModuleInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/admins:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Negocios]
+      operationId: listTenantAdmins
+      summary: "Administradores del negocio. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TenantAdmin" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Negocios]
+      operationId: createTenantAdmin
+      summary: "Agrega un administrador. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LoginInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantAdmin" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/admins/{user}:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: user, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: updateTenantAdmin
+      summary: "Activa, desactiva o cambia la contraseña. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/UpdateAdminInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantAdmin" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/customers:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Negocios]
+      operationId: listTenantCustomers
+      summary: "Clientes que iniciaron sesión en el negocio"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Customer" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/catalog/menu:
+    get:
+      tags: [Carta]
+      operationId: getMenu
+      summary: "Carta visible para el público"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MenuCategory" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/catalog/categories:
+    get:
+      tags: [Carta]
+      operationId: listCategories
+      summary: "Todas las categorías"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Category" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Carta]
+      operationId: createCategory
+      summary: "Crea una categoría"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CategoryInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Category" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/catalog/categories/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Carta]
+      operationId: updateCategory
+      summary: "Modifica una categoría"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CategoryInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Category" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Carta]
+      operationId: deleteCategory
+      summary: "Borra una categoría sin productos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/catalog/products:
+    get:
+      tags: [Carta]
+      operationId: listProducts
+      summary: "Todos los productos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Product" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Carta]
+      operationId: createProduct
+      summary: "Crea un producto"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ProductInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/catalog/products/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Carta]
+      operationId: updateProduct
+      summary: "Modifica un producto"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ProductInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Carta]
+      operationId: deleteProduct
+      summary: "Borra un producto"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/promos/current:
+    get:
+      tags: [Promociones]
+      operationId: listCurrentPromotions
+      summary: "Promociones vigentes. El cupón solo llega a quien inició sesión"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Promotion" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/promos:
+    get:
+      tags: [Promociones]
+      operationId: listPromotions
+      summary: "Todas las promociones"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Promotion" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Promociones]
+      operationId: createPromotion
+      summary: "Crea una promoción"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/PromotionInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Promotion" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/promos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Promociones]
+      operationId: updatePromotion
+      summary: "Modifica una promoción"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/PromotionInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Promotion" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Promociones]
+      operationId: deletePromotion
+      summary: "Borra una promoción"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/availability:
+    get:
+      tags: [Reservas]
+      operationId: getAvailability
+      summary: "Turnos y cupos de un día"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: date, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Availability" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/stream:
+    get:
+      tags: [Reservas]
+      operationId: streamReservations
+      summary: "SSE: evento \"changed\" cuando cambia alguna reserva"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { text/event-stream: { schema: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations:
+    post:
+      tags: [Reservas]
+      operationId: createReservation
+      summary: "Reserva un turno. El contacto del cliente sale de su cuenta"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ReservationInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } }
+        default: { $ref: "#/components/responses/Error" }
+    get:
+      tags: [Reservas]
+      operationId: listReservations
+      summary: "Próximas reservas del negocio, o las pasadas"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: past, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/mine:
+    get:
+      tags: [Reservas]
+      operationId: listMyReservations
+      summary: "Reservas del cliente"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/mine/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Reservas]
+      operationId: cancelMyReservation
+      summary: "El cliente cancela su reserva"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Reservas]
+      operationId: setReservationStatus
+      summary: "El negocio cambia el estado"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ReservationStatusInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/settings:
+    get:
+      tags: [Reservas]
+      operationId: getReservationSettings
+      summary: "Horario y cupos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReservationSettings" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Reservas]
+      operationId: updateReservationSettings
+      summary: "Guarda horario y cupos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ReservationSettings" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReservationSettings" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders:
+    post:
+      tags: [Pedidos]
+      operationId: createOrder
+      summary: "El cliente hace un pedido. Los precios los pone el servidor"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OrderInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+    get:
+      tags: [Pedidos]
+      operationId: listOrders
+      summary: "Pedidos del negocio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine:
+    get:
+      tags: [Pedidos]
+      operationId: listMyOrders
+      summary: "Pedidos del cliente"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Pedidos]
+      operationId: cancelMyOrder
+      summary: "El cliente cancela antes de la confirmación"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine/{id}/payment-qr:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Pedidos]
+      operationId: getOrderPaymentQr
+      summary: "QR de cobro, solo mientras el negocio tiene el cobro activado"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { image/png: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Pedidos]
+      operationId: setOrderStatus
+      summary: "confirmed, payment (activa el QR), paid o cancelled"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OrderStatusInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/payment-qr:
+    get:
+      tags: [Pedidos]
+      operationId: getPaymentQr
+      summary: "QR de cobro del negocio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { image/png: { schema: { type: string, format: binary } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Pedidos]
+      operationId: uploadPaymentQr
+      summary: "Sube el QR de cobro (PNG o JPG, hasta 1 MB)"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/stream:
+    get:
+      tags: [Pedidos]
+      operationId: streamOrders
+      summary: "SSE: evento \"changed\" cuando cambia un pedido"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { text/event-stream: { schema: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/monitoring/snapshot:
+    get:
+      tags: [Monitoreo]
+      operationId: getMonitoringSnapshot
+      summary: "Estado actual. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/MonitoringSnapshot" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/monitoring/traces/{trace}:
+    parameters:
+      - { name: trace, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Monitoreo]
+      operationId: getMonitoringTrace
+      summary: "Todos los tramos de una traza. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MonitoringEvent" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/monitoring/stream:
+    get:
+      tags: [Monitoreo]
+      operationId: streamMonitoring
+      summary: "SSE: eventos \"snapshot\" y \"events\". Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { text/event-stream: { schema: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    TenantId:
+      name: X-Tenant-ID
+      in: header
+      required: true
+      schema: { type: string, pattern: "^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])$" }
+  responses:
+    Error:
+      description: Error con un código estable y un mensaje para mostrar
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Error:
+      type: object
+      required: [code, message, trace_id]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        trace_id: { type: string }
+    Accepted:
+      type: object
+      required: [accepted]
+      properties:
+        accepted: { type: integer }
+    SiteSummary:
+      type: object
+      required: [tenant_id, display_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules]
+      properties:
+        tenant_id: { type: string }
+        display_name: { type: string }
+        subtitle: { type: string }
+        color: { type: string }
+        contact_phone: { type: [string, "null"] }
+        domain: { type: [string, "null"] }
+        address: { type: string }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        modules: { type: array, items: { type: string } }
+    Site:
+      type: object
+      required: [tenant_id, display_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules]
+      properties:
+        tenant_id: { type: string }
+        display_name: { type: string }
+        template_id: { type: string }
+        contact_phone: { type: [string, "null"] }
+        address: { type: string }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        theme: { $ref: "#/components/schemas/Theme" }
+        content: { $ref: "#/components/schemas/Content" }
+        modules: { type: array, items: { $ref: "#/components/schemas/SiteModule" } }
+    SiteModule:
+      type: object
+      required: [key, name, settings]
+      properties:
+        key: { $ref: "#/components/schemas/ModuleKey" }
+        name: { type: string }
+        settings: { type: object, additionalProperties: true }
+    ModuleKey: { type: string, enum: [catalog, promos, reservations, orders] }
+    ResolvedTenant:
+      type: object
+      required: [tenant_id]
+      properties:
+        tenant_id: { type: string }
+    Theme:
+      type: object
+      required: [dataTheme, colors, fonts, radius, motion]
+      properties:
+        dataTheme: { type: string }
+        colors: { $ref: "#/components/schemas/ThemeColors" }
+        fonts: { $ref: "#/components/schemas/ThemeFonts" }
+        radius: { type: string }
+        motion: { $ref: "#/components/schemas/ThemeMotion" }
+    ThemeColors:
+      type: object
+      required: [primary, onPrimary, accent, background, surface, text, muted, border]
+      properties:
+        primary: { type: string }
+        onPrimary: { type: string }
+        accent: { type: string }
+        background: { type: string }
+        surface: { type: string }
+        text: { type: string }
+        muted: { type: string }
+        border: { type: string }
+    ThemeFonts:
+      type: object
+      required: [heading, body]
+      properties:
+        heading: { type: string }
+        body: { type: string }
+    ThemeMotion:
+      type: object
+      required: [preset, durationMs, scroll, lottie]
+      properties:
+        preset: { type: string, enum: [suave, energico, sutil] }
+        durationMs: { type: integer }
+        scroll: { type: string, enum: [fade, fade-up, parallax] }
+        lottie: { type: [string, "null"] }
+    Content:
+      type: object
+      required: [hero]
+      properties:
+        hero: { $ref: "#/components/schemas/Hero" }
+    Hero:
+      type: object
+      required: [title, subtitle]
+      properties:
+        title: { type: string }
+        subtitle: { type: string }
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    EmailInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string }
+    CodeSent:
+      type: object
+      required: [resend_after]
+      properties:
+        resend_after: { type: integer }
+    VerifyCodeInput:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string }
+        code: { type: string }
+        name: { type: string }
+        phone: { type: string }
+    Session:
+      type: object
+      required: [access_token, expires_in, role, tenant_id, modules, email, name, phone]
+      properties:
+        access_token: { type: string }
+        expires_in: { type: integer }
+        role: { type: string, enum: [superadmin, tenant_admin, customer, visitor] }
+        tenant_id: { type: string }
+        modules: { type: array, items: { type: string } }
+        email: { type: string }
+        name: { type: string }
+        phone: { type: string }
+    TelemetryEvent:
+      type: object
+      required: [module, kind, level, message, occurred_at]
+      properties:
+        trace_id: { type: string }
+        module: { type: string }
+        kind: { type: string, enum: [request, js_error, mf_load, mf_load_error, web_vital, log] }
+        level: { type: string, enum: [debug, info, warning, error] }
+        message: { type: string }
+        duration_ms: { type: number }
+        http_status: { type: integer }
+        payload: { type: object, additionalProperties: true }
+        occurred_at: { type: string, format: date-time }
+    Template:
+      type: object
+      required: [template_id, name, description, config]
+      properties:
+        template_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        config: { $ref: "#/components/schemas/TemplateConfig" }
+    TemplateConfig:
+      type: object
+      required: [theme, modules, content]
+      properties:
+        theme: { $ref: "#/components/schemas/Theme" }
+        modules: { type: object, additionalProperties: true }
+        content: { $ref: "#/components/schemas/Content" }
+    TenantStatus: { type: string, enum: [active, suspended, closed] }
+    Tenant:
+      type: object
+      required: [tenant_id, display_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules]
+      properties:
+        tenant_id: { type: string }
+        display_name: { type: string }
+        contact_name: { type: string }
+        contact_email: { type: string }
+        contact_phone: { type: [string, "null"] }
+        domain: { type: [string, "null"] }
+        address: { type: string }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        template_id: { type: string }
+        status: { $ref: "#/components/schemas/TenantStatus" }
+        created_at: { type: string, format: date-time }
+        modules: { type: array, items: { type: string } }
+    TenantDetail:
+      allOf:
+        - $ref: "#/components/schemas/Tenant"
+        - type: object
+          required: [theme, content, module_list, status_log]
+          properties:
+            theme: { $ref: "#/components/schemas/Theme" }
+            content: { $ref: "#/components/schemas/Content" }
+            module_list: { type: array, items: { $ref: "#/components/schemas/TenantModule" } }
+            status_log: { type: array, items: { $ref: "#/components/schemas/TenantStatusChange" } }
+    TenantModule:
+      type: object
+      required: [key, name, description, enabled, settings]
+      properties:
+        key: { $ref: "#/components/schemas/ModuleKey" }
+        name: { type: string }
+        description: { type: string }
+        enabled: { type: boolean }
+        settings: { type: object, additionalProperties: true }
+    TenantStatusChange:
+      type: object
+      required: [old_status, new_status, actor, changed_at]
+      properties:
+        old_status: { type: [string, "null"] }
+        new_status: { type: string }
+        actor: { type: string }
+        changed_at: { type: string, format: date-time }
+    TenantProfileInput:
+      type: object
+      required: [display_name, contact_name, contact_email, contact_phone, address, latitude, longitude]
+      properties:
+        display_name: { type: string }
+        contact_name: { type: string }
+        contact_email: { type: string }
+        contact_phone: { type: [string, "null"] }
+        address: { type: string }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+    CreateTenantInput:
+      allOf:
+        - $ref: "#/components/schemas/TenantProfileInput"
+        - type: object
+          required: [tenant_id, template_id, admin_email, admin_password]
+          properties:
+            tenant_id: { type: string }
+            template_id: { type: string }
+            admin_email: { type: string }
+            admin_password: { type: string }
+    TenantConfigInput:
+      type: object
+      required: [theme, content]
+      properties:
+        theme: { $ref: "#/components/schemas/Theme" }
+        content: { $ref: "#/components/schemas/Content" }
+    TenantStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/TenantStatus" }
+    DomainInput:
+      type: object
+      required: [domain]
+      properties:
+        domain: { type: [string, "null"] }
+    ModuleInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    TenantAdmin:
+      type: object
+      required: [user_id, email, is_active, created_at]
+      properties:
+        user_id: { type: string }
+        email: { type: string }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    UpdateAdminInput:
+      type: object
+      required: [is_active]
+      properties:
+        is_active: { type: boolean }
+        password: { type: [string, "null"] }
+    Customer:
+      type: object
+      required: [customer_id, email, name, phone, first_seen, last_seen]
+      properties:
+        customer_id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        first_seen: { type: string, format: date-time }
+        last_seen: { type: string, format: date-time }
+    Category:
+      type: object
+      required: [category_id, name, description, position, is_active]
+      properties:
+        category_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        position: { type: integer }
+        is_active: { type: boolean }
+    CategoryInput:
+      type: object
+      required: [name, description, position, is_active]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        position: { type: integer }
+        is_active: { type: boolean }
+    Product:
+      type: object
+      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available]
+      properties:
+        product_id: { type: string }
+        category_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number }
+        currency: { type: string }
+        image_url: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        attributes: { type: object, additionalProperties: true }
+        position: { type: integer }
+        is_available: { type: boolean }
+    ProductInput:
+      type: object
+      required: [category_id, name, description, price, image_url, tags, position, is_available]
+      properties:
+        category_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number }
+        image_url: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        position: { type: integer }
+        is_available: { type: boolean }
+    MenuCategory:
+      allOf:
+        - $ref: "#/components/schemas/Category"
+        - type: object
+          required: [products]
+          properties:
+            products: { type: array, items: { $ref: "#/components/schemas/Product" } }
+    PromotionKind: { type: string, enum: [percentage, fixed_amount, two_for_one, announcement] }
+    Promotion:
+      type: object
+      required: [promotion_id, title, description, kind, discount_value, coupon_code, has_coupon, starts_at, ends_at, is_active, banner, validity]
+      properties:
+        promotion_id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        kind: { $ref: "#/components/schemas/PromotionKind" }
+        discount_value: { type: [number, "null"] }
+        coupon_code: { type: [string, "null"] }
+        has_coupon: { type: boolean }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        is_active: { type: boolean }
+        banner: { type: object, additionalProperties: true }
+        validity: { type: string, enum: [paused, scheduled, expired, current] }
+    PromotionInput:
+      type: object
+      required: [title, description, kind, discount_value, coupon_code, starts_at, ends_at, is_active, animation]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        kind: { $ref: "#/components/schemas/PromotionKind" }
+        discount_value: { type: [number, "null"] }
+        coupon_code: { type: [string, "null"] }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        is_active: { type: boolean }
+        animation: { type: string, enum: [slide-in, fade, pulse] }
+    Availability:
+      type: object
+      required: [date, timezone, max_party_size, slots]
+      properties:
+        date: { type: string }
+        timezone: { type: string }
+        max_party_size: { type: integer }
+        slots: { type: array, items: { $ref: "#/components/schemas/Slot" } }
+    Slot:
+      type: object
+      required: [starts_at, available]
+      properties:
+        starts_at: { type: string, format: date-time }
+        available: { type: integer }
+    ReservationStatus: { type: string, enum: [pending, confirmed, seated, completed, cancelled, no_show] }
+    Reservation:
+      type: object
+      required: [reservation_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, created_at]
+      properties:
+        reservation_id: { type: string }
+        customer_name: { type: string }
+        customer_phone: { type: string }
+        customer_email: { type: [string, "null"] }
+        party_size: { type: integer }
+        reserved_for: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/ReservationStatus" }
+        notes: { type: string }
+        created_at: { type: string, format: date-time }
+    ReservationInput:
+      type: object
+      required: [reserved_for, party_size, notes]
+      properties:
+        reserved_for: { type: string, format: date-time }
+        party_size: { type: integer }
+        notes: { type: string }
+        customer_name: { type: string }
+        customer_phone: { type: string }
+    ReservationStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/ReservationStatus" }
+    ReservationSettings:
+      type: object
+      required: [capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours]
+      properties:
+        capacity_per_slot: { type: integer }
+        max_party_size: { type: integer }
+        slot_minutes: { type: integer }
+        timezone: { type: string }
+        opening_hours: { type: object, additionalProperties: { type: array, items: { type: string } }, description: "Día 1 (lunes) a 7 (domingo) con apertura y cierre" }
+    OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
+    Order:
+      type: object
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items]
+      properties:
+        order_id: { type: string }
+        order_number: { type: integer }
+        customer_name: { type: string }
+        customer_phone: { type: string }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        total: { type: number }
+        currency: { type: string }
+        notes: { type: string }
+        created_at: { type: string, format: date-time }
+        items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+    OrderItem:
+      type: object
+      required: [product_id, name, unit_price, quantity]
+      properties:
+        product_id: { type: string }
+        name: { type: string }
+        unit_price: { type: number }
+        quantity: { type: integer }
+    OrderInput:
+      type: object
+      required: [notes, items]
+      properties:
+        notes: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/OrderInputItem" } }
+    OrderInputItem:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: { type: string }
+        quantity: { type: integer }
+    OrderStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/OrderStatus" }
+    MonitoringEvent:
+      type: object
+      required: [event_id, tenant_id, trace_id, source, module, kind, level, message, duration_ms, http_status, payload, received_at]
+      properties:
+        event_id: { type: integer }
+        tenant_id: { type: [string, "null"] }
+        trace_id: { type: [string, "null"] }
+        source: { type: string, enum: [frontend, backend] }
+        module: { type: string }
+        kind: { type: string }
+        level: { type: string, enum: [debug, info, warning, error] }
+        message: { type: string }
+        duration_ms: { type: [number, "null"] }
+        http_status: { type: [integer, "null"] }
+        payload: { type: object, additionalProperties: true }
+        received_at: { type: string, format: date-time }
+    MonitoringStat:
+      type: object
+      required: [tenant_id, module, source, total, errors, error_rate, avg_ms, p95_ms, last_seen]
+      properties:
+        tenant_id: { type: [string, "null"] }
+        module: { type: string }
+        source: { type: string, enum: [frontend, backend] }
+        total: { type: integer }
+        errors: { type: integer }
+        error_rate: { type: number }
+        avg_ms: { type: [number, "null"] }
+        p95_ms: { type: [number, "null"] }
+        last_seen: { type: string, format: date-time }
+    MonitoringAlert:
+      type: object
+      required: [alert_id, tenant_id, module, error_rate, threshold, opened_at, resolved_at]
+      properties:
+        alert_id: { type: integer }
+        tenant_id: { type: [string, "null"] }
+        module: { type: string }
+        error_rate: { type: number }
+        threshold: { type: number }
+        opened_at: { type: string, format: date-time }
+        resolved_at: { type: [string, "null"], format: date-time }
+    MonitoringTrace:
+      type: object
+      required: [trace_id, tenant_id, name, modules, level, duration_ms, last_seen]
+      properties:
+        trace_id: { type: string }
+        tenant_id: { type: [string, "null"] }
+        name: { type: string }
+        modules: { type: array, items: { type: string } }
+        level: { type: string, enum: [info, warning, error] }
+        duration_ms: { type: [number, "null"] }
+        last_seen: { type: string, format: date-time }
+    MonitoringPoint:
+      type: object
+      required: [at, total, errors, avg_ms]
+      properties:
+        at: { type: string, format: date-time }
+        total: { type: integer }
+        errors: { type: integer }
+        avg_ms: { type: [number, "null"] }
+    MonitoringVital:
+      type: object
+      required: [tenant_id, name, p75, samples]
+      properties:
+        tenant_id: { type: [string, "null"] }
+        name: { type: string }
+        p75: { type: number }
+        samples: { type: integer }
+    MonitoringSnapshot:
+      type: object
+      required: [generated_at, window_seconds, threshold, stats, alerts, traces, series, vitals, events]
+      properties:
+        generated_at: { type: string, format: date-time }
+        window_seconds: { type: integer }
+        threshold: { type: number }
+        stats: { type: array, items: { $ref: "#/components/schemas/MonitoringStat" } }
+        alerts: { type: array, items: { $ref: "#/components/schemas/MonitoringAlert" } }
+        traces: { type: array, items: { $ref: "#/components/schemas/MonitoringTrace" } }
+        series: { type: array, items: { $ref: "#/components/schemas/MonitoringPoint" } }
+        vitals: { type: array, items: { $ref: "#/components/schemas/MonitoringVital" } }
+        events: { type: array, items: { $ref: "#/components/schemas/MonitoringEvent" } }

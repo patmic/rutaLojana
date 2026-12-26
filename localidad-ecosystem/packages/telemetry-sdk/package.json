@@ -1,0 +1,19 @@
+{
+  "name": "@localidad/telemetry-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@localidad/api-sdk": "workspace:*",
+    "web-vitals": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

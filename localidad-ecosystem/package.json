@@ -1,0 +1,28 @@
+{
+  "name": "localidad-ecosystem",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "docker:up-all": "docker compose --profile all up --build -d",
+    "docker:up-core": "docker compose --profile core up --build -d",
+    "docker:up-monitoring": "docker compose --profile monitoring up --build -d",
+    "docker:up-db": "docker compose --profile core up -d postgres db-migrate",
+    "docker:down": "docker compose --profile all down --remove-orphans"
+  },
+  "devDependencies": {
+    "prettier": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  }
+}

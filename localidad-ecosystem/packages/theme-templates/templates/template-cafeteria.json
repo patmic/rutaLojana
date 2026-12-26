@@ -1,0 +1,58 @@
+{
+  "template_id": "template-cafeteria",
+  "name": "Cafetería",
+  "description": "Ligera y serena, para cafés y panaderías.",
+  "config": {
+    "theme": {
+      "dataTheme": "cafeteria",
+      "colors": {
+        "primary": "#6F4E37",
+        "onPrimary": "#FFFFFF",
+        "accent": "#0F766E",
+        "background": "#FAF7F2",
+        "surface": "#FFFFFF",
+        "text": "#2B211B",
+        "muted": "#6F6259",
+        "border": "#E5DCD1"
+      },
+      "fonts": {
+        "heading": "DM Serif Display",
+        "body": "DM Sans"
+      },
+      "radius": "1.5rem",
+      "motion": {
+        "preset": "sutil",
+        "durationMs": 600,
+        "scroll": "fade",
+        "lottie": null
+      }
+    },
+    "modules": {
+      "catalog": {
+        "enabled": true,
+        "settings": {
+          "layout": "grid",
+          "showPrices": true
+        }
+      },
+      "promos": {
+        "enabled": false,
+        "settings": {}
+      },
+      "reservations": {
+        "enabled": false,
+        "settings": {}
+      },
+      "orders": {
+        "enabled": true,
+        "settings": {}
+      }
+    },
+    "content": {
+      "hero": {
+        "title": "Una pausa con aroma",
+        "subtitle": "Café de altura y pan del día."
+      }
+    }
+  }
+}

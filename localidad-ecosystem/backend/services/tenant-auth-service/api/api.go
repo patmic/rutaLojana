@@ -1,0 +1,660 @@
+// Package api administra negocios, plantillas, módulos, cuentas y tokens.
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/mail"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/crypto/bcrypt"
+
+	"localidad/backend/shared/auth"
+	"localidad/backend/shared/db"
+	"localidad/backend/shared/httpx"
+)
+
+type API struct {
+	db     *db.DB
+	tokens *auth.Tokens
+	ttl    time.Duration
+	mailer Mailer
+}
+
+func New(d *db.DB, t *auth.Tokens, ttl time.Duration, m Mailer) *API { return &API{d, t, ttl, m} }
+
+func (a *API) Routes(r chi.Router) {
+	// Solo para el gateway, que no publica /internal.
+	r.Method("GET", "/internal/tenants/{tenant}/access", httpx.Handler(a.access))
+
+	r.Method("GET", "/internal/domains", httpx.Handler(a.domains))
+
+	r.Method("GET", "/api/public/resolve", httpx.Handler(a.resolve))
+	r.Method("GET", "/api/public/sites", httpx.Handler(a.publicSites))
+	r.Method("GET", "/api/public/site", httpx.Handler(a.publicSite))
+	r.Method("POST", "/api/auth/login", httpx.Handler(a.login))
+	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
+	r.Method("POST", "/api/auth/customer/code", httpx.Handler(a.sendCode))
+	r.Method("POST", "/api/auth/customer/verify", httpx.Handler(a.verifyCode))
+
+	r.Group(func(r chi.Router) {
+		r.Use(a.tokens.Authenticate)
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireRole(auth.Superadmin))
+			r.Method("GET", "/api/templates", httpx.Handler(a.listTemplates))
+			r.Method("GET", "/api/tenants", httpx.Handler(a.listTenants))
+			r.Method("POST", "/api/tenants", httpx.Handler(a.createTenant))
+			r.Method("PUT", "/api/tenants/{tenant}/status", httpx.Handler(a.setStatus))
+			r.Method("PUT", "/api/tenants/{tenant}/domain", httpx.Handler(a.setDomain))
+			r.Method("PUT", "/api/tenants/{tenant}/modules/{module}", httpx.Handler(a.setModule))
+			r.Method("GET", "/api/tenants/{tenant}/admins", httpx.Handler(a.listAdmins))
+			r.Method("POST", "/api/tenants/{tenant}/admins", httpx.Handler(a.createAdmin))
+			r.Method("PUT", "/api/tenants/{tenant}/admins/{user}", httpx.Handler(a.updateAdmin))
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireManager, ownTenant)
+			r.Method("GET", "/api/tenants/{tenant}", httpx.Handler(a.getTenant))
+			r.Method("GET", "/api/tenants/{tenant}/customers", httpx.Handler(a.listCustomers))
+			r.Method("PUT", "/api/tenants/{tenant}/profile", httpx.Handler(a.setProfile))
+			r.Method("PUT", "/api/tenants/{tenant}/config", httpx.Handler(a.setConfig))
+		})
+	})
+}
+
+// ownTenant limita al administrador de un negocio a la ruta de su negocio.
+func ownTenant(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !auth.From(r.Context()).CanAccess(chi.URLParam(r, "tenant")) {
+			httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "forbidden", "No tienes permiso para esta operación."))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+var asSuper = db.Scope{Superadmin: true}
+
+func scope(r *http.Request) db.Scope {
+	c := auth.From(r.Context())
+	if c.Role == auth.Superadmin {
+		return db.Scope{Superadmin: true, Actor: c.Email}
+	}
+	return db.Scope{TenantID: c.TenantID, Actor: c.Email}
+}
+
+func respond[T any](a *API, w http.ResponseWriter, r *http.Request, s db.Scope, status int, fn func(ctx context.Context, tx pgx.Tx) (T, error)) error {
+	var out T
+	err := a.db.Tx(r.Context(), s, func(tx pgx.Tx) (err error) {
+		out, err = fn(r.Context(), tx)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, status, out)
+	return nil
+}
+
+// ---- Sitio público ---------------------------------------------------------
+
+type accessInfo struct {
+	Status  string   `json:"status" db:"status"`
+	Modules []string `json:"modules" db:"modules"`
+}
+
+func (a *API) access(w http.ResponseWriter, r *http.Request) error {
+	id := chi.URLParam(r, "tenant")
+	return respond(a, w, r, db.Scope{TenantID: id}, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (accessInfo, error) {
+		return loadAccess(ctx, tx, id)
+	})
+}
+
+func loadAccess(ctx context.Context, tx pgx.Tx, id string) (accessInfo, error) {
+	return db.One[accessInfo](ctx, tx, `SELECT status, ARRAY(SELECT module_key FROM tenancy.tenant_modules m
+		WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules
+		FROM tenancy.tenants t WHERE tenant_id = $1`, id)
+}
+
+type siteSummary struct {
+	TenantID    string   `json:"tenant_id" db:"tenant_id"`
+	DisplayName string   `json:"display_name" db:"display_name"`
+	Subtitle    string   `json:"subtitle" db:"subtitle"`
+	Color       string   `json:"color" db:"color"`
+	Phone       *string  `json:"contact_phone" db:"contact_phone"`
+	Domain      *string  `json:"domain" db:"domain"`
+	Address     string   `json:"address" db:"address"`
+	Latitude    *float64 `json:"latitude" db:"latitude"`
+	Longitude   *float64 `json:"longitude" db:"longitude"`
+	Modules     []string `json:"modules" db:"modules"`
+}
+
+// domains alimenta el CORS del gateway.
+func (a *API) domains(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]string, error) {
+		rows, err := tx.Query(ctx, `SELECT domain FROM tenancy.tenants WHERE domain IS NOT NULL AND status = 'active'`)
+		if err != nil {
+			return nil, err
+		}
+		out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if out == nil {
+			out = []string{}
+		}
+		return out, err
+	})
+}
+
+type resolved struct {
+	TenantID string `json:"tenant_id" db:"tenant_id"`
+}
+
+// resolve traduce el dominio propio de un negocio a su tenant_id.
+func (a *API) resolve(w http.ResponseWriter, r *http.Request) error {
+	host := strings.TrimPrefix(strings.ToLower(r.URL.Query().Get("host")), "www.")
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (resolved, error) {
+		return db.One[resolved](ctx, tx, `SELECT tenant_id::text FROM tenancy.tenants WHERE domain = $1`, host)
+	})
+}
+
+func (a *API) publicSites(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]siteSummary, error) {
+		return db.List[siteSummary](ctx, tx, `SELECT t.tenant_id::text, t.display_name,
+			coalesce(c.content #>> '{hero,subtitle}', '') AS subtitle, coalesce(c.theme #>> '{colors,primary}', '') AS color,
+			t.contact_phone, t.domain, t.address, t.latitude, t.longitude,
+			ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules
+			FROM tenancy.tenants t JOIN tenancy.tenant_configs c USING (tenant_id)
+			WHERE t.status = 'active' ORDER BY t.display_name`)
+	})
+}
+
+type siteModule struct {
+	Key      string          `json:"key"`
+	Name     string          `json:"name"`
+	Settings json.RawMessage `json:"settings"`
+}
+
+type site struct {
+	TenantID    string       `json:"tenant_id" db:"tenant_id"`
+	DisplayName string       `json:"display_name" db:"display_name"`
+	TemplateID  string       `json:"template_id" db:"template_id"`
+	Phone       *string      `json:"contact_phone" db:"contact_phone"`
+	Address     string       `json:"address" db:"address"`
+	Latitude    *float64     `json:"latitude" db:"latitude"`
+	Longitude   *float64     `json:"longitude" db:"longitude"`
+	Theme       Theme        `json:"theme" db:"theme"`
+	Content     Content      `json:"content" db:"content"`
+	Modules     []siteModule `json:"modules" db:"modules"`
+}
+
+func (a *API) publicSite(w http.ResponseWriter, r *http.Request) error {
+	id := r.Header.Get(httpx.TenantHeader)
+	return respond(a, w, r, db.Scope{TenantID: id}, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (site, error) {
+		if err := requireActive(ctx, tx, id); err != nil {
+			return site{}, err
+		}
+		return db.One[site](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.template_id, t.contact_phone, t.address, t.latitude, t.longitude, c.theme, c.content,
+			(SELECT coalesce(jsonb_agg(jsonb_build_object('key', m.module_key, 'name', m.name, 'settings', tm.settings) ORDER BY m.position), '[]')
+			   FROM tenancy.tenant_modules tm JOIN tenancy.modules m USING (module_key)
+			  WHERE tm.tenant_id = t.tenant_id AND tm.enabled) AS modules
+			FROM tenancy.tenants t JOIN tenancy.tenant_configs c USING (tenant_id) WHERE t.tenant_id = $1`, id)
+	})
+}
+
+func requireActive(ctx context.Context, tx pgx.Tx, id string) error {
+	info, err := loadAccess(ctx, tx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return httpx.NotFound("No existe ese negocio.")
+	}
+	if err == nil && info.Status != "active" {
+		return httpx.NewError(http.StatusForbidden, "tenant_unavailable", "Este negocio no está disponible por ahora.")
+	}
+	return err
+}
+
+// ---- Tokens ----------------------------------------------------------------
+
+type tokenResponse struct {
+	AccessToken string    `json:"access_token"`
+	ExpiresIn   int       `json:"expires_in"`
+	Role        auth.Role `json:"role"`
+	TenantID    string    `json:"tenant_id"`
+	Modules     []string  `json:"modules"`
+	Email       string    `json:"email"`
+	Name        string    `json:"name"`
+	Phone       string    `json:"phone"`
+}
+
+func (a *API) issue(c auth.Claims, ttl time.Duration) (tokenResponse, error) {
+	raw, err := a.tokens.Issue(c, ttl)
+	if c.Modules == nil {
+		c.Modules = []string{}
+	}
+	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone}, err
+}
+
+func (a *API) visitor(w http.ResponseWriter, r *http.Request) error {
+	id := r.Header.Get(httpx.TenantHeader)
+	return respond(a, w, r, db.Scope{TenantID: id}, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		if err := requireActive(ctx, tx, id); err != nil {
+			return tokenResponse{}, err
+		}
+		info, err := loadAccess(ctx, tx, id)
+		if err != nil {
+			return tokenResponse{}, err
+		}
+		c := auth.Claims{Role: auth.Visitor, TenantID: id, Modules: info.Modules}
+		c.Subject = "visitor"
+		return a.issue(c, 30*time.Minute)
+	})
+}
+
+type account struct {
+	ID       string  `db:"user_id"`
+	TenantID *string `db:"tenant_id"`
+	Email    string  `db:"email"`
+	Hash     string  `db:"password_hash"`
+	Role     string  `db:"role"`
+}
+
+// Se compara contra este hash cuando el correo no existe, para que la respuesta
+// tarde lo mismo y no revele qué cuentas hay.
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("no-existe"), bcrypt.DefaultCost)
+
+func (a *API) login(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		wrong := httpx.NewError(http.StatusUnauthorized, "invalid_credentials", "El correo o la contraseña no son correctos.")
+		u, err := db.One[account](ctx, tx, `SELECT user_id::text, tenant_id::text, email, password_hash, role
+			FROM tenancy.users WHERE lower(email) = lower($1) AND is_active`, strings.TrimSpace(in.Email))
+		if errors.Is(err, pgx.ErrNoRows) {
+			_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(in.Password))
+			return tokenResponse{}, wrong
+		}
+		if err != nil {
+			return tokenResponse{}, err
+		}
+		if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Password)) != nil {
+			return tokenResponse{}, wrong
+		}
+		c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email}
+		c.Subject = u.ID
+		if u.TenantID != nil {
+			if err := requireActive(ctx, tx, *u.TenantID); err != nil {
+				return tokenResponse{}, err
+			}
+			info, err := loadAccess(ctx, tx, *u.TenantID)
+			if err != nil {
+				return tokenResponse{}, err
+			}
+			c.TenantID, c.Modules = *u.TenantID, info.Modules
+		}
+		return a.issue(c, a.ttl)
+	})
+}
+
+func hashPassword(p string) (string, error) {
+	// bcrypt ignora lo que pase de 72 bytes, así que se rechaza en lugar de truncar.
+	if len(p) < 10 || len(p) > 72 {
+		return "", httpx.Invalid("La contraseña debe tener entre 10 y 72 caracteres.")
+	}
+	h, err := bcrypt.GenerateFromPassword([]byte(p), bcrypt.DefaultCost)
+	return string(h), err
+}
+
+func validEmail(s string) bool {
+	addr, err := mail.ParseAddress(s)
+	return err == nil && addr.Address == s && len(s) <= 254
+}
+
+// ---- Negocios --------------------------------------------------------------
+
+type tenant struct {
+	TenantID     string    `json:"tenant_id" db:"tenant_id"`
+	DisplayName  string    `json:"display_name" db:"display_name"`
+	ContactName  string    `json:"contact_name" db:"contact_name"`
+	ContactEmail string    `json:"contact_email" db:"contact_email"`
+	ContactPhone *string   `json:"contact_phone" db:"contact_phone"`
+	Domain       *string   `json:"domain" db:"domain"`
+	Address      string    `json:"address" db:"address"`
+	Latitude     *float64  `json:"latitude" db:"latitude"`
+	Longitude    *float64  `json:"longitude" db:"longitude"`
+	TemplateID   string    `json:"template_id" db:"template_id"`
+	Status       string    `json:"status" db:"status"`
+	CreatedAt    time.Time `json:"created_at" db:"created_at"`
+	Modules      []string  `json:"modules" db:"modules"`
+}
+
+const tenantCols = `t.tenant_id::text, t.display_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.template_id, t.status, t.created_at,
+	ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules`
+
+func (a *API) listTenants(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]tenant, error) {
+		return db.List[tenant](ctx, tx, `SELECT `+tenantCols+` FROM tenancy.tenants t ORDER BY t.display_name`)
+	})
+}
+
+type templateRow struct {
+	TemplateID  string          `json:"template_id" db:"template_id"`
+	Name        string          `json:"name" db:"name"`
+	Description string          `json:"description" db:"description"`
+	Config      json.RawMessage `json:"config" db:"config"`
+}
+
+func (a *API) listTemplates(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]templateRow, error) {
+		return db.List[templateRow](ctx, tx, `SELECT template_id, name, description, config FROM tenancy.templates WHERE is_active ORDER BY name`)
+	})
+}
+
+type profile struct {
+	DisplayName  string   `json:"display_name"`
+	ContactName  string   `json:"contact_name"`
+	ContactEmail string   `json:"contact_email"`
+	ContactPhone *string  `json:"contact_phone"`
+	Address      string   `json:"address"`
+	Latitude     *float64 `json:"latitude"`
+	Longitude    *float64 `json:"longitude"`
+}
+
+func (p *profile) validate() error {
+	p.DisplayName, p.ContactName = strings.TrimSpace(p.DisplayName), strings.TrimSpace(p.ContactName)
+	if p.DisplayName == "" || p.ContactName == "" || len(p.DisplayName) > 120 {
+		return httpx.Invalid("Hacen falta el nombre del negocio y el de su contacto.")
+	}
+	if !validEmail(p.ContactEmail) {
+		return httpx.Invalid("El correo de contacto no es válido.")
+	}
+	if p.ContactPhone != nil && *p.ContactPhone == "" {
+		p.ContactPhone = nil
+	}
+	if p.ContactPhone != nil && !phoneRe.MatchString(*p.ContactPhone) {
+		return httpx.Invalid("El celular debe incluir el código de país, por ejemplo +593991234567.")
+	}
+	if (p.Latitude == nil) != (p.Longitude == nil) || len(p.Address) > 200 {
+		return httpx.Invalid("La dirección o la ubicación en el mapa no son válidas.")
+	}
+	return nil
+}
+
+func (a *API) createTenant(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		profile
+		TenantID      string `json:"tenant_id"`
+		TemplateID    string `json:"template_id"`
+		AdminEmail    string `json:"admin_email"`
+		AdminPassword string `json:"admin_password"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if !httpx.ValidTenantID(in.TenantID) {
+		return httpx.Invalid("El identificador admite de 3 a 63 letras minúsculas, números y guiones.")
+	}
+	if err := in.profile.validate(); err != nil {
+		return err
+	}
+	if !validEmail(in.AdminEmail) {
+		return httpx.Invalid("El correo del administrador no es válido.")
+	}
+	hash, err := hashPassword(in.AdminPassword)
+	if err != nil {
+		return err
+	}
+	return respond(a, w, r, scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (detail, error) {
+		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.tenants (tenant_id, display_name, contact_name, contact_email, contact_phone, template_id, address, latitude, longitude)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, in.TenantID, in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone,
+			in.TemplateID, in.Address, in.Latitude, in.Longitude); err != nil {
+			return detail{}, err
+		}
+		if _, err := tx.Exec(ctx, `SELECT tenancy.clone_template($1)`, in.TenantID); err != nil {
+			return detail{}, err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role)
+			VALUES ($1, $2, $3, 'tenant_admin')`, in.TenantID, in.AdminEmail, hash); err != nil {
+			return detail{}, err
+		}
+		return loadDetail(ctx, tx, in.TenantID)
+	})
+}
+
+type tenantModule struct {
+	Key         string          `json:"key" db:"key"`
+	Name        string          `json:"name" db:"name"`
+	Description string          `json:"description" db:"description"`
+	Enabled     bool            `json:"enabled" db:"enabled"`
+	Settings    json.RawMessage `json:"settings" db:"settings"`
+}
+
+type statusChange struct {
+	OldStatus *string   `json:"old_status" db:"old_status"`
+	NewStatus string    `json:"new_status" db:"new_status"`
+	Actor     string    `json:"actor" db:"actor"`
+	ChangedAt time.Time `json:"changed_at" db:"changed_at"`
+}
+
+type configRow struct {
+	Theme   Theme   `json:"theme" db:"theme"`
+	Content Content `json:"content" db:"content"`
+}
+
+type detail struct {
+	tenant
+	configRow
+	ModuleList []tenantModule `json:"module_list"`
+	StatusLog  []statusChange `json:"status_log"`
+}
+
+func loadDetail(ctx context.Context, tx pgx.Tx, id string) (d detail, err error) {
+	if d.tenant, err = db.One[tenant](ctx, tx, `SELECT `+tenantCols+` FROM tenancy.tenants t WHERE t.tenant_id = $1`, id); err != nil {
+		return d, err
+	}
+	if d.configRow, err = db.One[configRow](ctx, tx, `SELECT theme, content FROM tenancy.tenant_configs WHERE tenant_id = $1`, id); err != nil {
+		return d, err
+	}
+	if d.ModuleList, err = db.List[tenantModule](ctx, tx, `SELECT m.module_key AS key, m.name, m.description,
+		coalesce(tm.enabled, false) AS enabled, coalesce(tm.settings, '{}') AS settings
+		FROM tenancy.modules m LEFT JOIN tenancy.tenant_modules tm ON tm.module_key = m.module_key AND tm.tenant_id = $1
+		ORDER BY m.position`, id); err != nil {
+		return d, err
+	}
+	d.StatusLog, err = db.List[statusChange](ctx, tx, `SELECT old_status, new_status, actor, changed_at
+		FROM tenancy.tenant_status_log WHERE tenant_id = $1 ORDER BY log_id DESC LIMIT 20`, id)
+	return d, err
+}
+
+func (a *API) getTenant(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (detail, error) {
+		return loadDetail(ctx, tx, chi.URLParam(r, "tenant"))
+	})
+}
+
+// change ejecuta una sentencia que debe tocar al menos una fila y devuelve el
+// negocio actualizado.
+func (a *API) change(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
+	id := chi.URLParam(r, "tenant")
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (detail, error) {
+		tag, err := tx.Exec(ctx, sql, append([]any{id}, args...)...)
+		if err != nil {
+			return detail{}, err
+		}
+		if tag.RowsAffected() == 0 {
+			return detail{}, httpx.NotFound("No existe ese negocio.")
+		}
+		return loadDetail(ctx, tx, id)
+	})
+}
+
+func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Status string `json:"status"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	return a.change(w, r, `UPDATE tenancy.tenants SET status = $2 WHERE tenant_id = $1`, in.Status)
+}
+
+var domainRe = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$`)
+
+func (a *API) setDomain(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Domain *string `json:"domain"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.Domain != nil {
+		d := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(*in.Domain)), "www.")
+		in.Domain = &d
+		if d == "" {
+			in.Domain = nil
+		} else if !domainRe.MatchString(d) || len(d) > 253 {
+			return httpx.Invalid("Escribe solo el dominio, por ejemplo tamallojano.com.")
+		}
+	}
+	return a.change(w, r, `UPDATE tenancy.tenants SET domain = $2 WHERE tenant_id = $1`, in.Domain)
+}
+
+func (a *API) setModule(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	return a.change(w, r, `INSERT INTO tenancy.tenant_modules (tenant_id, module_key, enabled) VALUES ($1, $2, $3)
+		ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = excluded.enabled`, chi.URLParam(r, "module"), in.Enabled)
+}
+
+func (a *API) setProfile(w http.ResponseWriter, r *http.Request) error {
+	var in profile
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if err := in.validate(); err != nil {
+		return err
+	}
+	return a.change(w, r, `UPDATE tenancy.tenants SET display_name = $2, contact_name = $3, contact_email = $4, contact_phone = $5,
+		address = $6, latitude = $7, longitude = $8 WHERE tenant_id = $1`,
+		in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone, in.Address, in.Latitude, in.Longitude)
+}
+
+func (a *API) setConfig(w http.ResponseWriter, r *http.Request) error {
+	var in configRow
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if err := in.Theme.validate(); err != nil {
+		return err
+	}
+	if err := in.Content.validate(); err != nil {
+		return err
+	}
+	return a.change(w, r, `UPDATE tenancy.tenant_configs SET theme = $2, content = $3 WHERE tenant_id = $1`, in.Theme, in.Content)
+}
+
+// ---- Administradores de negocio ---------------------------------------------
+
+type admin struct {
+	UserID    string    `json:"user_id" db:"user_id"`
+	Email     string    `json:"email" db:"email"`
+	IsActive  bool      `json:"is_active" db:"is_active"`
+	CreatedAt time.Time `json:"created_at" db:"created_at"`
+}
+
+const adminCols = `user_id::text, email, is_active, created_at`
+
+func (a *API) listAdmins(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]admin, error) {
+		return db.List[admin](ctx, tx, `SELECT `+adminCols+` FROM tenancy.users WHERE tenant_id = $1 ORDER BY email`, chi.URLParam(r, "tenant"))
+	})
+}
+
+func (a *API) createAdmin(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if !validEmail(in.Email) {
+		return httpx.Invalid("El correo no es válido.")
+	}
+	hash, err := hashPassword(in.Password)
+	if err != nil {
+		return err
+	}
+	return respond(a, w, r, scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (admin, error) {
+		return db.One[admin](ctx, tx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role)
+			VALUES ($1, $2, $3, 'tenant_admin') RETURNING `+adminCols, chi.URLParam(r, "tenant"), in.Email, hash)
+	})
+}
+
+// updateAdmin activa o desactiva la cuenta y, si llega una contraseña, la cambia.
+func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		IsActive bool    `json:"is_active"`
+		Password *string `json:"password"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	var hash *string
+	if in.Password != nil {
+		h, err := hashPassword(*in.Password)
+		if err != nil {
+			return err
+		}
+		hash = &h
+	}
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (admin, error) {
+		return db.One[admin](ctx, tx, `UPDATE tenancy.users SET is_active = $3, password_hash = coalesce($4, password_hash)
+			WHERE tenant_id = $1 AND user_id = $2 RETURNING `+adminCols,
+			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.IsActive, hash)
+	})
+}
+
+// Bootstrap crea la cuenta del superAdmin y, en modo demostración, un
+// administrador por negocio semilla. No toca cuentas que ya existen.
+func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPassword string) error {
+	create := func(tx pgx.Tx, tenantID *string, email, password, role string) error {
+		hash, err := hashPassword(password)
+		if err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role)
+			SELECT $1::text, $2, $3, $4 WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM tenancy.tenants WHERE tenant_id = $1::text)
+			ON CONFLICT DO NOTHING`, tenantID, email, hash, role)
+		if err == nil && tag.RowsAffected() > 0 {
+			slog.Info("cuenta creada", "role", role)
+		}
+		return err
+	}
+	return a.db.Tx(ctx, asSuper, func(tx pgx.Tx) error {
+		if err := create(tx, nil, superEmail, superPassword, "superadmin"); err != nil {
+			return err
+		}
+		if demoPassword == "" {
+			return nil
+		}
+		for _, id := range []string{"tamal-lojano", "el-fogon"} {
+			if err := create(tx, &id, "admin@"+id+".test", demoPassword, "tenant_admin"); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

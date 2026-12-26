@@ -1,0 +1,7 @@
+# Los scripts se ejecutan en contenedores Linux y las migraciones se validan
+# por checksum: con CRLF ambos fallarían en Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
