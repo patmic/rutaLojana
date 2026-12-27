@@ -5,10 +5,19 @@ con microfrontends, y un portal los reúne en un mapa de Loja.
 
 ## Arranque
 
+**En Windows, un solo comando**, desde la raíz del repositorio y con Docker Desktop encendido. Completa las
+claves que falten en `.env`, arranca todo y carga seis negocios de ejemplo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File herramientas\ver-en-mi-pc.ps1
+```
+
+A mano:
+
 Hace falta Docker. Para trabajar en los frontends, también Node 22.12 o posterior.
 
 ```sh
-cp .env.example .env          # cambia los valores "cambia_esto"
+cp .env.example .env          # cambia los valores "cambia_esto" y define DB_PASSWORD_LOYALTY y DB_PASSWORD_MEDIA
 docker compose --profile all up --build -d --wait
 ```
 

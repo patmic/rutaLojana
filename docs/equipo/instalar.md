@@ -43,7 +43,13 @@ En macOS se instala con `brew install gentleman-programming/tap/gentle-ai`.
 
 ## 4. Levantar el proyecto
 
-Los pasos están en el [README](../../localidad-ecosystem/README.md#arranque). El archivo `.env` lo crea cada
+Con Docker Desktop encendido, desde la raíz del repositorio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File herramientas\ver-en-mi-pc.ps1
+```
+
+Abre http://localhost:4100 con seis negocios de ejemplo. Otras formas de arrancar están en el [README](../../localidad-ecosystem/README.md#arranque). El archivo `.env` lo crea cada
 persona en su PC y nunca se sube.
 
 ## 5. Trabajar con la IA
