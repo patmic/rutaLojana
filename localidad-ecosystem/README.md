@@ -12,18 +12,23 @@ cp .env.example .env          # cambia los valores "cambia_esto"
 docker compose --profile all up --build -d --wait
 ```
 
-| Qué                   | Dirección                                    |
-| --------------------- | -------------------------------------------- |
-| Portal con el mapa    | http://localhost:4005                        |
-| Landing de un negocio | http://tamal-lojano.localhost:4000           |
-| Administración        | http://localhost:4010                        |
-| Monitoreo             | http://localhost:4011                        |
-| Correos de prueba     | http://localhost:8025                        |
-| API Gateway           | http://localhost:8180                        |
-| Grafana, Prometheus   | http://localhost:3030, http://localhost:9090 |
+**Todo junto, como en producción: http://localhost:4100.** El portal está en `/`, cada negocio en
+`/n/tamal-lojano`, el panel en `/panel` y el monitoreo en `/monitoreo`. Así la cuenta del cliente
+sirve en toda la ruta. Cada aplicación también responde sola en su puerto:
+
+| Qué                  | Dirección                                    |
+| -------------------- | -------------------------------------------- |
+| Portal con el mapa   | http://localhost:4005                        |
+| Página de un negocio | http://tamal-lojano.localhost:4000           |
+| Panel                | http://localhost:4010                        |
+| Monitoreo            | http://localhost:4011                        |
+| Correos de prueba    | http://localhost:8025                        |
+| API Gateway          | http://localhost:8180                        |
+| Grafana, Prometheus  | http://localhost:3030, http://localhost:9090 |
 
 Las cuentas salen de `.env`: `SUPERADMIN_EMAIL` con `SUPERADMIN_PASSWORD`, y con datos de
-demostración `admin@tamal-lojano.test` y `admin@el-fogon.test` con `DEMO_ADMIN_PASSWORD`.
+demostración `admin@tamal-lojano.test` y `admin@el-fogon.test` con `DEMO_ADMIN_PASSWORD`. Para ver
+seis negocios completos, con fotos, 3D y 360, usa `herramientas/importar-negocio.mjs`.
 
 ## Levantar solo una parte
 
@@ -33,8 +38,8 @@ docker compose --profile monitoring --profile core up -d    # los perfiles se co
 docker compose --profile all up -d --no-deps orders-service # un solo contenedor
 ```
 
-Perfiles: `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, `frontends`, `admin`,
-`monitoring` y `all`. `make help` muestra los atajos; en Windows, donde no viene `make`, los
+Perfiles: `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, `loyalty`, `media`,
+`frontends`, `admin`, `monitoring` y `all`. `make help` muestra los atajos; en Windows, donde no viene `make`, los
 principales existen como `pnpm docker:*`.
 
 ## Desarrollo
@@ -65,13 +70,14 @@ pnpm typecheck && pnpm test
 
 ```text
 apps/       shell-host        landing: resuelve el negocio, aplica su tema y carga sus módulos
-            mfe-*             carta, promociones, reservas y pedidos
-            portal            mapa y lista de negocios
-            admin-onboarding  superAdmin y administradores de cada negocio
+            mfe-*             carta, promociones, reservas, pedidos y premios
+            portal            app del cliente: mapa, pedidos, premios y cuenta. Se instala
+            admin-onboarding  panel de la agencia y de cada negocio, con su equipo
             admin-monitoring  estado, trazas, latencia, errores y eventos en vivo
-packages/   design-system, theme-templates, motion-kit, site-kit, api-sdk, telemetry-sdk
+packages/   design-system, theme-templates, motion-kit, map-kit, viewer-kit, site-kit, api-sdk,
+            telemetry-sdk
 backend/    api-gateway, services/, shared/ (Go), openapi/, database/, infra/monitoring/
-docker/     Nginx de los frontends
+docker/     Nginx de los frontends, edge (la dirección única) y Caddy
 tests/      prueba de punta a punta
 ```
 
@@ -85,8 +91,7 @@ tests/      prueba de punta a punta
   `[data-mfe="…"]`; sin ese alcance, las hojas de dos módulos se pisan.
 - **Trazas.** El navegador crea `X-Trace-ID` y viaja hasta el último servicio.
 
-## Antes de producción
+## Producción
 
-Cambia todas las contraseñas y `JWT_SECRET`, pon `SEED_DEMO_DATA=false`, configura un SMTP real,
-sirve todo por HTTPS detrás de un proxy y usa un proveedor de mapas propio: los servidores
-públicos de OpenStreetMap son para poco tráfico.
+`bash herramientas/desplegar.sh`, en el servidor. Crea las claves, compila y arranca. La guía
+completa está en [`docs/DESPLIEGUE.md`](../docs/DESPLIEGUE.md).
