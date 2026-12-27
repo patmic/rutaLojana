@@ -492,6 +492,10 @@ step("equipo: despacho y cocina, sin tocar la carta", async () => {
   );
   assert.equal(walkIn.status, "confirmed");
   await ok("PUT", `/api/orders/${walkIn.order_id}/status`, { ...d, body: { status: "cancelled" } });
+  // Al cobrar, despacho también lee el código de premios; la lista de clientes no es suya.
+  await denied(404, "GET", "/api/loyalty/codes/000000", d);
+  await denied(403, "GET", "/api/loyalty/members", d);
+  await denied(403, "GET", "/api/loyalty/codes/000000", k);
   // Bitácora: lo cerrado, con quién dio cada paso. Es de despachos y gerencia.
   await ok("PUT", `${path}/kitchen`, { ...d, body: { kitchen_status: "delivered" } });
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });

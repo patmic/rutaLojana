@@ -36,19 +36,23 @@ export function Loyalty({ client, ctx }: LiveProps) {
   const readOnly = useReadOnly();
   const [tab, setTab] = useState<"code" | "rules" | "members">(readOnly ? "members" : "code");
   const manager = ctx.user.role !== "tenant_staff";
+  // Quien despacha solo lee el código al cobrar: sin más que ver, no hay pestañas.
+  const onlyCode = ctx.user.job === "despacho";
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title>Premios</Title>
-      <Tabs
-        label="Premios"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          ...(readOnly ? [] : ([{ key: "code", label: "Leer código" }] as const)),
-          { key: "members", label: "Clientes" },
-          ...(manager ? ([{ key: "rules", label: "Premios y reglas" }] as const) : []),
-        ]}
-      />
+      {!onlyCode && (
+        <Tabs
+          label="Premios"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            ...(readOnly ? [] : ([{ key: "code", label: "Leer código" }] as const)),
+            { key: "members", label: "Clientes" },
+            ...(manager ? ([{ key: "rules", label: "Premios y reglas" }] as const) : []),
+          ]}
+        />
+      )}
       {tab === "code" && <ReadCode client={client} />}
       {tab === "members" && <Members client={client} manager={manager} />}
       {tab === "rules" && <Rules client={client} />}

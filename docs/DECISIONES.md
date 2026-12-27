@@ -43,6 +43,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-27 | El ingreso `admin` es una sola pantalla centrada, con el logo arriba | patmic |
 | 2026-12-27 | El perfil Gerente pasa a llamarse Gerencia. Reemplaza el nombre de la decisión de los dos perfiles | patmic |
 | 2026-12-27 | Despachos y Gerencia tienen una bitácora de los pedidos atendidos, con quién dio cada paso. No se puede editar | patmic |
+| 2026-12-27 | Despachos lee el código de premios: quien cobra suma las estrellas y entrega el premio. La lista de clientes sigue sin ser suya | Micha |
 
 ## Por decidir
 

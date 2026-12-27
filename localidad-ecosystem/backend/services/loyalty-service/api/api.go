@@ -61,11 +61,13 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("POST", "/code", httpx.Handler(a.createCode))
 		})
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireStaff, floor)
+			// Quien cobra lee el código, sea de salón o de despacho.
+			r.Use(auth.RequireStaff, auth.RequireJob(auth.Dispatch, auth.Floor))
 			r.Method("GET", "/codes/{code}", httpx.Handler(a.readCode))
 			r.Method("POST", "/codes/{code}/use", httpx.Handler(a.useCode))
-			r.Method("GET", "/members", httpx.Handler(a.members))
 		})
+		// Despacho no ve la lista de clientes.
+		r.With(auth.RequireStaff, floor).Method("GET", "/members", httpx.Handler(a.members))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireManager)
 			r.Method("POST", "/members/{customer}/adjust", httpx.Handler(a.adjust))

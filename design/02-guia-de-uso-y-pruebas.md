@@ -99,7 +99,7 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 
 ## 7. Perfiles de un negocio
 
-**Despachos** ve **Pedidos**, **Cocina**, **Bitácora** y **Mi cuenta**: recibe, prepara, entrega y cobra. No ve los resultados de ventas, clientes ni configuración.
+**Despachos** ve **Pedidos**, **Cocina**, **Bitácora**, **Premios** y **Mi cuenta**: recibe, prepara, entrega y cobra. En **Premios** solo lee el código del cliente. No ve los resultados de ventas, clientes ni configuración.
 
 **Gerencia** personaliza su negocio y puede consultar y atender el día a día:
 

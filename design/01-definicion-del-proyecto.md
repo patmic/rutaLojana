@@ -54,7 +54,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | ------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | superAdmin                | Crear, suspender y dar de baja negocios. Gestionar todo lo de cualquier negocio y ver el monitoreo. | Sin restricciones (acceso total).                         |
 | Gerencia (administra el negocio) | Personalizar menú, imágenes, servicios, promociones, apariencia, horarios, locales y equipo. Confirmar pedidos, subir su QR de cobro y marcar pagos.          | Ver o cambiar otros negocios. Darse de alta por sí mismo. |
-| Despachos | Llevar el pedido del cliente: confirmarlo, pasarlo por la cocina, entregarlo y cobrarlo. | Ver ventas, clientes o reservas, ni cambiar la configuración. |
+| Despachos | Llevar el pedido del cliente: confirmarlo, pasarlo por la cocina, entregarlo y cobrarlo. Al cobrar, sumar las estrellas y entregar los premios. | Ver ventas, clientes o reservas, ni cambiar la configuración. |
 | Resto del equipo | Salón atiende pedidos, reservas y premios. Cocina mueve los pedidos en su tablero. | Ver las ventas ni cambiar la carta o la configuración. |
 | Cliente del negocio       | Ver la página, pedir, reservar y usar promociones con su cuenta.                                    | Administrar contenido.                                    |
 | Visitante sin cuenta      | Ver la carta y las promociones.                                                                     | Comprar, reservar o usar promociones.                     |

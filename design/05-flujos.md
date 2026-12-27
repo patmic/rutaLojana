@@ -45,7 +45,7 @@ flowchart TD
   C -- superAdmin --> D[Acceso a todo, sin mirar el perfil]
   C -- Gerencia --> E{Perfil elegido}
   E -- Gerencia --> F[Personaliza su negocio]
-  E -- Despachos --> G[Pedidos, cocina y bitácora]
+  E -- Despachos --> G[Pedidos, cocina, bitácora y código de premios]
   C -- Equipo --> H{Perfil elegido}
   H -- Despachos --> I[Lo de su puesto]
   H -- Gerencia --> J[No entra: su cuenta no es de Gerencia]

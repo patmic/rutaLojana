@@ -158,7 +158,7 @@ const sections: Section[] = [
     icon: Gift,
     group: day,
     module: "loyalty",
-    who: ["manager", "salon"],
+    who: ["manager", "despacho", "salon"],
     View: Loyalty,
   },
   {
