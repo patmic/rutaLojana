@@ -31,7 +31,7 @@ func TestDemoLoginNeedsEverySwitch(t *testing.T) {
 			continue
 		}
 		r := chi.NewRouter()
-		New(nil, auth.NewTokens("secreto-de-prueba-de-32-caracteres", "prueba"), 0, Mailer{}).Routes(r)
+		New(nil, auth.NewTokens("secreto-de-prueba-de-32-caracteres", "prueba"), 0, Mailer{}, NewGoogle("")).Routes(r)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("POST", "/api/auth/demo", strings.NewReader(`{"email":"a@b.test"}`)))
 		if w.Code != 404 {

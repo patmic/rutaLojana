@@ -30,13 +30,14 @@ type API struct {
 	tokens *auth.Tokens
 	ttl    time.Duration
 	mailer Mailer
+	google *Google
 	http   *http.Client
 	// Servicios que guardan datos de clientes y deben borrarlos con la cuenta.
 	customerData []string
 }
 
-func New(d *db.DB, t *auth.Tokens, ttl time.Duration, m Mailer, customerData ...string) *API {
-	return &API{d, t, ttl, m, &http.Client{Timeout: 10 * time.Second}, customerData}
+func New(d *db.DB, t *auth.Tokens, ttl time.Duration, m Mailer, g *Google, customerData ...string) *API {
+	return &API{d, t, ttl, m, g, &http.Client{Timeout: 10 * time.Second}, customerData}
 }
 
 func (a *API) Routes(r chi.Router) {
@@ -51,12 +52,14 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/public/routes", httpx.Handler(a.publicRoutes))
 	r.Method("GET", "/api/public/site", httpx.Handler(a.publicSite))
 	r.Method("GET", "/api/public/preview", httpx.Handler(a.preview))
+	r.Method("GET", "/api/public/google", httpx.Handler(a.googleConfig))
 	r.Method("POST", "/api/auth/login", httpx.Handler(a.login))
 	r.Method("GET", "/api/auth/demo", httpx.Handler(a.demoProfiles))
 	r.Method("POST", "/api/auth/demo", httpx.Handler(a.demoLogin))
 	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
 	r.Method("POST", "/api/auth/customer/code", httpx.Handler(a.sendCode))
 	r.Method("POST", "/api/auth/customer/verify", httpx.Handler(a.verifyCode))
+	r.Method("POST", "/api/auth/customer/google", httpx.Handler(a.googleLogin))
 
 	r.Group(func(r chi.Router) {
 		r.Use(a.tokens.Authenticate)

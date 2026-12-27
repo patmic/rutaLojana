@@ -130,6 +130,21 @@ func validPerson(name, phone string) bool {
 	return name != "" && len(name) <= 120 && phoneRe.MatchString(phone)
 }
 
+// findOrCreateCustomer recibe un correo ya comprobado. Si es nuevo, crea la cuenta
+// con nombre y celular; si faltan, los pide con profile_required.
+func findOrCreateCustomer(ctx context.Context, tx pgx.Tx, email, name, phone string) (customerAccount, error) {
+	c, err := db.One[customerAccount](ctx, tx, `SELECT `+accountCols+` FROM tenancy.customers WHERE lower(email) = $1`, email)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return c, err
+	}
+	name = strings.TrimSpace(name)
+	if !validPerson(name, phone) {
+		return c, httpx.NewError(http.StatusUnprocessableEntity, "profile_required", "Para crear tu cuenta escribe tu nombre y tu celular con código de país.")
+	}
+	return db.One[customerAccount](ctx, tx, `INSERT INTO tenancy.customers (email, name, phone) VALUES ($1, $2, $3)
+		RETURNING `+accountCols, email, name, phone)
+}
+
 // verifyCode inicia sesión. Si el correo es nuevo, pide nombre y celular sin
 // gastar el código y crea la cuenta en la segunda llamada.
 func (a *API) verifyCode(w http.ResponseWriter, r *http.Request) error {
@@ -169,15 +184,7 @@ func (a *API) verifyCode(w http.ResponseWriter, r *http.Request) error {
 				return tokenResponse{}, err
 			}
 		}
-		c, err := db.One[customerAccount](ctx, tx, `SELECT `+accountCols+` FROM tenancy.customers WHERE lower(email) = $1`, email)
-		if errors.Is(err, pgx.ErrNoRows) {
-			in.Name = strings.TrimSpace(in.Name)
-			if !validPerson(in.Name, in.Phone) {
-				return tokenResponse{}, httpx.NewError(http.StatusUnprocessableEntity, "profile_required", "Para crear tu cuenta escribe tu nombre y tu celular con código de país.")
-			}
-			c, err = db.One[customerAccount](ctx, tx, `INSERT INTO tenancy.customers (email, name, phone) VALUES ($1, $2, $3)
-				RETURNING `+accountCols, email, in.Name, in.Phone)
-		}
+		c, err := findOrCreateCustomer(ctx, tx, email, in.Name, in.Phone)
 		if err != nil {
 			return tokenResponse{}, err
 		}

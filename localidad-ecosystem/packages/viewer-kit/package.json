@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@google/model-viewer": "catalog:",
+    "@localidad/api-sdk": "workspace:*",
     "@localidad/design-system": "workspace:*",
     "lucide-react": "catalog:",
     "pannellum": "catalog:",

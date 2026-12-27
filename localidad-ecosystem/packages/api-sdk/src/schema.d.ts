@@ -140,6 +140,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/public/google": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Identificador del botón de Google; vacío si está apagado */
+    get: operations["getGoogleSettings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/auth/login": {
     parameters: {
       query?: never;
@@ -220,6 +237,23 @@ export interface paths {
     put?: never;
     /** Comprueba el código; responde profile_required si la cuenta es nueva */
     post: operations["verifyCustomerCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/google": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Entra con Google; responde profile_required si la cuenta es nueva */
+    post: operations["signInWithGoogle"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1028,6 +1062,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/reservations/now": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Mesas reservadas por otras personas para este momento */
+    get: operations["listReservedTablesNow"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/reservations/areas": {
     parameters: {
       query?: never;
@@ -1261,6 +1312,23 @@ export interface paths {
     get?: never;
     /** Avanza el pedido en la cocina */
     put: operations["setKitchenStatus"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/tables": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Mesas donde alguien ya hizo un pedido */
+    get: operations["listTablesInUse"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -1872,6 +1940,14 @@ export interface components {
       name?: string;
       phone?: string;
     };
+    GoogleSettings: {
+      client_id: string;
+    };
+    GoogleSignInInput: {
+      credential: string;
+      name?: string;
+      phone?: string;
+    };
     Session: {
       access_token: string;
       expires_in: number;
@@ -2110,6 +2186,12 @@ export interface components {
       /** Format: date-time */
       ends_at: string;
       taken_tables: string[];
+    };
+    ReservedNow: {
+      taken_tables: string[];
+    };
+    TablesInUse: {
+      tables: string[];
     };
     /** @enum {string} */
     ReservationStatus: "pending" | "confirmed" | "seated" | "completed" | "cancelled" | "no_show";
@@ -2974,6 +3056,27 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  getGoogleSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GoogleSettings"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   login: {
     parameters: {
       query?: never;
@@ -3107,6 +3210,33 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["VerifyCodeInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  signInWithGoogle: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Tenant-ID"?: components["parameters"]["OptionalTenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GoogleSignInInput"];
       };
     };
     responses: {
@@ -4603,6 +4733,29 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  listReservedTablesNow: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReservedNow"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   listAreas: {
     parameters: {
       query?: never;
@@ -5059,6 +5212,29 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listTablesInUse: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TablesInUse"];
         };
       };
       default: components["responses"]["Error"];

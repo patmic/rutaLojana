@@ -8,7 +8,8 @@
 | Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí |
 | Confirmar, entregar y cobrar pedidos; tomar uno en el local | | | | Sí | Sí | Sí | Sí |
 | Ver la bitácora de pedidos atendidos | | | | | Sí | Sí | Sí |
-| Atender reservas y códigos de premios | | | | Sí | | Sí | Sí |
+| Leer el código de premios: sumar estrellas y entregar premios | | | | Sí | Sí | Sí | Sí |
+| Atender reservas | | | | Sí | | Sí | Sí |
 | Cambiar menú, imágenes, promociones, horarios, locales y apariencia | | | | | | Sí | Sí |
 | Subir el QR de cobro | | | | | | Sí | Sí |
 | Ver ventas y resultados | | | | | | Sí | Sí |
@@ -36,7 +37,7 @@ En `/admin` se elige **Despachos** o **Gerencia**.
 | Rol | Entrada | Duración de la sesión |
 | --- | --- | --- |
 | Visitante | Token anónimo automático, para un solo negocio | Corta, se renueva sola |
-| Cliente | Código enviado a su correo | 365 días, se alarga con las visitas |
+| Cliente | Google o un código enviado a su correo | 365 días, se alarga con las visitas |
 | Equipo, gerencia y superAdmin | Correo y contraseña en `/admin` | 60 minutos (`JWT_TTL_MINUTES`); se renueva mientras el panel está abierto |
 
 ## Casos especiales

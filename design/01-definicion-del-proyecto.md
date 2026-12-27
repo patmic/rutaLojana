@@ -54,7 +54,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | ------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | superAdmin                | Crear, suspender y dar de baja negocios. Gestionar todo lo de cualquier negocio y ver el monitoreo. | Sin restricciones (acceso total).                         |
 | Gerencia (administra el negocio) | Personalizar menú, imágenes, servicios, promociones, apariencia, horarios, locales y equipo. Confirmar pedidos, subir su QR de cobro y marcar pagos.          | Ver o cambiar otros negocios. Darse de alta por sí mismo. |
-| Despachos | Llevar el pedido del cliente: confirmarlo, pasarlo por la cocina, entregarlo y cobrarlo. | Ver ventas, clientes o reservas, ni cambiar la configuración. |
+| Despachos | Llevar el pedido del cliente: confirmarlo, pasarlo por la cocina, entregarlo y cobrarlo. Al cobrar, sumar las estrellas y entregar los premios. | Ver ventas, clientes o reservas, ni cambiar la configuración. |
 | Resto del equipo | Salón atiende pedidos, reservas y premios. Cocina mueve los pedidos en su tablero. | Ver las ventas ni cambiar la carta o la configuración. |
 | Cliente del negocio       | Ver la página, pedir, reservar y usar promociones con su cuenta.                                    | Administrar contenido.                                    |
 | Visitante sin cuenta      | Ver la carta y las promociones.                                                                     | Comprar, reservar o usar promociones.                     |
@@ -74,7 +74,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | Pedidos            | El cliente arma el pedido, el negocio lo confirma y se paga en el local con QR.                         | Pedido   |
 | QR de cobro        | Cada administrador sube el QR de su negocio.                                                            | Pedido   |
 | Cuenta del cliente | Con correo y celular (para WhatsApp). Se pide para compras, servicios o promociones.                    | Pedido   |
-| Acceso del cliente | Código enviado al correo, sin contraseña. La sesión queda abierta en el equipo.                         | Aceptado |
+| Acceso del cliente | Google o un código enviado al correo, sin contraseña. La sesión queda abierta en el equipo.               | Aceptado |
 | Cuenta única       | Una sola cuenta para toda Ruta Lojana. Cada negocio ve solo a sus propios clientes y puede bloquearlos. | Pedido   |
 | Visitantes         | Token anónimo de corta duración, limitado a ese negocio.                                                | Aceptado |
 | Móvil primero      | Todo responsive, incluidos los paneles de administración.                                               | Pedido   |

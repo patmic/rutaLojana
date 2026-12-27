@@ -145,6 +145,8 @@ services:
       SMTP_FROM: ${SMTP_FROM:-Ruta Lojana <no-responder@rutalojana.test>}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Identificador público de Google. Vacío: se entra solo con el código.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?Falta en .env}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?Falta en .env}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}

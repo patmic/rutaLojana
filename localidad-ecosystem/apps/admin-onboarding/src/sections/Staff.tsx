@@ -19,7 +19,7 @@ import { useState, type FormEvent } from "react";
 import { Title, type SectionProps } from "../shared";
 
 const jobs: Record<StaffJob, { label: string; hint: string }> = {
-  despacho: { label: "Despacho", hint: "El pedido completo: confirmar, cocina, entrega y cobro" },
+  despacho: { label: "Despacho", hint: "El pedido completo: confirmar, cocina, entrega, cobro y premios" },
   salon: { label: "Salón", hint: "Pedidos, reservas y premios" },
   cocina: { label: "Cocina", hint: "Solo la pantalla de cocina" },
 };

@@ -198,3 +198,24 @@ func (a *API) paidByCustomer(w http.ResponseWriter, r *http.Request) error {
 			WHERE customer_id = $1 AND status = 'paid' AND paid_at >= $2 ORDER BY paid_at LIMIT 200`, chi.URLParam(r, "customer"), since)
 	})
 }
+
+type tablesInUse struct {
+	Tables []string `json:"tables" db:"tables"`
+}
+
+// tablesInUse son las mesas donde alguien ya pidió. Es solo un aviso: un grupo
+// comparte mesa y cada persona envía su propio pedido.
+func (a *API) tablesInUse(w http.ResponseWriter, r *http.Request) error {
+	var out tablesInUse
+	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
+		out, err = db.One[tablesInUse](r.Context(), tx, `SELECT coalesce(array_agg(DISTINCT table_label), '{}') AS tables
+			FROM orders.orders WHERE table_label IS NOT NULL AND status IN ('pending', 'confirmed', 'payment')
+			AND created_at > now() - interval '4 hours'`)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusOK, out)
+	return nil
+}

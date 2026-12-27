@@ -48,7 +48,7 @@ const TABLE_HOURS = 4;
  */
 export class SiteSession extends Account {
   cart: CartLine[];
-  /** Mesa del código QR que escaneó el cliente ("?mesa=5"). */
+  /** Mesa del cliente: la del código QR que escaneó ("?mesa=5") o la que eligió. */
   table: string | null;
 
   /** El cliente pidió su código: la sección de premios lo abre y lo apaga. */
@@ -192,9 +192,10 @@ export class SiteSession extends Account {
     this.saveCart([]);
   }
 
-  forgetTable() {
-    this.table = null;
-    write(`rl:mesa:${this.tenantId}`, null, () => sessionStorage);
+  /** Se recuerda unas horas: el siguiente pedido va a la misma mesa. */
+  chooseTable(label: string | null) {
+    this.table = label;
+    saveTable(this.tenantId, label);
     this.emit();
   }
 
@@ -264,13 +265,21 @@ function receivedCart(): CartLine[] | null {
   }
 }
 
+const tableKey = (tenantId: string) => `rl:mesa:${tenantId}`;
+
+const saveTable = (tenantId: string, label: string | null) =>
+  write(
+    tableKey(tenantId),
+    label && { label, until: Date.now() + TABLE_HOURS * 3_600_000 },
+    () => sessionStorage,
+  );
+
 function scannedTable(tenantId: string) {
-  const key = `rl:mesa:${tenantId}`;
   const label = new URLSearchParams(location.search).get("mesa")?.trim().slice(0, 20);
   if (label) {
-    write(key, { label, until: Date.now() + TABLE_HOURS * 3_600_000 }, () => sessionStorage);
+    saveTable(tenantId, label);
     return label;
   }
-  const saved = read<{ label: string; until: number }>(key, () => sessionStorage);
+  const saved = read<{ label: string; until: number }>(tableKey(tenantId), () => sessionStorage);
   return saved && saved.until > Date.now() ? saved.label : null;
 }

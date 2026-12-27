@@ -9,6 +9,7 @@
 #
 #   bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo que envía los códigos
 #   bash herramientas/desplegar.sh --dominio app.ejemplo.com  # dirección de la app
+#   bash herramientas/desplegar.sh --google ID                # botón "Continuar con Google"
 #
 # La primera vez crea las claves en localidad-ecosystem/.env, solo legible por quien lo
 # corre, y no las muestra. Para guardarlas en otra parte: RUTA_ENV=/ruta/al/archivo.
@@ -19,12 +20,14 @@ umask 077
 cd "$(dirname "$0")/../localidad-ecosystem"
 
 env_file="${RUTA_ENV:-.env}"
-https='' change_accounts='' new_host=''
+https='' change_accounts='' new_host='' google=''
 while (( $# )); do
   case "$1" in
     --https) https=1 ;;
     --cuentas) change_accounts=1 ;;
     --dominio) new_host="${2:?Escribe el dominio nuevo, sin https}"; shift ;;
+    --google) google="${2:?Escribe el ID de cliente de Google}"; shift
+      [[ "$google" == *.apps.googleusercontent.com ]] || { echo "El ID de cliente termina en .apps.googleusercontent.com"; exit 1; } ;;
     *) echo "No conozco la opción $1"; exit 1 ;;
   esac
   shift
@@ -108,6 +111,7 @@ else
     ask_accounts
   fi
 fi
+[[ -z "$google" ]] || save GOOGLE_CLIENT_ID "$google"
 
 files=(-f docker-compose.yml -f docker-compose.produccion.yml)
 network="$(saved PROXY_NETWORK)"

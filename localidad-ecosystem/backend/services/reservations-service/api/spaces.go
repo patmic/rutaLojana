@@ -218,6 +218,24 @@ func tableFree(ctx context.Context, tx pgx.Tx, id string, party int, from, to ti
 	return nil
 }
 
+type tablesNow struct {
+	TakenTables []string `json:"taken_tables" db:"taken_tables"`
+}
+
+// reservedNow son las mesas con reserva para este momento o el turno que sigue: a
+// quien pide para servirse en el local no se le ofrecen. La suya sí.
+func (a *API) reservedNow(w http.ResponseWriter, r *http.Request) error {
+	var mine *string
+	if c := auth.From(r.Context()); c.Role == auth.Customer {
+		mine = &c.Subject
+	}
+	return one[tablesNow](a, w, r, http.StatusOK, `SELECT coalesce(array_agg(DISTINCT table_id::text), '{}') AS taken_tables
+		FROM reservations.reservations WHERE table_id IS NOT NULL AND status IN ('pending', 'confirmed', 'seated')
+		AND customer_id IS DISTINCT FROM $1::uuid
+		AND tstzrange(reserved_for, ends_at) && tstzrange(now(), now() +
+			make_interval(mins => coalesce((SELECT slot_minutes FROM reservations.settings), 60)))`, mine)
+}
+
 func (a *API) assignTable(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		TableID *string `json:"table_id"`

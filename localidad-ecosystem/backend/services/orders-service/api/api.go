@@ -52,6 +52,7 @@ func (a *API) Routes(r chi.Router) {
 		serve := auth.RequireJob(auth.Dispatch, auth.Floor)
 		r.With(people, serve).Method("POST", "/", httpx.Handler(a.create))
 		r.Method("GET", "/settings", httpx.Handler(a.getSettings))
+		r.Method("GET", "/tables", httpx.Handler(a.tablesInUse))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
 			r.Method("GET", "/mine", httpx.Handler(a.mine))

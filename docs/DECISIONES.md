@@ -43,6 +43,9 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-27 | El ingreso `admin` es una sola pantalla centrada, con el logo arriba | patmic |
 | 2026-12-27 | El perfil Gerente pasa a llamarse Gerencia. Reemplaza el nombre de la decisión de los dos perfiles | patmic |
 | 2026-12-27 | Despachos y Gerencia tienen una bitácora de los pedidos atendidos, con quién dio cada paso. No se puede editar | patmic |
+| 2026-12-27 | Despachos lee el código de premios: quien cobra suma las estrellas y entrega el premio. La lista de clientes sigue sin ser suya | Micha |
+| 2026-12-27 | El cliente entra con Google o con el código al correo. Es la misma cuenta: las une el correo. El panel de los negocios sigue con contraseña | Micha |
+| 2026-12-27 | Al pedir para servirse en el local, la mesa se elige igual que en la reserva. Las reservadas no se ofrecen; las que están en uso sí, porque un grupo pide por separado | Micha |
 
 ## Por decidir
 

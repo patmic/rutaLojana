@@ -45,7 +45,7 @@ flowchart TD
   C -- superAdmin --> D[Acceso a todo, sin mirar el perfil]
   C -- Gerencia --> E{Perfil elegido}
   E -- Gerencia --> F[Personaliza su negocio]
-  E -- Despachos --> G[Pedidos, cocina y bitácora]
+  E -- Despachos --> G[Pedidos, cocina, bitácora y código de premios]
   C -- Equipo --> H{Perfil elegido}
   H -- Despachos --> I[Lo de su puesto]
   H -- Gerencia --> J[No entra: su cuenta no es de Gerencia]
@@ -65,7 +65,12 @@ stateDiagram-v2
 ```
 
 El cliente elige servirse en el local o pasar a retirar. Si escanea el QR de su mesa, el pedido llega con
-el número de mesa.
+el número de mesa. Si no, la elige en la foto de 360 o en la lista, igual que en las reservas:
+
+- Una mesa reservada por otra persona para ese momento o el turno que sigue no se puede elegir.
+- Una mesa donde ya hay un pedido dice "En uso", pero se puede elegir: un grupo la comparte y cada persona envía el suyo.
+- Elegir mesa no es obligatorio, y se recuerda cuatro horas para el siguiente pedido.
+- Si el negocio no registró sus mesas, se escribe el número.
 
 Cada paso del cobro y de la cocina queda en la bitácora con su hora y quién lo dio. El pedido pasa a la bitácora al
 estar pagado y entregado, o al cancelarse.
@@ -119,13 +124,19 @@ ofrece. Un código se usa una sola vez.
 flowchart TD
   A[Quiere pedir, reservar o ver un cupón] --> B{¿Sesión abierta<br/>en este navegador?}
   B -- Sí --> Z[Continúa]
-  B -- No --> C[Escribe su correo]
+  B -- No --> G{¿Google o correo?}
+  G -- Google --> E
+  G -- Correo --> C[Escribe su correo]
   C --> D[Recibe un código de 6 números]
   D --> E{¿Primera vez<br/>en Ruta Lojana?}
-  E -- Sí --> F[Escribe nombre y celular]
+  E -- Sí --> F[Escribe nombre y celular;<br/>con Google, el nombre ya está]
   E -- No --> Z
   F --> Z
 ```
+
+Google y el código abren la misma cuenta: las une el correo. Si Google no administra ese correo (no es de Gmail ni de
+una organización de Google), se confirma con el código. El botón no sale dentro de Instagram o Facebook, porque Google
+no deja entrar desde ahí.
 
 La sesión queda abierta y se alarga sola con las visitas, una vez al día. Se pide otro código en un equipo nuevo, al
 cerrar sesión o después de 365 días sin entrar (`CUSTOMER_SESSION_DAYS`).

@@ -170,6 +170,7 @@ step("traza, CORS y encabezados del gateway", async () => {
     ["/api/auth/visitor", "POST"],
     ["/api/auth/login", "POST"],
     ["/api/auth/customer/code", "POST"],
+    ["/api/auth/customer/google", "POST"],
     ["/api/telemetry", "POST"],
     ["/api/catalog/menu", "GET"],
     ["/api/orders", "POST"],
@@ -388,6 +389,11 @@ step("una cuenta para toda la ruta", async () => {
   const o = await ok("POST", "/api/orders", { ...c, body: order(picked) }, 201);
   assert.equal(o.total, (s.steak.price + 2.5) * 2, "el extra se suma por unidad");
   assert.equal(o.table_label, "Mesa 1");
+  const guest = { token: await visitor(F), tenant: F };
+  assert.ok((await ok("GET", "/api/orders/tables", guest)).tables.includes("Mesa 1"), "en uso");
+  const other = { token: await visitor(T), tenant: T };
+  assert.ok(!(await ok("GET", "/api/orders/tables", other)).tables.includes("Mesa 1"));
+  assert.ok(Array.isArray((await ok("GET", "/api/reservations/now", guest)).taken_tables));
   s.grill = o.order_id;
   const mine = await ok("GET", "/api/me/orders", { token: s.customer });
   assert.deepEqual(new Set(mine.map((x) => x.tenant_id)), new Set([T, F]));
@@ -492,6 +498,10 @@ step("equipo: despacho y cocina, sin tocar la carta", async () => {
   );
   assert.equal(walkIn.status, "confirmed");
   await ok("PUT", `/api/orders/${walkIn.order_id}/status`, { ...d, body: { status: "cancelled" } });
+  // Al cobrar, despacho también lee el código de premios; la lista de clientes no es suya.
+  await denied(404, "GET", "/api/loyalty/codes/000000", d);
+  await denied(403, "GET", "/api/loyalty/members", d);
+  await denied(403, "GET", "/api/loyalty/codes/000000", k);
   // Bitácora: lo cerrado, con quién dio cada paso. Es de despachos y gerencia.
   await ok("PUT", `${path}/kitchen`, { ...d, body: { kitchen_status: "delivered" } });
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });

@@ -12,8 +12,8 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { longDate, people as peopleText, time, type SiteSession } from "@localidad/site-kit";
+import { TablePicker, type TableChoice } from "@localidad/viewer-kit";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { TablePicker, type TableChoice } from "./TablePicker";
 
 const DAY = 86_400_000;
 /** Fecha "AAAA-MM-DD" en Loja, sin importar la zona del celular. */

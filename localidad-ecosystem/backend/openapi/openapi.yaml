@@ -136,6 +136,17 @@ paths:
           description: Aceptado
           content: { application/json: { schema: { $ref: "#/components/schemas/Accepted" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/google:
+    get:
+      tags: [Cuentas]
+      operationId: getGoogleSettings
+      summary: "Identificador del botón de Google; vacío si está apagado"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/GoogleSettings" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/auth/login:
     post:
       tags: [Cuentas]
@@ -220,6 +231,23 @@ paths:
         required: true
         content:
           application/json: { schema: { $ref: "#/components/schemas/VerifyCodeInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/google:
+    post:
+      tags: [Cuentas]
+      operationId: signInWithGoogle
+      summary: "Entra con Google; responde profile_required si la cuenta es nueva"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalTenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/GoogleSignInInput" } }
       responses:
         "200":
           description: Correcto
@@ -1077,6 +1105,19 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Area" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/reservations/now:
+    get:
+      tags: [Reservas]
+      operationId: listReservedTablesNow
+      summary: "Mesas reservadas por otras personas para este momento"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReservedNow" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/reservations/areas:
     get:
       tags: [Reservas]
@@ -1351,6 +1392,19 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/tables:
+    get:
+      tags: [Pedidos]
+      operationId: listTablesInUse
+      summary: "Mesas donde alguien ya hizo un pedido"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TablesInUse" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/orders/settings:
     get:
@@ -1977,6 +2031,18 @@ components:
         code: { type: string }
         name: { type: string }
         phone: { type: string }
+    GoogleSettings:
+      type: object
+      required: [client_id]
+      properties:
+        client_id: { type: string }
+    GoogleSignInInput:
+      type: object
+      required: [credential]
+      properties:
+        credential: { type: string }
+        name: { type: string }
+        phone: { type: string }
     Session:
       type: object
       required: [access_token, expires_in, role, tenant_id, modules, email, name, phone, job]
@@ -2243,6 +2309,16 @@ components:
         available: { type: integer }
         ends_at: { type: string, format: date-time }
         taken_tables: { type: array, items: { type: string } }
+    ReservedNow:
+      type: object
+      required: [taken_tables]
+      properties:
+        taken_tables: { type: array, items: { type: string } }
+    TablesInUse:
+      type: object
+      required: [tables]
+      properties:
+        tables: { type: array, items: { type: string } }
     ReservationStatus: { type: string, enum: [pending, confirmed, seated, completed, cancelled, no_show] }
     Reservation:
       type: object

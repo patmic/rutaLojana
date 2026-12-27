@@ -35,6 +35,7 @@ func (a *API) Routes(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		r.Method("GET", "/availability", httpx.Handler(a.availability))
 		r.Method("GET", "/spaces", httpx.Handler(a.spaces))
+		r.Method("GET", "/now", httpx.Handler(a.reservedNow))
 		floor := auth.RequireJob(auth.Floor)
 		r.With(floor).Get("/stream", a.stream)
 		r.Group(func(r chi.Router) {

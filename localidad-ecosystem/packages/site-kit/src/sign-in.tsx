@@ -1,17 +1,18 @@
 import { ApiError, runtimeConfig } from "@localidad/api-sdk";
 import { Button, Notice, Sheet, TextField, toast, useAction } from "@localidad/design-system";
 import { useState, type FormEvent } from "react";
+import { GoogleButton, googleProfile } from "./google";
 import { useSession } from "./hooks";
 import { normalizePhone } from "./phone";
 import type { Account } from "./account";
 
-/** Inicio de sesión del cliente: correo, código y, la primera vez, sus datos. */
+/** Inicio de sesión del cliente: Google o un código al correo y, la primera vez, sus datos. */
 export function SignInSheet({ session }: { session: Account }) {
   const { signInReason } = useSession(session);
   return (
     <Sheet
       open={signInReason !== null}
-      title="Entra con tu correo"
+      title="Entra a tu cuenta"
       onClose={() => session.closeSignIn()}
     >
       {signInReason !== null && <SignInForm session={session} reason={signInReason} />}
@@ -25,8 +26,34 @@ function SignInForm({ session, reason }: { session: Account; reason: string }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // Token de Google mientras se completan los datos de una cuenta nueva.
+  const [credential, setCredential] = useState("");
   const [resent, setResent] = useState(false);
   const { busy, error, run, setError } = useAction();
+
+  const withGoogle = (token: string) =>
+    void run(async () => {
+      const google = googleProfile(token);
+      try {
+        await session.signInWithGoogle({ credential: token });
+        toast(`Hola, ${session.customer!.name.split(" ")[0]}`);
+      } catch (err) {
+        if (!(err instanceof ApiError)) throw err;
+        if (err.code === "profile_required") {
+          setCredential(token);
+          setEmail(google.email);
+          setName(google.name);
+          setStep("profile");
+          return;
+        }
+        if (err.code !== "email_code_required") throw err;
+        // Google no administra ese correo: se confirma con un código.
+        setEmail(google.email);
+        await session.sendCode(google.email);
+        setCode("");
+        setStep("code");
+      }
+    });
 
   const sendCode = async () => {
     const sent = await run(() => session.sendCode(email.trim()));
@@ -44,12 +71,18 @@ function SignInForm({ session, reason }: { session: Account; reason: string }) {
       try {
         const profile =
           step === "profile" ? { name: name.trim(), phone: normalizePhone(phone) } : {};
-        await session.verifyCode({ email: email.trim(), code, ...profile });
+        if (credential) await session.signInWithGoogle({ credential, ...profile });
+        else await session.verifyCode({ email: email.trim(), code, ...profile });
         toast(`Hola, ${session.customer!.name.split(" ")[0]}`);
       } catch (err) {
         if (step === "code" && err instanceof ApiError && err.code === "profile_required") {
           setStep("profile");
           return;
+        }
+        // El ingreso con Google venció mientras escribía: se empieza de nuevo.
+        if (credential && err instanceof ApiError && err.code === "invalid_google") {
+          setCredential("");
+          setStep("email");
         }
         throw err;
       }
@@ -61,15 +94,15 @@ function SignInForm({ session, reason }: { session: Account; reason: string }) {
       {step === "email" && (
         <>
           <p className="text-muted">
-            {reason} Sin contraseña: te enviamos un código. Tu cuenta sirve en todos los negocios.
+            {reason} Sin contraseñas nuevas, y tu cuenta sirve en todos los negocios.
           </p>
+          <GoogleButton getClientId={() => session.googleClientId()} onSignIn={withGoogle} />
           <TextField
             label="Correo"
             type="email"
             inputMode="email"
             autoComplete="email"
             required
-            autoFocus
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -104,7 +137,7 @@ function SignInForm({ session, reason }: { session: Account; reason: string }) {
             label="Nombre"
             autoComplete="name"
             required
-            autoFocus
+            autoFocus={!name}
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -114,6 +147,7 @@ function SignInForm({ session, reason }: { session: Account; reason: string }) {
             type="tel"
             autoComplete="tel"
             required
+            autoFocus={!!name}
             placeholder="099 123 4567"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
