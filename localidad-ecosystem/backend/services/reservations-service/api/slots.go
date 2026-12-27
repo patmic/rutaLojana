@@ -47,7 +47,8 @@ func (s Settings) window(role auth.Role) (from, until time.Time) {
 }
 
 // slots devuelve los turnos de un día local. El último de cada tramo empieza a
-// tiempo para terminar antes del cierre.
+// tiempo para terminar antes del cierre. Si el negocio cierra de madrugada, se
+// reserva hasta la medianoche.
 func (s Settings) slots(year int, month time.Month, day int) ([]time.Time, error) {
 	loc, err := s.location()
 	if err != nil {
@@ -59,7 +60,11 @@ func (s Settings) slots(year int, month time.Month, day int) ([]time.Time, error
 	}
 	var out []time.Time
 	for _, span := range s.OpeningHours.Day(time.Date(year, month, day, 12, 0, 0, 0, loc)) {
-		for t := at(span[0]); !t.Add(s.step()).After(at(span[1])); t = t.Add(s.step()) {
+		end := at(span[1])
+		if span.Overnight() {
+			end = time.Date(year, month, day+1, 0, 0, 0, 0, loc)
+		}
+		for t := at(span[0]); !t.Add(s.step()).After(end); t = t.Add(s.step()) {
 			out = append(out, t)
 		}
 	}
