@@ -13,6 +13,7 @@
     "@localidad/api-sdk": "workspace:*",
     "@localidad/design-system": "workspace:*",
     "@localidad/site-kit": "workspace:*",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "recharts": "catalog:"

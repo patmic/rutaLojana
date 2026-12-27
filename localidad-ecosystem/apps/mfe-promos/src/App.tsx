@@ -2,9 +2,10 @@ import { money, type Promotion } from "@localidad/api-sdk";
 import { Button, toast, useAsync } from "@localidad/design-system";
 import { Banner, MotionProvider, type BannerAnimation } from "@localidad/motion-kit";
 import { useClient, useSession, type MfeProps, type SiteSession } from "@localidad/site-kit";
+import { useEffect } from "react";
 import "./styles.css";
 
-export default function App({ session }: MfeProps) {
+export default function App({ session, onReady }: MfeProps) {
   const { customer } = useSession(session);
   const client = useClient(session, "mfe-promos");
   // Al entrar con su cuenta, el cliente recibe también los cupones.
@@ -12,6 +13,11 @@ export default function App({ session }: MfeProps) {
     () => client.get("/api/promos/current"),
     [client, customer?.access_token],
   );
+
+  const settled = !!promos.data || !!promos.error;
+  useEffect(() => {
+    if (settled) onReady?.();
+  }, [settled, onReady]);
 
   // Acompaña a la carta: sin promociones o sin señal, no ocupa espacio.
   if (!promos.data?.length) return null;

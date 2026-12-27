@@ -1,5 +1,5 @@
 import { runtimeConfig } from "@localidad/api-sdk";
-import { cx, Toaster } from "@localidad/design-system";
+import { cx, Skeleton, Toaster } from "@localidad/design-system";
 import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
   ArrowLeft,
@@ -9,7 +9,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Hero } from "./Hero";
 import { OrderBar } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
@@ -33,6 +33,8 @@ export function SitePage({ session }: { session: SiteSession }) {
   useDemand(session, view);
   useTopOnChange(view);
   useEffect(() => preloadModules(session), [session]);
+
+  const [promosReady, showMenu] = useWaitForPromos(session);
 
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
@@ -66,9 +68,23 @@ export function SitePage({ session }: { session: SiteSession }) {
           {(home || visited.has("carta")) && session.has("catalog") && (
             <Section hidden={!home} title={names.carta} titleHidden>
               {session.has("promos") && (
-                <RemoteModule moduleKey="promos" name="las promociones" session={session} quiet />
+                <RemoteModule
+                  moduleKey="promos"
+                  name="las promociones"
+                  session={session}
+                  quiet
+                  onReady={showMenu}
+                />
               )}
-              {remote("carta")}
+              {/* La carta carga a la vez, pero aparece junto con las promociones: así
+                  no salta cuando ellas llegan. */}
+              {!promosReady && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Skeleton className="h-72" />
+                  <Skeleton className="h-72" />
+                </div>
+              )}
+              <div hidden={!promosReady}>{remote("carta")}</div>
             </Section>
           )}
           {orders && (split || visited.has("pedido")) && (
@@ -278,6 +294,17 @@ function Tabs({
       ))}
     </nav>
   );
+}
+
+/** Espera a saber si hay promociones, pero nunca más de dos segundos. */
+function useWaitForPromos(session: SiteSession) {
+  const [ready, setReady] = useState(() => !session.has("promos"));
+  const show = useCallback(() => setReady(true), []);
+  useEffect(() => {
+    const timer = setTimeout(show, 2000);
+    return () => clearTimeout(timer);
+  }, [show]);
+  return [ready, show] as const;
 }
 
 /** Lo visitado queda montado: al volver, cada sección sigue como estaba. */

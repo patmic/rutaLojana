@@ -1,4 +1,4 @@
-import type { MonitoringEvent, MonitoringSnapshot } from "@localidad/api-sdk";
+import { runtimeConfig, type MonitoringEvent, type MonitoringSnapshot } from "@localidad/api-sdk";
 import {
   Badge,
   Button,
@@ -10,6 +10,7 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import type { AdminContext } from "@localidad/site-kit/admin";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Charts } from "./Charts";
 import { Matrix } from "./Matrix";
@@ -41,6 +42,12 @@ export function Dashboard({ ctx }: { ctx: AdminContext }) {
     <>
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+          <a
+            href={runtimeConfig().panelUrl}
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" /> Panel
+          </a>
           <h1 className="mr-auto text-xl font-bold">Monitoreo</h1>
           <span role="status" className="flex items-center gap-2 font-semibold">
             <Light health={connected ? "good" : "warn"} /> {connected ? "En vivo" : "Reconectando"}
@@ -157,6 +164,8 @@ function Services({ snapshot }: { snapshot: MonitoringSnapshot }) {
     "promos-service",
     "reservations-service",
     "orders-service",
+    "loyalty-service",
+    "media-service",
   ];
   return (
     <ul aria-label="Servicios" className="flex flex-wrap gap-2">

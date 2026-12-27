@@ -12,14 +12,14 @@ import {
   Switch,
   TextArea,
   TextField,
+  toast,
   useAction,
   useAsync,
   type Tone,
 } from "@localidad/design-system";
 import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { dateTime, orNull, type SectionProps } from "../shared";
-import { DeleteButton } from "./Menu";
+import { dateTime, DeleteButton, orNull, Title, type SectionProps } from "../shared";
 
 const validity: Record<Promotion["validity"], [string, Tone]> = {
   current: ["Vigente", "good"],
@@ -41,10 +41,20 @@ export function Promos({ client }: SectionProps) {
   if (!list.data) return <Skeleton className="h-40" />;
   return (
     <div className="grid grid-cols-1 gap-4">
-      <Button className="justify-self-start" onClick={() => setEditing("new")}>
-        <Plus aria-hidden="true" className="size-5" /> Promoción
-      </Button>
-      {list.data.length === 0 && <Empty title="Aún no tienes promociones" />}
+      <Title
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" className="size-5" /> Promoción
+          </Button>
+        }
+      >
+        Promociones
+      </Title>
+      {list.data.length === 0 && (
+        <Empty title="Aún no tienes promociones">
+          Aparecen arriba de tu carta mientras estén vigentes.
+        </Empty>
+      )}
       <ul className="grid gap-3 md:grid-cols-2">
         {list.data.map((p) => (
           <li key={p.promotion_id}>
@@ -142,6 +152,7 @@ function PromoForm({
     void run(async () => {
       if (item) await client.put("/api/promos/{id}", body, { params: { id: item.promotion_id } });
       else await client.post("/api/promos", body);
+      toast("Promoción guardada");
       await onDone();
     });
   };

@@ -1,7 +1,6 @@
 import {
   Button,
   buttonClass,
-  Card,
   cx,
   LoadError,
   Notice,
@@ -13,6 +12,7 @@ import type { AdminContext } from "@localidad/site-kit/admin";
 import { useState, type FormEvent } from "react";
 import { emptyProfile, ProfileFields, profileInput } from "./ProfileFields";
 import { businessHref } from "./route";
+import { Panel, Title } from "./shared";
 
 const slug = (s: string) =>
   s
@@ -51,9 +51,8 @@ export function CreateBusiness({ ctx }: { ctx: AdminContext }) {
 
   return (
     <form onSubmit={submit} className="grid gap-5">
-      <h1 className="text-3xl font-bold">Crear negocio</h1>
-      <Card className="grid gap-4">
-        <h2 className="text-xl font-bold">Datos</h2>
+      <Title>Crear negocio</Title>
+      <Panel title="Datos">
         <ProfileFields value={profile} onChange={setProfile} />
         <TextField
           label="Identificador"
@@ -64,10 +63,10 @@ export function CreateBusiness({ ctx }: { ctx: AdminContext }) {
           value={tenantId}
           onChange={(e) => setId(e.target.value)}
         />
-      </Card>
-      <Card>
+      </Panel>
+      <Panel title="Plantilla" hint="Sus colores y su letra. Se ajustan después.">
         <fieldset className="grid gap-3">
-          <legend className="mb-3 font-heading text-xl font-bold">Plantilla</legend>
+          <legend className="sr-only">Plantilla</legend>
           {templates.error && <LoadError error={templates.error} retry={templates.reload} />}
           <div className="grid gap-3 sm:grid-cols-3">
             {templates.data?.map((t) => {
@@ -105,9 +104,8 @@ export function CreateBusiness({ ctx }: { ctx: AdminContext }) {
             })}
           </div>
         </fieldset>
-      </Card>
-      <Card className="grid gap-4 sm:grid-cols-2">
-        <h2 className="text-xl font-bold sm:col-span-2">Cuenta del administrador</h2>
+      </Panel>
+      <Panel title="Cuenta del dueño" hint="Con esto entra a su panel." className="sm:grid-cols-2">
         <TextField
           label="Correo"
           type="email"
@@ -126,7 +124,7 @@ export function CreateBusiness({ ctx }: { ctx: AdminContext }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-      </Card>
+      </Panel>
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="flex gap-3">
         <Button type="submit" busy={busy}>
