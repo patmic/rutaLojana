@@ -1,0 +1,60 @@
+---
+import type { Tenant } from '../lib/schema';
+import { directionsHref, telHref } from '../lib/links';
+import Icon from './Icon.astro';
+import OpenNow from './OpenNow.astro';
+import Split from './Split.astro';
+import StreetMap from './StreetMap.astro';
+import { THEMES } from '../themes/registry';
+
+interface Props { tenant: Tenant; }
+const { tenant: t } = Astro.props;
+const many = t.locations.length > 1;
+// CSS-only location selector: one radio per location, no JavaScript.
+const selectorCss = t.locations
+  .map((_, i) => `.visit-wrap:has(#loc-${i}:checked) .loc-panel[data-i="${i}"]{display:grid}.visit-wrap:has(#loc-${i}:checked) label[for="loc-${i}"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}`)
+  .join('');
+---
+<section class="section visit-wrap" id="visitanos" aria-labelledby="visit-title">
+  <style set:html={selectorCss}></style>
+  <div class="wrap">
+    <div class="section-head" data-r="head">
+      <span class="eyebrow">Visítanos</span>
+      <h2 id="visit-title"><Split text={many ? 'Elige tu local' : THEMES[t.theme].titles?.visit ?? 'Te esperamos'} /></h2>
+    </div>
+    {many && (
+      <div class="loc-tabs" role="radiogroup" aria-label="Locales">
+        {t.locations.map((loc, i) => (
+          <>
+            <input type="radio" name="loc" id={`loc-${i}`} checked={i === 0} />
+            <label for={`loc-${i}`}>{loc.name}</label>
+          </>
+        ))}
+      </div>
+    )}
+    {t.locations.map((loc, i) => (
+      <div class="loc-panel visit" data-i={i} style={!many ? 'display:grid' : undefined}>
+        <div class="visit-card">
+          <address>{loc.address}, Loja</address>
+          <OpenNow locations={[loc]} />
+          <table class="hours">
+            <caption style="text-align:left;font-weight:600;padding-bottom:6px">Horarios</caption>
+            <tbody>
+              {loc.hours.map((h) => (
+                <tr><td>{h.days}</td><td>{h.time}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <div class="visit-actions">
+            <a class="btn" href={directionsHref(loc)} target="_blank" rel="noopener"><Icon name="pin" />Cómo llegar</a>
+            <a class="btn btn--ghost" href={telHref(loc)}><Icon name="phone" />{loc.phoneDisplay}</a>
+          </div>
+          <a class="reviews" href={loc.mapsUrl} target="_blank" rel="noopener"><Icon name="star" />Ver opiniones en Google</a>
+        </div>
+        <div class="map" data-r="box">
+          <StreetMap id={`${t.slug}-${i}`} loc={loc} name={t.shortName ?? t.name} />
+        </div>
+      </div>
+    ))}
+  </div>
+</section>

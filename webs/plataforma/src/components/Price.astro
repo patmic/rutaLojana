@@ -1,0 +1,29 @@
+---
+/**
+ * The price of an item when the business shows prices and has one; otherwise a "Consultar"
+ * button that opens WhatsApp with a message about that item (and its page, when there is one).
+ */
+import type { Item, Tenant } from '../lib/schema';
+import { askMessage, formatPrice, itemPath, publicUrl, whatsappHref } from '../lib/links';
+
+interface Props { tenant: Tenant; item: Item; }
+const { tenant: t, item } = Astro.props;
+const showPrice = t.catalog.showPrices && item.price !== undefined;
+// In dev the link points at this machine, in a build at the published site.
+const pageUrl = t.catalog.detailPages
+  ? publicUrl(t.slug, itemPath(t.slug, item.name), Astro.url)
+  : undefined;
+---
+{!item.available ? (
+  <span class="price">Agotado</span>
+) : showPrice ? (
+  <span class="price">{formatPrice(item.price)}</span>
+) : (
+  <a
+    class="price price--ask"
+    href={whatsappHref(t.locations[0], askMessage(item.name, pageUrl))}
+    target="_blank"
+    rel="noopener"
+    aria-label={`Consultar por WhatsApp sobre ${item.name}`}
+  >Consultar</a>
+)}

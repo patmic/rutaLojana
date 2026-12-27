@@ -1,0 +1,164 @@
+{
+  "slug": "salon-lolita",
+  "name": "Salón Lolita",
+  "rubro": "restaurante",
+  "theme": "lolita",
+  "tagline": "Cecina, cuy y el sabor de siempre de Loja, en un salón con historia.",
+  "intro": "Un salón acogedor y tranquilo para almorzar sin apuro, venir en familia o reservar el salón privado para una ocasión especial.",
+  "priceRange": "$5–10",
+  "cuisine": [
+    "Comida típica lojana",
+    "Ecuatoriana"
+  ],
+  "locations": [
+    {
+      "address": "Salvador Bustamante Celi",
+      "mapsQuery": "Salón Lolita, Salvador Bustamante Celi, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=9508544929549110951",
+      "lat": -3.9809508,
+      "lng": -79.2017038,
+      "phone": "+59372575603",
+      "phoneDisplay": "07 257 5603",
+      "whatsappConfirmed": false,
+      "hours": [
+        {
+          "days": "Lunes a sábado",
+          "time": "11:30 – 22:00"
+        },
+        {
+          "days": "Domingo",
+          "time": "11:30 – 17:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Sa 11:30-22:00",
+        "Su 11:30-17:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Los platos por los que la gente vuelve. Pregunta por el plato del día al hacer tu pedido.",
+    "categories": [
+      {
+        "name": "Platos típicos",
+        "items": [
+          {
+            "name": "Cecina lojana",
+            "description": "El clásico de Loja, servido a la manera de la casa.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/salon-lolita/carne-mote.webp",
+              "alt": "Plato típico de carne con mote, maduro y curtido",
+              "credit": "Agencia de Noticias ANDES, CC BY-SA 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"
+            }
+          },
+          {
+            "name": "Cuy",
+            "description": "Para las ocasiones especiales, como manda la tradición.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/salon-lolita/cuy.webp",
+              "alt": "Cuy en salsa colorada con arroz amarillo y huevo",
+              "credit": "Dtarazona, Public domain, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Cuy_colorado.JPG",
+              "focus": "50% 50%"
+            }
+          },
+          {
+            "name": "Cecina y pollo",
+            "description": "Para quien no se decide: lo mejor de los dos."
+          }
+        ]
+      },
+      {
+        "name": "Café y postres",
+        "items": [
+          {
+            "name": "Café",
+            "description": "Para cerrar el almuerzo o acompañar la tarde.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/salon-lolita/cafe.webp",
+              "alt": "Taza de café negro sobre granos de café",
+              "credit": "Zacharias Korsalka from Vienna, Austria, Public domain, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Cup_of_coffee_surrounded_by_beans.jpg",
+              "focus": "50% 50%"
+            }
+          },
+          {
+            "name": "Postres de la casa",
+            "description": "Pregunta cuáles hay hoy."
+          }
+        ]
+      },
+      {
+        "name": "Opciones vegetarianas",
+        "items": [
+          {
+            "name": "Plato vegetariano del día",
+            "description": "Consulta la opción disponible al pedir.",
+            "tags": [
+              "vegetariano"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "features": [
+    "Bar",
+    "Terraza",
+    "Salón privado",
+    "Aceptamos reservas",
+    "Se admiten mascotas",
+    "Wifi"
+  ],
+  "whatsappMessage": "Hola, Salón Lolita. Quisiera hacer un pedido o una reserva.",
+  "photos": {
+    "hero": {
+      "src": "/photos/salon-lolita/hero.webp",
+      "alt": "Cuy asado con camote y romero, servido en plato blanco",
+      "credit": "G M, CC BY 2.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Our_first_Cuy.jpg",
+      "focus": "50% 55%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/salon-lolita/carne-colorada.webp",
+        "alt": "Carne colorada con mote, maduro y aguacate, plato típico ecuatoriano",
+        "credit": "TupakAmaruIshkay, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Carne_Colorada._Cotacachi,_Ecuador.jpg",
+        "focus": "50% 40%"
+      },
+      {
+        "src": "/photos/salon-lolita/cuy-frito.webp",
+        "alt": "Cuy frito con papas y ensalada",
+        "credit": "John PC, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cuy_frito.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/salon-lolita/cafe.webp",
+        "alt": "Taza de café negro sobre granos de café",
+        "credit": "Zacharias Korsalka from Vienna, Austria, Public domain, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cup_of_coffee_surrounded_by_beans.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/salon-lolita/postre.webp",
+        "alt": "Postre de chocolate con frutilla",
+        "credit": "Jen Russo, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Ecuadorian_chocolate_bouchon.jpg",
+        "focus": "50% 50%"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "La cecina, desde todos los ángulos",
+    "text": "Gira el plato antes de pedirlo y míralo tal como llega a tu mesa."
+  }
+}

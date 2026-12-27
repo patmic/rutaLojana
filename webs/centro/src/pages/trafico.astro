@@ -1,0 +1,401 @@
+---
+/** Private traffic panel of every Webs site. The guard on the server writes /trafico/estado.json each minute (see guardia/). */
+import '@fontsource-variable/sofia-sans-extra-condensed';
+import '@fontsource-variable/instrument-sans';
+---
+
+<!doctype html>
+<html lang="es-EC">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Tráfico de las webs</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Tráfico</h1>
+        <p id="hecho" aria-live="polite">
+          Cargando…
+        </p>
+        <p>
+          <a href="/">Volver a la bitácora</a>
+        </p>
+      </header>
+      <section id="avisos" aria-label="Avisos"></section>
+      <dl class="cifras" id="cifras"></dl>
+      <section>
+        <h2>Visitas de los últimos 14 días</h2>
+        <p class="lee" id="lee" aria-live="polite">
+          Toca una barra para ver el día.
+        </p>
+        <div class="barras" id="barras" role="group" aria-label="Visitas por día"></div>
+      </section>
+      <section>
+        <h2>Servidor</h2>
+        <dl class="cifras" id="servidor"></dl>
+      </section>
+      <section>
+        <h2>Cada web</h2>
+        <div class="filtro" role="group" aria-label="Colección">
+          <button type="button" aria-pressed="true" data-g="">
+            Todas
+          </button>
+          <button type="button" aria-pressed="false" data-g="centro">
+            Centro
+          </button>
+          <button type="button" aria-pressed="false" data-g="plataforma">
+            Las primeras 16
+          </button>
+        </div>
+        <div class="tabla">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Web</th>
+                <th scope="col">Hoy</th>
+                <th scope="col">7 días</th>
+                <th scope="col">Personas</th>
+                <th scope="col">Datos</th>
+                <th scope="col">Frenadas</th>
+              </tr>
+            </thead>
+            <tbody id="filas"></tbody>
+          </table>
+        </div>
+        <p class="nota">
+          Hoy y 7 días son páginas vistas, sin robots. Personas suma las distintas de cada día. Frenadas son las peticiones que pasaron el
+          límite.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
+
+<script>
+  type Sitio = {
+    slug: string;
+    nombre: string;
+    grupo: string;
+    host: string;
+    corte: string | null;
+    codigo: number | null;
+    hoy: number[];
+    siete: number[];
+    visitas: number[];
+  };
+  type Datos = {
+    hecho: number;
+    dias: string[];
+    sitios: Sitio[];
+    servidor: Record<string, number>;
+    gb_hoy: number;
+    tope: number;
+    avisos: string[];
+    copia: number | null;
+    dns: boolean;
+  };
+  const $ = (id: string) => document.getElementById(id)!;
+  const nodo = (tag: string, texto = '', clase = '') =>
+    Object.assign(document.createElement(tag), { textContent: texto, className: clase });
+  const n = (x: number) => x.toLocaleString('es-EC');
+  const peso = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
+  const fecha = (d: string) =>
+    new Date(`${d}T12:00:00Z`).toLocaleDateString('es-EC', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  let datos: Datos;
+  let grupo = '';
+
+  function cifras(donde: HTMLElement, pares: [string, string][]) {
+    donde.replaceChildren(
+      ...pares.map(([k, v]) => {
+        const d = nodo('div');
+        d.append(nodo('dt', k), nodo('dd', v));
+        return d;
+      }),
+    );
+  }
+  function pintar() {
+    const s = datos.sitios.filter((x) => !grupo || x.grupo === grupo);
+    const suma = (i: number) => s.reduce((t, x) => t + x.hoy[i], 0);
+    const viejo = Date.now() / 1000 - datos.hecho > 600;
+    $('hecho').textContent =
+      `${viejo ? 'Datos atrasados: ' : 'Al día: '}${new Date(datos.hecho * 1000).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' })}`;
+    $('avisos').replaceChildren(
+      ...(datos.avisos.length ? datos.avisos.map((a) => nodo('p', `⚠ ${a}`, 'aviso')) : [nodo('p', '✓ Todo en orden.', 'bien')]),
+    );
+    cifras($('cifras'), [
+      ['Visitas hoy', n(suma(0))],
+      ['Personas hoy', n(suma(1))],
+      ['Peticiones hoy', n(suma(2))],
+      ['Frenadas hoy', n(suma(4))],
+    ]);
+    cifras($('servidor'), [
+      ['Procesador', `${datos.servidor.carga} %`],
+      ['Memoria', `${datos.servidor.memoria} %`],
+      ['Disco', `${datos.servidor.disco} %`],
+      ['Datos enviados hoy', `${datos.gb_hoy.toFixed(1)} de ${datos.tope} GB`],
+    ]);
+    const dias = datos.dias.map((d, i) => ({ d, v: s.reduce((t, x) => t + x.visitas[i], 0) }));
+    const max = Math.max(1, ...dias.map((x) => x.v));
+    $('barras').replaceChildren(
+      ...dias.map(({ d, v }) => {
+        const b = nodo('button') as HTMLButtonElement;
+        b.type = 'button';
+        b.setAttribute('aria-label', `${fecha(d)}: ${n(v)} visitas`);
+        const i = nodo('i');
+        i.style.height = `${v ? Math.max(2, (v / max) * 100) : 0}%`;
+        b.append(i);
+        const ver = () => {
+          $('lee').textContent = `${fecha(d)}: ${n(v)} visitas`;
+        };
+        b.onclick = b.onfocus = b.onpointerenter = ver;
+        return b;
+      }),
+    );
+    $('filas').replaceChildren(
+      ...[...s]
+        .sort((a, b) => b.siete[0] - a.siete[0] || a.nombre.localeCompare(b.nombre))
+        .map((x) => {
+          const tr = nodo('tr');
+          const th = nodo('th') as HTMLTableCellElement;
+          th.scope = 'row';
+          const a = nodo('a', x.nombre) as HTMLAnchorElement;
+          a.href = x.grupo === 'centro' && !datos.dns ? `/${x.slug}/` : `https://${x.host}/`;
+          th.append(a);
+          const mal =
+            x.corte === 'baja' ? 'Dada de baja' : x.corte === 'pausa' ? 'En pausa' : x.codigo && x.codigo !== 200 ? 'No responde' : '';
+          if (mal) th.append(nodo('span', `⚠ ${mal}`, 'mal'));
+          tr.append(th, ...[n(x.hoy[0]), n(x.siete[0]), n(x.siete[1]), peso(x.siete[3]), n(x.siete[4])].map((t) => nodo('td', t)));
+          return tr;
+        }),
+    );
+  }
+  async function cargar() {
+    try {
+      const r = await fetch('/trafico/estado.json', { cache: 'no-store' });
+      if (!r.ok) throw 0;
+      datos = await r.json();
+      pintar();
+    } catch {
+      $('hecho').textContent = 'No se pudieron leer los datos. Se intentará de nuevo en un minuto.';
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('.filtro button').forEach((b) =>
+    b.addEventListener('click', () => {
+      grupo = b.dataset.g!;
+      document.querySelectorAll('.filtro button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      if (datos) pintar();
+    }),
+  );
+  cargar();
+  setInterval(() => {
+    if (!document.hidden) cargar();
+  }, 60_000);
+</script>
+
+<style is:global>
+  :root {
+    --papel: #e9eeeb;
+    --hoja: #fff;
+    --tinta: #0f1f1b;
+    --media: #53645e;
+    --raya: #d3dcd7;
+    --senda: #d92a17;
+    --bien: #d5ecdf;
+    --mal: #ffe2a8;
+    --rotulo: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --papel: #0d1614;
+      --hoja: #172420;
+      --tinta: #edf4f1;
+      --media: #9db0a8;
+      --raya: #2a3a35;
+      --senda: #ff5b3d;
+      --bien: #17402f;
+      --mal: #463414;
+      color-scheme: dark;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font:
+      400 1rem/1.5 'Instrument Sans Variable',
+      system-ui,
+      sans-serif;
+    background: var(--papel);
+    color: var(--tinta);
+    margin: 0;
+  }
+  main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 28px 16px 80px;
+  }
+  h1 {
+    font: 800 clamp(3.4rem, 15vw, 5rem)/0.85 var(--rotulo);
+    letter-spacing: -0.015em;
+    margin: 0 0 12px;
+  }
+  h2 {
+    font: 800 1.9rem/1 var(--rotulo);
+    margin: 40px 0 10px;
+  }
+  p {
+    margin: 0;
+  }
+  a {
+    color: inherit;
+  }
+  header a {
+    display: inline-block;
+    padding: 10px 0;
+    font-weight: 600;
+  }
+  .aviso,
+  .bien {
+    padding: 13px 16px;
+    border-radius: 14px;
+    margin-top: 10px;
+    font-weight: 500;
+  }
+  .aviso {
+    background: var(--mal);
+  }
+  .bien {
+    background: var(--bien);
+  }
+  .cifras {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 18px 0 0;
+  }
+  .cifras div {
+    padding: 14px 16px 10px;
+    border-radius: 18px;
+    background: var(--hoja);
+  }
+  .cifras dt,
+  .lee,
+  .nota {
+    color: var(--media);
+  }
+  .cifras dd {
+    margin: 0;
+    font: 800 2.7rem/1 var(--rotulo);
+    font-variant-numeric: tabular-nums;
+  }
+  .barras {
+    display: grid;
+    grid-template-columns: repeat(14, 1fr);
+    gap: 3px;
+    height: 160px;
+    border-bottom: 2px solid var(--tinta);
+    margin-top: 12px;
+  }
+  .barras button {
+    display: flex;
+    align-items: flex-end;
+    background: none;
+    border: 0;
+    padding: 0;
+    height: 100%;
+    cursor: pointer;
+  }
+  .barras i {
+    width: 100%;
+    max-width: 34px;
+    margin: auto;
+    margin-bottom: 0;
+    background: var(--senda);
+    border-radius: 5px 5px 0 0;
+    transform-origin: 50% 100%;
+    animation: crece 0.7s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .barras button:hover i,
+  .barras button:focus-visible i {
+    background: var(--tinta);
+  }
+  @keyframes crece {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .barras i {
+      animation: none;
+    }
+  }
+  .filtro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .filtro button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--hoja);
+    color: inherit;
+    cursor: pointer;
+  }
+  .filtro [aria-pressed='true'] {
+    background: var(--tinta);
+    color: var(--hoja);
+  }
+  .tabla {
+    overflow-x: auto;
+    border-radius: 18px;
+    background: var(--hoja);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 620px;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 13px 14px 13px 0;
+    border-top: 1px solid var(--raya);
+    text-align: right;
+    font-weight: 400;
+  }
+  thead th {
+    color: var(--media);
+    border: 0;
+  }
+  th:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    padding-left: 14px;
+    background: var(--hoja);
+    max-width: 200px;
+    font-weight: 600;
+  }
+  .mal {
+    display: block;
+    color: var(--senda);
+  }
+  .nota {
+    margin-top: 14px;
+    font-size: 0.95rem;
+  }
+  @media (min-width: 800px) {
+    .cifras {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>

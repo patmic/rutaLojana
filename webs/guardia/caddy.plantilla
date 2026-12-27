@@ -1,0 +1,15 @@
+# Written by /opt/webs-guardia/guardia.py; do not edit here. Source: guardia/caddy.plantilla in the Webs repository.
+(webs_centro) {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		Strict-Transport-Security "max-age=2592000"
+		-Server
+	}
+	reverse_proxy webs-guardia:8080 {
+		header_up X-Real-IP {remote_host}
+	}
+}

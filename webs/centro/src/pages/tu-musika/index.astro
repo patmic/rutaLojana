@@ -1,0 +1,568 @@
+---
+/** Tu Musika: a music shop you can play. Real notes made in the browser, on keys or strings. */
+import '@fontsource-variable/archivo/wdth.css';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { ruta, wa } from '../../kit/enlaces';
+const n = negocio('tu-musika');
+const [s] = n.sedes;
+const teclas = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si', 'Do'];
+/** The six strings of a guitar, from the low E up, and the height of each one on the first screen (in %). */
+const afinacion = [40, 45, 50, 55, 59, 64];
+const cuerdaY = (i: number) => 24 + i * 11;
+const negras = [0, 1, 3, 4, 5];
+const instrumentos = [
+  { n: 'Guitarras', f: 'guitarra', c: 'cuerdas' },
+  { n: 'Clásicas', f: 'clasica', c: 'cuerdas', pide: 'guitarras clásicas' },
+  { n: 'Violines', f: 'violin', c: 'cuerdas' },
+  { n: 'Teclados', f: 'teclado', c: 'teclas' },
+  { n: 'Baterías', f: 'bateria', c: 'percusion' },
+  { n: 'Micrófonos', f: 'microfono', c: 'sonido' },
+];
+---
+
+<Sitio n={n} tours={['music_hall_01']}>
+  <header class="hero" data-p="sale">
+    <Foto id="tu-musika/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" />
+    <div class="cuerdas" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        {afinacion.map((nota, i) => (
+          <path
+            d={`M0 ${cuerdaY(i)}Q50 ${cuerdaY(i)} 100 ${cuerdaY(i)}`}
+            data-nota={nota}
+            data-y={cuerdaY(i)}
+            style={`stroke-width:${3.6 - i * 0.48}`}
+          />
+        ))}
+      </svg>
+      <span>Rasga las cuerdas</span>
+    </div>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>
+        Tu
+        <br />
+        Musika
+      </h1>
+      <p data-entra style="--i:1">
+        Instrumentos y accesorios en el centro de Loja, la capital musical del Ecuador.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn blanco" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Preguntar por WhatsApp
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="toca">
+      <h2>Toca algo</h2>
+      <div class="toca__s" role="group" aria-label="Sonido">
+        {[
+          ['piano', 'Piano'],
+          ['cuerda', 'Guitarra'],
+          ['flauta', 'Flauta'],
+        ].map(([v, t], i) => (
+          <button type="button" data-s={v} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div class="piano">
+        {teclas.map((t, i) => (
+          <button type="button" class="b" data-m={[60, 62, 64, 65, 67, 69, 71, 72][i]}>
+            <span>{t}</span>
+          </button>
+        ))}
+        {negras.map((p) => (
+          <button type="button" class="n" data-m={[61, 63, 0, 66, 68, 70][p]} aria-label="Sostenido" style={`--p:${p}`}></button>
+        ))}
+      </div>
+      <button type="button" class="btn blanco sola">
+        Tocar una melodía
+      </button>
+    </section>
+
+    <section class="cat">
+      <h2>Ahora de verdad</h2>
+      <div class="filtro" data-filtro=".cat__l" role="group" aria-label="Filtrar instrumentos">
+        {[
+          ['todo', 'Todo'],
+          ['cuerdas', 'Cuerdas'],
+          ['teclas', 'Teclas'],
+          ['percusion', 'Percusión'],
+          ['sonido', 'Sonido'],
+        ].map(([v, t], i) => (
+          <button type="button" data-f={v} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <ul class="cat__l">
+        {instrumentos.map((x) => (
+          <li data-cat={x.c}>
+            <a href={wa(n, `Hola Tu Musika, ¿qué ${x.pide ?? x.n.toLowerCase()} tienen y a qué precio?`)} target="_blank" rel="noopener">
+              <Foto id={`tu-musika/${x.f}`} sizes="(min-width:900px) 33vw, 100vw" />
+              <b>{x.n}</b>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="primero">
+      <h2>¿Es tu primer instrumento?</h2>
+      <p>Dinos quién va a tocar, qué edad tiene y cuánto quieres gastar. Te recomendamos con cuál empezar.</p>
+      <a class="btn negro" href={wa(n, 'Hola Tu Musika, busco un primer instrumento. Es para: ')} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Pedir consejo
+      </a>
+    </section>
+
+    <section class="recorre">
+      <h2>Escucha el lugar</h2>
+      <Recorrido escenas={[{ nombre: 'La sala', id: 'music_hall_01', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Ven a probarlos" nota={`${s.direccion}.`} />
+</Sitio>
+
+<script>
+  import { elegido, elige, todos, uno } from '../../kit/cliente';
+  import { suena, type Timbre } from '../../kit/sonido';
+
+  // The strings of the first screen: each one is a curve whose middle swings and dies away.
+  const mastil = uno<HTMLElement>('.cuerdas');
+  const cuerdas = todos<SVGPathElement>('.cuerdas path').map((trazo) => ({
+    trazo,
+    y: Number(trazo.dataset.y),
+    nota: Number(trazo.dataset.nota),
+    desde: 0,
+    fuerza: 0,
+  }));
+  type Cuerda = (typeof cuerdas)[number];
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cuadro = 0;
+  function vibra(ahora: number) {
+    let viva = false;
+    cuerdas.forEach((c) => {
+      const t = ahora - c.desde;
+      const amplitud = c.fuerza * Math.exp(-t / 420);
+      if (amplitud > 0.05) viva = true;
+      const medio = c.y + (amplitud > 0.05 ? amplitud * Math.cos(t / (13 - c.nota * 0.1)) : 0);
+      c.trazo.setAttribute('d', `M0 ${c.y}Q50 ${medio.toFixed(2)} 100 ${c.y}`);
+    });
+    cuadro = viva ? requestAnimationFrame(vibra) : 0;
+  }
+  function rasga(c: Cuerda, fuerza = 9) {
+    if (quieto) return;
+    c.desde = performance.now();
+    c.fuerza = fuerza;
+    cuadro ||= requestAnimationFrame(vibra);
+  }
+  let antes: number | undefined;
+  const altura = (e: PointerEvent) => {
+    const caja = mastil.getBoundingClientRect();
+    return ((e.clientY - caja.top) / caja.height) * 100;
+  };
+  mastil.addEventListener('pointermove', (e) => {
+    const y = altura(e);
+    cuerdas
+      .filter((c) => antes !== undefined && (antes - c.y) * (y - c.y) < 0)
+      .forEach((c) => {
+        rasga(c);
+        if (e.buttons) suena(c.nota, 'cuerda');
+      });
+    antes = y;
+  });
+  mastil.addEventListener('pointerleave', () => {
+    antes = undefined;
+  });
+  mastil.addEventListener('pointerdown', (e) => {
+    antes = altura(e);
+    const cerca = cuerdas.reduce((a, b) => (Math.abs(b.y - antes!) < Math.abs(a.y - antes!) ? b : a));
+    rasga(cerca, 12);
+    suena(cerca.nota, 'cuerda');
+    mastil.classList.add('tocadas');
+  });
+  cuerdas.forEach((c, i) => setTimeout(() => rasga(c, 7), 1000 + i * 110));
+
+  // The piano.
+  const sonido = uno('.toca__s');
+  elige(sonido, () => {});
+  const teclas = todos<HTMLButtonElement>('.piano button');
+  const pulsa = (b: HTMLButtonElement) => {
+    suena(Number(b.dataset.m), elegido(sonido).dataset.s as Timbre);
+    b.classList.add('on');
+    setTimeout(() => b.classList.remove('on'), 190);
+  };
+  teclas.forEach((b) => {
+    b.addEventListener('pointerdown', () => pulsa(b));
+    b.addEventListener('keydown', (e) => {
+      if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) pulsa(b);
+    });
+  });
+
+  // Ode to Joy (Beethoven, public domain), first phrase: [note, milliseconds until the next one].
+  const NEGRA = 350;
+  const himno = [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64]
+    .map((m) => [m, NEGRA])
+    .concat([
+      [64, 520],
+      [62, 180],
+      [62, NEGRA],
+    ]);
+  let tocando = false;
+  uno('.sola').addEventListener('click', async () => {
+    if (tocando) return;
+    tocando = true;
+    for (const [nota, espera] of himno) {
+      pulsa(teclas.find((b) => Number(b.dataset.m) === nota)!);
+      await new Promise((sigue) => setTimeout(sigue, espera));
+    }
+    tocando = false;
+  });
+</script>
+
+<style is:global>
+  :root {
+    --rojo: #e60012;
+    --ne: #0a0a0a;
+    --foco: var(--rojo);
+    --boton: var(--rojo);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --radio-boton: 0;
+    --legal: #0a0a0a;
+    --velo: #0a0a0a;
+    --cierre: var(--rojo);
+    --cierre-tinta: #fff;
+    --pin: #fff;
+    --pin-tinta: #0a0a0a;
+  }
+  body {
+    font-family: 'Archivo Variable', sans-serif;
+    background: var(--ne);
+    color: #fff;
+  }
+  h1,
+  h2,
+  .cat b {
+    font-weight: 850;
+    font-stretch: 125%;
+    letter-spacing: -0.055em;
+    text-transform: uppercase;
+  }
+  .btn {
+    border-radius: 0;
+    font-weight: 700;
+  }
+  .blanco {
+    background: #fff;
+    color: #0a0a0a;
+  }
+  .negro,
+  .ir {
+    background: #0a0a0a;
+    color: #fff;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 2px #fff;
+  }
+
+  .hero {
+    background: var(--rojo);
+  }
+  .hero h1 {
+    font-size: min(17vw, 11.4svh);
+    line-height: 0.8;
+    margin-left: -0.03em;
+  }
+  .hero p {
+    margin-top: clamp(16px, 3svh, 36px);
+  }
+  /* Six strings across the first screen: they tremble under the mouse or the finger, and sound when touched. */
+  .cuerdas {
+    position: relative;
+    grid-area: 1 / 1;
+    min-height: 0;
+    touch-action: pan-y;
+    cursor: pointer;
+  }
+  .cuerdas svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cuerdas path {
+    fill: none;
+    stroke: #fff;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.85;
+  }
+  .cuerdas span {
+    position: absolute;
+    right: var(--lado);
+    top: 6svh;
+    padding: 8px 14px;
+    background: #fff;
+    color: #0a0a0a;
+    font-size: 14px;
+    font-weight: 700;
+    transition: opacity 0.4s;
+  }
+  .cuerdas.tocadas span {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cuerdas path {
+      animation: tensa 1s var(--suave) backwards;
+    }
+  }
+  @keyframes tensa {
+    from {
+      opacity: 0;
+      transform: translateX(-100%);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(16vw, 27svh);
+    }
+  }
+
+  .toca {
+    background: var(--rojo);
+    padding: 74px 0 78px;
+  }
+  .toca h2,
+  .cat h2,
+  .primero h2,
+  .recorre h2 {
+    font-size: min(9.1vw, 7.4rem);
+    line-height: 0.88;
+  }
+  .toca h2 {
+    padding: 0 var(--lado);
+  }
+  .toca__s {
+    display: flex;
+    padding: 24px 16px 20px;
+    gap: 8px;
+  }
+  .toca__s button {
+    flex: 1;
+    min-height: 50px;
+    box-shadow: inset 0 0 0 2px #fff;
+    font-weight: 700;
+  }
+  .toca__s [aria-pressed='true'] {
+    background: #fff;
+    color: var(--rojo);
+  }
+  .piano {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    height: 300px;
+    background: #0a0a0a;
+    padding: 6px 2px 0;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .piano button {
+    touch-action: none;
+  }
+  .b {
+    background: #fff;
+    color: #0a0a0a;
+    border-radius: 0 0 6px 6px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 14px;
+    font-weight: 700;
+    font-size: 15px;
+    transition: background-color 0.12s;
+  }
+  .b.on {
+    background: #ffb3b8;
+  }
+  .n {
+    position: absolute;
+    top: 6px;
+    left: calc((var(--p) + 1) * 12.5% - 14px);
+    width: 28px;
+    height: 178px;
+    background: #0a0a0a;
+    border-radius: 0 0 5px 5px;
+  }
+  .n::after {
+    content: '';
+    position: absolute;
+    inset: 0 -8px;
+  }
+  .n.on {
+    background: #4a0006;
+  }
+  .sola {
+    margin: 22px 16px 0;
+    width: calc(100% - 32px);
+  }
+
+  .cat {
+    background: #fff;
+    color: #0a0a0a;
+    padding: 78px 0 0;
+  }
+  .cat h2 {
+    padding: 0 var(--lado);
+  }
+  .filtro {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 22px var(--lado) 24px;
+    gap: 22px;
+  }
+  .filtro button {
+    flex: none;
+    min-height: 48px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-bottom: 4px solid transparent;
+  }
+  .filtro [aria-pressed='true'] {
+    border-color: var(--rojo);
+  }
+  .cat__l a {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+  .cat__l .marco {
+    height: 74vw;
+  }
+  .cat__l a::after {
+    content: '';
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+  }
+  .cat b {
+    position: absolute;
+    z-index: 1;
+    left: 16px;
+    bottom: 16px;
+    color: #fff;
+    font-size: 2.1rem;
+    line-height: 0.9;
+  }
+
+  .primero {
+    background: #ffd400;
+    color: #0a0a0a;
+    padding: 78px var(--lado);
+  }
+  .primero h2 {
+    font-size: min(8.4vw, 7.4rem);
+  }
+  .primero p {
+    margin: 20px 0 26px;
+    font-size: 1.18rem;
+    line-height: 1.45;
+  }
+
+  @media (min-width: 900px) {
+    .toca {
+      padding: 110px 0 0;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: end;
+      gap: 20px;
+    }
+    .toca h2 {
+      padding-left: var(--lado);
+    }
+    .toca__s {
+      padding: 0;
+    }
+    .toca__s button {
+      padding: 0 26px;
+      min-height: 56px;
+    }
+    .sola {
+      width: auto;
+      margin: 0 var(--lado) 0 0;
+    }
+    .piano {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      height: 460px;
+      margin-top: 30px;
+      gap: 4px;
+    }
+    .n {
+      width: 6vw;
+      left: calc((var(--p) + 1) * 12.5% - 3vw);
+      height: 280px;
+    }
+    .b {
+      font-size: 20px;
+      padding-bottom: 24px;
+    }
+    .cat {
+      padding: 120px 0 0;
+    }
+    .cat h2,
+    .filtro {
+      padding-inline: var(--lado);
+    }
+    .cat__l {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .cat__l .marco {
+      height: 34vw;
+    }
+    .cat b {
+      font-size: 2.6rem;
+      left: 24px;
+      bottom: 24px;
+    }
+    .primero {
+      padding: 120px var(--lado);
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .primero h2 {
+      grid-row: 1 / 3;
+      font-size: 6.4vw;
+    }
+    .primero .btn {
+      justify-self: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .b:hover {
+      background: #f0f0f0;
+    }
+  }
+</style>

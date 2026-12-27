@@ -1,0 +1,466 @@
+---
+/** Vega Brow and Beauty Studio: named like the star. The brow you choose is drawn over a face. */
+import '@fontsource/forum';
+import '@fontsource-variable/jost';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('vega-studio');
+const [s] = n.sedes;
+/** One path per side; the other brow is mirrored. */
+const cejas = [
+  { n: 'Natural', d: 'M22 52C40 34 66 26 96 30c18 2 32 10 42 20-16-8-30-11-46-11-24 0-46 6-66 17z', t: 'Sigue tu forma, solo la ordena.' },
+  { n: 'Arqueada', d: 'M20 60C40 40 66 18 92 16c22 0 38 18 50 38-16-14-32-22-50-22-24 2-46 16-68 34z', t: 'Levanta la mirada.' },
+  { n: 'Recta', d: 'M20 44c30-8 60-10 90-8 14 1 26 6 34 14-14-3-26-4-38-4-30 0-56 4-84 10z', t: 'Suave y juvenil.' },
+  {
+    n: 'Definida',
+    d: 'M18 58C36 30 66 14 96 16c22 2 40 18 48 38-14-10-30-16-48-16-26 0-50 12-74 32z',
+    t: 'Con cuerpo, para el maquillaje de noche.',
+  },
+];
+/** The constellation of Lyra, where the star Vega is, at its real positions in the sky. */
+const lira = { vega: [78, 22], epsilon: [58, 10], zeta: [57, 38], delta: [32, 47], gamma: [20, 101], beta: [43, 92] };
+const lineas: (keyof typeof lira)[][] = [
+  ['vega', 'epsilon'],
+  ['vega', 'zeta'],
+  ['epsilon', 'zeta'],
+  ['zeta', 'delta'],
+  ['zeta', 'beta'],
+  ['delta', 'gamma'],
+  ['beta', 'gamma'],
+];
+const servicios = ['Diseño de cejas', 'Laminado de cejas', 'Pestañas', 'Maquillaje'];
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <Foto id="vega-studio/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo hero__f--alta" />
+    <svg class="lira" viewBox="0 0 100 112" aria-hidden="true">
+      {lineas.map((l, i) => (
+        <path d={`M${l.map((k) => lira[k].join(' ')).join('L')}`} pathLength="1" style={`--i:${i}`} />
+      ))}
+      {Object.values(lira).map(([x, y], i) => (
+        <circle cx={x} cy={y} r={i ? 1.5 : 0} style={`--i:${i}`} />
+      ))}
+      <path class="vega" d="M78 9q1.600 11.400 13 13q-11.400 1.600-13 13q-1.600-11.400-13-13q11.400-1.600 13-13Z" />
+    </svg>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>Vega</h1>
+      <p data-entra style="--i:1">
+        Cejas, pestañas y maquillaje en la Mercadillo, centro de Loja.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn miel" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Agendar cita
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="cejas">
+      <h2>¿Qué dice tu ceja?</h2>
+      <svg class="rostro" viewBox="0 0 400 250" role="img" aria-label="Forma de ceja elegida">
+        <g>
+          <path class="ceja" />
+        </g>
+        <g transform="translate(400 0) scale(-1 1)">
+          <path class="ceja" />
+        </g>
+        {[0, 1].map((k) => (
+          <g transform={k ? 'translate(400 0) scale(-1 1)' : undefined} fill="none" stroke="#3a1c14" stroke-linecap="round">
+            <path d="M44 122q40-44 104 4q-54 30-104-4z" stroke-width="2.6" />
+            <path d="M44 122q40-44 104 4" stroke-width="5" />
+            {[
+              [50, 112, 36, 100],
+              [62, 101, 52, 86],
+              [78, 95, 72, 78],
+              [95, 94, 94, 76],
+            ].map(([a, b, c, d]) => (
+              <path d={`M${a} ${b}L${c} ${d}`} stroke-width="3" />
+            ))}
+            <circle cx="96" cy="116" r="17" fill="#3a1c14" stroke="none" />
+            <circle cx="102" cy="110" r="5" fill="#fff" stroke="none" />
+          </g>
+        ))}
+        <path d="M188 132q-8 44-16 56q14 14 28 6q14 8 28-6" fill="none" stroke="#3a1c14" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+      <div class="cejas__o" role="group" aria-label="Forma">
+        {cejas.map((c, i) => (
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-d={c.d} data-n={c.n}>
+            <b>{c.n}</b>
+            <span>{c.t}</span>
+          </button>
+        ))}
+      </div>
+      <a class="btn oscuro" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        <span>Quiero esta</span>
+      </a>
+    </section>
+
+    <section class="serv">
+      <Foto id="vega-studio/maquillaje" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <div>
+        <h2>En el estudio</h2>
+        <ul>
+          {servicios.map((x) => (
+            <li>
+              <a
+                href={wa(n, `Hola Vega Studio, quisiera una cita para ${x.toLowerCase()}. ¿Qué precio tiene?`)}
+                target="_blank"
+                rel="noopener"
+              >
+                {x}
+                <Icono n="flecha" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p>Precios: consultar por WhatsApp.</p>
+      </div>
+    </section>
+
+    <section class="evento">
+      <Foto id="vega-studio/retrato" sizes="100vw" foco="60% 30%" />
+      <div>
+        <h2>¿Tienes un evento?</h2>
+        <p>Boda, grado o quince años. Dinos la fecha y la hora a la que debes estar lista; el resto lo calculamos hacia atrás.</p>
+        <a class="btn miel" href={wa(n, 'Hola Vega Studio, tengo un evento. Fecha y hora: ')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Reservar para mi evento
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Calle Mercadillo" nota="Entre Av. Universitaria y 18 de Noviembre." mapa="antes" />
+</Sitio>
+
+<script>
+  import { elegido, elige, pon, todos, uno } from '../../kit/cliente';
+  const formas = uno('.cejas__o');
+  const cita = uno<HTMLAnchorElement>('.cejas [data-wa]');
+  function dibuja({ dataset: { d, n } }: HTMLButtonElement) {
+    // The attribute draws it everywhere; the CSS property lets the shape change little by little where it can.
+    todos<SVGPathElement>('.ceja').forEach((ceja) => {
+      ceja.setAttribute('d', d!);
+      ceja.style.setProperty('d', `path("${d}")`);
+    });
+    const forma = n!.toLowerCase();
+    uno('span', cita).textContent = `Quiero la ${forma}`;
+    pon(cita, `Hola Vega Studio, quisiera una cita para diseño de cejas, forma ${forma}.`);
+  }
+  elige(formas, dibuja);
+  dibuja(elegido(formas));
+</script>
+
+<style is:global>
+  :root {
+    --piel: #efc3ad;
+    --cacao: #3a1c14;
+    --foco: var(--cacao);
+    --boton: var(--cacao);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --legal: var(--cacao);
+    --legal-tinta: #e8c6b8;
+    --velo: #0d140d;
+    --cierre: var(--piel);
+    --cierre-tinta: var(--cacao);
+    --pin: var(--cacao);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Jost Variable', sans-serif;
+    font-size: 18px;
+    background: #fff7f3;
+    color: var(--cacao);
+  }
+  h1,
+  h2,
+  .cejas b,
+  .serv li {
+    font-family: Forum, serif;
+    font-weight: 400;
+    letter-spacing: -0.035em;
+  }
+  .btn {
+    border-radius: 999px;
+    font-weight: 550;
+  }
+  .miel {
+    background: var(--piel);
+    color: var(--cacao);
+  }
+  .oscuro,
+  .ir {
+    background: var(--cacao);
+    color: #fff;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .hero {
+    --foto-sube: 34svh;
+    background: var(--velo);
+    color: #fff;
+  }
+  .hero h1 {
+    font-size: min(41vw, 25svh);
+    line-height: 0.68;
+    margin: 0 0 0.2em -0.04em;
+    color: var(--piel);
+  }
+  /* The sky of the name: Vega lights up first and the rest of Lyra is joined to it. */
+  .lira {
+    position: absolute;
+    top: 5svh;
+    right: var(--lado);
+    width: min(46vw, 22svh);
+    overflow: visible;
+  }
+  .lira path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.5;
+    stroke-dasharray: 1;
+    opacity: 0.7;
+  }
+  .lira circle {
+    fill: #fff;
+  }
+  .lira .vega {
+    fill: #fff;
+    stroke: none;
+    opacity: 1;
+    transform-origin: 78px 22px;
+    filter: drop-shadow(0 0 5px rgb(255 226 210 / 0.9));
+  }
+  .mueve .lira {
+    rotate: calc(var(--p, 0) * -34deg);
+    translate: calc(var(--mx, 0) * 14px) calc(var(--my, 0) * 10px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lira .vega {
+      animation:
+        nace 1.4s 0.2s var(--suave) backwards,
+        titila 4.5s 2s ease-in-out infinite;
+    }
+    .lira path:not(.vega) {
+      animation: une 0.8s calc(0.8s + var(--i) * 0.28s) ease-out backwards;
+    }
+    .lira circle {
+      animation: enciende 0.6s calc(0.7s + var(--i) * 0.3s) backwards;
+    }
+  }
+  @keyframes nace {
+    from {
+      opacity: 0;
+      transform: scale(3) rotate(90deg);
+    }
+  }
+  @keyframes titila {
+    50% {
+      transform: scale(0.72);
+    }
+  }
+  @keyframes une {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes enciende {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(27vw, 50svh);
+    }
+    .lira {
+      top: 7svh;
+      right: 8vw;
+      width: min(17vw, 30svh);
+    }
+  }
+
+  .cejas {
+    background: var(--piel);
+    padding: 78px var(--lado);
+  }
+  .cejas h2,
+  .serv h2,
+  .evento h2 {
+    font-size: clamp(3.3rem, 15.6vw, 8rem);
+    line-height: 0.84;
+  }
+  .rostro {
+    width: 100%;
+    max-height: 420px;
+    margin: 34px 0 26px;
+  }
+  .ceja {
+    fill: var(--cacao);
+    transition: d 0.5s var(--suave);
+    transform: translate(8px, 14px);
+  }
+  .cejas__o {
+    display: grid;
+  }
+  .cejas__o button {
+    display: grid;
+    grid-template-columns: 8.4rem 1fr;
+    align-items: center;
+    text-align: left;
+    min-height: 68px;
+    border-top: 1.5px solid var(--cacao);
+    padding: 10px 0;
+    transition: padding 0.3s;
+  }
+  .cejas b {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+  .cejas__o span {
+    font-size: 1.02rem;
+    line-height: 1.25;
+  }
+  .cejas__o [aria-pressed='true'] {
+    background: var(--cacao);
+    color: #fff;
+    padding-inline: 14px;
+  }
+  .cejas .btn {
+    width: 100%;
+    margin-top: 24px;
+  }
+
+  .serv .marco {
+    height: 92vw;
+  }
+  .serv > div {
+    padding: 52px 20px 76px;
+  }
+  .serv ul {
+    margin: 26px 0 18px;
+  }
+  .serv li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    font-size: 1.95rem;
+    line-height: 1;
+    border-bottom: 1.5px solid var(--cacao);
+  }
+  .serv li svg {
+    width: 24px;
+    height: 24px;
+    transition: transform 0.25s;
+  }
+
+  .evento {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+    color: #fff;
+  }
+  .evento > * {
+    grid-area: 1 / 1;
+  }
+  .evento .marco {
+    height: 100%;
+    min-height: 96svh;
+    z-index: -1;
+  }
+  .evento > div {
+    align-self: end;
+    padding: 120px var(--lado) 50px;
+    background: linear-gradient(to top, rgb(40 18 12 / 0.95) 45%, transparent);
+  }
+  .evento p {
+    margin: 18px 0 24px;
+    font-size: 1.18rem;
+    line-height: 1.45;
+  }
+
+  @media (min-width: 900px) {
+    .cejas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      padding: 120px var(--lado);
+      align-items: center;
+    }
+    .rostro {
+      grid-row: 1 / 4;
+      grid-column: 1;
+      max-height: none;
+      margin: 0;
+    }
+    .cejas h2,
+    .cejas__o {
+      grid-column: 2;
+    }
+    .cejas__o {
+      margin-top: 40px;
+    }
+    .cejas__o button {
+      grid-template-columns: 12rem 1fr;
+      min-height: 84px;
+    }
+    .cejas b {
+      font-size: 2.4rem;
+    }
+    .cejas .btn {
+      grid-column: 2;
+      width: auto;
+      justify-self: start;
+    }
+    .serv {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .serv .marco {
+      height: 100%;
+    }
+    .serv > div {
+      padding: 100px max(32px, 5vw);
+    }
+    .serv li a {
+      font-size: 2.7rem;
+      min-height: 96px;
+    }
+    .evento > div {
+      padding: 200px var(--lado) 70px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .evento h2 {
+      grid-row: 1 / 3;
+    }
+    .evento .btn {
+      justify-self: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .serv li a:hover svg {
+      transform: translateX(6px);
+    }
+  }
+</style>

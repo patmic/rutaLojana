@@ -1,0 +1,413 @@
+{
+  "slug": "repe-y-bolon",
+  "name": "Repe y Bolón",
+  "rubro": "cafeteria",
+  "theme": "repe",
+  "tagline": "Bolones recién hechos, repe calientito y café de Loja.",
+  "intro": "Una cafetería lojana para desayunar con hambre y almorzar como en casa, sola, en familia o con el grupo.",
+  "priceRange": "$1–5",
+  "cuisine": [
+    "Desayunos",
+    "Comida típica lojana"
+  ],
+  "locations": [
+    {
+      "address": "Cristóbal Colón y Antonio José de Sucre",
+      "mapsQuery": "Repe y Bolón, Cristóbal Colón y Sucre, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=2546114056105624872",
+      "lat": -3.9954792,
+      "lng": -79.202887,
+      "phone": "+593939906741",
+      "phoneDisplay": "093 990 6741",
+      "whatsappConfirmed": false,
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "intro": "Los que dan nombre a la casa y lo que mejor los acompaña. Pregunta los precios al pedir.",
+    "detailPages": true,
+    "ordering": true,
+    "showPrices": true,
+    "categories": [
+      {
+        "name": "Bolones",
+        "note": "Rellenos de ejemplo: se confirman con la carta del local.",
+        "items": [
+          {
+            "name": "Bolón con huevo",
+            "description": "Con su huevo encima, para empezar fuerte.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/repe-y-bolon/bolon.webp",
+              "alt": "Bolón de verde recién hecho",
+              "credit": "Z thomas, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Bol%C3%B3n_de_verde_Santa_cruz_2021-11-14.jpg",
+              "focus": "50% 50%"
+            },
+            "options": [
+              {
+                "label": "Verde o maduro",
+                "choices": [
+                  "Verde",
+                  "Maduro",
+                  "Mixto"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El bolón es verde o maduro cocido, majado todavía caliente y amasado con su relleno hasta formar una bola. Es el desayuno que aguanta hasta el almuerzo."
+              ],
+              "steps": [
+                "Se cocina o se fríe el verde.",
+                "Se maja caliente con manteca y sal.",
+                "Se mezcla el relleno y se forma la bola.",
+                "Se dora por fuera y se sirve con café."
+              ],
+              "includes": [
+                "Verde o maduro",
+                "Huevo"
+              ]
+            }
+          },
+          {
+            "name": "Bolón con queso",
+            "description": "El queso se derrite adentro.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/repe-y-bolon/bolon-queso.webp",
+              "alt": "Bolón de queso y chicharrón servido en plato blanco",
+              "credit": "Pablo Jarrín, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Bolon_ecuatoriano_de_queso_y_chicharr%C3%B3n.jpg",
+              "focus": "50% 45%"
+            },
+            "options": [
+              {
+                "label": "Verde o maduro",
+                "choices": [
+                  "Verde",
+                  "Maduro",
+                  "Mixto"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El bolón es verde o maduro cocido, majado todavía caliente y amasado con su relleno hasta formar una bola. Es el desayuno que aguanta hasta el almuerzo."
+              ],
+              "steps": [
+                "Se cocina o se fríe el verde.",
+                "Se maja caliente con manteca y sal.",
+                "Se mezcla el relleno y se forma la bola.",
+                "Se dora por fuera y se sirve con café."
+              ],
+              "includes": [
+                "Verde o maduro",
+                "Queso"
+              ]
+            }
+          },
+          {
+            "name": "Bolón con chicharrón",
+            "description": "Con chicharrón majado en la masa.",
+            "options": [
+              {
+                "label": "Verde o maduro",
+                "choices": [
+                  "Verde",
+                  "Maduro",
+                  "Mixto"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El bolón es verde o maduro cocido, majado todavía caliente y amasado con su relleno hasta formar una bola. Es el desayuno que aguanta hasta el almuerzo."
+              ],
+              "steps": [
+                "Se cocina o se fríe el verde.",
+                "Se maja caliente con manteca y sal.",
+                "Se mezcla el relleno y se forma la bola.",
+                "Se dora por fuera y se sirve con café."
+              ],
+              "includes": [
+                "Verde o maduro",
+                "Chicharrón"
+              ]
+            }
+          },
+          {
+            "name": "Bolón mixto",
+            "description": "Queso y chicharrón, los dos.",
+            "options": [
+              {
+                "label": "Verde o maduro",
+                "choices": [
+                  "Verde",
+                  "Maduro",
+                  "Mixto"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El bolón es verde o maduro cocido, majado todavía caliente y amasado con su relleno hasta formar una bola. Es el desayuno que aguanta hasta el almuerzo."
+              ],
+              "steps": [
+                "Se cocina o se fríe el verde.",
+                "Se maja caliente con manteca y sal.",
+                "Se mezcla el relleno y se forma la bola.",
+                "Se dora por fuera y se sirve con café."
+              ],
+              "includes": [
+                "Verde o maduro",
+                "Queso",
+                "Chicharrón"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Típicos de Loja",
+        "items": [
+          {
+            "name": "Repe lojano",
+            "description": "La crema de guineo verde que da nombre a la casa.",
+            "tags": [
+              "típico"
+            ],
+            "details": {
+              "story": [
+                "El repe es una sopa blanca y cremosa de guineo verde con leche y quesillo. Es de las recetas más queridas de Loja.",
+                "Se toma bien caliente, y muchos le ponen un poco más de quesillo encima."
+              ],
+              "steps": [
+                "Se cocina el guineo verde.",
+                "Se aplasta un poco para que espese.",
+                "Se agrega leche, quesillo y culantro."
+              ],
+              "includes": [
+                "Guineo verde",
+                "Leche",
+                "Quesillo"
+              ]
+            }
+          },
+          {
+            "name": "Tigrillo",
+            "description": "Verde majado y revuelto con huevo y queso.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/repe-y-bolon/tigrillo.webp",
+              "alt": "Tigrillo servido en un plato, desayuno ecuatoriano",
+              "credit": "Kevinmero, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Tigrillo_Ecuador_(gastronom%C3%ADa_Ecuatoriana).jpg",
+              "focus": "50% 50%"
+            },
+            "details": {
+              "story": [
+                "El tigrillo es del sur del Ecuador, muy querido en Loja y El Oro. Se come con café y sin apuro."
+              ],
+              "steps": [
+                "Se cocina y se maja el verde.",
+                "Se revuelve en la paila con huevo y queso."
+              ],
+              "includes": [
+                "Verde",
+                "Huevo",
+                "Queso"
+              ]
+            }
+          },
+          {
+            "name": "Mote con chicharrón",
+            "description": "Mote salteado con su chicharrón.",
+            "details": {
+              "story": [
+                "El mote es maíz pelado y cocido, base de la cocina de la sierra. Con chicharrón se vuelve plato fuerte."
+              ],
+              "includes": [
+                "Mote",
+                "Chicharrón"
+              ]
+            }
+          },
+          {
+            "name": "Humita",
+            "description": "De choclo tierno, al vapor.",
+            "photo": {
+              "src": "/photos/repe-y-bolon/humitas-plato.webp",
+              "alt": "Humitas servidas en plato",
+              "credit": "JordiCuber, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Humitas_(3).jpg",
+              "focus": "50% 40%"
+            },
+            "details": {
+              "story": [
+                "La humita se hace con choclo tierno molido y queso, envuelta en las hojas del mismo choclo y cocinada al vapor."
+              ],
+              "includes": [
+                "Choclo tierno",
+                "Queso"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Café y bebidas",
+        "items": [
+          {
+            "name": "Café de Loja",
+            "description": "Pasado y aromático.",
+            "photo": {
+              "src": "/photos/repe-y-bolon/cafe.webp",
+              "alt": "Café con arte en la espuma sostenido en la mano",
+              "credit": "Kim Sanso, CC0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg",
+              "focus": "50% 50%"
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El café del sur del Ecuador tiene fama por su aroma. En Loja se cultiva en los valles y se toma a cualquier hora."
+              ]
+            }
+          },
+          {
+            "name": "Café con leche",
+            "description": "El de siempre, con su bolón.",
+            "photo": {
+              "src": "/photos/repe-y-bolon/latte.webp",
+              "alt": "Café con leche con arte en la espuma",
+              "credit": "FASTILY, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Latte_art_1_2019-01-07.jpg",
+              "focus": "50% 45%"
+            },
+            "options": [
+              {
+                "label": "Azúcar",
+                "choices": [
+                  "Con azúcar",
+                  "Sin azúcar"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "Mitad café, mitad leche caliente: la pareja natural del bolón."
+              ]
+            }
+          },
+          {
+            "name": "Jugo natural",
+            "description": "Pregunta la fruta del día.",
+            "options": [
+              {
+                "label": "Base",
+                "choices": [
+                  "En agua",
+                  "En leche"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "Fruta fresca licuada al momento, en agua o en leche."
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "features": [
+    "Desayunos",
+    "Buen café",
+    "Para llevar",
+    "Ideal para ir con niños",
+    "Para grupos"
+  ],
+  "whatsappMessage": "Hola, Repe y Bolón. Quisiera hacer un pedido.",
+  "photos": {
+    "hero": {
+      "src": "/photos/repe-y-bolon/bolon.webp",
+      "alt": "Bolón de verde recién hecho",
+      "credit": "Z thomas, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Bol%C3%B3n_de_verde_Santa_cruz_2021-11-14.jpg",
+      "focus": "50% 55%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/repe-y-bolon/bolon-queso.webp",
+        "alt": "Bolón de queso y chicharrón servido en plato blanco",
+        "credit": "Pablo Jarrín, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Bolon_ecuatoriano_de_queso_y_chicharr%C3%B3n.jpg",
+        "focus": "50% 45%"
+      },
+      {
+        "src": "/photos/repe-y-bolon/tigrillo.webp",
+        "alt": "Tigrillo servido en un plato, desayuno ecuatoriano",
+        "credit": "Kevinmero, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Tigrillo_Ecuador_(gastronom%C3%ADa_Ecuatoriana).jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/repe-y-bolon/humitas-plato.webp",
+        "alt": "Humitas servidas en plato",
+        "credit": "JordiCuber, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Humitas_(3).jpg",
+        "focus": "50% 40%"
+      },
+      {
+        "src": "/photos/repe-y-bolon/cafe.webp",
+        "alt": "Café con arte en la espuma sostenido en la mano",
+        "credit": "Kim Sanso, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/repe-y-bolon/latte.webp",
+        "alt": "Café con leche con arte en la espuma",
+        "credit": "FASTILY, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Latte_art_1_2019-01-07.jpg",
+        "focus": "50% 45%"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Asómate antes de venir",
+    "text": "Mira las mesas y el ambiente del local.",
+    "scenes": [
+      {
+        "name": "Salón",
+        "src": "/tours/cafeteria/salon.webp",
+        "yaw": 15,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/comfy_cafe"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "El bolón, por todos lados",
+    "text": "Gíralo en 3D antes de darle el primer bocado."
+  }
+}

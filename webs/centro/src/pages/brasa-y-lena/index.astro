@@ -1,0 +1,416 @@
+---
+/** Brasa & Leña: a black page lit by the fire. The embers grow brighter as you go down. */
+import '@fontsource/holtwood-one-sc';
+import '@fontsource-variable/hanken-grotesk';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Pedido from '../../kit/Pedido.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { ruta, wa } from '../../kit/enlaces';
+const n = negocio('brasa-y-lena');
+const [s] = n.sedes;
+/** Embers of the first screen: place, seconds to rise, head start and size. */
+const chispas = [
+  [6, 5.2, 0.1, 4],
+  [14, 7.4, 0.6, 3],
+  [22, 6.1, 0.35, 5],
+  [31, 8.3, 0.8, 3],
+  [39, 5.6, 0.5, 4],
+  [47, 7, 0.15, 6],
+  [55, 6.4, 0.7, 3],
+  [63, 8.8, 0.4, 4],
+  [71, 5.9, 0.9, 5],
+  [78, 7.7, 0.25, 3],
+  [86, 6.6, 0.55, 4],
+  [94, 8, 0.05, 3],
+];
+const platos = [
+  ['Costillas de cerdo', 'Doradas por fuera, jugosas por dentro.'],
+  ['Asado con menestra', 'Con arroz y menestra al lado.'],
+  ['Parrillada para compartir', 'Varias carnes, una sola mesa.'],
+  ['Menestra', 'También como porción aparte.'],
+  ['Salsas', 'Para acompañar la carne.'],
+];
+---
+
+<Sitio n={n} tours={['warm_restaurant']}>
+  <header class="hero" data-p="sale">
+    <Foto id="brasa-y-lena/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" foco="50% 40%" />
+    <div class="chispas" aria-hidden="true">
+      {chispas.map(([x, t, d, z]) => (
+        <i style={`--x:${x}%;--t:${t}s;--d:${d};--z:${z}px`}></i>
+      ))}
+    </div>
+    <div class="hero__t hero__t--lado">
+      <h1 data-entra>
+        Brasa
+        <br />
+        <i>&amp;</i> Leña
+      </h1>
+      <p data-entra style="--i:1">
+        Asados, costillas y menestra en la 10 de Agosto.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn fuego" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir por WhatsApp
+        </a>
+        <a class="btn humo" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="carta">
+      <h2>De la parrilla</h2>
+      <ol>
+        {platos.map(([a, b]) => (
+          <li>
+            <button type="button" data-pide={a}>
+              <span class="p">
+                <b>{a}</b>
+                <small>{b}</small>
+              </span>
+              <span class="mas">
+                <Icono n="mas" />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p>Precios: consultar por WhatsApp.</p>
+      <div class="carta__f">
+        <Foto id="brasa-y-lena/costillas" sizes="(min-width:900px) 45vw, 100vw" ampliar />
+      </div>
+    </section>
+
+    <section class="lena" data-p="pasa">
+      <Foto id="brasa-y-lena/lena" sizes="100vw" />
+      <h2>Primero la leña. Luego la brasa. Al final, la carne.</h2>
+    </section>
+
+    <section class="domingo">
+      <div>
+        <h2>El domingo se almuerza en familia</h2>
+        <p>Abrimos de once de la mañana a cuatro de la tarde. Hay estacionamiento.</p>
+        <a class="btn negro" href={wa(n, 'Hola, quisiera reservar para el domingo. Somos: ')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Reservar el domingo
+        </a>
+      </div>
+    </section>
+
+    <section class="recorre">
+      <h2>Mira el local</h2>
+      <Recorrido escenas={[{ nombre: 'El comedor', id: 'warm_restaurant', yaw: 0 }]} />
+    </section>
+  </main>
+  <Pedido n={n} saludo="Hola, quisiera pedir en Brasa & Leña:" entrega={['Paso a retirar', 'Para comer ahí']} />
+  <Cierre slot="cierre" n={n} titulo="10 de Agosto" nota="Entre Olmedo y Juan José Peña, centro de Loja." />
+</Sitio>
+
+<style is:global>
+  :root {
+    --noche: #14100d;
+    --fuego: #ff6a13;
+    --hueso: #f3e7d8;
+    --foco: var(--fuego);
+    --boton: var(--fuego);
+    --boton-tinta: #190b02;
+    --radio-boton: 0;
+    --hoja: #241c17;
+    --hoja-tinta: var(--hueso);
+    --legal: #0c0907;
+    --velo: var(--noche);
+    --cierre: var(--noche);
+    --cierre-tinta: var(--hueso);
+    --pin: var(--fuego);
+    --pin-tinta: #190b02;
+  }
+  body {
+    font-family: 'Hanken Grotesk Variable', sans-serif;
+    background: var(--noche);
+    color: var(--hueso);
+  }
+  h1,
+  h2 {
+    font-family: 'Holtwood One SC', serif;
+    font-weight: 400;
+  }
+  .fuego,
+  .ir {
+    background: var(--fuego);
+    color: #190b02;
+  }
+  .humo {
+    background: rgb(20 16 13 / 0.55);
+    box-shadow: inset 0 0 0 1.5px rgb(243 231 216 / 0.7);
+  }
+  .negro {
+    background: #190b02;
+    color: var(--hueso);
+  }
+
+  .hero h1 {
+    font-size: min(18.4vw, 12.4svh);
+    line-height: 0.95;
+    color: var(--hueso);
+  }
+  .hero h1 i {
+    font-style: normal;
+    color: var(--fuego);
+  }
+
+  /* The coals breathe under the words and let the embers go. */
+  .chispas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .chispas::before {
+    content: '';
+    position: absolute;
+    inset: 45% -10% -20%;
+    background: radial-gradient(closest-side, rgb(255 106 19 / 0.42), transparent);
+    animation: brasa 3.4s ease-in-out infinite alternate;
+  }
+  .chispas i {
+    position: absolute;
+    left: var(--x);
+    bottom: 4%;
+    width: var(--z);
+    height: var(--z);
+    border-radius: 50%;
+    background: #ffc27a;
+    box-shadow: 0 0 10px 2px var(--fuego);
+    opacity: 0;
+    animation: chispa var(--t) calc(var(--t) * var(--d) * -1) linear infinite;
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(11.4vw, 25svh);
+    }
+  }
+  @keyframes brasa {
+    from {
+      opacity: 0.45;
+    }
+  }
+  @keyframes chispa {
+    from {
+      transform: none;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    55% {
+      transform: translate(22px, -44svh);
+      opacity: 0.8;
+    }
+    to {
+      transform: translate(-14px, -86svh);
+      opacity: 0;
+    }
+  }
+
+  .carta {
+    padding: 76px 0 0;
+  }
+  .carta h2,
+  .recorre h2,
+  .domingo h2 {
+    font-size: clamp(2rem, 9.4vw, 4.8rem);
+    line-height: 1.02;
+  }
+  .carta h2,
+  .carta > p {
+    padding: 0 var(--lado);
+  }
+  .carta ol {
+    margin: 24px 0 18px;
+  }
+  .carta li button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    padding: 20px;
+    border-top: 1px solid #45372e;
+    position: relative;
+    overflow: hidden;
+  }
+  .carta li:last-child button {
+    border-bottom: 1px solid #45372e;
+  }
+  /* The ember: a line of heat that catches when the dish is chosen. */
+  .carta li button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #ff6a13, #c92a08 60%, transparent);
+    transform: translateX(-101%);
+    transition: transform 0.55s var(--suave);
+  }
+  .carta li button.puesto::before {
+    transform: none;
+  }
+  .carta li button > * {
+    position: relative;
+  }
+  .carta .p {
+    flex: 1;
+    display: grid;
+    gap: 4px;
+  }
+  .carta b {
+    font:
+      400 1.18rem / 1.15 'Holtwood One SC',
+      serif;
+  }
+  .carta small {
+    font-size: 1.03rem;
+    color: #d6c4b2;
+  }
+  .carta .puesto small {
+    color: #fff;
+  }
+  .mas {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    background: var(--fuego);
+    color: #190b02;
+    font-size: 20px;
+  }
+  .carta > p {
+    color: #d6c4b2;
+  }
+  .carta__f {
+    margin-top: 40px;
+  }
+  .carta__f .marco {
+    height: 84vw;
+  }
+
+  .lena {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+  }
+  .lena > * {
+    grid-area: 1 / 1;
+  }
+  .lena .marco {
+    height: 100%;
+    min-height: 78svh;
+    z-index: -1;
+  }
+  .lena h2 {
+    align-self: center;
+    padding: 60px var(--lado);
+    font-size: clamp(2.1rem, 9.8vw, 6.4rem);
+    line-height: 1.06;
+  }
+
+  .domingo {
+    background: var(--fuego);
+    color: #190b02;
+    padding: 72px var(--lado);
+  }
+  .domingo p {
+    margin: 18px 0 24px;
+    font-size: 1.18rem;
+    font-weight: 550;
+  }
+  .horario .hoy {
+    color: #ff9a57;
+  }
+
+  @media (min-width: 900px) {
+    .carta {
+      display: grid;
+      grid-template-columns: 6fr 6fr;
+      padding: 0;
+    }
+    .carta h2 {
+      padding: 110px 32px 0 var(--lado);
+    }
+    .carta ol {
+      grid-column: 1;
+      margin: 34px 0;
+    }
+    .carta li button {
+      padding: 24px 40px 24px var(--lado);
+    }
+    .carta b {
+      font-size: 1.5rem;
+    }
+    .carta > p {
+      grid-column: 1;
+      padding: 0 0 100px var(--lado);
+    }
+    .carta__f {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      margin: 0;
+      position: relative;
+    }
+    .carta__f .marco {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+    }
+    .lena .marco {
+      min-height: 88svh;
+    }
+    .lena h2 {
+      padding: 80px var(--lado);
+      max-width: 15em;
+    }
+    .domingo {
+      padding: 100px var(--lado);
+    }
+    .domingo > div {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .domingo h2 {
+      grid-row: 1 / 3;
+    }
+    .domingo p {
+      margin-top: 0;
+    }
+    .domingo .btn {
+      justify-self: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .carta li button:hover .mas {
+      background: var(--hueso);
+    }
+  }
+
+  /* The wood catches fire as it crosses the screen. */
+  .lena .marco::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(255 90 10 / 0.5), rgb(20 16 13 / 0.35) 55%), rgb(20 16 13 / 0.5);
+    opacity: calc(1 - var(--p, 0.45) * 0.55);
+  }
+</style>

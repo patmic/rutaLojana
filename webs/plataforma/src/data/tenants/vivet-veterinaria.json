@@ -1,0 +1,218 @@
+{
+  "slug": "vivet-veterinaria",
+  "name": "Vivet Clínica Veterinaria",
+  "rubro": "veterinaria",
+  "theme": "vivet",
+  "tagline": "Cuidamos a tu mascota como si fuera de la familia, a toda hora.",
+  "intro": "Clínica veterinaria en Loja que atiende las 24 horas. Si tu mascota te necesita, escríbenos.",
+  "locations": [
+    {
+      "address": "Lauro Guerrero",
+      "mapsQuery": "Vivet Clínica Veterinaria, Lauro Guerrero, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=1462561575321911585",
+      "lat": -4.0040989,
+      "lng": -79.2051611,
+      "phone": "+593980336685",
+      "phoneDisplay": "098 033 6685",
+      "whatsappConfirmed": true,
+      "hours": [
+        {
+          "days": "Todos los días",
+          "time": "24 horas"
+        }
+      ],
+      "openingHours": [
+        "Mo-Su 00:00-23:59"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Consulta por tu mascota al escribirnos.",
+    "categories": [
+      {
+        "name": "Atención",
+        "items": [
+          {
+            "name": "Consulta",
+            "description": "Revisión y diagnóstico para tu mascota.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/vivet-veterinaria/consulta.webp",
+              "alt": "Veterinaria auscultando a un perro maltés con estetoscopio",
+              "credit": "Nenad Stojkovic, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Close-up_of_a_veterinarian_examining_a_maltese_dog_with_a_stethoscope._(51687314898).jpg"
+            },
+            "details": {
+              "story": [
+                "La visita para revisar cómo está tu mascota, sea porque la notas rara o para un chequeo de rutina."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué le pasa y desde cuándo.",
+                "Llegas con tu mascota segura, con correa o transportadora.",
+                "Revisión física y preguntas sobre su comida y sus hábitos.",
+                "Te explicamos lo encontrado y si hacen falta exámenes.",
+                "Sales con las indicaciones a seguir."
+              ],
+              "includes": [
+                "Revisión física",
+                "Orientación sobre cuidados"
+              ],
+              "excludes": [
+                "Exámenes, medicinas y tratamientos, que se conversan aparte"
+              ]
+            }
+          },
+          {
+            "name": "Vacunación",
+            "description": "Protege a tu mascota al día.",
+            "details": {
+              "story": [
+                "Las vacunas ayudan a proteger a perros y gatos de enfermedades contagiosas. El calendario depende de la especie, la edad y sus antecedentes."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas la especie, la edad y sus vacunas anteriores.",
+                "Llevas su carnet si lo tiene.",
+                "Se revisa que esté en condiciones de vacunarse.",
+                "Se aplica la vacuna que corresponde.",
+                "Se anota la fecha del próximo refuerzo."
+              ],
+              "includes": [
+                "Revisión previa",
+                "Aplicación de la vacuna",
+                "Registro de la fecha"
+              ]
+            },
+            "photo": {
+              "src": "/photos/vivet-veterinaria/vacuna.webp",
+              "alt": "Vacuna aplicada en la pata de una mascota",
+              "credit": "Airman 1st Class Krystal Ardrey, Public domain, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Lackland_AFB_Veterinary_Clinic_140324-F-II211-269.jpg"
+            }
+          },
+          {
+            "name": "Cirugía",
+            "description": "Consulta por el procedimiento que necesitas.",
+            "details": {
+              "story": [
+                "Procedimientos que requieren quirófano y anestesia, desde una esterilización hasta otros que se indiquen tras la revisión. Cada caso se evalúa antes."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué procedimiento consultas.",
+                "Evaluación previa y exámenes si se necesitan.",
+                "Te explican riesgos, ayuno y preparación.",
+                "Se realiza la cirugía y se vigila el despertar.",
+                "Recibes indicaciones de cuidado y fecha de control."
+              ],
+              "includes": [
+                "Evaluación previa",
+                "Indicaciones para antes y después"
+              ],
+              "excludes": [
+                "Exámenes y medicinas: pregunta qué entra en la cotización"
+              ]
+            },
+            "photo": {
+              "src": "/photos/vivet-veterinaria/cirugia.webp",
+              "alt": "Cirujana con gorro y mascarilla operando a una mascota",
+              "credit": "Autor desconocido, Public domain, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:File-Overhead_view_of_Army_Capt._Amy_Clark_performing_veterinary_surgery_on_dog,_Marine_Corps_Air_Ground_Combat_Center_(29_Palms),_California.jpg"
+            }
+          },
+          {
+            "name": "Emergencias 24 h",
+            "description": "Atendemos a cualquier hora.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/vivet-veterinaria/urgencias.webp",
+              "alt": "Manos aplicando una inyección a un perro durante la atención",
+              "credit": "Senior Airman Brittany Murphy, Public domain, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Langley_Veterinary_Clinic,_keeping_our_furry_friends_healthy_160318-F-TM985-033.jpg"
+            },
+            "details": {
+              "story": [
+                "Para cuando no puede esperar: golpes, dificultad para respirar, intoxicación, sangrado o decaimiento repentino."
+              ],
+              "steps": [
+                "Escribes o llamas y cuentas qué pasó.",
+                "Sigues las indicaciones para trasladar a tu mascota con cuidado.",
+                "Al llegar se revisa primero lo más urgente.",
+                "Te explican su estado y las opciones de atención."
+              ],
+              "includes": [
+                "Valoración inicial",
+                "Orientación para el traslado"
+              ],
+              "excludes": [
+                "Exámenes y tratamientos, que dependen de cada caso"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true
+  },
+  "features": [
+    "Atención 24 horas"
+  ],
+  "emergency": {
+    "title": "¿Emergencia? Atendemos las 24 horas",
+    "text": "Escríbenos por WhatsApp ahora mismo o ven directo a la clínica. Estamos abiertos todos los días, a toda hora."
+  },
+  "whatsappMessage": "Hola, Vivet. Necesito atención para mi mascota.",
+  "photos": {
+    "hero": {
+      "src": "/photos/vivet-veterinaria/hero.webp",
+      "alt": "Perro blanco feliz junto a una veterinaria con estetoscopio",
+      "credit": "Nenad Stojkovic, CC BY 2.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/Dog_portrait_with_a_veterinarian_in_blue_uniform_holding_a_stethoscope_-_51647083727.jpg",
+      "focus": "18% 40%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/vivet-veterinaria/perro.webp",
+        "alt": "Perro contento con arnés en la consulta",
+        "credit": "U.S. Navy photo by Chief Petty Officer Mark Logico, Public domain, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/U_S_Army_conduct_Veterinarian_Care_in_Honduras_for_Continuing_Promise_2024_(8557171).jpg"
+      },
+      {
+        "src": "/photos/vivet-veterinaria/vacuna.webp",
+        "alt": "Vacuna aplicada en la pata de una mascota",
+        "credit": "Airman 1st Class Krystal Ardrey, Public domain, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Lackland_AFB_Veterinary_Clinic_140324-F-II211-269.jpg"
+      },
+      {
+        "src": "/photos/vivet-veterinaria/gato.webp",
+        "alt": "Gato claro recibiendo un premio durante la revisión",
+        "credit": "Veterinarian Pet Alliance, CC BY 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Cat_offered_a_tube_treat_during_handling_in_Newark,_New_Jersey.jpg"
+      },
+      {
+        "src": "/photos/vivet-veterinaria/mascota.webp",
+        "alt": "Perro maltés siendo revisado por una veterinaria",
+        "credit": "Shixart1985, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Close-up_of_a_veterinarian_examining_a_maltese_dog.jpg"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Conoce la clínica antes de venir",
+    "text": "Mira dónde se atiende y llega con más calma junto a tu mascota.",
+    "scenes": [
+      {
+        "name": "Consultorio",
+        "src": "/tours/veterinaria/consultorio.webp",
+        "credit": "Oliksiy Yakovlyev (Poly Haven), CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Hospital_room_%E2%80%93_Panorama_(Oliksiy_Yakovlyev_via_Poly_Haven).jpg",
+        "yaw": -100
+      },
+      {
+        "name": "Quirófano",
+        "src": "/tours/veterinaria/quirofano.webp",
+        "credit": "Oliksiy Yakovlyev (Poly Haven), CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Surgery_%E2%80%93_Panorama_(Oliksiy_Yakovlyev_via_Poly_Haven).jpg",
+        "yaw": -86
+      }
+    ]
+  }
+}

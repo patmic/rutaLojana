@@ -1,0 +1,79 @@
+@import '@fontsource-variable/big-shoulders';
+@import '@fontsource-variable/dm-sans';
+
+/* El Pirata Cordovez: a harbour in the highlands. Navy sea, white foam and the flags ships speak with. */
+[data-theme='pirata'] {
+  --bg: #f1f8fc; --surface: #ffffff; --ink: #0a2745; --muted: #46617a;
+  --accent: #cf2a1e; --accent-ink: #ffffff; --accent-2: #0b5c8f;
+  --font-display: 'Big Shoulders Variable', Impact, sans-serif; --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --display-weight: 900; --display-tracking: -0.012em; --display-case: uppercase; --radius: 6px; --radius-sm: 6px; --h2: clamp(54px, 9vw, 168px);
+  --statement-bg: #bfe3f2; --statement-ink: #0a2745; --statement-accent: #cf2a1e; --ph-bg: #0a2745; --stage-bg: radial-gradient(60% 60% at 50% 46%, #ffd84f 0 46%, #ffc928 46.4%);
+  --hero-scrim: linear-gradient(180deg, rgb(7 27 48 / 0.5) 0%, rgb(7 27 48 / 0) 26%, rgb(7 27 48 / 0) 48%, rgb(7 27 48 / 0.78) 100%);
+}
+[data-theme='pirata'] h1, [data-theme='pirata'] h2, [data-theme='pirata'] h3 { line-height: 0.86; }
+[data-theme='pirata'] .btn, [data-theme='pirata'] .price--ask, [data-theme='pirata'] .chips a, [data-theme='pirata'] .loc-tabs label { border-radius: 6px; }
+[data-theme='pirata'] .btn--wa { --btn-bg: #ffc928; --btn-ink: #0a2745; }
+[data-theme='pirata'] .hero { background: #0a2745; }
+[data-theme='pirata'] .hero__kicker { display: none; }
+[data-theme='pirata'] .hero__media { bottom: 46svh; }
+[data-theme='pirata'] .hero::after { bottom: 46svh; }
+/* The h1 itself is the size of the small "El"; the two big words grow from it. */
+[data-theme='pirata'] .hero h1 { font-size: min(9.6vw, 5.4svh); line-height: 0.8; }
+[data-theme='pirata'] .hero h1 .w:nth-child(2) { font-size: 3.25em; }
+[data-theme='pirata'] .hero h1 .w { padding-top: 0.06em; padding-bottom: 0.05em; margin-bottom: 0; }
+[data-theme='pirata'] .hero h1 .w:nth-child(1) { display: block; width: max-content; color: #ffc928; margin-bottom: 0.5em; }
+[data-theme='pirata'] .hero h1 .w:nth-child(3) { font-size: 2.42em; }
+[data-theme='pirata'] .hero h1 .w__in { animation: none; }
+[data-theme='pirata'] .hero h1 .c { animation: pi-swell 1.1s cubic-bezier(0.34, 1.4, 0.5, 1) both; animation-delay: calc(0.15s + var(--c) * 0.04s); }
+@keyframes pi-swell { from { transform: translateY(120%) rotate(9deg); } }
+[data-theme='pirata'] .hero__content { gap: 16px; }
+@media (min-width: 860px) {
+  [data-theme='pirata'] .hero__media, [data-theme='pirata'] .hero::after { bottom: 0; left: 48vw; }
+  [data-theme='pirata'] .hero h1 { font-size: min(5.7vw, 10svh); }
+  [data-theme='pirata'] .hero { --hero-scrim: linear-gradient(180deg, rgb(7 27 48 / 0.6), transparent 24%), linear-gradient(90deg, rgb(7 27 48 / 0.35), transparent 30%); }
+  [data-theme='pirata'] .hero__content { padding-bottom: 54px; }
+  [data-theme='pirata'] .hero__facts { flex-wrap: wrap; max-width: 41vw; }
+}
+/* Two swells cross in front of the photo; the text floats on the deep one. */
+.pi-sea { position: absolute; left: 0; bottom: 45svh; width: 200%; height: 13svh; animation: pi-drift 17s linear infinite; }
+.pi-sea--2 { bottom: 45.4svh; animation: pi-drift 25s linear infinite reverse; opacity: 0.75; }
+@keyframes pi-drift { to { transform: translateX(-50%); } }
+.pi-deep { position: absolute; inset: auto 0 0; height: 46svh; background: #0a2745; }
+@media (min-width: 860px) {
+  .pi-sea { display: none; }
+  .pi-side { position: absolute; top: -100svh; left: calc(48vw - 1px); width: 9vw; height: 300svh; }
+  .pi-side path { animation: pi-climb 15s linear infinite; }
+  .pi-side path:first-child { animation: pi-climb 22s linear infinite reverse; }
+  .pi-deep { inset: 0 auto 0 0; width: 48vw; height: auto; }
+}
+@media (max-width: 859px) { .pi-side { display: none; } }
+@keyframes pi-climb { to { transform: translateY(-600px); } }
+/* P, I, R, A, T, A in the international code of signals, on a line that swings in the wind. */
+.pi-flags { position: absolute; top: 92px; left: 0; width: 100%; height: auto; overflow: visible; }
+.pi-flag { transform-box: fill-box; transform-origin: 0 0; animation: pi-wave 3.2s ease-in-out infinite alternate; animation-delay: calc(var(--k) * -0.55s); }
+@keyframes pi-wave { from { transform: skewY(-5deg) skewX(-3deg); } to { transform: skewY(6deg) skewX(5deg); } }
+.pi-line { animation: pi-hoist 1.4s 0.2s var(--ease-out) both; }
+@keyframes pi-hoist { from { transform: translateY(-190px); } }
+@media (min-width: 860px) { .pi-flags { left: 59vw; width: 38vw; top: 74px; } }
+
+/* The harbour in the mountains: ridges behind, waves in front, all moving at their own pace. */
+[data-theme='pirata'] .pi-moment { align-items: start; }
+[data-theme='pirata'] .pi-moment .wrap { padding-top: 15svh; }
+[data-theme='pirata'] .pi-moment .moment__text { font-size: min(18.6vw, 13.4svh); line-height: 0.86; max-width: 11ch; }
+@media (min-width: 860px) { [data-theme='pirata'] .pi-moment .moment__text { font-size: min(11vw, 22svh); max-width: 14ch; } }
+.pi-ridge { left: 0; bottom: 0; width: 100%; height: 74svh; animation: pi-up linear both; animation-timeline: --m; animation-range: cover 0% cover 100%; }
+@keyframes pi-up { from { transform: translateY(calc(var(--k) * 1%)); } to { transform: translateY(calc(var(--k) * -0.7%)); } }
+.pi-swell { left: 0; bottom: 0; width: 200%; height: 30svh; animation: pi-drift linear infinite; }
+.pi-boat { left: 58%; bottom: 17svh; width: clamp(90px, 13vw, 200px); animation: pi-bob 5s ease-in-out infinite alternate; }
+@keyframes pi-bob { from { transform: translateY(6px) rotate(-4deg); } to { transform: translateY(-8px) rotate(5deg); } }
+
+[data-theme='pirata'] .cat h3 { color: var(--accent-2); font-size: clamp(36px, 4vw, 56px); }
+[data-theme='pirata'] #ambiente { --bg: #ffc928; --ink: #0a2745; --muted: #3f4a3d; --accent: #cf2a1e; background: var(--bg); color: var(--ink); }
+[data-theme='pirata'] .perks { --perk-sep: '~'; }
+[data-theme='pirata'] #galeria { background: #0a2745; }
+[data-theme='pirata'] #ver-3d { --bg: #cf2a1e; --ink: #fff; --muted: #ffe1dc; background: var(--bg); color: var(--ink); }
+[data-theme='pirata'] #recorrido { background: #fff; }
+[data-theme='pirata'] #visitanos, [data-theme='pirata'] .footer { --bg: #0a2745; --surface: #113a61; --ink: #fff; --muted: #b8cfe2; --accent: #ffc928; --accent-ink: #0a2745; background: var(--bg); color: var(--ink); }
+[data-theme='pirata'] .footer { color: var(--muted); }
+@media (min-width: 860px) and (max-height: 800px) { [data-theme='pirata'] .hero h1 { font-size: 7.6svh; } }
+@media (max-width: 859px) { [data-theme='pirata'] .perks { --flow: min(8.7vw, 5svh); line-height: 1.9; } }

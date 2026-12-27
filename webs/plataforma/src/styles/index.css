@@ -1,0 +1,4 @@
+/* Themes are plain (unlayered) CSS, so they always win over the shared layers, in any load order. */
+@layer base, lux;
+@import './base.css' layer(base);
+@import './lux.css' layer(lux);

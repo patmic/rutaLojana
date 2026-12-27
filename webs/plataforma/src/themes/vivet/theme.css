@@ -1,0 +1,75 @@
+@import '@fontsource-variable/fredoka/standard.css';
+@import '@fontsource-variable/figtree';
+
+/* Vivet: soft paws, clear help. Mint and deep teal, coral only for the emergency. */
+[data-theme='vivet'] {
+  --bg: #e2f6ec; --surface: #ffffff; --ink: #0a3d3a; --muted: #3f6763;
+  --accent: #0d7a6c; --accent-ink: #ffffff; --accent-2: #d9462f;
+  --font-display: 'Fredoka Variable', 'Nunito', sans-serif; --font-body: 'Figtree Variable', system-ui, sans-serif;
+  --display-weight: 600; --display-tracking: -0.03em; --radius: 38px; --radius-sm: 18px; --h2: clamp(44px, 7.4vw, 134px);
+  --statement-bg: #bfeadb; --statement-ink: #0a3d3a; --statement-accent: #d9462f; --ph-bg: #0d7a6c;
+  --hero-scrim: linear-gradient(180deg, rgb(7 48 46 / 0.45) 0%, rgb(7 48 46 / 0) 28%, rgb(7 48 46 / 0.2) 48%, #07302e 96%);
+}
+[data-theme='vivet'] h1, [data-theme='vivet'] h2, [data-theme='vivet'] h3, [data-theme='vivet'] .moment__text { font-variation-settings: 'wdth' 88; line-height: 0.94; }
+[data-theme='vivet'] .btn--wa { --btn-bg: #ffe08a; --btn-ink: #0a3d3a; }
+[data-theme='vivet'] .hero__kicker { display: none; }
+[data-theme='vivet'] .hero h1 { font-size: min(9.8vw, 6svh); }
+[data-theme='vivet'] .hero h1 .w:nth-child(1) { display: block; width: max-content; font-size: 4.1em; line-height: 0.74; overflow: visible; }
+[data-theme='vivet'] .hero h1 .w:nth-child(1) .w__in { animation: none; }
+[data-theme='vivet'] .hero h1 .w:nth-child(1) .c { transform-origin: 50% 90%; animation: vi-hop 1s cubic-bezier(0.34, 1.56, 0.5, 1) both; animation-delay: calc(0.2s + var(--c) * 0.07s); }
+@keyframes vi-hop { from { transform: translateY(70%) rotate(-14deg) scale(0.7); opacity: 0; } }
+[data-theme='vivet'] .hero__media img { object-position: 24% 30%; }
+@media (min-width: 860px) {
+  [data-theme='vivet'] .hero h1 { font-size: min(4.15vw, 8.4svh); }
+  [data-theme='vivet'] .hero { --hero-scrim: linear-gradient(180deg, rgb(7 48 46 / 0.55), transparent 22%), linear-gradient(270deg, rgb(7 48 46 / 0.92) 8%, rgb(7 48 46 / 0.55) 42%, transparent 64%); }
+  [data-theme='vivet'] .hero__media img { object-position: 0 40%; }
+  /* The dog looks out from the left, so on a wide screen the words sit on the right. */
+  [data-theme='vivet'] .hero__content { align-self: center; padding: 90px 0 30px 52vw; }
+}
+/* A paw walks across the first screen, then leaves. */
+.vi-paws { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+.vi-paw { opacity: 0; animation: vi-step 5.5s calc(1.1s + var(--k) * 0.34s) ease-out infinite; }
+@keyframes vi-step { 0% { opacity: 0; } 4% { opacity: 0.85; } 40% { opacity: 0.6; } 62%, 100% { opacity: 0; } }
+
+/* 24 h: the pulse never stops. */
+[data-theme='vivet'] #emergencias { --bg: #d9462f; --ink: #fffaf2; --muted: #ffe6dc; background: var(--bg); color: var(--ink); position: relative; isolation: isolate; overflow: clip; }
+[data-theme='vivet'] #emergencias::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 5svh; height: 34svh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 200' preserveAspectRatio='none'%3E%3Cpath d='M0 110H150l18-26 20 26h34l14 22 22-120 26 168 18-70h30l20-34 26 34h222' fill='none' stroke='%23fffaf2' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 600px 100% repeat-x;
+  -webkit-mask: linear-gradient(90deg, transparent 0 30%, #000 48%, #000 50%, transparent 50.4%) 0 0 / 200% 100%; mask: linear-gradient(90deg, transparent 0 30%, #000 48%, #000 50%, transparent 50.4%) 0 0 / 200% 100%; animation: vi-pulse 3.6s linear infinite; }
+@keyframes vi-pulse { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+[data-theme='vivet'] #emergencias h2 { font-size: min(12.6vw, 13svh, 116px); line-height: 0.92; }
+[data-theme='vivet'] #emergencias p { font-size: clamp(18px, 1.6vw, 26px); }
+[data-theme='vivet'] #emergencias .btn { --btn-bg: #fffaf2; --btn-ink: #8f1f0e; background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); min-height: 60px; font-size: 18px; }
+@media (min-width: 860px) { [data-theme='vivet'] #emergencias > .wrap { margin-bottom: 26svh; } [data-theme='vivet'] #emergencias .split { grid-template-columns: 1.6fr 1fr; } [data-theme='vivet'] #emergencias .visit-actions { grid-template-columns: 1fr; } }
+@media (max-width: 859px) { [data-theme='vivet'] #emergencias { justify-content: start; padding-top: 16svh; } [data-theme='vivet'] #emergencias .split { gap: 28px; } }
+
+/* Pinned: the day goes, the moon comes, and the little house keeps its light on. */
+.vi-moment .moment__stage { background: linear-gradient(180deg, #0b7c70, #35a893 46%, #ffe08a 88%); }
+.vi-night, .vi-stars { position: absolute; inset: 0; width: 100%; height: 100%; animation: vi-fade linear both; animation-timeline: --m; animation-range: contain 26% contain 62%; }
+.vi-night { background: linear-gradient(180deg, #06222f, #0d4a55 80%); }
+@keyframes vi-fade { from { opacity: 0; } to { opacity: 1; } }
+.vi-sky { position: absolute; left: 50%; top: 104svh; width: 0; height: 0; animation: vi-turn linear both; animation-timeline: --m; animation-range: contain 0% contain 90%; }
+@keyframes vi-turn { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+.vi-sun, .vi-moon { position: absolute; width: min(34vw, 22svh); aspect-ratio: 1; border-radius: 50%; left: calc(min(34vw, 22svh) / -2 + min(20vw, 26svh)); top: calc(-66svh); }
+.vi-sun { background: #ffc94a; box-shadow: 0 0 0 2.4vw rgb(255 201 74 / 0.28); }
+.vi-moon { top: 44svh; left: calc(min(34vw, 22svh) / -2 - min(20vw, 26svh)); background: #fdf3cf; }
+.vi-moon::after { content: ''; position: absolute; inset: 18% 14% auto auto; width: 24%; aspect-ratio: 1; border-radius: 50%; background: #ecdca4; box-shadow: calc(min(34vw, 22svh) * -0.34) calc(min(34vw, 22svh) * 0.32) 0 -4px #ecdca4; }
+.vi-land { left: 0; bottom: 0; width: 100%; height: 42svh; }
+.vi-lamp { animation: vi-fade linear both; animation-timeline: --m; animation-range: contain 40% contain 66%; }
+[data-theme='vivet'] .vi-moment .wrap { align-self: start; padding-top: 15svh; }
+[data-theme='vivet'] .vi-moment .moment__text { font-size: min(12.8vw, 9.2svh); color: #fffaf2; }
+[data-theme='vivet'] .vi-moment .w--em, [data-theme='vivet'] .vi-moment .w__tail { color: inherit; }
+@media (min-width: 860px) { [data-theme='vivet'] .vi-moment .moment__text { font-size: min(8vw, 14svh); max-width: 13ch; } .vi-sky { left: 66%; } }
+
+[data-theme='vivet'] #menu { --bg: #fff; background: #fff; }
+[data-theme='vivet'] .chips { background: color-mix(in oklab, var(--bg) 97%, transparent); }
+[data-theme='vivet'] .perks { --big: min(17.6vw, 24svh); }
+[data-theme='vivet'] #ambiente { --bg: #ffe08a; --accent: #0d7a6c; --muted: #46574a; background: var(--bg); }
+[data-theme='vivet'] #galeria { background: #0a3d3a; }
+[data-theme='vivet'] .featured .dish:nth-child(even) .frame, [data-theme='vivet'] .gallery .frame:nth-child(even) { border-radius: 999px; }
+@media (max-width: 859px) { [data-theme='vivet'] .gallery .frame:nth-child(even) { border-radius: 38px; } }
+/* Phone: a day of 24 marks over the highlight. */
+@media (max-width: 859px) {
+  [data-theme='vivet'] .perks { --big: min(23vw, 11svh); }
+  [data-theme='vivet'] .perks::before { content: ''; justify-self: end; align-self: center; height: min(56vw, 44svh - 150px); aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(from -1.6deg, #0d7a6c 0 3.2deg, transparent 0 15deg); -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 78.6%); mask: radial-gradient(closest-side, transparent 78%, #000 78.6%); }
+}

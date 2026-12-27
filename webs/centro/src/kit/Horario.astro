@@ -1,0 +1,28 @@
+---
+/** Weekly hours; the row of today is marked in the browser, always in Loja time. */
+import type { Sede } from './tipos';
+interface Props {
+  sede: Sede;
+}
+const { sede } = Astro.props;
+---
+
+{sede.horario.length > 0 ? (
+  <table class="horario">
+    <caption class="solo-lector">Horario</caption>
+    <tbody>
+      {sede.horario.map(([d, h]) => (
+        <tr>
+          <th scope="row">{d}</th>
+          <td>
+            {h.split(' y ').map((t) => (
+              <span>{t}</span>
+            ))}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+) : (
+  <p class="horario-pend">Escríbenos y te confirmamos el horario.</p>
+)}

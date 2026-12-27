@@ -1,0 +1,275 @@
+{
+  "slug": "arsenia",
+  "name": "Arsenia Restaurante",
+  "shortName": "Arsenia",
+  "rubro": "restaurante",
+  "theme": "arsenia",
+  "tagline": "Cocina peruana en Loja desde 2015. Reserva tu mesa.",
+  "intro": "Un espacio elegante y contemporáneo para disfrutar la cocina peruana tradicional, con cócteles, vinos y cervezas. Te recomendamos reservar.",
+  "priceRange": "$15–20",
+  "cuisine": [
+    "Cocina peruana"
+  ],
+  "locations": [
+    {
+      "address": "Av. Emiliano Ortega",
+      "mapsQuery": "Arsenia Restaurante, Av. Emiliano Ortega, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=12446280649147860743",
+      "lat": -3.9924889,
+      "lng": -79.2013383,
+      "phone": "+593991249009",
+      "phoneDisplay": "099 124 9009",
+      "hours": [
+        {
+          "days": "Lunes a sábado",
+          "time": "11:00 – 23:00"
+        },
+        {
+          "days": "Domingo",
+          "time": "11:00 – 16:30"
+        }
+      ],
+      "openingHours": [
+        "Mo-Sa 11:00-23:00",
+        "Su 11:00-16:30"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Consulta la carta vigente al reservar.",
+    "categories": [
+      {
+        "name": "Cocina",
+        "items": [
+          {
+            "name": "Cocina peruana tradicional",
+            "description": "La esencia de la cocina del Perú, a la manera de la casa.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/arsenia/causa.webp",
+              "alt": "Causa rellena servida en plato",
+              "credit": "spersper, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Causa_Rellena.jpg",
+              "focus": "50% 50%"
+            },
+            "details": {
+              "story": [
+                "La cocina peruana reúne la herencia andina y costera con aportes españoles, africanos, chinos y japoneses. El ají, el limón, la papa y el maíz son su punto de partida."
+              ],
+              "steps": [
+                "Se selecciona el producto fresco.",
+                "Se preparan las bases de ají y aderezos.",
+                "Se cocina cada preparación en su punto.",
+                "Se emplata y se sirve."
+              ],
+              "includes": [
+                "Ajíes peruanos",
+                "Limón",
+                "Papa",
+                "Maíz"
+              ]
+            }
+          },
+          {
+            "name": "Carta del día",
+            "description": "Pregunta por las sugerencias de hoy.",
+            "details": {
+              "story": [
+                "Las sugerencias del día suelen responder al producto disponible y a la temporada. Consulte al reservar cuál es la propuesta de hoy."
+              ],
+              "steps": [
+                "Se elige el producto del día.",
+                "Se define la preparación.",
+                "Se cocina al momento del pedido."
+              ],
+              "includes": [
+                "Producto de temporada",
+                "Guarnición"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Bar",
+        "items": [
+          {
+            "name": "Cócteles",
+            "description": "Para abrir o cerrar la velada.",
+            "photo": {
+              "src": "/photos/arsenia/pisco-sour.webp",
+              "alt": "Pisco sour en copa de cristal tallado",
+              "credit": "Erich Wagner (www.eventografie.de), CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Pisco_Sour_2.jpg",
+              "focus": "50% 40%"
+            },
+            "details": {
+              "story": [
+                "La coctelería peruana tiene al pisco como protagonista: el pisco sour y el chilcano son sus preparaciones más conocidas."
+              ],
+              "steps": [
+                "Se enfría la copa o el vaso.",
+                "Se miden el licor, el jugo y el dulce.",
+                "Se agita o se revuelve con hielo.",
+                "Se sirve y se decora."
+              ],
+              "includes": [
+                "Pisco u otro destilado",
+                "Limón",
+                "Jarabe de goma",
+                "Hielo"
+              ]
+            },
+            "featured": true
+          },
+          {
+            "name": "Carta de vinos",
+            "description": "Pide la recomendación para tu mesa.",
+            "photo": {
+              "src": "/photos/arsenia/vino.webp",
+              "alt": "Mano sosteniendo una copa de vino tinto junto al fuego",
+              "credit": "FranHogan, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Offering_a_glass_of_red_wine.jpg"
+            },
+            "details": {
+              "story": [
+                "El vino acompaña y realza el plato. Como orientación, los blancos armonizan con pescados y mariscos, y los tintos con carnes."
+              ],
+              "steps": [],
+              "includes": [
+                "Vinos tintos",
+                "Vinos blancos"
+              ]
+            }
+          },
+          {
+            "name": "Cervezas",
+            "photo": {
+              "src": "/photos/arsenia/cerveza.webp",
+              "alt": "Vaso alto de cerveza rubia y otro de cerveza oscura sobre la barra",
+              "credit": "Nemracc, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Beer_glass_microbrewery_Heimatliebe_in_Duderstadt,_Lower_Saxony,_Germany.jpg"
+            },
+            "details": {
+              "story": [
+                "La cerveza se elabora con agua, cebada malteada, lúpulo y levadura. Fría es la compañera clásica de una buena mesa."
+              ],
+              "steps": [],
+              "includes": [
+                "Cebada malteada",
+                "Lúpulo",
+                "Levadura",
+                "Agua"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Postres",
+        "items": [
+          {
+            "name": "Postres de la casa",
+            "description": "Consulta cuáles hay hoy.",
+            "details": {
+              "story": [
+                "La repostería peruana es reconocida por preparaciones como el suspiro a la limeña o la mazamorra morada. Consulte las opciones disponibles hoy."
+              ],
+              "steps": [
+                "Se prepara la base o la masa.",
+                "Se hornea o se deja enfriar, según el postre.",
+                "Se arma y se decora.",
+                "Se sirve por porciones."
+              ],
+              "includes": [
+                "Azúcar",
+                "Leche",
+                "Huevos",
+                "Fruta"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true,
+    "ordering": true
+  },
+  "features": [
+    "Reservas recomendadas",
+    "Delivery",
+    "Para llevar",
+    "Carta de vinos"
+  ],
+  "whatsappMessage": "Hola, Arsenia. Quisiera hacer una reserva. Somos ___ personas, el día ___ a las ___.",
+  "photos": {
+    "hero": {
+      "src": "/photos/arsenia/vino.webp",
+      "alt": "Mano sosteniendo una copa de vino tinto junto al fuego",
+      "credit": "FranHogan, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Offering_a_glass_of_red_wine.jpg",
+      "focus": "58% 42%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/arsenia/lomo-saltado.webp",
+        "alt": "Lomo saltado con papas fritas y arroz",
+        "credit": "Chasqui (Luis Tamayo), CC BY-SA 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Lomo_Saltado_-_Lima,_Peru_Miraflores_(Tiendecita_Blanca).jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/arsenia/hero.webp",
+        "alt": "Ceviche con camote, papa y choclo tostado sobre mesa de madera oscura",
+        "credit": "Waterloo1883, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Ceviche_01211.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/arsenia/ceviche.webp",
+        "alt": "Ceviche peruano con cebolla morada y camote",
+        "credit": "Juan Carlos Fonseca Mata, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Ceviche_de_Per%C3%BA_CM001.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/arsenia/causa-copas.webp",
+        "alt": "Causa servida en copas",
+        "credit": "franzconde, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Causa_de_cangrejo.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/arsenia/pisco-flor.webp",
+        "alt": "Pisco sour con flor comestible",
+        "credit": "Missvain, CC BY 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Wit_%26_Wisdom_-_April_2022_-_Sarah_Stierch_02.jpg",
+        "focus": "50% 50%"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "El plato, antes de llegar a tu mesa",
+    "text": "Gíralo en 3D y descubre cada detalle de la presentación."
+  },
+  "tour": {
+    "title": "Conozca el salón antes de reservar",
+    "text": "Recorra el espacio y la entrada antes de su visita.",
+    "scenes": [
+      {
+        "name": "Terraza",
+        "src": "/tours/carbonero-mirador/terraza.webp",
+        "credit": "Kaitu, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Photosphere_in_Arcumeggia,_Piazza_Minoia.jpg",
+        "yaw": 150
+      },
+      {
+        "name": "Entrada",
+        "src": "/tours/carbonero-mirador/entrada.webp",
+        "credit": "Cmglee, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Wikimania2016_Esino_Lario_Rosa_delle_Alpi_photosphere.jpg",
+        "yaw": 25
+      }
+    ]
+  }
+}

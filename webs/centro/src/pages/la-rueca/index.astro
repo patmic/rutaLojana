@@ -1,0 +1,477 @@
+---
+/** La Rueca: the name is cross-stitched on the page, and the thread you choose restitches everything. */
+import '@fontsource-variable/karla';
+import Sitio from '../../kit/Sitio.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('la-rueca');
+const [s] = n.sedes;
+/** 5x7 bitmap letters, stitched at build time as one path of small crosses. */
+const L: Record<string, string> = {
+  L: '10000100001000010000100001000011111',
+  A: '01110100011000111111100011000110001',
+  R: '11110100011000111110101001001010001',
+  U: '10001100011000110001100011000101110',
+  E: '11111100001000011110100001000011111',
+  C: '01111100001000010000100001000001111',
+};
+/** One cross on the cell (x, y) of the cloth. */
+const cruz = (x: number, y: number) => `M${x + 0.14} ${y + 0.14}l.72.72m0-.72l-.72.72`;
+const cose = (texto: string) =>
+  [...texto].flatMap((letra, k) => [...L[letra]].flatMap((b, i) => (b === '1' ? [cruz(k * 6 + (i % 5), Math.floor(i / 5))] : [])));
+const palabras = [
+  { t: 'LA', c: 'la' },
+  { t: 'RUECA', c: 'rueca' },
+].map((x) => ({ ...x, ancho: x.t.length * 6 - 1, puntos: cose(x.t) }));
+/** The embroidered band repeats this square of 24 stitches: stepped diamonds and small flowers. */
+const LADO = 24;
+const celdas = [...Array(LADO * LADO)].map((_, i) => ({ x: i % LADO, y: Math.floor(i / LADO) }));
+const borda = ({ x, y }: { x: number; y: number }) => {
+  const dx = Math.abs(x - 11.5),
+    dy = Math.abs(y - 11.5),
+    d = dx + dy;
+  const flor = Math.min(x, LADO - 1 - x) + Math.min(y, LADO - 1 - y);
+  return d <= 2 || d === 5 || (d >= 9 && d <= 11) || (d === 7 && (dx < 1 || dy < 1)) || flor <= 2 || (flor === 4 && x % 23 && y % 23);
+};
+const tela = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${LADO} ${LADO}'><path fill='none' stroke='#000' stroke-width='.26' stroke-linecap='round' d='${celdas
+  .filter(borda)
+  .map(({ x, y }) => cruz(x, y))
+  .join('')}'/></svg>`;
+const hilos = [
+  ['Rojo', '#c8102e'],
+  ['Mostaza', '#b57200'],
+  ['Verde', '#19704a'],
+  ['Azul', '#1f4fa8'],
+  ['Fucsia', '#c2187a'],
+  ['Café', '#6d3f22'],
+];
+const cosas = [
+  { n: 'Lanas', d: 'Para tejer chalinas, gorros y cobijas.', f: 'ovillo' },
+  { n: 'Hilos', d: 'De bordar, de coser y de tejer.', f: 'hero' },
+  { n: 'Agujas y palillos', d: 'De todos los números.', f: 'agujas' },
+  { n: 'Botones y mercería', d: 'Lo pequeño que siempre hace falta.', f: 'estante' },
+];
+---
+
+<Sitio n={n} tours={['witsand_woolshop']}>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="hero__t">
+      <h1 aria-label="La Rueca">
+        {palabras.map((w, k) => (
+          <svg viewBox={`-0.3 -0.3 ${w.ancho + 0.6} 7.6`} class:list={['p', w.c]} aria-hidden="true">
+            {w.puntos.map((d, i) => (
+              <path d={d} style={`--i:${i + k * palabras[0].puntos.length}`} />
+            ))}
+          </svg>
+        ))}
+      </h1>
+      <div class="hilos" role="group" aria-label="Elige el color del hilo">
+        {hilos.map(([t, c], i) => (
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-c={c} data-n={t} aria-label={t} style={`--c:${c}`}></button>
+        ))}
+      </div>
+      <p>Lanas, hilos, bordados y mercería en la Azuay 160, centro de Loja.</p>
+      <div class="hero__b">
+        <a class="btn hilo" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Preguntar por WhatsApp
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <div class="greca" aria-hidden="true" style={`--greca:url("data:image/svg+xml,${encodeURIComponent(tela)}")`}></div>
+  </header>
+
+  <main id="contenido">
+    <section class="cosas">
+      <h2>Lo que hay en los cajones</h2>
+      <ul>
+        {cosas.map((c) => (
+          <li>
+            <a href={wa(n, `Hola La Rueca, busco ${c.n.toLowerCase()}: `)} target="_blank" rel="noopener">
+              <Foto id={`la-rueca/${c.f}`} sizes="(min-width:900px) 25vw, 50vw" />
+              <b>{c.n}</b>
+              <span>{c.d}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="muestra" data-p="pasa">
+      <h2>¿Tienes una muestra?</h2>
+      <p>Tómale una foto al hilo, al botón o a la tela. Te decimos si lo tenemos antes de que vengas.</p>
+      <a class="btn blanco" href={wa(n, 'Hola La Rueca, les envío una foto. ¿Tienen este color?')} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Enviar foto de la muestra
+      </a>
+    </section>
+
+    <section class="borda">
+      <Foto id="la-rueca/maquina" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <div>
+        <h2>Bordados por encargo</h2>
+        <p>Nombres, uniformes o un detalle para regalar. Escribe aquí qué quieres bordar.</p>
+        <label for="nom">Tu texto</label>
+        <input id="nom" maxlength="14" autocomplete="off" placeholder="Mamá" />
+        <div class="bastidor">
+          <span>Mamá</span>
+        </div>
+        <a class="btn hilo encarga" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Encargar este bordado
+        </a>
+      </div>
+    </section>
+
+    <section class="recorre">
+      <h2>Pasea por los estantes</h2>
+      <Recorrido escenas={[{ nombre: 'La tienda', id: 'witsand_woolshop', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Azuay 160" nota="Centro de Loja. Trae tu muestra." />
+</Sitio>
+
+<script>
+  import { elegido, elige, pon, uno } from '../../kit/cliente';
+  const campo = uno<HTMLInputElement>('#nom');
+  const hilos = uno('.hilos');
+  function pinta() {
+    const texto = campo.value.trim();
+    uno('.bastidor span').textContent = texto || 'Mamá';
+    const hilo = elegido(hilos).dataset.n!.toLowerCase();
+    pon(uno('.encarga'), `Hola La Rueca, quisiera bordar ${texto ? `"${texto}"` : 'un texto'} con hilo ${hilo}. ¿Cuánto cuesta?`);
+  }
+  elige(hilos, (b) => {
+    document.documentElement.style.setProperty('--hilo', b.dataset.c!);
+    pinta();
+  });
+  campo.addEventListener('input', pinta);
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --hilo: #c8102e;
+    --lino: #eef0ea;
+    --tinta: #1f2420;
+    --foco: var(--hilo);
+    --boton: var(--hilo);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --legal: #1f2420;
+    --legal-tinta: #c9cfc7;
+    --cierre: var(--lino);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--hilo);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Karla Variable', sans-serif;
+    font-size: 18px;
+    color: var(--tinta);
+    background: var(--lino);
+  }
+  h2 {
+    font-weight: 750;
+    letter-spacing: -0.055em;
+  }
+  .btn {
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  .hilo,
+  .ir {
+    background: var(--hilo);
+    color: #fff;
+  }
+  .blanco {
+    background: #fff;
+    color: var(--tinta);
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px var(--tinta);
+  }
+  .hilo,
+  .ir,
+  .muestra {
+    transition:
+      background-color 0.45s,
+      transform 0.16s;
+  }
+
+  /* Aida cloth: the woven grid real cross-stitch is made on. */
+  .hero {
+    background: radial-gradient(circle at 50% 50%, #c3c8bd 1.1px, transparent 1.4px) 0 0 / 9px 9px var(--lino);
+  }
+  .p {
+    display: block;
+    overflow: visible;
+  }
+  .p path {
+    fill: none;
+    stroke: var(--hilo);
+    stroke-width: 0.24;
+    stroke-linecap: round;
+    transition: stroke 0.45s;
+  }
+  .la {
+    width: 37.4%;
+    margin-bottom: min(5vw, 2.4svh);
+  }
+  .rueca {
+    width: 100%;
+  }
+  .greca {
+    grid-row: 2;
+    background: var(--hilo);
+    mask: var(--greca) 50% 100% / 216px;
+    transition: background-color 0.45s;
+  }
+  .mueve .greca {
+    mask-position: calc(50% + var(--p, 0) * 108px) 100%;
+  }
+  /* Every cross of the name is sewn on its own, and the band follows row by row. */
+  @media (prefers-reduced-motion: no-preference) {
+    .p path {
+      animation: puntada 0.01s calc(0.2s + var(--i) * 14ms) backwards;
+    }
+    .greca {
+      animation: hilera 2s 1s steps(24) backwards;
+    }
+  }
+  @keyframes puntada {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hilera {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  /* Words rest on plain cloth, so the weave does not cross them. */
+  .hero__t > :is(p, .abierto) {
+    width: fit-content;
+    background: var(--lino);
+  }
+  .hilos {
+    display: flex;
+    justify-content: space-between;
+    margin: clamp(14px, 3.4svh, 34px) 0 0;
+  }
+  @media (orientation: landscape) {
+    .hero__t {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 4vw;
+    }
+    .hero h1 {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+    }
+    .la {
+      width: 24.6%;
+      margin: 0;
+    }
+    .rueca {
+      width: 68.6%;
+    }
+    .hilos {
+      grid-area: 2 / 2 / 5 / 3;
+      align-self: end;
+      gap: 14px;
+    }
+    .hero p {
+      margin-top: clamp(12px, 3svh, 34px);
+    }
+  }
+  .hilos button {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: repeating-linear-gradient(35deg, rgb(255 255 255 / 0.22) 0 2px, transparent 2px 5px), var(--c);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hilos [aria-pressed='true'] {
+    box-shadow:
+      0 0 0 3px var(--lino),
+      0 0 0 6px var(--c);
+    transform: scale(0.84);
+  }
+
+  .cosas {
+    background: #fff;
+    padding: 76px var(--lado);
+  }
+  .cosas h2,
+  .muestra h2,
+  .borda h2,
+  .recorre h2 {
+    font-size: clamp(2.7rem, 12vw, 6rem);
+    line-height: 0.92;
+  }
+  .cosas ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 12px;
+    margin-top: 30px;
+  }
+  .cosas a {
+    display: grid;
+    gap: 4px;
+  }
+  .cosas .marco {
+    aspect-ratio: 4 / 5;
+    margin-bottom: 8px;
+  }
+  .cosas b {
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .cosas span {
+    line-height: 1.3;
+  }
+
+  .muestra {
+    background: var(--hilo);
+    color: #fff;
+    padding: 76px var(--lado);
+  }
+  /* A patch: its running stitch goes round while the section comes up. */
+  .muestra {
+    position: relative;
+  }
+  .muestra::after {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 2px dashed rgb(255 255 255 / 0.75);
+    pointer-events: none;
+    clip-path: inset(0 calc(100% - clamp(0, var(--p, 1) * 2.6 - 0.35, 1) * 100%) 0 0);
+  }
+  .muestra p,
+  .borda p {
+    margin: 18px 0 26px;
+    font-size: 1.18rem;
+    line-height: 1.45;
+  }
+
+  .borda .marco {
+    height: 82vw;
+  }
+  .borda > div {
+    padding: 50px 20px 76px;
+  }
+  .borda label {
+    font-weight: 700;
+  }
+  .borda input {
+    width: 100%;
+    height: 56px;
+    margin-top: 6px;
+    border: 0;
+    border-bottom: 2px solid var(--tinta);
+    background: transparent;
+    font: inherit;
+    font-size: 1.3rem;
+    border-radius: 0;
+  }
+  .bastidor {
+    width: min(74vw, 330px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 13px solid #c89a62;
+    margin: 28px auto;
+    background-color: #fff;
+    background-image: radial-gradient(circle, #dfe2da 1.1px, transparent 1.4px);
+    background-size: 9px 9px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 2px #a97c45,
+      inset 0 0 0 2px #a97c45;
+  }
+  .bastidor span {
+    font:
+      italic 700 clamp(1.7rem, 9vw, 2.9rem) / 1.1 'Karla Variable',
+      sans-serif;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--hilo);
+    background: repeating-linear-gradient(62deg, var(--hilo) 0 2px, transparent 2px 4px);
+    -webkit-background-clip: text;
+    background-clip: text;
+    text-align: center;
+    padding: 6px;
+    overflow-wrap: anywhere;
+  }
+  .encarga {
+    width: 100%;
+  }
+  .recorre {
+    background: #fff;
+  }
+
+  @media (min-width: 900px) {
+    .hilos button {
+      width: 58px;
+      height: 58px;
+    }
+    .cosas {
+      padding: 120px var(--lado);
+    }
+    .cosas ul {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-top: 50px;
+    }
+    .muestra {
+      padding: 110px var(--lado);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .muestra h2 {
+      grid-row: 1 / 3;
+    }
+    .muestra .btn {
+      justify-self: start;
+    }
+    .borda {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .borda .marco {
+      height: 100%;
+    }
+    .borda > div {
+      padding: 100px max(32px, 5vw);
+    }
+    .encarga {
+      width: auto;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hilos button:hover {
+      transform: rotate(40deg);
+    }
+  }
+</style>

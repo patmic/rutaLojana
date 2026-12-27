@@ -1,0 +1,420 @@
+---
+/** Barbaros Barber: blackletter, three choices, one booking message. */
+import '@fontsource/pirata-one';
+import '@fontsource-variable/archivo/wdth.css';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('barbaros');
+const [s] = n.sedes;
+const servicios = ['Corte', 'Barba', 'Corte y barba', 'Diseño'];
+const horas = ['Mañana', 'Tarde', 'Después del trabajo'];
+const fmt = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <Foto id="barbaros/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" foco="40% 50%" />
+    <div class="hero__t hero__t--fila">
+      <h1 class="tajo">
+        <span>Barbaros</span>
+        <span aria-hidden="true">Barbaros</span>
+      </h1>
+      <p data-entra style="--i:1">
+        Barbería en la Bolívar y Colón. Entras bárbaro, sales igual pero peinado.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn sangre" href="#turno">
+          Pedir turno
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="turno" id="turno">
+      <h2>¿Qué te hacemos?</h2>
+      <div class="serv" data-g="s" role="group" aria-label="Servicio">
+        {servicios.map((x, i) => (
+          <button type="button" aria-pressed={i === 2 ? 'true' : 'false'}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <h3>¿Qué día?</h3>
+      <div class="dias" data-g="d" data-fmt={fmt.join(',')} role="group" aria-label="Día"></div>
+      <h3>¿A qué hora?</h3>
+      <div class="horas" data-g="h" role="group" aria-label="Hora">
+        {horas.map((x, i) => (
+          <button type="button" aria-pressed={i === 1 ? 'true' : 'false'}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <a class="btn sangre" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Pedir este turno
+      </a>
+      <p>Te confirmamos la hora exacta por WhatsApp.</p>
+    </section>
+
+    <section class="tribu">
+      <Foto id="barbaros/melena" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <Foto id="barbaros/canas" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <h2>Largo, corto o de vikingo</h2>
+    </section>
+
+    <section class="oficio">
+      <Foto id="barbaros/silla" sizes="100vw" />
+      <div>
+        <h2>Trae la foto</h2>
+        <p>De un actor, de tu primo o de ti hace diez años. Mándala antes y hablamos de cómo queda en tu cabeza.</p>
+        <a class="btn hueso" href={wa(n, 'Hola Barbaros, quiero un corte como el de esta foto:')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Mandar la foto
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Bolívar y Colón" nota="A una cuadra del parque central." />
+</Sitio>
+
+<script>
+  import { dicho, eleccion, elige, pon, todos, uno } from '../../kit/cliente';
+  const dias = uno<HTMLElement>('.dias');
+  const SEMANA = dias.dataset.fmt!.split(',');
+
+  // The next six open days; the shop rests on Sunday.
+  const hoy = new Date();
+  dias.innerHTML = Array.from({ length: 7 }, (_, i) => new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i))
+    .map((dia, i) => ({
+      dia,
+      nombre: ['hoy', 'mañana'][i] ?? `el ${dia.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric' })}`,
+    }))
+    .filter(({ dia }) => dia.getDay() !== 0)
+    .map(
+      ({ dia, nombre }, i) =>
+        `<button type="button" aria-pressed="${i === 0}" data-t="${nombre}"><span>${SEMANA[dia.getDay()]}</span><b>${dia.getDate()}</b></button>`,
+    )
+    .join('');
+
+  const pinta = () =>
+    pon(
+      uno('.turno [data-wa]'),
+      `Hola Barbaros, quisiera un turno.\n• Servicio: ${dicho(eleccion('s'))}\n• Día: ${eleccion('d').dataset.t}\n• Hora: ${dicho(eleccion('h'))}`,
+    );
+  todos('[data-g]').forEach((grupo) => elige(grupo, pinta));
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --ne: #0b0b0b;
+    --hueso: #ece7dc;
+    --sangre: #c41414;
+    --foco: var(--sangre);
+    --boton: var(--sangre);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --legal: #0b0b0b;
+    --velo: #0b0b0b;
+    --cierre: var(--ne);
+    --cierre-tinta: var(--hueso);
+    --pin: var(--sangre);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Archivo Variable', sans-serif;
+    font-stretch: 88%;
+    background: var(--ne);
+    color: var(--hueso);
+  }
+  h1,
+  h2,
+  .serv button {
+    font-family: 'Pirata One', serif;
+    font-weight: 400;
+  }
+  .btn {
+    border-radius: 0;
+    font-weight: 700;
+  }
+  .sangre,
+  .ir {
+    background: var(--sangre);
+    color: #fff;
+  }
+  .hueso {
+    background: var(--hueso);
+    color: #0b0b0b;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px var(--hueso);
+  }
+
+  .hero__f {
+    filter: grayscale(0.55) contrast(1.06);
+  }
+  .hero h1 {
+    font-size: min(29.5vw, 21svh);
+    line-height: 0.76;
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin-top: clamp(18px, 3.4svh, 30px);
+  }
+
+  /* The name is cut by the razor: a red edge crosses it and the two halves slip apart, more as the page leaves. */
+  .tajo {
+    position: relative;
+    width: max-content;
+  }
+  .tajo span {
+    display: block;
+    clip-path: polygon(-5% -20%, 105% -20%, 105% 38%, -5% 60%);
+    transform: translateX(calc(0.016em + var(--p, 0) * 0.5em));
+  }
+  .tajo span + span {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(-5% 62%, 105% 40%, 105% 130%, -5% 130%);
+    transform: translateX(calc(-0.016em - var(--p, 0) * 0.5em));
+  }
+  .tajo::after {
+    content: '';
+    position: absolute;
+    left: -4%;
+    right: -4%;
+    top: 50%;
+    height: 3px;
+    background: var(--sangre);
+    rotate: -3.1deg;
+    transform-origin: 0 50%;
+    opacity: 0;
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(27.5vw, 48svh);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tajo span {
+      animation: resbala 0.9s 0.85s var(--suave) backwards;
+    }
+    .tajo::after {
+      animation: navaja 0.75s 0.4s cubic-bezier(0.77, 0, 0.175, 1) backwards;
+    }
+  }
+  @keyframes resbala {
+    from {
+      transform: none;
+    }
+  }
+  @keyframes navaja {
+    from {
+      transform: scaleX(0);
+      opacity: 1;
+    }
+    80% {
+      transform: none;
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  .turno {
+    background: var(--hueso);
+    color: #0b0b0b;
+    padding: 78px var(--lado);
+  }
+  .turno h2,
+  .tribu h2,
+  .oficio h2 {
+    font-size: clamp(4rem, 19vw, 11rem);
+    line-height: 0.82;
+  }
+  .serv {
+    display: grid;
+    margin: 26px 0 30px;
+  }
+  .serv button {
+    position: relative;
+    text-align: left;
+    font-size: 2.7rem;
+    line-height: 1;
+    min-height: 66px;
+    border-bottom: 2px solid #0b0b0b;
+    padding: 6px 0;
+    transition:
+      padding 0.25s,
+      background-color 0.2s;
+  }
+  .serv [aria-pressed='true'] {
+    background: #0b0b0b;
+    color: var(--hueso);
+    padding-left: 16px;
+  }
+  .turno h3 {
+    font-size: 1.12rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .dias {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    margin-bottom: 26px;
+  }
+  .dias button {
+    min-height: 72px;
+    box-shadow: inset 0 0 0 2px #0b0b0b;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+  }
+  .dias b {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+  .dias span {
+    font-size: 15px;
+  }
+  .horas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .horas button {
+    min-height: 50px;
+    padding: 0 16px;
+    box-shadow: inset 0 0 0 2px #0b0b0b;
+    font-weight: 650;
+  }
+  .dias [aria-pressed='true'],
+  .horas [aria-pressed='true'] {
+    background: var(--sangre);
+    color: #fff;
+    box-shadow: none;
+  }
+  .turno .btn {
+    width: 100%;
+    margin: 28px 0 14px;
+  }
+
+  .tribu {
+    display: grid;
+  }
+  .tribu .marco {
+    height: 112vw;
+  }
+  .tribu .marco img {
+    object-position: 50% 20%;
+  }
+  .tribu h2 {
+    padding: 40px var(--lado) 70px;
+    color: var(--hueso);
+  }
+  .oficio {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+  }
+  .oficio > * {
+    grid-area: 1 / 1;
+  }
+  .oficio .marco {
+    height: 100%;
+    min-height: 84svh;
+    z-index: -1;
+    filter: brightness(0.6);
+  }
+  .oficio > div {
+    align-self: end;
+    padding: 60px var(--lado) 50px;
+    background: linear-gradient(to top, rgb(11 11 11 / 0.92) 55%, transparent);
+  }
+  .oficio p {
+    margin: 18px 0 24px;
+    font-size: 1.16rem;
+    line-height: 1.45;
+  }
+  .horario .hoy {
+    color: #ff6d6d;
+  }
+
+  @media (min-width: 900px) {
+    .turno {
+      padding: 120px var(--lado);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      align-content: center;
+    }
+    .turno h2 {
+      grid-column: 1 / -1;
+      margin-bottom: 40px;
+    }
+    .serv {
+      grid-column: 1;
+      grid-row: 2 / 9;
+      margin: 0;
+      align-self: start;
+    }
+    .serv button {
+      font-size: 5rem;
+      min-height: 100px;
+    }
+    .turno > :not(h2, .serv) {
+      grid-column: 2;
+    }
+    .dias button {
+      min-height: 92px;
+    }
+    .turno .btn {
+      width: auto;
+      justify-self: start;
+    }
+    .tribu {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tribu .marco {
+      height: 54vw;
+    }
+    .tribu h2 {
+      grid-column: 1 / -1;
+      padding: 80px var(--lado) 100px;
+      font-size: 10.6vw;
+      white-space: nowrap;
+    }
+    .oficio > div {
+      padding: 140px var(--lado) 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .oficio h2 {
+      grid-row: 1 / 3;
+    }
+    .oficio .btn {
+      justify-self: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .serv button:hover {
+      padding-left: 16px;
+    }
+  }
+</style>

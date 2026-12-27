@@ -1,0 +1,38 @@
+---
+/** A heavy bag that answers to a tap: it swings from its chain and counts the hits. */
+import Split from '../../components/Split.astro';
+---
+<section class="moment to-moment">
+  <div class="moment__art" aria-hidden="true"><div class="to-flash"></div></div>
+  <button class="to-bag" type="button" aria-label="Pégale al saco">
+    <svg viewBox="0 0 300 640" aria-hidden="true">
+      <path d="M150 -1200V-30M150 -30L62 62M150 -30L238 62M150 -30V54" stroke="#8b8178" stroke-width="9" stroke-dasharray="17 7" fill="none" />
+      <circle cx="150" cy="-30" r="14" fill="none" stroke="#c9beb0" stroke-width="8" />
+      <path d="M34 78C34 50 266 50 266 78V590C266 630 34 630 34 590Z" fill="#cf1f1a" />
+      <path d="M34 78C34 50 92 57 96 57V619C92 619 34 618 34 590Z" fill="#7f0f0c" opacity=".55" /><path d="M212 58C240 61 266 66 266 78V590C266 606 240 613 212 616Z" fill="#ff5a48" opacity=".45" />
+      <ellipse cx="150" cy="78" rx="116" ry="21" fill="#5d0b09" />
+      <path d="M34 150C80 170 220 170 266 150V186C220 206 80 206 34 186ZM34 500C80 520 220 520 266 500V536C220 556 80 556 34 536Z" fill="#14110f" />
+      <text x="150" y="322" font-size="92" fill="#fff6ea" data-word>DALE</text>
+      <text x="150" y="428" font-size="92" fill="#fff6ea" data-count>AQUÍ</text>
+    </svg>
+  </button>
+  <div class="wrap"><p class="moment__text"><Split text="Pega duro, entrena <em>sin excusas</em>." /></p></div>
+</section>
+<script>
+  const bag = document.querySelector<HTMLButtonElement>('.to-bag');
+  const flash = document.querySelector<HTMLElement>('.to-flash');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let hits = 0;
+  bag?.addEventListener('click', (e) => {
+    hits += 1;
+    bag.querySelector('[data-word]')!.textContent = hits === 1 ? 'GOLPE' : 'GOLPES';
+    bag.querySelector('[data-count]')!.textContent = String(hits);
+    if (calm) return;
+    // It flies away from the side that was hit, then settles like a pendulum.
+    const box = bag.getBoundingClientRect();
+    const away = e.clientX && e.clientX > box.left + box.width / 2 ? 1 : -1;
+    bag.animate([0, 15, -11, 7, -4, 2, 0].map((a) => ({ transform: `rotate(${a * away}deg)` })), { duration: 2600, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' });
+    flash?.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    navigator.vibrate?.(18);
+  });
+</script>

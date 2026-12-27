@@ -1,0 +1,49 @@
+---
+/** Large photos side by side, moved with the finger or the arrows. Each one opens the viewer or WhatsApp. */
+import type { Tenant } from '../lib/schema';
+import { whatsappHref } from '../lib/links';
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import Split from './Split.astro';
+
+interface Props { tenant: Tenant; }
+const { tenant: t } = Astro.props;
+const book = t.lookbook;
+---
+{book && (
+  <section class="section looks" id="trajes" aria-labelledby="looks-title">
+    <div class="wrap">
+      <div class="looks__head">
+        <div data-r="head">
+          <h2 id="looks-title"><Split text={book.title} /></h2>
+          {book.text && <p>{book.text}</p>}
+        </div>
+        <div class="looks__arrows">
+          <button type="button" data-look="-1" aria-label="Anterior">←</button>
+          <button type="button" data-look="1" aria-label="Siguiente">→</button>
+        </div>
+      </div>
+      <div class="looks__strip" tabindex="0" aria-label="Trajes">
+        {book.looks.map((l, n) => (
+          <article class="look">
+            <Photo photo={l.photo} label={l.title} reveal={Math.min(n, 3)} />
+            <div class="look__text">
+              <h3>{l.title}</h3>
+              {l.text && <p>{l.text}</p>}
+              <a href={whatsappHref(t.locations[0], `Hola, vi "${l.title}" en su web y quiero uno así, a mi medida.`)} target="_blank" rel="noopener"><Icon name="whatsapp" />Quiero uno así</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('.looks').forEach((s) => {
+    const strip = s.querySelector<HTMLElement>('.looks__strip')!;
+    s.querySelectorAll<HTMLButtonElement>('[data-look]').forEach((b) =>
+      b.addEventListener('click', () => strip.scrollBy({ left: Number(b.dataset.look) * strip.querySelector<HTMLElement>('.look')!.offsetWidth, behavior: 'smooth' })),
+    );
+  });
+</script>

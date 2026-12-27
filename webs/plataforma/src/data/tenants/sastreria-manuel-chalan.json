@@ -1,0 +1,417 @@
+{
+  "slug": "sastreria-manuel-chalan",
+  "name": "Manuel Chalán",
+  "shortName": "Manuel Chalán",
+  "rubro": "sastreria",
+  "theme": "chalan",
+  "tagline": "Trajes hechos a tu medida, en el centro de Loja.",
+  "intro": "Ropa hecha a la medida para quien busca algo distinto a lo que cuelga en los almacenes.",
+  "cuisine": [
+    "Sastrería a medida"
+  ],
+  "locations": [
+    {
+      "address": "Imbabura, entre Bolívar y Sucre",
+      "mapsQuery": "Sastrería Manuel Chalan Loja, Imbabura, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=17589941484639445445",
+      "lat": -3.9942613,
+      "lng": -79.2025543,
+      "phone": "+593999561772",
+      "phoneDisplay": "099 956 1772",
+      "whatsappConfirmed": false,
+      "hours": [
+        {
+          "days": "Lunes a viernes",
+          "time": "9:00 – 19:00"
+        },
+        {
+          "days": "Sábado",
+          "time": "9:00 – 13:30"
+        },
+        {
+          "days": "Domingo",
+          "time": "Cerrado"
+        }
+      ],
+      "openingHours": [
+        "Mo-Fr 09:00-19:00",
+        "Sa 09:00-13:30"
+      ]
+    }
+  ],
+  "lookbook": {
+    "title": "Elige cómo quieres verte",
+    "text": "Toca una foto para verla en grande.",
+    "looks": [
+      {
+        "photo": {
+          "src": "/photos/sastreria-manuel-chalan/saco-vino.webp",
+          "credit": "Autor desconocido, CC0, rawpixel",
+          "source": "https://www.rawpixel.com/image/5926891/free-businessman-suit-public-domain-cc0-photo",
+          "alt": "Hombre con saco de lino color vino, corbata y pañuelo"
+        },
+        "title": "Saco color vino",
+        "text": "Con carácter, para una fiesta o una cena."
+      },
+      {
+        "photo": {
+          "src": "/photos/sastreria-manuel-chalan/traje-azul.webp",
+          "credit": "The Lazy Artist Gallery, CC0, stocksnap",
+          "source": "https://stocksnap.io/photo/businessman-blue-FOLKDZDLON",
+          "alt": "Hombre de perfil con traje azul y corbata"
+        },
+        "title": "Traje azul",
+        "text": "El que nunca falla: trabajo, boda o grado."
+      },
+      {
+        "photo": {
+          "src": "/photos/sastreria-manuel-chalan/saco-gris.webp",
+          "credit": "Burst, CC0, stocksnap",
+          "source": "https://stocksnap.io/photo/businessman-thinking-TGG4JHNHB8",
+          "alt": "Hombre con saco gris en una oficina",
+          "focus": "60% 30%"
+        },
+        "title": "Saco gris",
+        "text": "Sobrio y fácil de combinar."
+      },
+      {
+        "photo": {
+          "src": "/photos/sastreria-manuel-chalan/saco-verde.webp",
+          "credit": "Autor desconocido, CC0, rawpixel",
+          "source": "https://www.rawpixel.com/image/5921026/photo-image-public-domain-blue-person",
+          "alt": "Saco verde azulado con camisa a cuadros y pañuelo",
+          "focus": "60% 40%"
+        },
+        "title": "Saco verde",
+        "text": "Sin corbata, para todos los días."
+      },
+      {
+        "photo": {
+          "src": "/photos/sastreria-manuel-chalan/traje-calle.webp",
+          "credit": "ISO Republic, CC0, stocksnap",
+          "source": "https://stocksnap.io/photo/businessman-contact-QCHFC9BKIF",
+          "alt": "Hombre con traje azul a cuadros caminando por la calle",
+          "focus": "75% 50%"
+        },
+        "title": "Azul a cuadros",
+        "text": "Dibujo discreto que se nota de cerca."
+      }
+    ]
+  },
+  "maker": {
+    "title": "La mano detrás del traje",
+    "text": "En un traje a medida la tela se corta para una sola persona: tus hombros, tu postura, tu forma de moverte.",
+    "photo": {
+      "src": "/photos/sastreria-manuel-chalan/oficio.webp",
+      "alt": "Un sastre cosiendo a máquina en su taller",
+      "credit": "Maja Stosic, CC BY-SA 3.0 rs, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Tailor_of_Folk_Suits.jpg"
+    },
+    "steps": [
+      {
+        "title": "Medidas",
+        "text": "El sastre toma tu cuerpo, no una talla."
+      },
+      {
+        "title": "Tela y corte",
+        "text": "Eliges color, tejido y estilo."
+      },
+      {
+        "title": "Prueba",
+        "text": "Te lo pones a medio hacer y se corrige."
+      },
+      {
+        "title": "Entrega",
+        "text": "Sale listo, a tu medida."
+      }
+    ]
+  },
+  "catalog": {
+    "intro": "Cuéntanos la ocasión y la fecha. El precio depende de la tela y del trabajo.",
+    "detailPages": true,
+    "categories": [
+      {
+        "name": "A medida",
+        "items": [
+          {
+            "name": "Traje completo",
+            "description": "Saco y pantalón cortados para ti.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/sastreria-manuel-chalan/traje-azul.webp",
+              "credit": "The Lazy Artist Gallery, CC0, stocksnap",
+              "source": "https://stocksnap.io/photo/businessman-blue-FOLKDZDLON",
+              "alt": "Hombre de perfil con traje azul y corbata"
+            },
+            "details": {
+              "story": [
+                "El traje a medida empieza de cero: un patrón con tus medidas, no una talla que se arregla.",
+                "La diferencia se ve en tres puntos: el hombro que no sobra, la manga que deja ver la camisa y el pantalón que cae recto."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Toma de medidas",
+                "Elección de tela",
+                "Prueba y ajustes"
+              ]
+            }
+          },
+          {
+            "name": "Traje de novio",
+            "description": "Para el día que más fotos te van a tomar.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/sastreria-manuel-chalan/hero.webp",
+              "credit": "Autor desconocido, CC0, rawpixel",
+              "source": "https://www.rawpixel.com/image/3285100/free-photo-image-man-business-law",
+              "alt": "Hombre ajustándose la corbata, con traje gris",
+              "focus": "60% 40%"
+            },
+            "details": {
+              "story": [
+                "El traje de novio se piensa junto con la ceremonia: la hora, el lugar y el color del vestido o la decoración.",
+                "Conviene empezar con tiempo, para llegar a la última prueba sin apuro."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Asesoría de color y tela",
+                "Pruebas antes de la boda"
+              ]
+            }
+          },
+          {
+            "name": "Saco o blazer",
+            "description": "Una sola prenda que cambia todo.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/sastreria-manuel-chalan/saco-vino.webp",
+              "credit": "Autor desconocido, CC0, rawpixel",
+              "source": "https://www.rawpixel.com/image/5926891/free-businessman-suit-public-domain-cc0-photo",
+              "alt": "Hombre con saco de lino color vino, corbata y pañuelo"
+            },
+            "details": {
+              "story": [
+                "Un buen saco se usa con pantalón de vestir o con jean. Por eso suele ser la primera prenda a medida."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Toma de medidas",
+                "Elección de tela y botones"
+              ]
+            }
+          },
+          {
+            "name": "Pantalón de vestir",
+            "description": "Con el largo y la cintura exactos.",
+            "details": {
+              "story": [
+                "El pantalón es donde más se nota la talla equivocada. A medida, cae recto y no aprieta al sentarse."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Toma de medidas",
+                "Elección de tela"
+              ]
+            }
+          },
+          {
+            "name": "Chaleco",
+            "description": "La tercera pieza del traje.",
+            "details": {
+              "story": [
+                "El chaleco ordena la figura y permite quitarse el saco sin perder elegancia."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Toma de medidas",
+                "Tela a juego o en contraste"
+              ]
+            }
+          },
+          {
+            "name": "Camisa a medida",
+            "description": "Cuello, puño y largo a tu gusto.",
+            "photo": {
+              "src": "/photos/sastreria-manuel-chalan/puno.webp",
+              "credit": "Autor desconocido, CC0, rawpixel",
+              "source": "https://www.rawpixel.com/image/3284236/free-photo-image-mens-jewelry-businessman-accessory",
+              "alt": "Puño de camisa con gemelo bajo la manga de un traje azul"
+            },
+            "details": {
+              "story": [
+                "En la camisa mandan el cuello y el puño: son lo que asoma bajo el saco."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Toma de medidas",
+                "Elección de cuello y puño"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Arreglos y ocasiones",
+        "note": "Servicios de ejemplo: se confirman con el sastre.",
+        "items": [
+          {
+            "name": "Arreglos y ajustes",
+            "description": "Para que vuelva a quedarte bien.",
+            "details": {
+              "story": [
+                "Entallar un saco, subir una basta o ajustar una cintura puede rescatar una prenda buena."
+              ],
+              "steps": [
+                "Traes la prenda.",
+                "Te la pones y se marca.",
+                "Se hace el arreglo.",
+                "La retiras lista."
+              ],
+              "includes": [
+                "Revisión de la prenda",
+                "Marcado sobre tu cuerpo"
+              ]
+            }
+          },
+          {
+            "name": "Trajes de grado",
+            "description": "Para el título y la foto.",
+            "details": {
+              "story": [
+                "El grado suele ser el primer traje propio. Uno bien cortado sirve después para entrevistas y bodas."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Toma de medidas",
+                "Elección de tela"
+              ]
+            }
+          },
+          {
+            "name": "Uniformes y grupos",
+            "description": "Mismo corte, cada quien con su medida.",
+            "details": {
+              "story": [
+                "Para empresas, coros o cortes de honor: una sola tela y las medidas de cada persona."
+              ],
+              "steps": [
+                "Nos escribes y agendamos la toma de medidas.",
+                "Eliges la tela y el corte con el sastre.",
+                "Te pruebas la prenda y se ajusta.",
+                "La retiras lista para usar."
+              ],
+              "includes": [
+                "Medidas por persona",
+                "Tela única para el grupo"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "features": [
+    "Hecho a tu medida",
+    "Pruebas y ajustes",
+    "Bodas y grados",
+    "En el centro de Loja"
+  ],
+  "whatsappMessage": "Hola, quisiera agendar una toma de medidas.",
+  "photos": {
+    "hero": {
+      "src": "/photos/sastreria-manuel-chalan/hero.webp",
+      "credit": "Autor desconocido, CC0, rawpixel",
+      "source": "https://www.rawpixel.com/image/3285100/free-photo-image-man-business-law",
+      "alt": "Hombre ajustándose la corbata, con traje gris",
+      "focus": "60% 40%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/sastreria-manuel-chalan/solapa.webp",
+        "alt": "Ojal bordado a mano en la solapa de un saco gris",
+        "credit": "Cantabrucu, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Spanish_tailoring_lapel.jpg"
+      },
+      {
+        "src": "/photos/sastreria-manuel-chalan/puno.webp",
+        "credit": "Autor desconocido, CC0, rawpixel",
+        "source": "https://www.rawpixel.com/image/3284236/free-photo-image-mens-jewelry-businessman-accessory",
+        "alt": "Puño de camisa con gemelo bajo la manga de un traje azul"
+      },
+      {
+        "src": "/photos/sastreria-manuel-chalan/solapa-cafe.webp",
+        "alt": "Ojal en la solapa de un saco café",
+        "credit": "Cantabrucu, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:English_tailoring_lapel.jpg"
+      },
+      {
+        "src": "/photos/sastreria-manuel-chalan/saco-vino.webp",
+        "credit": "Autor desconocido, CC0, rawpixel",
+        "source": "https://www.rawpixel.com/image/5926891/free-businessman-suit-public-domain-cc0-photo",
+        "alt": "Hombre con saco de lino color vino, corbata y pañuelo"
+      },
+      {
+        "src": "/photos/sastreria-manuel-chalan/saco-verde.webp",
+        "credit": "Autor desconocido, CC0, rawpixel",
+        "source": "https://www.rawpixel.com/image/5921026/photo-image-public-domain-blue-person",
+        "alt": "Saco verde azulado con camisa a cuadros y pañuelo",
+        "focus": "60% 40%"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Entra a la sastrería",
+    "text": "Mira las telas y el espacio donde te toman las medidas.",
+    "scenes": [
+      {
+        "name": "Telas",
+        "src": "/tours/sastreria/telas.webp",
+        "yaw": -20,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/witsand_woolshop"
+      },
+      {
+        "name": "Sala",
+        "src": "/tours/sastreria/sala.webp",
+        "yaw": 10,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/decor_shop"
+      }
+    ]
+  }
+}

@@ -1,0 +1,127 @@
+---
+/**
+ * Internal status board (not linked from any business page): what each demo already has, computed
+ * from the same data that builds the pages, so it can never disagree with them.
+ */
+import { getTenants } from '../lib/tenants';
+import { itemPath } from '../lib/links';
+import { isFood } from '../rubros';
+import type { Tenant } from '../lib/schema';
+
+const PAUSED = ['salon-lolita', 'cafe-indera']; // on hold by decision of 2026-12-21
+
+/** yes = done, part = started, no = missing, na = this kind of business does not need it */
+type State = 'yes' | 'part' | 'no' | 'na';
+interface Cell { state: State; note?: string }
+const yes = (ok: unknown, note?: string): Cell => ({ state: ok ? 'yes' : 'no', note });
+const count = (n: number, total: number): Cell => ({ state: n === 0 ? 'no' : n < total ? 'part' : 'yes', note: `${n} de ${total}` });
+const NA: Cell = { state: 'na' };
+
+const items = (t: Tenant) => t.catalog.categories.flatMap((c) => c.items);
+const FEATURES: { name: string; group: string; of: (t: Tenant) => Cell }[] = [
+  { group: 'Menú o servicios', name: 'Ficha al tocar', of: (t) => yes(t.catalog.detailPages) },
+  { group: 'Menú o servicios', name: 'Textos de fichas', of: (t) => count(items(t).filter((i) => i.details).length, items(t).length) },
+  { group: 'Menú o servicios', name: 'Con foto', of: (t) => count(items(t).filter((i) => i.photo).length, items(t).length) },
+  { group: 'Pedidos', name: 'Lista y hoja de pedido', of: (t) => (isFood(t.rubro) ? yes(t.catalog.ordering) : NA) },
+  { group: 'Visual', name: '3D', of: (t) => (isFood(t.rubro) ? yes(t.model3d) : NA) },
+  { group: 'Visual', name: 'Recorrido 360°', of: (t) => yes(t.tour) },
+  { group: 'Visual', name: 'Galería', of: (t) => yes(t.photos.gallery.length, `${t.photos.gallery.length} fotos`) },
+  { group: 'Falta del dueño', name: 'WhatsApp', of: (t) => (t.locations.every((l) => l.whatsappConfirmed) ? yes(true) : { state: 'no', note: 'por confirmar' }) },
+  { group: 'Falta del dueño', name: 'Horario', of: (t) => yes(t.locations.every((l) => l.openingHours.length)) },
+  { group: 'Falta del dueño', name: 'Precios', of: (t) => count(items(t).filter((i) => i.price !== undefined).length, items(t).length) },
+  { group: 'Falta del dueño', name: 'Fotos propias', of: (t) => yes(![t.photos.hero, ...t.photos.gallery].some((p) => p?.credit)) },
+  { group: 'Falta del dueño', name: '3D propio', of: (t) => (isFood(t.rubro) ? yes(t.model3d?.src) : NA) },
+];
+const EVERYWHERE = [
+  'Secciones que crecen y se achican al deslizar', 'Fotos en pantalla completa con zoom', 'Botón de WhatsApp con mensaje listo',
+  'Consultar por cada producto', 'Cómo llegar, mapa y teléfono', 'Vista previa al compartir el enlace', '"Abierto ahora" donde se conoce el horario', 'Diseño propio por negocio',
+];
+const MARK: Record<State, string> = { yes: '✓', part: '◐', no: '✗', na: '–' };
+const WORD: Record<State, string> = { yes: 'Está', part: 'A medias', no: 'Falta', na: 'No aplica' };
+
+// The staff link carries a key, so it is shown only while working on this PC and never reaches a build.
+const staffKey = import.meta.env.DEV ? (await import('../server/orders/store.ts')).staffKey : undefined;
+
+const rows = getTenants()
+  .map((t) => {
+    const cells = FEATURES.map((f) => f.of(t));
+    const ours = cells.filter((c, i) => FEATURES[i].group !== 'Falta del dueño' && c.state !== 'na');
+    const first = items(t).find((i) => i.photo) ?? items(t)[0];
+    return { t, cells, first, paused: PAUSED.includes(t.slug), done: ours.filter((c) => c.state === 'yes').length, total: ours.length };
+  })
+  .sort((a, b) => Number(a.paused) - Number(b.paused) || Number(isFood(b.t.rubro)) - Number(isFood(a.t.rubro)) || a.t.name.localeCompare(b.t.name));
+const groups = [...new Set(FEATURES.map((f) => f.group))].map((g) => ({ g, span: FEATURES.filter((f) => f.group === g).length }));
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Control de demos</title>
+    <style>
+      :root { --ink: #1b1f24; --muted: #626b76; --line: #e2e6ea; --yes: #17703a; --part: #8a5a00; --no: #b3261e; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 32px clamp(16px, 3vw, 48px) 64px; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: #fafbfc; }
+      h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -0.02em; }
+      p { margin: 0; color: var(--muted); max-width: 70ch; }
+      .key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 18px 0; font-size: 14px; }
+      .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+      table { border-collapse: collapse; width: 100%; font-size: 14px; }
+      th, td { padding: 12px 10px; text-align: center; border-bottom: 1px solid var(--line); }
+      tbody tr:last-child > * { border-bottom: 0; }
+      thead th { font-weight: 600; vertical-align: bottom; min-width: 82px; line-height: 1.25; }
+      thead tr:first-child th { color: var(--muted); font-size: 13px; }
+      .edge { border-left: 1px solid var(--line); }
+      .who { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; min-width: 230px; }
+      .who a { color: var(--ink); font-size: 16px; font-weight: 650; text-underline-offset: 3px; }
+      .who small { display: block; color: var(--muted); font-weight: 400; }
+      .who small a { font-size: 13px; font-weight: 500; color: var(--muted); }
+      tbody tr:hover > * { background: #f5f7f9; }
+      .paused > * { opacity: 0.6; }
+      b { font-size: 18px; line-height: 1; }
+      .yes b { color: var(--yes); } .part b { color: var(--part); } .no b { color: var(--no); } .na b { color: #a5adb6; }
+      td a { display: inline-block; padding: 4px 0; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; text-underline-offset: 3px; }
+      td small { display: block; color: var(--muted); white-space: nowrap; }
+      .total { font-weight: 700; font-variant-numeric: tabular-nums; }
+      h2 { margin: 36px 0 10px; font-size: 20px; }
+      ul { margin: 0; padding-left: 20px; columns: 2 300px; }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      @media (max-width: 700px) { .who { min-width: 160px; } }
+    </style>
+  </head>
+  <body>
+    <h1>Control de demos</h1>
+    <p>Toca un negocio para abrir su página en otra pestaña. La tabla se calcula sola con los datos de cada web.</p>
+    <div class="key">
+      {(Object.keys(MARK) as State[]).map((s) => <span class={s}><b>{MARK[s]}</b> {WORD[s]}</span>)}
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th class="who" rowspan="2" scope="col">Negocio</th><th rowspan="2" scope="col">Listo</th>{groups.map((g) => <th class="edge" colspan={g.span} scope="colgroup">{g.g}</th>)}</tr>
+          <tr>{FEATURES.map((f, i) => <th scope="col" class:list={[FEATURES[i - 1]?.group !== f.group && 'edge']}>{f.name}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr class:list={[r.paused && 'paused']}>
+              <th class="who" scope="row">
+                <a href={`/${r.t.slug}/`} target="_blank" rel="noopener">{r.t.name}</a>
+                <small>{r.t.rubro}{r.paused && ' · en pausa'}{r.t.catalog.detailPages && <> · <a href={itemPath(r.t.slug, r.first.name)} target="_blank" rel="noopener">ver una ficha</a></>}</small>
+              </th>
+              <td class="total">{r.done}/{r.total}</td>
+              {r.cells.map((c, i) => (
+                <td class:list={[c.state, FEATURES[i - 1]?.group !== FEATURES[i].group && 'edge']}>
+                  <b aria-hidden="true">{MARK[c.state]}</b><span class="sr">{WORD[c.state]}</span>{c.note && <small>{c.note}</small>}
+                  {staffKey && FEATURES[i].group === 'Pedidos' && r.t.catalog.ordering && <><br /><a href={`/${r.t.slug}/mesero/${staffKey(r.t.slug)}/`} target="_blank" rel="noopener">Ver pedidos</a></>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <h2>Lo que ya tienen todas</h2>
+    <ul>{EVERYWHERE.map((e) => <li>{e}</li>)}</ul>
+  </body>
+</html>

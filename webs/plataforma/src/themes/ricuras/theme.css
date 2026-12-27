@@ -1,0 +1,60 @@
+@import '@fontsource/yeseva-one/latin.css';
+@import '@fontsource/yeseva-one/latin-ext.css';
+@import '@fontsource-variable/figtree';
+
+/* Ricuras de sal y dulce: the page is cut in two like its name. Salt is a cool mineral, sweet is rose. */
+[data-theme='ricuras'] {
+  --sal: #dfe8ea; --dulce: #f4c6c0;
+  --bg: #f4f7f7; --surface: #ffffff; --ink: #3b1f28; --muted: #6c4f58;
+  --accent: #8c2f45; --accent-ink: #ffffff; --accent-2: #8c2f45;
+  --font-display: 'Yeseva One', 'Playfair Display', Georgia, serif; --font-body: 'Figtree Variable', system-ui, sans-serif;
+  --display-weight: 400; --display-tracking: -0.012em; --radius: 22px; --radius-sm: 14px; --h2: clamp(40px, 6.4vw, 112px);
+  --statement-bg: #6d2236; --statement-ink: #ffeae6; --statement-accent: #f4c6c0;
+  --ph-bg: #8c2f45; --hero-bg: linear-gradient(90deg, #dfe8ea 50%, #f4c6c0 50%); --hero-ink: #3b1f28; --stage-bg: linear-gradient(90deg, #dfe8ea 50%, #f4c6c0 50%);
+}
+[data-theme='ricuras'] .btn--wa { --btn-bg: #8c2f45; --btn-ink: #fff; }
+[data-theme='ricuras'] .hero__kicker { display: none; }
+[data-theme='ricuras'] .hero--split { background: var(--hero-bg); color: var(--ink); overflow: clip; }
+[data-theme='ricuras'] body:has(.hero--split) .topbar:not(.is-solid) { color: var(--ink); }
+/* Two arched windows, one savoury, one sweet, at different heights. */
+[data-theme='ricuras'] .hero__art { z-index: 0; }
+.ri-sal { position: absolute; margin: 0; overflow: hidden; }
+.ri-sal img { width: 100%; height: 100%; object-fit: cover; object-position: 84% 45%; }
+[data-theme='ricuras'] .hero--split .hero__media, .ri-sal { width: 41vw; height: 30svh; border-radius: 50vw 50vw 0 0; }
+[data-theme='ricuras'] .hero--split .hero__media { margin: 66px 4.5vw 0 auto; animation: ri-open 1.3s 0.15s var(--ease-io) both; }
+[data-theme='ricuras'] .hero--split .hero__media img { object-position: 46% 60%; }
+.ri-sal { left: 4.5vw; top: calc(66px + 4svh); animation: ri-open 1.3s var(--ease-io) both; }
+@keyframes ri-open { from { clip-path: inset(100% 0 0 0 round 50vw 50vw 0 0); } to { clip-path: inset(0 0 0 0 round 50vw 50vw 0 0); } }
+[data-theme='ricuras'] .hero--split .hero__content { padding-block: calc(4svh + 14px) 24px; gap: 14px; position: relative; z-index: 1; text-align: center; justify-items: center; }
+[data-theme='ricuras'] .hero.hero--split h1 { font-size: min(10.4vw, 6.6svh); line-height: 1; }
+[data-theme='ricuras'] .hero h1 .w:nth-child(1) { display: block; width: max-content; margin-inline: auto; font-size: 2.05em; line-height: 0.9; }
+[data-theme='ricuras'] .hero h1 .w:nth-child(3) { color: #3f6473; }
+[data-theme='ricuras'] .hero h1 .w:nth-child(5) { color: #8c2f45; }
+[data-theme='ricuras'] .hero__actions { width: 100%; justify-content: center; }
+[data-theme='ricuras'] .hero__facts { justify-content: center; padding-right: 0; }
+@media (max-width: 859px) { [data-theme='ricuras'] .hero__facts { gap: 0 14px; font-size: 14px; padding-inline: 50px; } }
+@media (min-width: 900px) {
+  [data-theme='ricuras'] .hero--split { grid-template-columns: 1fr; }
+  [data-theme='ricuras'] .hero--split .hero__media, .ri-sal { position: absolute; width: 24vw; height: 74svh; margin: 0; }
+  [data-theme='ricuras'] .hero--split .hero__media { left: auto; right: 5vw; top: auto; bottom: 0; }
+  .ri-sal { left: 5vw; top: 13svh; border-radius: 0 0 50vw 50vw; animation-name: ri-open-2; }
+  @keyframes ri-open-2 { from { clip-path: inset(0 0 100% 0 round 0 0 50vw 50vw); } to { clip-path: inset(0 0 0 0 round 0 0 50vw 50vw); } }
+  [data-theme='ricuras'] .hero--split .hero__content { align-self: center; justify-self: center; margin: 0 auto; width: 40vw; max-width: none; padding: 80px 0 30px; gap: 24px; }
+  [data-theme='ricuras'] .hero.hero--split h1 { font-size: min(5.1vw, 10svh); }
+  [data-theme='ricuras'] .hero__facts { flex-wrap: wrap; max-width: 34vw; }
+}
+/* A cup seen from above turns slowly while the steam goes up. */
+[data-theme='ricuras'] .ri-moment { align-items: start; }
+[data-theme='ricuras'] .ri-moment .wrap { padding-top: 14svh; }
+[data-theme='ricuras'] .ri-moment .moment__text { font-size: clamp(33px, 5.6vw, 96px); max-width: 19ch; }
+.ri-cup { position: absolute; left: 50%; bottom: -20svh; width: min(104vw, 62svh); aspect-ratio: 1; margin-left: calc(min(104vw, 62svh) / -2); border-radius: 50%; background: 57% 52% / 124% url('/photos/ricuras-sal-dulce/latte.webp') no-repeat; box-shadow: 0 0 0 3vw rgb(255 234 230 / 0.12); animation: ri-spin linear both; animation-timeline: --m; animation-range: cover 0% cover 100%; }
+@keyframes ri-spin { from { transform: rotate(-50deg); } to { transform: rotate(40deg); } }
+@media (min-width: 860px) { [data-theme='ricuras'] .ri-moment { align-items: center; } [data-theme='ricuras'] .ri-moment .wrap { padding-top: 40px; } [data-theme='ricuras'] .ri-moment .moment__text { max-width: 13ch; } .ri-cup { left: auto; right: -5vw; bottom: 8svh; width: min(48vw, 84svh); } }
+
+[data-theme='ricuras'] .featured .dish .frame { border-radius: 50vw 50vw 0 0; }
+[data-theme='ricuras'] .featured .dish:nth-child(2) .frame { border-radius: 0 0 50vw 50vw; }
+[data-theme='ricuras'] #ambiente { --bg: #dfe8ea; --accent: #3f6473; background: var(--bg); }
+[data-theme='ricuras'] #galeria { background: linear-gradient(90deg, #dfe8ea 50%, #f4c6c0 50%); }
+[data-theme='ricuras'] #ver-3d { background: #fff; }
+[data-theme='ricuras'] #recorrido { --bg: #f4c6c0; --muted: #6a3b46; background: var(--bg); }
+@media (max-width: 859px) and (max-height: 790px) { [data-theme='ricuras'] .hero.hero--split h1 { font-size: 5.4svh; } [data-theme='ricuras'] .hero--split .hero__media, .ri-sal { height: 27svh; } }

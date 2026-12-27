@@ -1,0 +1,105 @@
+---
+import type { Tenant } from '../lib/schema';
+import { itemPath, itemSlug } from '../lib/links';
+import { RUBRO_CONFIG, isFood } from '../rubros';
+import Photo from './Photo.astro';
+import Price from './Price.astro';
+import Split from './Split.astro';
+import { THEMES } from '../themes/registry';
+
+interface Props { tenant: Tenant; }
+const { tenant: t } = Astro.props;
+const title = t.catalog.title ?? RUBRO_CONFIG[t.rubro].catalogTitle;
+const featured = t.catalog.categories.flatMap((c) => c.items).filter((i) => i.featured).slice(0, 3);
+const catId = (i: number) => `cat-${i}`;
+// With item pages on, names and photos open the item's page; otherwise photos open the viewer.
+const pages = t.catalog.detailPages;
+const ordering = t.catalog.ordering;
+const href = (name: string) => itemPath(t.slug, name);
+---
+<section class="section" id="menu" aria-labelledby="menu-title">
+  <div class="wrap">
+    <div class="section-head" data-r="head">
+      <span class="eyebrow">{title}</span>
+      <h2 id="menu-title"><Split text={THEMES[t.theme].titles?.catalog ?? (!t.catalog.intro ? title : isFood(t.rubro) ? 'Lo que se pide aquí' : 'Lo que hacemos por ti')} /></h2>
+      {t.catalog.intro && <p>{t.catalog.intro}</p>}
+      {t.catalog.ordering && <button type="button" class="find-order" data-find-order>¿Ya pediste? Busca tu pedido</button>}
+    </div>
+
+    {featured.length > 0 && (
+      <div class="featured">
+        {featured.map((item, n) => (
+          <article class="dish">
+            {pages ? (
+              <a class="dish__media" href={href(item.name)} aria-hidden="true" tabindex="-1">
+                <Photo photo={item.photo} label={item.name} zoom={false} reveal={n} vt={`foto-${itemSlug(item.name)}`} />
+              </a>
+            ) : (
+              <Photo photo={item.photo} label={item.name} reveal={n} />
+            )}
+            <div class="dish__top">
+              <h3>{pages ? <a href={href(item.name)}>{item.name}</a> : item.name}</h3>
+              <Price tenant={t} item={item} />
+            </div>
+            {item.description && <p>{item.description}</p>}
+          </article>
+        ))}
+      </div>
+    )}
+
+    {t.catalog.categories.length > 1 && (
+      <nav class="chips" aria-label={`Secciones de ${title.toLowerCase()}`}>
+        {t.catalog.categories.map((c, i) => <a href={`#${catId(i)}`} data-tab={i} aria-current={i === 0 ? 'true' : 'false'}>{c.name}</a>)}
+      </nav>
+    )}
+
+    <div class="cats">
+      {t.catalog.categories.map((c, i) => (
+        <div class:list={['cat', i === 0 && 'is-on']} id={catId(i)}>
+          <h3>{c.name}</h3>
+          {c.note && <p class="cat__note">{c.note}</p>}
+          <ul class="rows">
+            {c.items.map((item) => (
+              <li class="row">
+                {pages ? (
+                  <a class="row__name row__name--link" href={href(item.name)}>{item.name}<span aria-hidden="true"> →</span></a>
+                ) : (
+                  <span class="row__name">{item.name}</span>
+                )}
+                <Price tenant={t} item={item} />
+                {item.description && <span class="row__desc">{item.description}</span>}
+                {item.tags.length > 0 && (
+                  <span class="row__tags">{item.tags.map((tag) => <span class="tag">{tag}</span>)}</span>
+                )}
+                {ordering && item.available && (item.options.length > 0 && pages ? (
+                  <a class="row__pick" href={href(item.name)}>Elegir cómo lo quieres →</a>
+                ) : (
+                  <button type="button" class="btn btn--ghost add" data-add={item.name}><span class="add__label">Agregar a mi pedido</span></button>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  // On a phone the category links work as tabs: only the chosen one shows, so the rest of the page
+  // (3D, tour, address) stays close. On a PC they keep jumping to their place in the full list.
+  const phone = matchMedia('(max-width: 859px)');
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.chips [data-tab]')];
+  tabs.forEach((tab) => tab.addEventListener('click', (e) => {
+    if (!phone.matches) return;
+    e.preventDefault();
+    tabs.forEach((t) => t.setAttribute('aria-current', String(t === tab)));
+    document.querySelectorAll('.cats > .cat').forEach((c, i) => c.classList.toggle('is-on', String(i) === tab.dataset.tab));
+    const bar = tab.parentElement!;
+    bar.scrollTo({ left: tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+    // If the visitor was far down a longer category, bring the start of the new one into view.
+    const top = document.querySelector('.cats')!.getBoundingClientRect().top;
+    const under = bar.getBoundingClientRect().bottom;
+    if (top < under - 4) scrollBy({ top: top - under, behavior: 'instant' });
+  }));
+</script>

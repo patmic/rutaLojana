@@ -1,0 +1,62 @@
+@import '@fontsource-variable/fraunces/soft.css';
+@import '@fontsource-variable/manrope';
+
+/* Cecinas la Y: the loom and the ember. Wine wool ground, corn and teal threads, one huge woven Y. */
+[data-theme='lay'] {
+  --bg: #40091b; --surface: #56122a; --ink: #fff1df; --muted: #e0b3b1;
+  --accent: #f6b93b; --accent-ink: #33060f; --accent-2: #f6b93b;
+  --font-display: 'Fraunces Variable', Georgia, serif; --font-body: 'Manrope Variable', system-ui, sans-serif;
+  --display-weight: 900; --display-tracking: -0.045em; --radius: 4px; --radius-sm: 4px; --h2: clamp(42px, 6.8vw, 122px);
+  --statement-bg: #f6b93b; --statement-ink: #40091b; --statement-accent: #a3143f;
+  --ph-bg: #8f1138; --stage-bg: radial-gradient(58% 58% at 50% 46%, #a3143f, #56122a 78%);
+  --hero-scrim: linear-gradient(180deg, rgb(64 9 27 / 0.42) 0%, rgb(64 9 27 / 0) 22%, rgb(64 9 27 / 0.55) 58%, #40091b 96%);
+  --weave: repeating-linear-gradient(90deg, #a3143f 0 26px, #f6b93b 26px 34px, #0f7d76 34px 60px, #f6b93b 60px 64px, #2b0d17 64px 74px, #e8622c 74px 92px, #fff4e6 92px 96px);
+  color-scheme: dark;
+}
+[data-theme='lay'] h1, [data-theme='lay'] h2, [data-theme='lay'] h3, [data-theme='lay'] .moment__text { font-variation-settings: 'SOFT' 100; }
+[data-theme='lay'] .btn, [data-theme='lay'] .price--ask, [data-theme='lay'] .chips a, [data-theme='lay'] .loc-tabs label { border-radius: 4px; }
+[data-theme='lay'] .hero__media img { filter: brightness(1.35) saturate(1.15); }
+[data-theme='lay'] .btn--wa { --btn-bg: #f6b93b; --btn-ink: #33060f; }
+[data-theme='lay'] .hero__kicker { letter-spacing: 0; text-transform: none; font-size: 18px; font-weight: 700; color: #ffd27a; opacity: 1; text-shadow: 0 1px 14px rgb(40 4 16 / 0.9); }
+/* The Y is cloth: thread by thread, it is woven while the page opens. */
+[data-theme='lay'] .hero h1 { font-size: min(20.6vw, 15svh); line-height: 0.84; }
+[data-theme='lay'] .hero h1 .w:nth-child(2) { font-size: 0.62em; }
+[data-theme='lay'] .hero h1 .w:nth-child(3) { overflow: visible; font-size: 3.5em; line-height: 0.7; margin: 0 0 0 0.02em; padding: 0; vertical-align: -0.02em; }
+[data-theme='lay'] .hero h1 .w:nth-child(3) .w__in { animation: none; }
+[data-theme='lay'] .hero h1 .w:nth-child(3) .c {
+  padding: 0.08em 0.05em 0.12em; margin: -0.08em -0.05em -0.12em; color: transparent; background: repeating-linear-gradient(0deg, rgb(43 13 23 / 0.34) 0 2px, transparent 2px 5px), var(--weave); background-size: auto, 96px 100%;
+  -webkit-background-clip: text; background-clip: text; animation: la-weave 1.9s 0.25s var(--ease-io) both, la-thread 26s linear infinite;
+}
+@keyframes la-weave { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
+@keyframes la-thread { to { background-position: 0 0, 384px 0; } }
+@media (min-width: 860px) {
+  [data-theme='lay'] .hero__content { grid-template-columns: minmax(0, 1fr); padding-bottom: 72px; }
+  [data-theme='lay'] .hero h1 { font-size: min(13vw, 25svh); }
+  [data-theme='lay'] .hero h1 .w:nth-child(1) { display: block; width: max-content; }
+  [data-theme='lay'] .hero h1 .w:nth-child(3) { position: absolute; right: calc(var(--gutter) * 0.8); bottom: 4svh; font-size: min(50vw, 104svh); margin: 0; }
+}
+[data-theme='lay'] .hero::before, [data-theme='lay'] .footer::before { content: ''; position: absolute; left: 0; right: 0; height: 12px; background: var(--weave); z-index: 1; animation: la-band 30s linear infinite; }
+[data-theme='lay'] .hero::before { bottom: 0; }
+[data-theme='lay'] .footer { position: relative; border: 0; padding-top: 40px; }
+[data-theme='lay'] .footer::before { top: 0; }
+@keyframes la-band { to { background-position: 960px 0; } }
+
+/* Two belts of cloth pass each other around the sentence. */
+[data-theme='lay'] .la-moment { align-content: center; }
+.la-belt { left: 0; width: max(260vw, 2600px); height: 19svh; animation: la-left linear both; animation-timeline: --m; animation-range: cover 0% cover 100%; }
+.la-belt--a { top: 72px; }
+.la-belt--b { bottom: 0; animation-name: la-right; }
+@media (min-width: 860px) { .la-belt { height: 23svh; } }
+@keyframes la-left { from { transform: translateX(-4%); } to { transform: translateX(-46%); } }
+@keyframes la-right { from { transform: translateX(-46%); } to { transform: translateX(-4%); } }
+[data-theme='lay'] .la-moment .moment__text { line-height: 0.98; font-size: clamp(42px, 7.6vw, 128px); padding-top: 60px; }
+@media (min-width: 860px) { [data-theme='lay'] .la-moment .moment__text { padding-top: 40px; font-size: min(8vw, 15svh); } }
+
+[data-theme='lay'] .cat h3 { color: var(--accent); }
+[data-theme='lay'] .tag { background: rgb(246 185 59 / 0.18); }
+[data-theme='lay'] #ambiente { --bg: #0c5f5a; --ink: #fff4e6; --muted: #c4e2dc; --accent: #ffd27a; background: var(--bg); color: var(--ink); }
+[data-theme='lay'] #ver-3d { --bg: #2b0610; background: var(--bg); }
+[data-theme='lay'] #visitanos { --bg: #fff4e6; --surface: #fff; --ink: #40091b; --muted: #7a4a55; --accent: #a3143f; --accent-ink: #fff; background: var(--bg); color: var(--ink); }
+@media (max-width: 859px) and (max-height: 790px) { [data-theme='lay'] .hero h1 { font-size: 11.6svh; } }
+@media (max-width: 859px) and (max-height: 790px) { [data-theme='lay'] .perks li { font-size: 3.4svh; padding-block: 1.5svh; } }
+@media (max-width: 859px) { [data-theme='lay'] .footer { padding-top: 32px; } [data-theme='lay'] #ambiente .perks li { font-size: min(6.4vw, 3.4svh); padding-block: 1.2svh; } }

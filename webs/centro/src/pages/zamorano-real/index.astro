@@ -1,0 +1,458 @@
+---
+/** Zamorano Real Hotel: the first thing on the page is what a guest came for, two dates and a room. */
+import '@fontsource-variable/ibarra-real-nova';
+import '@fontsource-variable/albert-sans';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('zamorano-real');
+const [s] = n.sedes;
+const cerca = [
+  ['Parque central y catedral', 'A pocas cuadras'],
+  ['Calle Lourdes', 'Casas de colores y artesanías'],
+  ['Puerta de la Ciudad', 'El castillo de la entrada'],
+];
+---
+
+<Sitio n={n} tours={['hotel_room', 'glasshouse_interior']}>
+  <header class="hero" data-p="sale">
+    <Foto id="zamorano-real/hero" prioridad sizes="100vw" class="hero__f" />
+    <div class="puertas" aria-hidden="true">
+      <i></i>
+      <i></i>
+    </div>
+    <div class="hero__t">
+      <h1 data-entra>
+        <span>Zamorano</span> Real
+      </h1>
+      <div class="reserva" data-entra style="--i:1">
+        <p>Hotel en el centro de Loja, en la Miguel Riofrío.</p>
+        <div>
+          <label for="in">Llegada</label>
+          <input id="in" type="date" />
+        </div>
+        <div>
+          <label for="out">Salida</label>
+          <input id="out" type="date" />
+        </div>
+        <div class="pax" role="group" aria-labelledby="px">
+          <span id="px">Huéspedes</span>
+          <button type="button" data-q="-1" aria-label="Quitar huésped">
+            <Icono n="menos" />
+          </button>
+          <output>2</output>
+          <button type="button" data-q="1" aria-label="Agregar huésped">
+            <Icono n="mas" />
+          </button>
+        </div>
+        <div class="hero__b">
+          <a class="btn oro" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+            <Icono n="wa" />
+            <span>Consultar</span>
+          </a>
+          <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+            <Icono n="pin" />
+            Cómo llegar
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="cuarto">
+      <Foto id="zamorano-real/cama" sizes="(min-width:900px) 60vw, 100vw" ampliar />
+      <div>
+        <h2>Dormir en el centro, sin el ruido del centro</h2>
+        <p>Llegas, dejas la maleta y sales caminando: el parque, la catedral y el café están a pocas cuadras.</p>
+      </div>
+    </section>
+
+    <section class="recorre">
+      <h2>Mira antes de reservar</h2>
+      <Recorrido
+        escenas={[
+          { nombre: 'Habitación', id: 'hotel_room', yaw: 0 },
+          { nombre: 'Restaurante', id: 'glasshouse_interior', yaw: 0 },
+        ]}
+      />
+    </section>
+
+    <section class="mesa">
+      <Foto id="zamorano-real/desayuno" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <Foto id="zamorano-real/salon" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <h2>Restaurante Lurinti</h2>
+      <p>Para el desayuno antes de salir o la cena de cuando ya no quieres salir.</p>
+    </section>
+
+    <section class="loja">
+      <Foto id="zamorano-real/calle" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <div>
+        <h2>Loja a pie</h2>
+        <dl>
+          {cerca.map(([a, b]) => (
+            <div>
+              <dt>{a}</dt>
+              <dd>{b}</dd>
+            </div>
+          ))}
+        </dl>
+        <a
+          class="btn vino"
+          href={wa(n, 'Hola, me voy a hospedar con ustedes. ¿Qué me recomiendan visitar?')}
+          target="_blank"
+          rel="noopener"
+        >
+          <Icono n="wa" />
+          Pedir una recomendación
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Miguel Riofrío 14-62" nota="Centro de Loja, Ecuador." />
+</Sitio>
+
+<script>
+  import { iso, pon, todos, uno } from '../../kit/cliente';
+  const DIA = 864e5;
+  const llegada = uno<HTMLInputElement>('#in');
+  const salida = uno<HTMLInputElement>('#out');
+  const consulta = uno<HTMLAnchorElement>('.reserva [data-wa]');
+  let huespedes = 2;
+
+  // Dates are handled at noon, so a change of time zone never moves them to another day.
+  const fecha = (dia: string) => new Date(`${dia}T12:00`);
+  const despues = (dia: string, cuantos: number) => iso(new Date(fecha(dia).getTime() + cuantos * DIA));
+  const larga = (dia: string) => fecha(dia).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  function pinta() {
+    llegada.value ||= llegada.min;
+    salida.min = despues(llegada.value, 1);
+    if (salida.value < salida.min) salida.value = salida.min;
+    const noches = Math.round((fecha(salida.value).getTime() - fecha(llegada.value).getTime()) / DIA);
+    uno('.pax output').textContent = String(huespedes);
+    uno('span', consulta).textContent = `Consultar ${noches} ${noches === 1 ? 'noche' : 'noches'}`;
+    pon(
+      consulta,
+      `Hola, quisiera hospedarme en Zamorano Real.\n• Llegada: ${larga(llegada.value)}\n• Salida: ${larga(salida.value)}\n• Huéspedes: ${huespedes}\n¿Tienen disponibilidad y qué precio tiene?`,
+    );
+  }
+
+  llegada.min = iso(new Date());
+  llegada.value = despues(llegada.min, 1);
+  [llegada, salida].forEach((campo) => campo.addEventListener('change', pinta));
+  todos<HTMLElement>('.pax [data-q]').forEach((b) =>
+    b.addEventListener('click', () => {
+      huespedes = Math.min(12, Math.max(1, huespedes + Number(b.dataset.q)));
+      pinta();
+    }),
+  );
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --vino: #571427;
+    --oro: #e0b86a;
+    --lino: #f1e9ea;
+    --tinta: #2c0a14;
+    --foco: var(--oro);
+    --boton: var(--oro);
+    --boton-tinta: #1b0a05;
+    --radio: 0;
+    --legal: #2c0a14;
+    --legal-tinta: #dcb9c2;
+    --cierre: var(--vino);
+    --cierre-tinta: #fff;
+    --pin: var(--oro);
+    --pin-tinta: #1b0a05;
+  }
+  body {
+    font-family: 'Albert Sans Variable', sans-serif;
+    background: #fff;
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-family: 'Ibarra Real Nova Variable', serif;
+    font-weight: 500;
+    letter-spacing: -0.045em;
+  }
+  .btn {
+    border-radius: 2px;
+    font-weight: 650;
+  }
+  .oro,
+  .ir {
+    background: var(--oro);
+    color: #1b0a05;
+  }
+  .vino {
+    background: var(--vino);
+    color: #fff;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .hero {
+    background: var(--vino);
+    color: #fff;
+  }
+  .hero__t {
+    padding-top: 0;
+  }
+  .hero h1 {
+    font-size: min(22.4vw, 14.5svh);
+    line-height: 0.76;
+    margin: -0.36em 0 0 -0.03em;
+  }
+  .hero h1 span {
+    display: block;
+  }
+
+  /* The two leaves of the front door: they open when you arrive and close behind you. */
+  .puertas {
+    grid-area: 1 / 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    perspective: 1500px;
+    perspective-origin: 50% 60%;
+    pointer-events: none;
+  }
+  .puertas i {
+    position: relative;
+    background: linear-gradient(90deg, #3f0c1a, #6b1b32 50%, #450e1d);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+    transform-origin: 0 50%;
+    transform: rotateY(calc(-104deg + var(--p, 0) * 104deg));
+    backface-visibility: hidden;
+  }
+  .puertas i:last-child {
+    transform-origin: 100% 50%;
+    transform: rotateY(calc(104deg - var(--p, 0) * 104deg));
+  }
+  .puertas i::before {
+    content: '';
+    position: absolute;
+    inset: 7% 13%;
+    border: 2px solid var(--oro);
+    outline: 1px solid rgb(224 184 106 / 0.5);
+    outline-offset: -11px;
+  }
+  .puertas i::after {
+    content: '';
+    position: absolute;
+    top: 54%;
+    right: 4%;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1cd, var(--oro) 45%, #8d6a2c);
+  }
+  .puertas i:last-child::after {
+    right: auto;
+    left: 4%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .puertas i {
+      animation: abre 2.3s 0.45s cubic-bezier(0.65, 0, 0.2, 1) backwards;
+    }
+  }
+  @keyframes abre {
+    from {
+      transform: rotateY(0);
+    }
+  }
+
+  .reserva {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(8px, 1.4svh, 14px) 12px;
+  }
+  .reserva > :is(p, .pax, .hero__b) {
+    grid-column: 1 / -1;
+  }
+  .reserva p {
+    margin: clamp(12px, 2.6svh, 26px) 0 0;
+  }
+  .reserva label,
+  .pax span {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .reserva input {
+    width: 100%;
+    min-width: 0;
+    height: clamp(46px, 6.4svh, 56px);
+    border: 0;
+    border-radius: 2px;
+    background: #fff;
+    color: var(--tinta);
+    font: inherit;
+    font-size: 16px;
+    padding: 0 10px;
+  }
+  .pax {
+    display: grid;
+    grid-template-columns: 1fr 48px 42px 48px;
+    align-items: center;
+  }
+  .pax span {
+    margin: 0;
+  }
+  .pax button {
+    height: 48px;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6);
+    font-size: 18px;
+    border-radius: 2px;
+    transition: transform 0.16s var(--suave);
+  }
+  .pax button:active {
+    transform: scale(0.94);
+  }
+  .pax output {
+    text-align: center;
+    font-size: 1.4rem;
+    font-weight: 650;
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(14.8vw, 36svh);
+      margin-top: -0.5em;
+      line-height: 0.86;
+      white-space: nowrap;
+    }
+    .hero h1 span {
+      display: inline;
+    }
+    .reserva {
+      grid-template-columns: minmax(0, 1fr) 150px 150px auto;
+      align-items: end;
+      margin-top: clamp(8px, 2svh, 22px);
+    }
+    .reserva > :is(p, .pax, .hero__b) {
+      grid-column: auto;
+    }
+    .reserva p {
+      margin: 0;
+      align-self: center;
+    }
+    .pax {
+      grid-template-columns: 48px 42px 48px;
+    }
+    .pax span {
+      grid-column: 1 / -1;
+      margin-bottom: 4px;
+    }
+    .reserva .hero__b {
+      grid-column: 1 / -1;
+      justify-content: end;
+    }
+  }
+  @media (orientation: landscape) and (min-width: 1240px) {
+    .reserva {
+      grid-template-columns: minmax(0, 1fr) 160px 160px auto auto;
+      column-gap: 16px;
+    }
+    .reserva .hero__b {
+      grid-column: auto;
+    }
+  }
+  .cuarto .marco,
+  .mesa .marco,
+  .loja .marco {
+    height: 80vw;
+  }
+  .cuarto > div,
+  .loja > div {
+    padding: 48px var(--lado) 74px;
+  }
+  .cuarto h2,
+  .recorre h2,
+  .mesa h2,
+  .loja h2 {
+    font-size: clamp(3rem, 13.8vw, 7.2rem);
+    line-height: 0.88;
+  }
+  .cuarto p,
+  .mesa p {
+    margin-top: 20px;
+    font-size: 1.18rem;
+    line-height: 1.5;
+  }
+  .recorre {
+    background: var(--lino);
+  }
+  .mesa h2 {
+    padding: 48px var(--lado) 0;
+  }
+  .mesa p {
+    padding: 0 var(--lado) 76px;
+  }
+  .loja {
+    background: var(--oro);
+  }
+  .loja .marco {
+    height: 112vw;
+  }
+  .loja dl {
+    margin: 24px 0 28px;
+  }
+  .loja dl div {
+    padding: 16px 0;
+    border-top: 1.5px solid var(--tinta);
+  }
+  .loja dt {
+    font-size: 1.28rem;
+    font-weight: 650;
+  }
+  .loja dd {
+    margin-top: 2px;
+  }
+
+  @media (min-width: 900px) {
+    .cuarto,
+    .loja {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      align-items: center;
+    }
+    .cuarto .marco,
+    .loja .marco {
+      height: 84vh;
+    }
+    .cuarto > div,
+    .loja > div {
+      padding: 60px var(--lado);
+    }
+    .cuarto h2 {
+      font-size: clamp(3.4rem, 5.2vw, 6rem);
+    }
+    .mesa {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .mesa .marco {
+      height: 40vw;
+    }
+    .mesa h2 {
+      padding: 80px 0 100px var(--lado);
+    }
+    .mesa p {
+      padding: 74px var(--lado);
+      font-size: 1.35rem;
+    }
+    .loja {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

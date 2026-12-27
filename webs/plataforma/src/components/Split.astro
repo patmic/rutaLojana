@@ -1,0 +1,25 @@
+---
+/**
+ * Text cut into words (and letters) at build time, so each theme can bring it in its own way.
+ * Accepts <em>…</em> for the accent words. Screen readers get the plain sentence once.
+ */
+interface Props { text: string; letters?: boolean; }
+const { text, letters = false } = Astro.props;
+const plain = text.replace(/<[^>]+>/g, '');
+const words = text
+  .split(/(<em>.*?<\/em>)/)
+  .flatMap((part) => {
+    const em = part.startsWith('<em>');
+    return part.replace(/<\/?em>/g, '').split(/\s+/).filter(Boolean).map((w) => ({ w, em }));
+  });
+let c = 0;
+// Punctuation glued to the accent (<em>balcón</em>.) must not become a word of its own.
+const glued = words.reduce<{ w: string; em: boolean; tail: string }[]>((out, x) => {
+  if (/^[.,;:!?]+$/.test(x.w) && out.length) out[out.length - 1].tail += x.w;
+  else out.push({ ...x, tail: '' });
+  return out;
+}, []);
+---
+<span class="words"><span class="sr">{plain}</span><span aria-hidden="true">{glued.map(({ w, em, tail }, i) => (
+  <Fragment><span class:list={['w', em && 'w--em']} style={`--i:${i}`}><span class="w__in">{letters ? [...(w + tail)].map((ch) => <span class="c" style={`--c:${c++}`}>{ch}</span>) : w}{!letters && tail && <span class="w__tail">{tail}</span>}</span></span>{i < glued.length - 1 && ' '}</Fragment>
+))}</span></span>

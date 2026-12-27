@@ -1,0 +1,100 @@
+---
+/**
+ * 360° virtual tour (plan Premium). The viewer (Pannellum, open source) and the big panoramas load
+ * only when the visitor taps "Entrar al recorrido". Drag to look around; on a phone the
+ * "Mover con el teléfono" button follows the gyroscope, and dragging still works if it fails.
+ */
+import type { Tenant } from '../lib/schema';
+import Icon from './Icon.astro';
+import Split from './Split.astro';
+
+interface Props { tenant: Tenant; }
+const { tenant: t } = Astro.props;
+const tour = t.tour;
+const example = tour?.scenes.some((s) => s.src.startsWith('/tours/')); // stock panoramas
+const posterOf = (src: string) => src.replace(/\.webp$/, '-poster.webp');
+---
+{tour && (
+  <section class="section" id="recorrido" aria-labelledby="tour-title">
+    <div class="wrap">
+      <div class="section-head" data-r="head">
+        <span class="eyebrow">Recorrido 360°</span>
+        <h2 id="tour-title"><Split text={tour.title} /></h2>
+        <p>{tour.text}</p>
+      </div>
+      <div class="tour" data-scenes={JSON.stringify(tour.scenes.map(({ src, yaw, haov, vaov }) => ({ src, yaw, haov, vaov })))}>
+        <div class="tour__view" data-r="box">
+          <img class="tour__poster" src={posterOf(tour.scenes[0].src)} alt={`Vista de ${tour.scenes[0].name}`} style={`object-position:${Math.round((tour.scenes[0].yaw / (tour.scenes[0].haov ?? 360) + 0.5) * 100)}% 50%`} loading="lazy" decoding="async" />
+          <button type="button" class="btn tour__enter"><Icon name="cube" />Entrar al recorrido</button>
+        </div>
+        <div class="tour__bar" hidden>
+          <div class="chips tour__scenes" role="group" aria-label="Lugares del recorrido">
+            {tour.scenes.map((s, i) => <button type="button" data-scene={i} aria-pressed={i === 0 ? 'true' : 'false'}>{s.name}{s.section && <small>{s.section}</small>}</button>)}
+          </div>
+          <button type="button" class="btn btn--ghost tour__gyro" hidden>Mover con el teléfono</button>
+        </div>
+        <p class="m3d__note">Arrastra para mirar alrededor.{example && ' Recorrido de ejemplo: aquí va el del local.'}</p>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  import { loadPannellum, panorama, type Scene } from '../scripts/viewers';
+
+  document.querySelectorAll<HTMLElement>('.tour').forEach((tour) => {
+    const view = tour.querySelector<HTMLElement>('.tour__view')!;
+    const enter = tour.querySelector<HTMLButtonElement>('.tour__enter')!;
+    const bar = tour.querySelector<HTMLElement>('.tour__bar')!;
+    const gyro = tour.querySelector<HTMLButtonElement>('.tour__gyro')!;
+    const scenes: Scene[] = JSON.parse(tour.dataset.scenes!);
+
+    enter.addEventListener('click', async () => {
+      enter.disabled = true;
+      enter.lastChild!.textContent = 'Cargando…';
+      try {
+        await loadPannellum();
+      } catch {
+        enter.disabled = false;
+        enter.lastChild!.textContent = 'Reintentar';
+        return;
+      }
+      const host = document.createElement('div');
+      host.className = 'tour__pano';
+      view.replaceChildren(host);
+      const viewer = window.pannellum!.viewer(host, {
+        default: { firstScene: '0', autoLoad: true, sceneFadeDuration: 600, autoRotate: -4, showZoomCtrl: false, compass: false },
+        scenes: Object.fromEntries(scenes.map((s, i) => [String(i), panorama(s)])),
+      });
+      bar.hidden = false;
+
+      // Gyroscope: shown only where the browser has it; dragging keeps working either way.
+      const setGyro = () => (gyro.textContent = viewer.isOrientationActive() ? 'Mover con el dedo' : 'Mover con el teléfono');
+      viewer.on('load', () => {
+        gyro.hidden = !viewer.isOrientationSupported() || !matchMedia('(pointer: coarse)').matches;
+        setGyro();
+      });
+      gyro.addEventListener('click', async () => {
+        if (viewer.isOrientationActive()) {
+          viewer.stopOrientation();
+          return setGyro();
+        }
+        // iPhone asks for permission, and only from a tap.
+        const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+        if (DOE.requestPermission && (await DOE.requestPermission().catch(() => 'denied')) !== 'granted') {
+          gyro.textContent = 'Sin permiso: mueve con el dedo';
+          return;
+        }
+        viewer.startOrientation();
+        setTimeout(setGyro, 300);
+      });
+
+      tour.querySelectorAll<HTMLButtonElement>('[data-scene]').forEach((b) =>
+        b.addEventListener('click', () => {
+          viewer.loadScene(b.dataset.scene!);
+          tour.querySelectorAll('[data-scene]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        }),
+      );
+    });
+  });
+</script>

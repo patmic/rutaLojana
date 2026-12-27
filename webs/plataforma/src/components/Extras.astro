@@ -1,0 +1,93 @@
+---
+/** Optional rubro sections: highlights, events, catering, emergency, gallery. Rendered only when the tenant has data. */
+import type { Tenant } from '../lib/schema';
+import { whatsappHref } from '../lib/links';
+import { isFood } from '../rubros';
+import Icon from './Icon.astro';
+import Photo from './Photo.astro';
+import Split from './Split.astro';
+import { THEMES } from '../themes/registry';
+
+interface Props { tenant: Tenant; section: 'highlights' | 'events' | 'catering' | 'emergency' | 'gallery'; }
+const { tenant: t, section } = Astro.props;
+const main = t.locations[0];
+const titles = THEMES[t.theme].titles ?? {};
+---
+{section === 'highlights' && t.features.length > 0 && (
+  <section class="section" id="ambiente" aria-labelledby="perks-title">
+    <div class="wrap">
+      <div class="section-head" data-r="head">
+        <span class="eyebrow">El lugar</span>
+        <h2 id="perks-title"><Split text={titles.perks ?? (isFood(t.rubro) ? 'Pensado para quedarse' : 'Por qué elegirnos')} /></h2>
+        <p>{t.intro}</p>
+      </div>
+      <ul class="perks">
+        {t.features.map((f, n) => <li data-r="item" style={`--n:${n}`}><Icon name="check" />{f}</li>)}
+      </ul>
+    </div>
+  </section>
+)}
+
+{section === 'events' && t.events.length > 0 && (
+  <section class="section" id="agenda" aria-labelledby="events-title">
+    <div class="wrap">
+      <div class="section-head" data-r="head">
+        <span class="eyebrow">Agenda</span>
+        <h2 id="events-title"><Split text={titles.events ?? 'Cada semana pasa algo'} /></h2>
+        <p>Confirma la programación por WhatsApp antes de venir.</p>
+      </div>
+      <div class="events">
+        {t.events.map((e, n) => (
+          <article class="event" data-r="item" style={`--n:${n}`}>
+            <span class="event__day">{e.day}</span>
+            <h3>{e.title}</h3>
+            {e.description && <p>{e.description}</p>}
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+{section === 'catering' && t.catering && (
+  <section class="section" id="catering" aria-labelledby="catering-title">
+    <div class="wrap split">
+      <Photo photo={t.photos.gallery[1]} label={t.catering.title} reveal={0} />
+      <div data-r="head">
+        <span class="eyebrow">Eventos</span>
+        <h2 id="catering-title"><Split text={t.catering.title} /></h2>
+        <p>{t.catering.text}</p>
+        {t.catering.points.length > 0 && <ul>{t.catering.points.map((p) => <li>{p}</li>)}</ul>}
+        <a class="btn" href={whatsappHref(main, `Hola, quisiera cotizar un evento con ${t.name}.`)} target="_blank" rel="noopener">
+          <Icon name="whatsapp" />Cotizar mi evento
+        </a>
+      </div>
+    </div>
+  </section>
+)}
+
+{section === 'emergency' && t.emergency && (
+  <section class="section" id="emergencias" aria-labelledby="emergency-title">
+    <div class="wrap split">
+      <div data-r="head">
+        <h2 id="emergency-title"><Split text={t.emergency.title} /></h2>
+        <p>{t.emergency.text}</p>
+      </div>
+      <div class="visit-actions">
+        <a class="btn btn--wa" href={whatsappHref(main, `Hola, tengo una emergencia con mi mascota.`)} target="_blank" rel="noopener"><Icon name="whatsapp" />WhatsApp de emergencia</a>
+        <a class="btn btn--ghost" href={`tel:${main.phone}`}><Icon name="phone" />Llamar ahora</a>
+      </div>
+    </div>
+  </section>
+)}
+
+{section === 'gallery' && t.photos.gallery.length > 0 && (
+  <section class="section" id="galeria" aria-labelledby="gallery-title">
+    <div class="wrap">
+      <h2 id="gallery-title" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Galería</h2>
+      <div class="gallery">
+        {t.photos.gallery.slice(0, 5).map((p, n) => <Photo photo={p} label={p.alt} reveal={n} />)}
+      </div>
+    </div>
+  </section>
+)}

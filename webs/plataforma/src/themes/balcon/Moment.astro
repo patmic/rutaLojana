@@ -1,0 +1,31 @@
+---
+/** Loja from the balcony: three rows of hills, each with its own lit windows, that move apart as you scroll. */
+import Split from '../../components/Split.astro';
+let s = 7;
+const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+// Height of each ridge at x, so the lights always sit on the slope and never in the sky.
+const ridge = (x: number, base: number, amp: number, k: number) => base + Math.sin(x / (170 / k) + k * 2) * amp + Math.sin(x / (61 / k) + k) * amp * 0.35;
+const layers = [
+  { base: 300, amp: 62, k: 1, fill: '#141d3f', n: 70, r: 1.5 },
+  { base: 400, amp: 46, k: 1.4, fill: '#0f1631', n: 95, r: 2.1 },
+  { base: 510, amp: 34, k: 1.9, fill: '#0a0f22', n: 60, r: 2.9 },
+].map((l) => ({
+  ...l,
+  d: `M0 900V${ridge(0, l.base, l.amp, l.k).toFixed(1)}` + Array.from({ length: 61 }, (_, i) => `L${i * 27} ${ridge(i * 27, l.base, l.amp, l.k).toFixed(1)}`).join('') + 'V900Z',
+  lights: Array.from({ length: l.n }, () => {
+    const x = rnd() * 1600;
+    return { x, y: ridge(x, l.base, l.amp, l.k) + 14 + rnd() ** 1.6 * 130, c: ['#ffc36e', '#ffdca6', '#ff8d5c', '#a9c6ff'][Math.floor(rnd() * 3.35)], t: rnd() * 6 };
+  }),
+}));
+---
+<section class="moment ba-moment">
+  <div class="moment__art" aria-hidden="true">
+    {layers.map((l, i) => (
+      <svg class="ba-hill scrub" style={`--k:${i}`} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+        <path d={l.d} fill={l.fill} />
+        {l.lights.map((p) => <circle cx={p.x.toFixed(0)} cy={p.y.toFixed(0)} r={l.r} fill={p.c} style={`animation-delay:-${p.t.toFixed(1)}s`} />)}
+      </svg>
+    ))}
+  </div>
+  <div class="wrap"><p class="moment__text"><Split text="Loja de noche se ve mejor <em>desde el balcón</em>." /></p></div>
+</section>

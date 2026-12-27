@@ -1,0 +1,71 @@
+---
+/** The owner's panel: products with their page and 3D, hours and contact, photos, the 360° tour, and the history. */
+import Panel from '../../../layouts/Panel.astro';
+import { currentUser, homeOf } from '../../../server/saas/http.ts';
+import { canAccess } from '../../../server/saas/accounts.ts';
+import { liveTenant, seedTenant } from '../../../server/saas/live';
+import { complete, contentOf, LIMITS, seedPhotos } from '../../../server/saas/content.ts';
+import { history, latest } from '../../../server/saas/revisions.ts';
+import { webUrl } from '../../../server/saas/http.ts';
+import { isFood } from '../../../rubros';
+import { includes } from '../../../server/saas/business.ts';
+import { agencyChat } from '../../../server/saas/contact.ts';
+
+export const prerender = false;
+
+const user = currentUser(Astro.cookies);
+if (!user) return Astro.redirect('/panel/');
+const seed = seedTenant(Astro.params.slug);
+if (!seed || !canAccess(user, seed.slug)) return Astro.redirect(homeOf(user));
+
+const { business, view } = liveTenant(seed.slug)!;
+const now = latest(seed.slug);
+const food = isFood(seed.rubro);
+const data = {
+  slug: seed.slug,
+  base: now?.id ?? 0,
+  content: now ? complete(now.content, seed) : contentOf(seed),
+  history: history(seed.slug),
+  seeds: Object.fromEntries([...seedPhotos(seed)].map(([id, p]) => [id, p.src])),
+  places: seed.locations.map((l, n) => ({ name: l.name ?? (seed.locations.length > 1 ? `Local ${n + 1}` : ''), address: l.address })),
+  pages: seed.catalog.detailPages,
+  preview: view === 'visible',
+  food,
+  // 'plan': the page has room for it, but the plan of this business does not include it.
+  models: !food || !seed.model3d ? 'no' : includes(business, 'modelo') ? 'si' : 'plan',
+  tour: !seed.tour ? 'no' : includes(business, 'recorrido') ? 'si' : 'plan',
+  scenes: (seed.tour?.scenes ?? []).map((s) => s.src),
+  live: business.status === 'activo',
+  noun: food ? 'plato o producto' : 'servicio',
+  limits: LIMITS,
+};
+const chat = agencyChat(`Hola, quiero cambiar algo en la página de ${seed.name}.`);
+const TABS = [['productos', 'list', seed.catalog.title && seed.catalog.title.length < 12 ? seed.catalog.title : food ? 'Menú' : 'Servicios'], ['horario', 'clock', 'Horario'], ['fotos', 'photo', 'Fotos'], ...(seed.tour ? [['recorrido', 'tour', 'Recorrido']] : []), ['historial', 'history', 'Historial']];
+---
+<Panel title={`Panel · ${seed.shortName ?? seed.name}`}>
+  <header class="top">
+    <div class="top__in">
+      {user.role === 'agencia' && <a class="icon" href={`/agencia/${seed.slug}/`} aria-label="Volver a la consola"><svg class="ico"><use href="#i-back" /></svg></a>}
+      <h1>{seed.shortName ?? seed.name}</h1>
+      <a class="btn btn--line btn--slim" href={webUrl(seed.slug, Astro.url)} target="_blank" rel="noopener">Ver mi web</a>
+      <button class="icon" type="button" data-exit aria-label="Salir del panel"><svg class="ico"><use href="#i-exit" /></svg></button>
+    </div>
+  </header>
+  <div class="shell">
+    <nav class="tabs" role="tablist" aria-label="Secciones del panel">
+      {TABS.map(([id, icon, label], i) => (
+        <button type="button" role="tab" id={`tab-${id}`} aria-controls="pane" aria-selected={i === 0 ? 'true' : 'false'} data-tab={id}><svg class="ico" aria-hidden="true"><use href={`#i-${icon}`} /></svg>{label}</button>
+      ))}
+    </nav>
+    <main>
+      {business.status === 'suspendido' && <p class="note" style="margin-bottom:16px">Tu página está en pausa y nadie la puede ver. Escríbenos para activarla.</p>}
+      <div class="pane" id="pane" role="tabpanel" aria-labelledby="tab-productos"></div>
+      <p class="more">¿Quieres cambiar otra cosa? El diseño, los textos de la portada, los eventos y las secciones los cambiamos nosotros. {chat ? <a href={chat} target="_blank" rel="noopener">Escríbenos por WhatsApp</a> : 'Escríbenos por WhatsApp.'}</p>
+    </main>
+  </div>
+  <div class="toast" id="toast" popover="manual" role="status"><span></span><button type="button">Deshacer</button></div>
+  <script type="application/json" id="data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+</Panel>
+<script>
+  import '../../../scripts/panel';
+</script>

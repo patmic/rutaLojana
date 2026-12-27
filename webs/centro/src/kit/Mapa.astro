@@ -1,0 +1,49 @@
+---
+/** The streets around the business in the colours of its page (scripts/mapas.mjs draws them). A tap opens Google Maps. */
+import type { Negocio } from './tipos';
+import { ficha } from './enlaces';
+interface Props {
+  n: Negocio;
+}
+const { n } = Astro.props;
+const CAPAS = ['green', 'water', 'river', 'foot', 'minor', 'mid', 'borde', 'major'] as const;
+type Dibujo = Partial<Record<(typeof CAPAS)[number], string>> & { labels: [nombre: string, trazo: string][] };
+const dibujos = import.meta.glob<Dibujo>('../data/mapas/*.json', { eager: true, import: 'default' });
+const dibujo = dibujos[`../data/mapas/${n.slug}.json`];
+// The avenues are drawn twice: a wider line below gives them their edge.
+const capas = { ...dibujo, borde: dibujo.major };
+---
+
+<div class="mapa">
+  <a
+    class="mapa__calles"
+    href={ficha(n.sedes[0])}
+    target="_blank"
+    rel="noopener"
+    aria-label={`${n.nombre} en el mapa, ${n.sedes[0].direccion}. Abrir en Google Maps`}
+  >
+    <svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {CAPAS.map((c) => capas[c] && <path class={`m-${c}`} d={capas[c]} />)}
+      {dibujo.labels.map(([nombre, trazo], i) => (
+        <>
+          <path id={`calle-${i}`} d={trazo} style="stroke:none" />
+          <text>
+            <textPath href={`#calle-${i}`} startOffset="50%" text-anchor="middle">
+              {nombre}
+            </textPath>
+          </text>
+        </>
+      ))}
+    </svg>
+    <span class="mapa__pin" aria-hidden="true">
+      <i></i>
+      <b>{n.nombre}</b>
+    </span>
+    <span class="mapa__abre" aria-hidden="true">
+      Abrir en Google Maps
+    </span>
+  </a>
+  <a class="mapa__credito" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
+    © OpenStreetMap
+  </a>
+</div>

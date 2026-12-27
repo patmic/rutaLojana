@@ -1,0 +1,352 @@
+---
+/** El Hortelano: the counter as a type specimen. Each bread is one huge line that brings its photograph. */
+import '@fontsource-variable/hedvig-letters-serif';
+import '@fontsource-variable/commissioner';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Pedido from '../../kit/Pedido.astro';
+import { negocio } from '../../data/negocios';
+import { ruta, wa } from '../../kit/enlaces';
+const n = negocio('el-hortelano');
+const [s] = n.sedes;
+const panes = [
+  { n: 'Masa madre', d: 'Harina, agua, sal y paciencia. Corteza que cruje.', f: 'centeno' },
+  { n: 'Croissant', d: 'Capas de mantequilla. Mejor por la mañana.', f: 'croissant' },
+  { n: 'Pan de molde', d: 'Para las tostadas de toda la semana.', f: 'molde' },
+  { n: 'Capuchino', d: 'Con café de Loja, para esperar el pan.', f: 'cafe' },
+];
+---
+
+<Sitio n={n}>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="hero__t">
+      <h1 data-entra>El Hortelano</h1>
+      <p data-entra style="--i:1">
+        Pan de masa madre en el centro de Loja, horneado de lunes a sábado.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn tinta" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Encargar pan
+        </a>
+        <a class="btn filo" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <Foto id="el-hortelano/hero" prioridad sizes="(min-width:900px) 58vw, 100vw" class="hero__f" />
+  </header>
+
+  <main id="contenido">
+    <section class="mostrador">
+      <h2>En el mostrador</h2>
+      <div class="mostrador__f" aria-hidden="true">
+        {panes.map((p, i) => (
+          <Foto id={`el-hortelano/${p.f}`} sizes="40vw" alt="" class={i ? '' : 've'} />
+        ))}
+      </div>
+      <ul>
+        {panes.map((p, i) => (
+          <li data-pan={i}>
+            <h3>{p.n}</h3>
+            <Foto id={`el-hortelano/${p.f}`} sizes="100vw" class="mostrador__m" />
+            <div>
+              <p>{p.d}</p>
+              <button type="button" class="btn filo" data-pide={p.n}>
+                <Icono n="mas" />
+                Agregar
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="nota">Precios: consultar por WhatsApp.</p>
+    </section>
+
+    <section class="proceso" data-p="pasa">
+      <Foto id="el-hortelano/masa" sizes="(min-width:900px) 40vw, 100vw" ampliar />
+      <div>
+        <h2>La masa descansa toda la noche</h2>
+        <p>Por eso conviene encargar un día antes. Dinos qué pan quieres y a qué hora pasas; te lo dejamos separado.</p>
+        <a class="btn harina" href={wa(n, 'Hola, quisiera encargar pan para mañana: ')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Encargar para mañana
+        </a>
+      </div>
+    </section>
+  </main>
+  <Pedido n={n} saludo="Hola, quisiera encargar en El Hortelano:" entrega={['Paso hoy', 'Paso mañana']} />
+  <Cierre slot="cierre" n={n} titulo="José Antonio Eguiguren" nota="Entre Juan José Peña y Olmedo. Los domingos descansa el horno." />
+</Sitio>
+
+<script>
+  import { todos } from '../../kit/cliente';
+  // On wide screens the line under the pointer brings its own photograph.
+  const fotos = todos<HTMLElement>('.mostrador__f .marco');
+  todos<HTMLElement>('[data-pan]').forEach((li) =>
+    ['pointerenter', 'focusin'].forEach((e) =>
+      li.addEventListener(e, () => {
+        fotos.forEach((f, i) => f.classList.toggle('ve', i === Number(li.dataset.pan)));
+      }),
+    ),
+  );
+</script>
+
+<style is:global>
+  :root {
+    --kraft: #d6bd92;
+    --costra: #5a3a1e;
+    --tinta: #26160a;
+    --harina: #fbf8f2;
+    --boton: var(--tinta);
+    --boton-tinta: var(--harina);
+    --radio-boton: 2px;
+    --hoja: var(--harina);
+    --hoja-tinta: var(--tinta);
+    --legal: var(--tinta);
+    --legal-tinta: #d9c5a6;
+    --cierre: var(--harina);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--costra);
+    --pin-tinta: var(--harina);
+  }
+  body {
+    font-family: 'Commissioner Variable', sans-serif;
+    background: var(--kraft);
+    color: var(--tinta);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Hedvig Letters Serif Variable', serif;
+    font-weight: 400;
+    letter-spacing: -0.045em;
+  }
+  .btn {
+    border-radius: 2px;
+  }
+  .tinta,
+  .ir {
+    background: var(--tinta);
+    color: var(--harina);
+  }
+  .filo {
+    box-shadow: inset 0 0 0 1.5px var(--tinta);
+  }
+  .harina {
+    background: var(--harina);
+    color: var(--tinta);
+  }
+
+  .hero h1 {
+    font-size: min(16.7vw, 11svh);
+    line-height: 0.9;
+    margin-left: -0.04em;
+    white-space: nowrap;
+  }
+  /* A loaf is scored with one diagonal cut, and opens there in the oven. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__f {
+      animation: corte 2s 0.35s cubic-bezier(0.7, 0, 0.1, 1) backwards;
+    }
+  }
+  @keyframes corte {
+    from {
+      clip-path: polygon(6% 94%, 6% 94%, 6% 94%, 6% 94%);
+    }
+    32% {
+      clip-path: polygon(6% 94%, 49% 48%, 94% 6%, 51% 52%);
+    }
+    to {
+      clip-path: polygon(0% 100%, 0% 0%, 100% 0%, 100% 100%);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: auto auto minmax(0, 1fr) auto auto / 5fr 7fr;
+      column-gap: 4vw;
+      padding-top: clamp(10px, 2.4svh, 26px);
+    }
+    .hero > .hero__t {
+      display: contents;
+    }
+    .hero .hero__t > * {
+      margin-left: var(--lado);
+    }
+    .hero .hero__t h1 {
+      grid-column: 1 / -1;
+      font-size: min(16.6vw, 42svh);
+      margin: 0 0 clamp(12px, 3svh, 32px) calc(var(--lado) - 0.05em);
+    }
+    .hero p {
+      margin-top: 0;
+    }
+    .hero__b {
+      grid-row: 4;
+    }
+    .hero .abierto {
+      grid-row: 5;
+      margin-bottom: clamp(14px, 4svh, 40px);
+    }
+    .hero > .hero__f {
+      grid-area: 2 / 2 / -1 / -1;
+    }
+  }
+
+  .mostrador {
+    padding: 80px var(--lado) 70px;
+  }
+  .mostrador h2 {
+    font-size: 1.7rem;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .mostrador__f {
+    display: none;
+  }
+  .mostrador li {
+    border-top: 1.5px solid var(--tinta);
+    padding: 14px 0 34px;
+  }
+  .mostrador h3 {
+    font-size: clamp(2.9rem, 15vw, 10rem);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .mostrador__m {
+    width: 100%;
+    height: 62vw;
+    object-fit: cover;
+    margin: 12px 0 16px;
+  }
+  .mostrador li > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .mostrador li p {
+    max-width: 16em;
+    line-height: 1.35;
+  }
+  .mostrador .btn {
+    flex: none;
+    min-height: 52px;
+    padding: 0 18px;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .mostrador .puesto {
+    background: var(--tinta);
+    color: var(--harina);
+  }
+  .nota {
+    border-top: 1.5px solid;
+    padding-top: 16px;
+  }
+
+  .proceso {
+    background: var(--tinta);
+    color: var(--harina);
+  }
+  /* The dough rises while it is on screen. */
+  .proceso .marco {
+    height: 110vw;
+    border-radius: 50% 50% 0 0 / calc(var(--p, 0.6) * 34%) calc(var(--p, 0.6) * 34%) 0 0;
+  }
+  .mueve .proceso .visto img {
+    scale: calc(1 + var(--p) * 0.2);
+  }
+  .proceso div {
+    padding: 44px 20px 72px;
+  }
+  .proceso h2 {
+    font-size: clamp(2.8rem, 12.6vw, 6rem);
+    line-height: 0.95;
+  }
+  .proceso p {
+    margin: 18px 0 26px;
+    font-size: 1.14rem;
+  }
+
+  @media (min-width: 900px) {
+    .mostrador {
+      padding: 130px var(--lado) 100px;
+      display: grid;
+      grid-template-columns: 7fr 4fr;
+      column-gap: 5vw;
+      align-items: start;
+    }
+    .mostrador h2 {
+      grid-column: 1 / -1;
+    }
+    .mostrador ul {
+      grid-column: 1;
+    }
+    .mostrador__f {
+      display: grid;
+      grid-column: 2;
+      grid-row: 2;
+      position: sticky;
+      top: 8vh;
+      height: 76vh;
+    }
+    .mostrador__f .marco {
+      grid-area: 1 / 1;
+      height: 76vh;
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+    .mostrador__f .ve {
+      opacity: 1;
+    }
+    .mostrador__m {
+      display: none;
+    }
+    .mostrador h3 {
+      font-size: clamp(6rem, 9.6vw, 11rem);
+    }
+    .mostrador li {
+      padding: 16px 0 26px;
+    }
+    .mostrador li > div {
+      margin-top: 10px;
+    }
+    .mostrador li p {
+      max-width: 24em;
+      font-size: 1.1rem;
+    }
+    .nota {
+      grid-column: 1;
+    }
+    .proceso {
+      display: grid;
+      grid-template-columns: 5fr 6fr;
+      align-items: center;
+    }
+    .proceso .marco {
+      height: 86vh;
+      min-height: 600px;
+    }
+    .proceso div {
+      padding: 60px max(32px, 6vw);
+    }
+    .proceso p {
+      font-size: 1.25rem;
+      max-width: 28em;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mostrador .btn:hover {
+      background: var(--tinta);
+      color: var(--harina);
+    }
+  }
+</style>

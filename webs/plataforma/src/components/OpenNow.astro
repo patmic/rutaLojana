@@ -1,0 +1,28 @@
+---
+/**
+ * "Abierto ahora · cierra a las 20:30". Pages are static, so the visitor's browser works it out
+ * (always in Loja time) and refreshes it every minute. Unknown hours show nothing.
+ */
+import type { Location } from '../lib/schema';
+interface Props { locations: Location[] }
+const { locations } = Astro.props;
+const data = locations.filter((l) => l.openingHours.length).map((l) => ({ name: locations.length > 1 ? (l.name ?? '') : '', hours: l.openingHours }));
+---
+{data.length > 0 && <span class="open-now" data-hours={JSON.stringify(data)} hidden></span>}
+
+<script>
+  import { openStatus } from '../lib/hours';
+  const badges = document.querySelectorAll<HTMLElement>('.open-now');
+  const update = () => badges.forEach((el) => {
+    const all = (JSON.parse(el.dataset.hours!) as { name: string; hours: string[] }[])
+      .map((l) => ({ name: l.name, status: openStatus(l.hours, Date.now()) }));
+    // With several branches, the one that is open is the useful answer.
+    const best = all.find((l) => l.status?.open) ?? all[0];
+    if (!best?.status) return;
+    el.hidden = false;
+    el.classList.toggle('is-open', best.status.open);
+    el.textContent = best.name ? `${best.name}: ${best.status.label.charAt(0).toLowerCase()}${best.status.label.slice(1)}` : best.status.label;
+  });
+  update();
+  setInterval(update, 60_000);
+</script>

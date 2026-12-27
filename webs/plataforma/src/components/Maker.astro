@@ -1,0 +1,21 @@
+---
+/** The craft: one big photo and the steps of the work. */
+import type { Tenant } from '../lib/schema';
+import Photo from './Photo.astro';
+import Split from './Split.astro';
+
+interface Props { tenant: Tenant; }
+const m = Astro.props.tenant.maker;
+---
+{m && (
+  <section class="section" id="sastre" aria-labelledby="maker-title">
+    <div class="wrap maker">
+      <Photo photo={m.photo} label={m.title} reveal={0} />
+      <div class="maker__text" data-r="head">
+        <h2 id="maker-title"><Split text={m.title} /></h2>
+        <p>{m.text}</p>
+        {m.steps.length > 0 && <ol>{m.steps.map((s) => <li><strong>{s.title}</strong> <span>{s.text}</span></li>)}</ol>}
+      </div>
+    </div>
+  </section>
+)}
