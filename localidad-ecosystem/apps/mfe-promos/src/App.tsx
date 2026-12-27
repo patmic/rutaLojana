@@ -1,8 +1,7 @@
 import { money, type Promotion } from "@localidad/api-sdk";
-import { Button, Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
+import { Button, toast, useAsync } from "@localidad/design-system";
 import { Banner, MotionProvider, type BannerAnimation } from "@localidad/motion-kit";
 import { useClient, useSession, type MfeProps, type SiteSession } from "@localidad/site-kit";
-import { useState } from "react";
 import "./styles.css";
 
 export default function App({ session }: MfeProps) {
@@ -14,15 +13,20 @@ export default function App({ session }: MfeProps) {
     [client, customer?.access_token],
   );
 
-  if (promos.error && !promos.data) return <LoadError error={promos.error} retry={promos.reload} />;
-  if (!promos.data) return <Skeleton className="h-44" />;
-  if (promos.data.length === 0)
-    return <Empty title="No hay promociones por ahora">Vuelve pronto.</Empty>;
+  // Acompaña a la carta: sin promociones o sin señal, no ocupa espacio.
+  if (!promos.data?.length) return null;
+  const alone = promos.data.length === 1;
   return (
     <MotionProvider motion={session.site.theme.motion}>
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:px-0">
+      <ul
+        aria-label="Promociones"
+        className="-mx-4 mb-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none]"
+      >
         {promos.data.map((p, i) => (
-          <li key={p.promotion_id} className="w-[86%] shrink-0 snap-center md:w-auto">
+          <li
+            key={p.promotion_id}
+            className={alone ? "w-full" : "w-[86%] max-w-md shrink-0 snap-center"}
+          >
             <Banner
               animation={(p.banner.animation as BannerAnimation | undefined) ?? "fade"}
               index={i}
@@ -39,7 +43,9 @@ export default function App({ session }: MfeProps) {
 
 function headline(p: Promotion) {
   if (p.kind === "percentage") return `${p.discount_value} % menos`;
-  if (p.kind === "fixed_amount") return `${money(p.discount_value ?? 0)} menos`;
+  if (p.kind === "fixed_amount") {
+    return `${money(p.discount_value ?? 0).replace(/[.,]00$/, "")} menos`;
+  }
   return p.kind === "two_for_one" ? "2 × 1" : null;
 }
 
@@ -48,20 +54,21 @@ const until = new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "long" }
 function PromoCard({ promo, session }: { promo: Promotion; session: SiteSession }) {
   const big = headline(promo);
   return (
-    <article className="flex h-full flex-col gap-2 rounded-card bg-primary p-5 text-on-primary">
-      {big && <p className="font-heading text-5xl font-bold leading-none">{big}</p>}
-      <h3 className="text-2xl font-bold">{promo.title}</h3>
-      <p className="text-lg">{promo.description}</p>
-      <div className="mt-auto grid gap-3 pt-3">
-        {promo.has_coupon && <Coupon code={promo.coupon_code} session={session} />}
-        <p>Hasta el {until.format(new Date(promo.ends_at))}</p>
-      </div>
+    <article className="flex h-full flex-col rounded-card bg-ink p-5 text-background">
+      {big && <p className="mb-2 font-heading text-3xl font-bold leading-none">{big}</p>}
+      <h3 className="text-xl font-bold leading-tight">{promo.title}</h3>
+      <p className="mt-1">{promo.description}</p>
+      <p className="mt-1 opacity-80">Hasta el {until.format(new Date(promo.ends_at))}</p>
+      {promo.has_coupon && (
+        <div className="mt-auto grid pt-4">
+          <Coupon code={promo.coupon_code} session={session} />
+        </div>
+      )}
     </article>
   );
 }
 
 function Coupon({ code, session }: { code: string | null; session: SiteSession }) {
-  const [copied, setCopied] = useState(false);
   if (!code) {
     return (
       <Button
@@ -79,15 +86,14 @@ function Coupon({ code, session }: { code: string | null; session: SiteSession }
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(code);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          toast("Cupón copiado");
         } catch {
           // Sin permiso para copiar: el código sigue a la vista.
         }
       }}
     >
       <span className="text-xl font-bold tracking-wider">{code}</span>
-      <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
+      <span>Copiar</span>
     </button>
   );
 }

@@ -11,7 +11,7 @@ export class Telemetry {
   private queue: TelemetryEvent[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly url: string;
-  /** Origen de cada microfrontend, para atribuirle sus errores de JavaScript. */
+  /** Carpeta de cada microfrontend, para atribuirle sus errores de JavaScript. */
   private readonly origins = new Map<string, string>();
 
   constructor(
@@ -23,7 +23,7 @@ export class Telemetry {
   }
 
   registerOrigin(url: string, module: string) {
-    this.origins.set(new URL(url).origin, module);
+    this.origins.set(new URL(".", url).href, module);
   }
 
   track(event: Draft) {

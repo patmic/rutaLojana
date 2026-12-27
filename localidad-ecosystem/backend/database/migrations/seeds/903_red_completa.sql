@@ -23,21 +23,21 @@ ON CONFLICT (tenant_id) DO NOTHING;
 
 WITH a AS (
   INSERT INTO reservations.areas (tenant_id, name, position) VALUES
-    ('tamal-lojano', 'Salón', 1), ('el-fogon', 'Junto a la parrilla', 1), ('el-fogon', 'Terraza', 2)
+    ('tamal-lojano', 'Salón', 1), ('el-fogon', 'Salón', 1), ('el-fogon', 'Terraza', 2)
   RETURNING tenant_id, area_id, name
 )
 INSERT INTO reservations.tables (tenant_id, area_id, label, seats, note, position)
 SELECT a.tenant_id, a.area_id, t.label, t.seats, t.note, t.position
 FROM a JOIN (VALUES
-  ('Salón',               'Mesa 1',   2, 'Junto a la ventana', 1),
-  ('Salón',               'Mesa 2',   4, '',                   2),
-  ('Salón',               'Mesa 3',   6, 'Para la familia',    3),
-  ('Junto a la parrilla', 'Mesa 1',   4, 'Se ve el fuego',     1),
-  ('Junto a la parrilla', 'Mesa 2',   4, '',                   2),
-  ('Junto a la parrilla', 'Mesa 3',  12, 'Mesa larga',         3),
-  ('Terraza',             'Terraza 1', 2, 'Al aire libre',     1),
-  ('Terraza',             'Terraza 2', 6, 'Al aire libre',     2)
-) AS t (area, label, seats, note, position) ON t.area = a.name;
+  ('tamal-lojano', 'Salón',   'Mesa 1',    2, 'Junto a la ventana', 1),
+  ('tamal-lojano', 'Salón',   'Mesa 2',    4, '',                   2),
+  ('tamal-lojano', 'Salón',   'Mesa 3',    6, 'Para la familia',    3),
+  ('el-fogon',     'Salón',   'Mesa 1',    4, 'Se ve el fuego',     1),
+  ('el-fogon',     'Salón',   'Mesa 2',    4, '',                   2),
+  ('el-fogon',     'Salón',   'Mesa 3',   12, 'Mesa larga',         3),
+  ('el-fogon',     'Terraza', 'Terraza 1', 2, 'Al aire libre',      1),
+  ('el-fogon',     'Terraza', 'Terraza 2', 6, 'Al aire libre',      2)
+) AS t (tenant_id, area, label, seats, note, position) ON t.tenant_id = a.tenant_id AND t.area = a.name;
 
 INSERT INTO loyalty.programs (tenant_id, is_active, earn_rule, amount_per_stamp, icon, daily_limit) VALUES
   ('tamal-lojano', true, 'amount', 5, 'tamal',    5),

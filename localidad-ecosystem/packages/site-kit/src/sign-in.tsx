@@ -1,12 +1,12 @@
-import { ApiError } from "@localidad/api-sdk";
-import { Button, Notice, Sheet, TextField, useAction } from "@localidad/design-system";
+import { ApiError, runtimeConfig } from "@localidad/api-sdk";
+import { Button, Notice, Sheet, TextField, toast, useAction } from "@localidad/design-system";
 import { useState, type FormEvent } from "react";
 import { useSession } from "./hooks";
 import { normalizePhone } from "./phone";
-import type { SiteSession } from "./session";
+import type { Account } from "./account";
 
 /** Inicio de sesión del cliente: correo, código y, la primera vez, sus datos. */
-export function SignInSheet({ session }: { session: SiteSession }) {
+export function SignInSheet({ session }: { session: Account }) {
   const { signInReason } = useSession(session);
   return (
     <Sheet
@@ -19,7 +19,7 @@ export function SignInSheet({ session }: { session: SiteSession }) {
   );
 }
 
-function SignInForm({ session, reason }: { session: SiteSession; reason: string }) {
+function SignInForm({ session, reason }: { session: Account; reason: string }) {
   const [step, setStep] = useState<"email" | "code" | "profile">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -45,6 +45,7 @@ function SignInForm({ session, reason }: { session: SiteSession; reason: string 
         const profile =
           step === "profile" ? { name: name.trim(), phone: normalizePhone(phone) } : {};
         await session.verifyCode({ email: email.trim(), code, ...profile });
+        toast(`Hola, ${session.customer!.name.split(" ")[0]}`);
       } catch (err) {
         if (step === "code" && err instanceof ApiError && err.code === "profile_required") {
           setStep("profile");
@@ -60,7 +61,7 @@ function SignInForm({ session, reason }: { session: SiteSession; reason: string 
       {step === "email" && (
         <>
           <p className="text-muted">
-            {reason} Tu cuenta sirve en todos los negocios de Ruta Lojana.
+            {reason} Sin contraseña: te enviamos un código. Tu cuenta sirve en todos los negocios.
           </p>
           <TextField
             label="Correo"
@@ -124,6 +125,13 @@ function SignInForm({ session, reason }: { session: SiteSession; reason: string 
       <Button type="submit" busy={busy}>
         {{ email: "Enviar código", code: "Entrar", profile: "Crear cuenta" }[step]}
       </Button>
+      {step === "email" && (
+        <p className="text-center text-sm text-muted">
+          <a className="underline" href={`${runtimeConfig().portalUrl}#/privacidad`}>
+            Cómo cuidamos tus datos
+          </a>
+        </p>
+      )}
       {step === "code" && (
         <div className="flex flex-wrap justify-between gap-2">
           <Button

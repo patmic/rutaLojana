@@ -1,0 +1,65 @@
+{
+  "template_id": "template-mirador",
+  "name": "Bar con vista",
+  "description": "Noche, luces y música, para bares y terrazas.",
+  "config": {
+    "theme": {
+      "dataTheme": "mirador",
+      "scene": "noche",
+      "colors": {
+        "primary": "#E0A93B",
+        "onPrimary": "#171226",
+        "accent": "#7DD3C0",
+        "background": "#120E1F",
+        "surface": "#1E1832",
+        "text": "#F4EFFA",
+        "muted": "#B3A9C9",
+        "border": "#3A3157"
+      },
+      "fonts": {
+        "heading": "Syne",
+        "body": "Figtree"
+      },
+      "radius": "1.25rem",
+      "motion": {
+        "preset": "suave",
+        "durationMs": 480,
+        "scroll": "parallax",
+        "lottie": null
+      }
+    },
+    "modules": {
+      "catalog": {
+        "enabled": true,
+        "settings": {
+          "layout": "grid",
+          "showPrices": true
+        }
+      },
+      "promos": {
+        "enabled": true,
+        "settings": {
+          "layout": "banner"
+        }
+      },
+      "reservations": {
+        "enabled": true,
+        "settings": {}
+      },
+      "orders": {
+        "enabled": true,
+        "settings": {}
+      },
+      "loyalty": {
+        "enabled": true,
+        "settings": {}
+      }
+    },
+    "content": {
+      "hero": {
+        "title": "La ciudad a tus pies",
+        "subtitle": "Buena mesa, música y la mejor vista."
+      }
+    }
+  }
+}

@@ -1,0 +1,346 @@
+{
+  "tenant_id": "mirador-luna-alta",
+  "template_id": "template-mirador",
+  "profile": {
+    "display_name": "Mirador Luna Alta",
+    "contact_name": "Contacto de prueba",
+    "contact_email": "contacto@mirador-luna-alta.test",
+    "contact_phone": "+593990000104",
+    "address": "Ubicación de prueba, vía al mirador",
+    "latitude": -3.9896,
+    "longitude": -79.1938
+  },
+  "hours": {
+    "2": [
+      [
+        "16:00",
+        "23:30"
+      ]
+    ],
+    "3": [
+      [
+        "16:00",
+        "23:30"
+      ]
+    ],
+    "4": [
+      [
+        "16:00",
+        "23:30"
+      ]
+    ],
+    "5": [
+      [
+        "16:00",
+        "02:00"
+      ]
+    ],
+    "6": [
+      [
+        "16:00",
+        "02:00"
+      ]
+    ],
+    "7": [
+      [
+        "14:00",
+        "21:00"
+      ]
+    ]
+  },
+  "hero": {
+    "title": "Loja, desde arriba",
+    "subtitle": "Parrilla, cócteles y toda la ciudad encendida.",
+    "photo": "fotos/loja-noche.webp"
+  },
+  "about": "Negocio ficticio, creado para mostrar cómo funciona Ruta Lojana.",
+  "catalog": [
+    {
+      "name": "Cócteles",
+      "products": [
+        {
+          "name": "Vino hervido",
+          "description": "Tinto caliente con naranja, canela y clavo.",
+          "price": 4.5,
+          "tags": [
+            "para el frío"
+          ],
+          "ingredients": [
+            "Vino tinto",
+            "Naranja",
+            "Canela",
+            "Clavo de olor"
+          ],
+          "photo": "fotos/vino-hervido.webp"
+        },
+        {
+          "name": "Mora y hierbabuena",
+          "description": "Ron, mora de monte, lima y hierbabuena.",
+          "price": 6,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Ron",
+            "Mora",
+            "Lima",
+            "Hierbabuena"
+          ],
+          "options": [
+            {
+              "name": "¿Con alcohol?",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Con ron",
+                  "price": 0
+                },
+                {
+                  "name": "Sin alcohol",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/coctel-hierbas.webp"
+        },
+        {
+          "name": "Amargo de Loja",
+          "description": "Aperitivo rojo, vermut y naranja.",
+          "price": 6.5,
+          "ingredients": [
+            "Aperitivo rojo",
+            "Vermut",
+            "Naranja"
+          ],
+          "photo": "fotos/coctel-rojo.webp"
+        }
+      ]
+    },
+    {
+      "name": "De la parrilla",
+      "products": [
+        {
+          "name": "Tabla para compartir",
+          "description": "Costilla, chorizo y pan a la brasa. Para dos.",
+          "price": 18,
+          "tags": [
+            "compartir"
+          ],
+          "ingredients": [
+            "Costilla",
+            "Chorizo",
+            "Pan",
+            "Chimichurri"
+          ],
+          "photo": "fotos/tabla.webp"
+        },
+        {
+          "name": "Lomo con papas",
+          "description": "Lomo de res, papas y verduras asadas.",
+          "price": 13.5,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Lomo de res",
+            "Papas",
+            "Verduras de temporada"
+          ],
+          "options": [
+            {
+              "name": "Término",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Medio",
+                  "price": 0
+                },
+                {
+                  "name": "Tres cuartos",
+                  "price": 0
+                },
+                {
+                  "name": "Bien cocido",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/lomo.webp"
+        }
+      ]
+    },
+    {
+      "name": "Algo dulce",
+      "products": [
+        {
+          "name": "Torta de chocolate",
+          "description": "Con frambuesa y cacao lojano.",
+          "price": 4.75,
+          "ingredients": [
+            "Cacao",
+            "Frambuesa",
+            "Crema"
+          ],
+          "photo": "fotos/postre-frambuesa.webp"
+        }
+      ]
+    }
+  ],
+  "reservations": {
+    "capacity_per_slot": 30,
+    "max_party_size": 10,
+    "slot_minutes": 60,
+    "min_notice_minutes": 120,
+    "max_days_ahead": 30,
+    "opening_hours": {
+      "2": [
+        [
+          "16:00",
+          "22:00"
+        ]
+      ],
+      "3": [
+        [
+          "16:00",
+          "22:00"
+        ]
+      ],
+      "4": [
+        [
+          "16:00",
+          "22:00"
+        ]
+      ],
+      "5": [
+        [
+          "16:00",
+          "23:00"
+        ]
+      ],
+      "6": [
+        [
+          "16:00",
+          "23:00"
+        ]
+      ],
+      "7": [
+        [
+          "14:00",
+          "20:00"
+        ]
+      ]
+    }
+  },
+  "spaces": [
+    {
+      "name": "Terraza",
+      "panorama": "360/terraza.webp",
+      "initial_yaw": 128,
+      "tables": [
+        {
+          "label": "Terraza 1",
+          "seats": 4,
+          "yaw": 118,
+          "pitch": -27,
+          "note": "Al aire libre"
+        },
+        {
+          "label": "Terraza 2",
+          "seats": 4,
+          "yaw": 136,
+          "pitch": -17.5,
+          "note": "Con vista"
+        },
+        {
+          "label": "Terraza 3",
+          "seats": 2,
+          "yaw": 160,
+          "pitch": -13,
+          "note": "Junto a la puerta"
+        }
+      ]
+    },
+    {
+      "name": "Salón",
+      "panorama": "360/salon.webp",
+      "initial_yaw": 39,
+      "tables": [
+        {
+          "label": "Mesa 1",
+          "seats": 2,
+          "yaw": 39,
+          "pitch": -15,
+          "note": "Junto a los cuadros"
+        },
+        {
+          "label": "Mesa 2",
+          "seats": 4,
+          "yaw": 117,
+          "pitch": -22,
+          "note": "Con sillones"
+        },
+        {
+          "label": "Mesa 3",
+          "seats": 4,
+          "yaw": 178,
+          "pitch": -21,
+          "note": ""
+        },
+        {
+          "label": "Mesa 4",
+          "seats": 6,
+          "yaw": -112,
+          "pitch": -25,
+          "note": "Para la familia"
+        },
+        {
+          "label": "Mesa 5",
+          "seats": 4,
+          "yaw": -70,
+          "pitch": -15,
+          "note": "En el rincón"
+        },
+        {
+          "label": "Mesa 6",
+          "seats": 4,
+          "yaw": -43,
+          "pitch": -13,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "loyalty": {
+    "earn_rule": "amount",
+    "amount_per_stamp": 10,
+    "icon": "copa",
+    "daily_limit": 6,
+    "rewards": [
+      {
+        "name": "Vino hervido",
+        "description": "Para entrar en calor.",
+        "cost": 5,
+        "photo": "fotos/vino-hervido.webp"
+      },
+      {
+        "name": "Tabla para compartir",
+        "description": "Para dos personas.",
+        "cost": 14,
+        "photo": "fotos/tabla.webp"
+      }
+    ]
+  },
+  "promos": [
+    {
+      "title": "Jueves de música",
+      "description": "Desde las 20:00, sin costo de entrada. Reserva tu mesa.",
+      "kind": "announcement",
+      "days": 90,
+      "animation": "slide-in"
+    }
+  ]
+}

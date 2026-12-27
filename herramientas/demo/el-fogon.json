@@ -1,0 +1,386 @@
+{
+  "tenant_id": "el-fogon",
+  "template_id": "template-parrilla",
+  "profile": {
+    "display_name": "El Fogón",
+    "contact_name": "Contacto de prueba",
+    "contact_email": "contacto@el-fogon.test",
+    "contact_phone": "+593990000102",
+    "address": "Ubicación de prueba, norte de Loja",
+    "latitude": -3.9789,
+    "longitude": -79.2043
+  },
+  "hours": {
+    "2": [
+      [
+        "12:00",
+        "22:00"
+      ]
+    ],
+    "3": [
+      [
+        "12:00",
+        "22:00"
+      ]
+    ],
+    "4": [
+      [
+        "12:00",
+        "22:00"
+      ]
+    ],
+    "5": [
+      [
+        "12:00",
+        "23:00"
+      ]
+    ],
+    "6": [
+      [
+        "12:00",
+        "23:00"
+      ]
+    ],
+    "7": [
+      [
+        "12:00",
+        "17:00"
+      ]
+    ]
+  },
+  "hero": {
+    "title": "Directo de las brasas",
+    "subtitle": "Carnes a la brasa y buena mesa.",
+    "photo": "fotos/brasa.webp"
+  },
+  "about": "Negocio ficticio, creado para mostrar cómo funciona Ruta Lojana.",
+  "catalog": [
+    {
+      "name": "Parrilladas",
+      "products": [
+        {
+          "name": "Parrillada personal",
+          "description": "Res, cerdo, chorizo y papas.",
+          "price": 9.5,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Res",
+            "Cerdo",
+            "Chorizo",
+            "Papas",
+            "Ensalada"
+          ],
+          "photo": "fotos/tabla.webp"
+        },
+        {
+          "name": "Parrillada familiar",
+          "description": "Selección de carnes para cuatro personas.",
+          "price": 32,
+          "tags": [
+            "compartir"
+          ],
+          "ingredients": [
+            "Lomo",
+            "Costilla",
+            "Chorizo",
+            "Morcilla",
+            "Papas",
+            "Choclo"
+          ],
+          "photo": "fotos/parrillada.webp"
+        }
+      ]
+    },
+    {
+      "name": "Cortes",
+      "products": [
+        {
+          "name": "Lomo fino a la brasa",
+          "description": "250 g con ensalada y papas.",
+          "price": 12,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Lomo fino",
+            "Sal en grano",
+            "Papas",
+            "Ensalada fresca"
+          ],
+          "options": [
+            {
+              "name": "Término",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Medio",
+                  "price": 0
+                },
+                {
+                  "name": "Tres cuartos",
+                  "price": 0
+                },
+                {
+                  "name": "Bien cocido",
+                  "price": 0
+                }
+              ]
+            },
+            {
+              "name": "Extras",
+              "required": false,
+              "max": 2,
+              "choices": [
+                {
+                  "name": "Chimichurri",
+                  "price": 0.5
+                },
+                {
+                  "name": "Queso a la parrilla",
+                  "price": 2.5
+                },
+                {
+                  "name": "Porción de choclo",
+                  "price": 1.75
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/lomo.webp"
+        },
+        {
+          "name": "Chuletón con hueso",
+          "description": "500 g, madurado y a la brasa. Para dos.",
+          "price": 24,
+          "tags": [
+            "compartir"
+          ],
+          "ingredients": [
+            "Res con hueso",
+            "Sal en grano",
+            "Mantequilla de ajo"
+          ],
+          "options": [
+            {
+              "name": "Término",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Medio",
+                  "price": 0
+                },
+                {
+                  "name": "Tres cuartos",
+                  "price": 0
+                },
+                {
+                  "name": "Bien cocido",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/tomahawk.webp"
+        },
+        {
+          "name": "Costillas BBQ",
+          "description": "Costillas de cerdo glaseadas.",
+          "price": 10.5,
+          "tags": [
+            "cerdo"
+          ],
+          "ingredients": [
+            "Costilla de cerdo",
+            "Salsa de la casa",
+            "Arroz",
+            "Ensalada"
+          ],
+          "photo": "fotos/costilla.webp"
+        }
+      ]
+    },
+    {
+      "name": "Bebidas",
+      "products": [
+        {
+          "name": "Cerveza artesanal",
+          "description": "Rubia o negra, bien fría.",
+          "price": 3.5,
+          "options": [
+            {
+              "name": "¿Cuál?",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Rubia",
+                  "price": 0
+                },
+                {
+                  "name": "Negra",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/cerveza.webp"
+        },
+        {
+          "name": "Limonada",
+          "description": "Jarra de un litro.",
+          "price": 3.5,
+          "tags": [
+            "fría"
+          ]
+        }
+      ]
+    }
+  ],
+  "reservations": {
+    "capacity_per_slot": 40,
+    "max_party_size": 12,
+    "slot_minutes": 90,
+    "min_notice_minutes": 60,
+    "max_days_ahead": 30,
+    "opening_hours": {
+      "2": [
+        [
+          "12:00",
+          "22:00"
+        ]
+      ],
+      "3": [
+        [
+          "12:00",
+          "22:00"
+        ]
+      ],
+      "4": [
+        [
+          "12:00",
+          "22:00"
+        ]
+      ],
+      "5": [
+        [
+          "12:00",
+          "23:00"
+        ]
+      ],
+      "6": [
+        [
+          "12:00",
+          "23:00"
+        ]
+      ],
+      "7": [
+        [
+          "12:00",
+          "17:00"
+        ]
+      ]
+    }
+  },
+  "spaces": [
+    {
+      "name": "Salón",
+      "panorama": "360/salon.webp",
+      "initial_yaw": 39,
+      "tables": [
+        {
+          "label": "Mesa 1",
+          "seats": 2,
+          "yaw": 39,
+          "pitch": -15,
+          "note": "Junto a los cuadros"
+        },
+        {
+          "label": "Mesa 2",
+          "seats": 4,
+          "yaw": 117,
+          "pitch": -22,
+          "note": "Con sillones"
+        },
+        {
+          "label": "Mesa 3",
+          "seats": 4,
+          "yaw": 178,
+          "pitch": -21,
+          "note": ""
+        },
+        {
+          "label": "Mesa 4",
+          "seats": 6,
+          "yaw": -112,
+          "pitch": -25,
+          "note": "Para la familia"
+        },
+        {
+          "label": "Mesa 5",
+          "seats": 4,
+          "yaw": -70,
+          "pitch": -15,
+          "note": "En el rincón"
+        },
+        {
+          "label": "Mesa 6",
+          "seats": 4,
+          "yaw": -43,
+          "pitch": -13,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "name": "Terraza",
+      "panorama": "360/terraza.webp",
+      "initial_yaw": 128,
+      "tables": [
+        {
+          "label": "Terraza 1",
+          "seats": 4,
+          "yaw": 118,
+          "pitch": -27,
+          "note": "Al aire libre"
+        },
+        {
+          "label": "Terraza 2",
+          "seats": 4,
+          "yaw": 136,
+          "pitch": -17.5,
+          "note": "Con vista"
+        },
+        {
+          "label": "Terraza 3",
+          "seats": 2,
+          "yaw": 160,
+          "pitch": -13,
+          "note": "Junto a la puerta"
+        }
+      ]
+    }
+  ],
+  "loyalty": {
+    "earn_rule": "visit",
+    "amount_per_stamp": null,
+    "icon": "parrilla",
+    "daily_limit": 2,
+    "rewards": [
+      {
+        "name": "Limonada para la mesa",
+        "description": "Una jarra de un litro.",
+        "cost": 5
+      },
+      {
+        "name": "Postre de la casa",
+        "description": "Uno por persona, a elección.",
+        "cost": 10,
+        "photo": "fotos/postre-cacao.webp"
+      }
+    ]
+  }
+}

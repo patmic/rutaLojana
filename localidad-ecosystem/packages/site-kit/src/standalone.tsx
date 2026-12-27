@@ -1,5 +1,5 @@
 import { runtimeConfig } from "@localidad/api-sdk";
-import { ErrorBoundary } from "@localidad/design-system";
+import { ErrorBoundary, Toaster } from "@localidad/design-system";
 import { Telemetry } from "@localidad/telemetry-sdk";
 import { applyTheme, loadFonts } from "@localidad/theme-templates";
 import { StrictMode, type ComponentType } from "react";
@@ -29,6 +29,7 @@ export async function runStandalone(module: string, App: ComponentType<MfeProps>
           </ErrorBoundary>
         </main>
         <SignInSheet session={session} />
+        <Toaster />
       </StrictMode>,
     );
   } catch (e) {

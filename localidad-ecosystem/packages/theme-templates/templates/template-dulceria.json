@@ -1,0 +1,65 @@
+{
+  "template_id": "template-dulceria",
+  "name": "Dulces y postres",
+  "description": "Clara y alegre, para postres, heladerías y panaderías.",
+  "config": {
+    "theme": {
+      "dataTheme": "dulceria",
+      "scene": "azucar",
+      "colors": {
+        "primary": "#A8325E",
+        "onPrimary": "#FFFFFF",
+        "accent": "#0E7C66",
+        "background": "#FFF7F5",
+        "surface": "#FFFFFF",
+        "text": "#331A24",
+        "muted": "#7C5B67",
+        "border": "#F1D9DC"
+      },
+      "fonts": {
+        "heading": "Gloock",
+        "body": "Karla"
+      },
+      "radius": "1.5rem",
+      "motion": {
+        "preset": "sutil",
+        "durationMs": 520,
+        "scroll": "fade-up",
+        "lottie": null
+      }
+    },
+    "modules": {
+      "catalog": {
+        "enabled": true,
+        "settings": {
+          "layout": "grid",
+          "showPrices": true
+        }
+      },
+      "promos": {
+        "enabled": true,
+        "settings": {
+          "layout": "carousel"
+        }
+      },
+      "reservations": {
+        "enabled": true,
+        "settings": {}
+      },
+      "orders": {
+        "enabled": true,
+        "settings": {}
+      },
+      "loyalty": {
+        "enabled": true,
+        "settings": {}
+      }
+    },
+    "content": {
+      "hero": {
+        "title": "Algo dulce te espera",
+        "subtitle": "Hecho a mano, todos los días."
+      }
+    }
+  }
+}
