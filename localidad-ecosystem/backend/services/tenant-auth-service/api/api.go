@@ -18,6 +18,7 @@ import (
 
 	"localidad/backend/shared/auth"
 	"localidad/backend/shared/db"
+	"localidad/backend/shared/hours"
 	"localidad/backend/shared/httpx"
 )
 
@@ -26,14 +27,20 @@ type API struct {
 	tokens *auth.Tokens
 	ttl    time.Duration
 	mailer Mailer
+	http   *http.Client
+	// Servicios que guardan datos de clientes y deben borrarlos con la cuenta.
+	customerData []string
 }
 
-func New(d *db.DB, t *auth.Tokens, ttl time.Duration, m Mailer) *API { return &API{d, t, ttl, m} }
+func New(d *db.DB, t *auth.Tokens, ttl time.Duration, m Mailer, customerData ...string) *API {
+	return &API{d, t, ttl, m, &http.Client{Timeout: 10 * time.Second}, customerData}
+}
 
 func (a *API) Routes(r chi.Router) {
 	// Solo para el gateway, que no publica /internal.
 	r.Method("GET", "/internal/tenants/{tenant}/access", httpx.Handler(a.access))
 
+	r.Method("POST", "/internal/tenants/{tenant}/customers/{customer}/visit", httpx.Handler(a.customerVisit))
 	r.Method("GET", "/internal/domains", httpx.Handler(a.domains))
 
 	r.Method("GET", "/api/public/resolve", httpx.Handler(a.resolve))
@@ -47,7 +54,27 @@ func (a *API) Routes(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(a.tokens.Authenticate)
 		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireRole(auth.Customer))
+			r.Method("POST", "/api/auth/customer/refresh", httpx.Handler(a.refreshCustomer))
+			r.Method("GET", "/api/auth/customer/me", httpx.Handler(a.getAccount))
+			r.Method("PUT", "/api/auth/customer/me", httpx.Handler(a.updateAccount))
+			r.Method("DELETE", "/api/auth/customer/me", httpx.Handler(a.deleteAccount))
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireStaff)
+			r.Method("POST", "/api/auth/refresh", httpx.Handler(a.refresh))
+			r.Method("PUT", "/api/auth/password", httpx.Handler(a.changePassword))
+			r.With(ownTenant).Method("GET", "/api/tenants/{tenant}", httpx.Handler(a.getTenant))
+		})
+		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Superadmin))
+			r.Method("GET", "/api/billing", httpx.Handler(a.listBilling))
+			r.Method("PUT", "/api/tenants/{tenant}/billing", httpx.Handler(a.setBilling))
+			r.Method("POST", "/api/tenants/{tenant}/billing/payments", httpx.Handler(a.addPayment))
+			r.Method("POST", "/api/tenants/{tenant}/billing/payments/{payment}/void", httpx.Handler(a.voidPayment))
+			r.Method("GET", "/api/featured", httpx.Handler(a.listFeatured))
+			r.Method("POST", "/api/featured", httpx.Handler(a.createFeatured))
+			r.Method("DELETE", "/api/featured/{id}", httpx.Handler(a.deleteFeatured))
 			r.Method("GET", "/api/templates", httpx.Handler(a.listTemplates))
 			r.Method("GET", "/api/tenants", httpx.Handler(a.listTenants))
 			r.Method("POST", "/api/tenants", httpx.Handler(a.createTenant))
@@ -60,8 +87,17 @@ func (a *API) Routes(r chi.Router) {
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireManager, ownTenant)
-			r.Method("GET", "/api/tenants/{tenant}", httpx.Handler(a.getTenant))
 			r.Method("GET", "/api/tenants/{tenant}/customers", httpx.Handler(a.listCustomers))
+			r.Method("PUT", "/api/tenants/{tenant}/customers/{customer}/block", httpx.Handler(a.blockCustomer))
+			r.Method("PUT", "/api/tenants/{tenant}/hours", httpx.Handler(a.setHours))
+			r.Method("GET", "/api/tenants/{tenant}/locations", httpx.Handler(a.listLocations))
+			r.Method("POST", "/api/tenants/{tenant}/locations", httpx.Handler(a.createLocation))
+			r.Method("PUT", "/api/tenants/{tenant}/locations/{id}", httpx.Handler(a.updateLocation))
+			r.Method("DELETE", "/api/tenants/{tenant}/locations/{id}", httpx.Handler(a.deleteLocation))
+			r.Method("GET", "/api/tenants/{tenant}/staff", httpx.Handler(a.listStaff))
+			r.Method("POST", "/api/tenants/{tenant}/staff", httpx.Handler(a.createStaff))
+			r.Method("PUT", "/api/tenants/{tenant}/staff/{user}", httpx.Handler(a.updateStaff))
+			r.Method("GET", "/api/tenants/{tenant}/billing", httpx.Handler(a.getBilling))
 			r.Method("PUT", "/api/tenants/{tenant}/profile", httpx.Handler(a.setProfile))
 			r.Method("PUT", "/api/tenants/{tenant}/config", httpx.Handler(a.setConfig))
 		})
@@ -133,6 +169,12 @@ type siteSummary struct {
 	Latitude    *float64 `json:"latitude" db:"latitude"`
 	Longitude   *float64 `json:"longitude" db:"longitude"`
 	Modules     []string `json:"modules" db:"modules"`
+
+	TemplateID   string     `json:"template_id" db:"template_id"`
+	ImageURL     *string    `json:"image_url" db:"image_url"`
+	OpeningHours hours.Week `json:"opening_hours" db:"opening_hours"`
+	Locations    []location `json:"locations" db:"locations"`
+	Promoted     bool       `json:"promoted" db:"promoted"`
 }
 
 // domains alimenta el CORS del gateway.
@@ -167,7 +209,9 @@ func (a *API) publicSites(w http.ResponseWriter, r *http.Request) error {
 		return db.List[siteSummary](ctx, tx, `SELECT t.tenant_id::text, t.display_name,
 			coalesce(c.content #>> '{hero,subtitle}', '') AS subtitle, coalesce(c.theme #>> '{colors,primary}', '') AS color,
 			t.contact_phone, t.domain, t.address, t.latitude, t.longitude,
-			ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules
+			ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules,
+			t.template_id, c.content #>> '{hero,image_url}' AS image_url, t.opening_hours, `+locationsJSON+`,
+			EXISTS (SELECT 1 FROM tenancy.featured f WHERE f.tenant_id = t.tenant_id AND now() BETWEEN f.starts_at AND f.ends_at) AS promoted
 			FROM tenancy.tenants t JOIN tenancy.tenant_configs c USING (tenant_id)
 			WHERE t.status = 'active' ORDER BY t.display_name`)
 	})
@@ -190,6 +234,9 @@ type site struct {
 	Theme       Theme        `json:"theme" db:"theme"`
 	Content     Content      `json:"content" db:"content"`
 	Modules     []siteModule `json:"modules" db:"modules"`
+
+	OpeningHours hours.Week `json:"opening_hours" db:"opening_hours"`
+	Locations    []location `json:"locations" db:"locations"`
 }
 
 func (a *API) publicSite(w http.ResponseWriter, r *http.Request) error {
@@ -199,6 +246,7 @@ func (a *API) publicSite(w http.ResponseWriter, r *http.Request) error {
 			return site{}, err
 		}
 		return db.One[site](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.template_id, t.contact_phone, t.address, t.latitude, t.longitude, c.theme, c.content,
+			t.opening_hours, `+locationsJSON+`,
 			(SELECT coalesce(jsonb_agg(jsonb_build_object('key', m.module_key, 'name', m.name, 'settings', tm.settings) ORDER BY m.position), '[]')
 			   FROM tenancy.tenant_modules tm JOIN tenancy.modules m USING (module_key)
 			  WHERE tm.tenant_id = t.tenant_id AND tm.enabled) AS modules
@@ -228,6 +276,7 @@ type tokenResponse struct {
 	Email       string    `json:"email"`
 	Name        string    `json:"name"`
 	Phone       string    `json:"phone"`
+	Job         string    `json:"job"`
 }
 
 func (a *API) issue(c auth.Claims, ttl time.Duration) (tokenResponse, error) {
@@ -235,7 +284,7 @@ func (a *API) issue(c auth.Claims, ttl time.Duration) (tokenResponse, error) {
 	if c.Modules == nil {
 		c.Modules = []string{}
 	}
-	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone}, err
+	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone, c.Job}, err
 }
 
 func (a *API) visitor(w http.ResponseWriter, r *http.Request) error {
@@ -260,7 +309,11 @@ type account struct {
 	Email    string  `db:"email"`
 	Hash     string  `db:"password_hash"`
 	Role     string  `db:"role"`
+	Name     string  `db:"name"`
+	Job      *string `db:"job"`
 }
+
+const userCols = `user_id::text, tenant_id::text, email, password_hash, role, name, job`
 
 // Se compara contra este hash cuando el correo no existe, para que la respuesta
 // tarde lo mismo y no revele qué cuentas hay.
@@ -276,8 +329,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 	}
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
 		wrong := httpx.NewError(http.StatusUnauthorized, "invalid_credentials", "El correo o la contraseña no son correctos.")
-		u, err := db.One[account](ctx, tx, `SELECT user_id::text, tenant_id::text, email, password_hash, role
-			FROM tenancy.users WHERE lower(email) = lower($1) AND is_active`, strings.TrimSpace(in.Email))
+		u, err := db.One[account](ctx, tx, `SELECT `+userCols+` FROM tenancy.users WHERE lower(email) = lower($1) AND is_active`, strings.TrimSpace(in.Email))
 		if errors.Is(err, pgx.ErrNoRows) {
 			_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(in.Password))
 			return tokenResponse{}, wrong
@@ -288,20 +340,77 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 		if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Password)) != nil {
 			return tokenResponse{}, wrong
 		}
-		c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email}
-		c.Subject = u.ID
-		if u.TenantID != nil {
-			if err := requireActive(ctx, tx, *u.TenantID); err != nil {
-				return tokenResponse{}, err
-			}
-			info, err := loadAccess(ctx, tx, *u.TenantID)
-			if err != nil {
-				return tokenResponse{}, err
-			}
-			c.TenantID, c.Modules = *u.TenantID, info.Modules
-		}
-		return a.issue(c, a.ttl)
+		return a.panelSession(ctx, tx, u)
 	})
+}
+
+func (a *API) panelSession(ctx context.Context, tx pgx.Tx, u account) (tokenResponse, error) {
+	c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email, Name: u.Name}
+	c.Subject = u.ID
+	if u.Job != nil {
+		c.Job = *u.Job
+	}
+	if u.TenantID != nil {
+		if err := requireActive(ctx, tx, *u.TenantID); err != nil {
+			return tokenResponse{}, err
+		}
+		info, err := loadAccess(ctx, tx, *u.TenantID)
+		if err != nil {
+			return tokenResponse{}, err
+		}
+		c.TenantID, c.Modules = *u.TenantID, info.Modules
+	}
+	return a.issue(c, a.ttl)
+}
+
+func (a *API) ownUser(ctx context.Context, tx pgx.Tx, r *http.Request) (account, error) {
+	u, err := db.One[account](ctx, tx, `SELECT `+userCols+` FROM tenancy.users WHERE user_id = $1 AND is_active`, auth.From(r.Context()).Subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = httpx.NewError(http.StatusUnauthorized, "unauthorized", "Tu acceso fue desactivado.")
+	}
+	return u, err
+}
+
+// refresh mantiene abierta la pantalla de la cocina o de la caja. Una cuenta
+// desactivada pierde el acceso al vencer su token.
+func (a *API) refresh(w http.ResponseWriter, r *http.Request) error {
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		u, err := a.ownUser(ctx, tx, r)
+		if err != nil {
+			return tokenResponse{}, err
+		}
+		return a.panelSession(ctx, tx, u)
+	})
+}
+
+func (a *API) changePassword(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	hash, err := hashPassword(in.New)
+	if err != nil {
+		return err
+	}
+	err = a.db.Tx(r.Context(), asSuper, func(tx pgx.Tx) error {
+		u, err := a.ownUser(r.Context(), tx, r)
+		if err != nil {
+			return err
+		}
+		if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Current)) != nil {
+			return httpx.Invalid("La contraseña actual no es correcta.")
+		}
+		_, err = tx.Exec(r.Context(), `UPDATE tenancy.users SET password_hash = $2 WHERE user_id = $1`, u.ID, hash)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 func hashPassword(p string) (string, error) {
@@ -334,9 +443,11 @@ type tenant struct {
 	Status       string    `json:"status" db:"status"`
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`
 	Modules      []string  `json:"modules" db:"modules"`
+
+	OpeningHours hours.Week `json:"opening_hours" db:"opening_hours"`
 }
 
-const tenantCols = `t.tenant_id::text, t.display_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.template_id, t.status, t.created_at,
+const tenantCols = `t.tenant_id::text, t.display_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.template_id, t.status, t.created_at, t.opening_hours,
 	ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules`
 
 func (a *API) listTenants(w http.ResponseWriter, r *http.Request) error {
@@ -578,7 +689,7 @@ const adminCols = `user_id::text, email, is_active, created_at`
 
 func (a *API) listAdmins(w http.ResponseWriter, r *http.Request) error {
 	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]admin, error) {
-		return db.List[admin](ctx, tx, `SELECT `+adminCols+` FROM tenancy.users WHERE tenant_id = $1 ORDER BY email`, chi.URLParam(r, "tenant"))
+		return db.List[admin](ctx, tx, `SELECT `+adminCols+` FROM tenancy.users WHERE tenant_id = $1 AND role = 'tenant_admin' ORDER BY email`, chi.URLParam(r, "tenant"))
 	})
 }
 
@@ -622,7 +733,7 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
 	}
 	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (admin, error) {
 		return db.One[admin](ctx, tx, `UPDATE tenancy.users SET is_active = $3, password_hash = coalesce($4, password_hash)
-			WHERE tenant_id = $1 AND user_id = $2 RETURNING `+adminCols,
+			WHERE tenant_id = $1 AND user_id = $2 AND role = 'tenant_admin' RETURNING `+adminCols,
 			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.IsActive, hash)
 	})
 }

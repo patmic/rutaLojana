@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 // navegador de los visitantes.
 type Theme struct {
 	DataTheme string `json:"dataTheme"`
+	Scene     string `json:"scene,omitempty"` // dibujo animado de la portada
 	Colors    Colors `json:"colors"`
 	Fonts     struct {
 		Heading string `json:"heading"`
@@ -39,9 +41,19 @@ type Colors struct {
 
 type Content struct {
 	Hero struct {
-		Title    string `json:"title"`
-		Subtitle string `json:"subtitle"`
+		Title       string  `json:"title"`
+		Subtitle    string  `json:"subtitle"`
+		ImageURL    *string `json:"image_url,omitempty"`
+		ImageCredit string  `json:"image_credit,omitempty"`
 	} `json:"hero"`
+	About  string  `json:"about,omitempty"`
+	Social *Social `json:"social,omitempty"`
+}
+
+type Social struct {
+	Instagram string `json:"instagram,omitempty"`
+	Facebook  string `json:"facebook,omitempty"`
+	Tiktok    string `json:"tiktok,omitempty"`
 }
 
 var (
@@ -64,7 +76,8 @@ func (t Theme) validate() error {
 	if !radiusRe.MatchString(t.Radius) {
 		return httpx.Invalid("El redondeo no es válido.")
 	}
-	if !slices.Contains([]string{"gastronomia", "parrilla", "cafeteria"}, t.DataTheme) ||
+	if !slices.Contains([]string{"gastronomia", "parrilla", "cafeteria", "mirador", "dulceria", "mesa"}, t.DataTheme) ||
+		!slices.Contains([]string{"", "montanas", "brasas", "vapor", "noche", "azucar", "mantel"}, t.Scene) ||
 		!slices.Contains([]string{"suave", "energico", "sutil"}, t.Motion.Preset) ||
 		!slices.Contains([]string{"fade", "fade-up", "parallax"}, t.Motion.Scroll) ||
 		t.Motion.DurationMs < 0 || t.Motion.DurationMs > 2000 {
@@ -76,9 +89,23 @@ func (t Theme) validate() error {
 	return nil
 }
 
-func (c Content) validate() error {
+func (c *Content) validate() (err error) {
 	if strings.TrimSpace(c.Hero.Title) == "" || len(c.Hero.Title) > 120 || len(c.Hero.Subtitle) > 240 {
 		return httpx.Invalid("La portada necesita un título de hasta 120 caracteres y un subtítulo de hasta 240.")
+	}
+	if c.Hero.ImageURL, err = httpx.AssetURL(c.Hero.ImageURL); err != nil {
+		return err
+	}
+	if len(c.Hero.ImageCredit) > 200 || len(c.About) > 1200 {
+		return httpx.Invalid("La historia del negocio admite hasta 1200 caracteres.")
+	}
+	if c.Social != nil {
+		for host, link := range map[string]string{"instagram.com": c.Social.Instagram, "facebook.com": c.Social.Facebook, "tiktok.com": c.Social.Tiktok} {
+			u, err := url.Parse(link)
+			if link != "" && (err != nil || u.Scheme != "https" || (u.Host != host && !strings.HasSuffix(u.Host, "."+host))) {
+				return httpx.Invalid("Pega el enlace completo de la red social, por ejemplo https://www." + host + "/tu-negocio.")
+			}
+		}
 	}
 	return nil
 }

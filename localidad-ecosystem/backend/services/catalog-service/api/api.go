@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"math"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -54,13 +53,30 @@ type Product struct {
 	CategoryID  string          `json:"category_id" db:"category_id"`
 	Name        string          `json:"name" db:"name"`
 	Description string          `json:"description" db:"description"`
-	Price       float64         `json:"price" db:"price"`
+	Price       *float64        `json:"price" db:"price"` // sin precio: "Consultar"
 	Currency    string          `json:"currency" db:"currency"`
 	ImageURL    *string         `json:"image_url" db:"image_url"`
 	Tags        []string        `json:"tags" db:"tags"`
 	Attributes  json.RawMessage `json:"attributes" db:"attributes"`
 	Position    int             `json:"position" db:"position"`
 	IsAvailable bool            `json:"is_available" db:"is_available"`
+	Options     []Option        `json:"options" db:"options"`
+	Ingredients []string        `json:"ingredients" db:"ingredients"`
+	ModelURL    *string         `json:"model_url" db:"model_url"`
+	ImageCredit string          `json:"image_credit" db:"image_credit"`
+}
+
+// Option es una pregunta del plato, como "Término de la carne".
+type Option struct {
+	Name     string   `json:"name"`
+	Required bool     `json:"required"`
+	Max      int      `json:"max"`
+	Choices  []Choice `json:"choices"`
+}
+
+type Choice struct {
+	Name  string  `json:"name"`
+	Price float64 `json:"price"` // se suma al precio del plato
 }
 
 type categoryInput struct {
@@ -74,11 +90,15 @@ type productInput struct {
 	CategoryID  string   `json:"category_id"`
 	Name        string   `json:"name"`
 	Description string   `json:"description"`
-	Price       float64  `json:"price"`
+	Price       *float64 `json:"price"`
 	ImageURL    *string  `json:"image_url"`
 	Tags        []string `json:"tags"`
 	Position    int      `json:"position"`
 	IsAvailable bool     `json:"is_available"`
+	Options     []Option `json:"options"`
+	Ingredients []string `json:"ingredients"`
+	ModelURL    *string  `json:"model_url"`
+	ImageCredit string   `json:"image_credit"`
 }
 
 func (in *categoryInput) validate() error {
@@ -94,27 +114,83 @@ func (in *productInput) validate() error {
 	if in.Name == "" || len(in.Name) > 120 {
 		return httpx.Invalid("El nombre del producto es obligatorio y admite hasta 120 caracteres.")
 	}
-	if in.Price < 0 || in.Price > 1_000_000 {
-		return httpx.Invalid("El precio no es válido.")
-	}
-	in.Price = math.Round(in.Price*100) / 100
-	if in.ImageURL != nil && *in.ImageURL == "" {
-		in.ImageURL = nil
-	}
-	if in.ImageURL != nil {
-		if u, err := url.Parse(*in.ImageURL); err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-			return httpx.Invalid("La imagen debe ser una dirección http o https.")
+	if in.Price != nil {
+		if *in.Price < 0 || *in.Price > 1_000_000 {
+			return httpx.Invalid("El precio no es válido.")
 		}
+		*in.Price = cents(*in.Price)
+	}
+	var err error
+	if in.ImageURL, err = httpx.AssetURL(in.ImageURL); err != nil {
+		return err
+	}
+	if in.ModelURL, err = httpx.AssetURL(in.ModelURL); err != nil {
+		return err
+	}
+	if len(in.ImageCredit) > 200 {
+		return httpx.Invalid("El crédito de la foto admite hasta 200 caracteres.")
 	}
 	if in.Tags == nil {
 		in.Tags = []string{}
 	}
-	return nil
+	if in.Ingredients, err = cleanList(in.Ingredients); err != nil {
+		return err
+	}
+	in.Options, err = cleanOptions(in.Options)
+	return err
+}
+
+func cents(v float64) float64 { return math.Round(v*100) / 100 }
+
+func cleanList(in []string) ([]string, error) {
+	out := []string{}
+	for _, s := range in {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+		if len(s) > 60 || len(out) > 30 {
+			return nil, httpx.Invalid("Escribe hasta 30 ingredientes de 60 caracteres cada uno.")
+		}
+	}
+	return out, nil
+}
+
+// cleanOptions exige nombres únicos porque el pedido elige por nombre.
+func cleanOptions(in []Option) ([]Option, error) {
+	invalid := httpx.Invalid("Cada pregunta necesita un nombre distinto y entre 1 y 20 respuestas distintas.")
+	if len(in) > 8 {
+		return nil, httpx.Invalid("Un plato admite hasta 8 preguntas.")
+	}
+	groups := map[string]bool{}
+	out := []Option{}
+	for _, o := range in {
+		o.Name = strings.TrimSpace(o.Name)
+		if o.Name == "" || len(o.Name) > 60 || groups[o.Name] || len(o.Choices) == 0 || len(o.Choices) > 20 {
+			return nil, invalid
+		}
+		groups[o.Name] = true
+		names := map[string]bool{}
+		for i := range o.Choices {
+			c := &o.Choices[i]
+			c.Name = strings.TrimSpace(c.Name)
+			if c.Name == "" || len(c.Name) > 60 || names[c.Name] {
+				return nil, invalid
+			}
+			if c.Price < 0 || c.Price > 10_000 {
+				return nil, httpx.Invalid("El valor adicional de una respuesta no es válido.")
+			}
+			names[c.Name] = true
+			c.Price = cents(c.Price)
+		}
+		o.Max = min(max(o.Max, 1), len(o.Choices))
+		out = append(out, o)
+	}
+	return out, nil
 }
 
 const categoryCols = `category_id::text, name, description, position, is_active`
 const productCols = `product_id::text, category_id::text, name, description, price::float8 AS price,
-	currency::text, image_url, tags, attributes, position, is_available`
+	currency::text, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit`
 
 func (a *API) scope(r *http.Request) db.Scope {
 	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
@@ -187,9 +263,10 @@ func (a *API) createProduct(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return one[Product](a, w, r, http.StatusCreated, `INSERT INTO catalog.products
-		(tenant_id, category_id, name, description, price, image_url, tags, position, is_available)
-		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9) RETURNING `+productCols,
-		auth.Tenant(r), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable)
+		(tenant_id, category_id, name, description, price, image_url, tags, position, is_available, options, ingredients, model_url, image_credit)
+		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+productCols,
+		auth.Tenant(r), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable,
+		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit)
 }
 
 func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) error {
@@ -198,9 +275,11 @@ func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return one[Product](a, w, r, http.StatusOK, `UPDATE catalog.products SET category_id = $2, name = $3, description = $4,
-		price = $5::float8, image_url = $6, tags = $7, position = $8, is_available = $9
+		price = $5::float8, image_url = $6, tags = $7, position = $8, is_available = $9,
+		options = $10, ingredients = $11, model_url = $12, image_credit = $13
 		WHERE product_id = $1 RETURNING `+productCols,
-		chi.URLParam(r, "id"), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable)
+		chi.URLParam(r, "id"), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable,
+		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit)
 }
 
 func (a *API) remove(table, key string) httpx.Handler {
