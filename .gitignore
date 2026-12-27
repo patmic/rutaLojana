@@ -14,3 +14,6 @@ shots/
 
 # Playwright
 /plataforma/test-results/
+
+# Private local notes
+/docs/reunion/
