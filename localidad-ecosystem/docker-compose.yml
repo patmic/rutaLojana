@@ -12,6 +12,7 @@
 #   admin         admin-onboarding y admin-monitoring
 #   monitoring    observability-service, admin-monitoring, Prometheus, Loki y Grafana
 #   all           todo
+#   produccion    lo necesario en un servidor (docker-compose.produccion.yml)
 #
 # Los profiles se combinan:
 #   docker compose --profile core --profile catalog up --build -d
@@ -115,7 +116,7 @@ services:
       ORDERS_URL: http://orders-service:8000
       LOYALTY_URL: http://loyalty-service:8000
       MEDIA_URL: http://media-service:8000
-      # Redes de los proxies propios, separadas por espacios. Vacío si el gateway
+      # Redes de los proxies propios, separadas por comas. Vacío si el gateway
       # recibe a los navegadores directamente.
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:4000}
@@ -249,6 +250,8 @@ services:
       SERVICE_NAME: media-service
       DATABASE_URL: postgresql://svc_media:${DB_PASSWORD_MEDIA}@postgres:5432/${POSTGRES_DB:-localidad}
       MEDIA_QUOTA_MB: ${MEDIA_QUOTA_MB:-500}
+      # Una foto de 360 ocupa mucha memoria al achicarla; después se devuelve.
+      GOMEMLIMIT: 256MiB
     volumes:
       - media-data:/data
     ports:
@@ -379,7 +382,8 @@ services:
     profiles: [edge, frontends, all]
     environment:
       APP_URL: ${APP_URL:-}
-      NGINX_ENVSUBST_FILTER: ^APP_URL$$
+      APP_HOST: ${APP_HOST:-app.invalid}
+      NGINX_ENVSUBST_FILTER: ^APP_(URL|HOST)$$
     volumes:
       - ./docker/nginx/edge.conf:/etc/nginx/templates/default.conf.template:ro
     ports:

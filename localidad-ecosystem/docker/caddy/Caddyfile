@@ -1,0 +1,27 @@
+# HTTPS para un servidor que no tiene otro proxy. Los certificados se piden y se
+# renuevan solos.
+{
+	email {$ACME_EMAIL}
+	# El dominio propio de un negocio recibe su certificado en la primera visita,
+	# solo si algún negocio activo lo tiene asignado.
+	on_demand_tls {
+		ask http://edge/api/public/resolve
+	}
+}
+
+(sitio) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy edge:80
+}
+
+{$APP_HOST} {
+	import sitio
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	import sitio
+}
