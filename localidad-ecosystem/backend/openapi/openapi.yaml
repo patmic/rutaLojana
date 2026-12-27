@@ -61,6 +61,21 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/ResolvedTenant" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/preview:
+    get:
+      tags: [Sitio público]
+      operationId: previewSite
+      summary: "Página mínima con el nombre y la foto, para quien comparte el enlace"
+      security: []
+      parameters:
+        - { name: tenant, in: query, required: false, schema: { type: string } }
+        - { name: host, in: query, required: false, schema: { type: string } }
+        - { name: base, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { text/html: { schema: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/telemetry:
     post:
       tags: [Sitio público]

@@ -5,6 +5,14 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-26 | Toda la ruta se abre en una dirección: portal, `/n/negocio`, `/panel` y `/monitoreo`. Así la sesión es una sola | M |
+| 2026-12-26 | En el dominio propio de un negocio se mira la carta; pedir, reservar y ganar premios abre la app | M |
+| 2026-12-26 | El mapa usa MapLibre con OpenFreeMap: sin clave ni costo. Reemplaza a Leaflet con los servidores de OpenStreetMap | M |
+| 2026-12-26 | Los archivos de los negocios los guarda un servicio propio, `media-service`, no un proveedor externo | M |
+| 2026-12-26 | Los sellos se suman con un código que dura tres minutos y se usa una vez | M |
+| 2026-12-26 | La demanda se cuenta sin saber quién: ni cuenta, ni correo, ni dispositivo | M |
+| 2026-12-26 | Un negocio destacado siempre dice "Promocionado" | M |
+| 2026-12-26 | El equipo de un negocio tiene dos puestos: salón y cocina. Ninguno ve las ventas ni cambia la configuración | M |
 | 2026-12-26 | La arquitectura de `main` se respeta. Las funciones de las webs se adaptan a ella | M |
 | 2026-12-26 | El repositorio es la única memoria común de las dos IA | M |
 | 2026-12-26 | Cada negocio tiene las mismas tres secciones: carta, reservas y premios | M |

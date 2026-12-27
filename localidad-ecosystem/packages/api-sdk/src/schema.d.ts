@@ -55,6 +55,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/public/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Página mínima con el nombre y la foto, para quien comparte el enlace */
+    get: operations["previewSite"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/telemetry": {
     parameters: {
       query?: never;
@@ -2693,6 +2710,31 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResolvedTenant"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  previewSite: {
+    parameters: {
+      query?: {
+        tenant?: string;
+        host?: string;
+        base?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
         };
       };
       default: components["responses"]["Error"];

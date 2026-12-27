@@ -1,7 +1,7 @@
 # Cómo se agrega un módulo
 
-La carta, las promociones, las reservas y los pedidos se hicieron con estos pasos. Un módulo nuevo, como los
-premios, sigue los mismos y en este orden. Rutas dentro de `localidad-ecosystem/`; `x` es el nombre del módulo.
+La carta, las promociones, las reservas y los pedidos se hicieron con estos pasos. Un módulo nuevo
+sigue los mismos y en este orden. Rutas dentro de `localidad-ecosystem/`; `x` es el nombre del módulo.
 
 | Paso | Dónde | Qué |
 | --- | --- | --- |
@@ -13,14 +13,15 @@ premios, sigue los mismos y en este orden. Rutas dentro de `localidad-ecosystem/
 | 6. Servicio | `backend/services/x-service/` | `main.go`, `api/api.go` y `Dockerfile`, con las piezas de `backend/shared/` |
 | 7. Entrada | `backend/api-gateway/api/api.go` y su configuración | Ruta `/api/x` ligada al módulo |
 | 8. Pantalla del cliente | `apps/mfe-x/` | `App({ session })`, estilos dentro de `[data-mfe="x"]` |
-| 9. Conexión | `packages/api-sdk/src/runtime.ts`, `docker/nginx/40-runtime-config.sh`, `apps/shell-host/src/SitePage.tsx` | Dirección del microfrontend, ícono y nombre corto |
+| 9. Conexión | `packages/api-sdk/src/runtime.ts`, `docker/nginx/40-runtime-config.sh`, `docker/nginx/edge.conf`, `apps/shell-host/src/{view.ts,SitePage.tsx}` | Dirección del microfrontend y dónde aparece. Las tres pestañas no cambian: carta, reservar y premios |
 | 10. Pantalla del negocio | `apps/admin-onboarding/src/sections/` y `Business.tsx` | Una sección ligada al módulo |
-| 11. Arranque | `docker-compose.yml` | Servicio y microfrontend con su perfil |
+| 11. Arranque | `docker-compose.yml` y `docker-compose.produccion.yml` | Servicio y microfrontend con su perfil |
 | 12. Prueba completa | `tests/smoke.mjs` | Un paso que recorra el módulo como cliente y como negocio |
 
 ## Copia de un módulo que ya funciona
 
-`promos` es el más corto. `orders` sirve de ejemplo cuando hay estados, avisos en vivo y dinero.
+`promos` es el más corto. `orders` sirve de ejemplo cuando hay estados, avisos en vivo y dinero. `loyalty` se hizo
+con esta receta y muestra cómo un servicio usa datos de otro sin leer su base.
 
 ## Listo cuando
 

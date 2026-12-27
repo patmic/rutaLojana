@@ -1,0 +1,111 @@
+# Servidor real. Se suma a docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.produccion.yml \
+#     --profile produccion up -d
+#
+# herramientas/desplegar.sh lo hace todo, también las claves. Solo se publica edge,
+# en 127.0.0.1: delante va el proxy con HTTPS del servidor. Si no hay ninguno, el
+# profile "https" trae Caddy con certificados automáticos.
+#
+# No levanta Prometheus, Loki, Grafana ni el buzón de pruebas.
+#
+# Cada contenedor tiene un tope de memoria: si uno falla, no deja sin recursos a lo
+# demás que corra en el servidor.
+
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-private: &private
+  <<: *logs
+  profiles: [produccion]
+  ports: !reset []
+  mem_limit: 256m
+
+x-env: &env
+  ENVIRONMENT: production
+
+services:
+  postgres:
+    <<: *private
+    mem_limit: 1g
+  db-migrate:
+    profiles: [produccion]
+  api-gateway:
+    <<: *private
+    environment:
+      <<: *env
+      # Los navegadores llegan siempre por edge, que está en una red privada.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      CORS_ALLOW_ORIGINS: ${APP_URL:?Falta APP_URL, por ejemplo https://app.ejemplo.com}
+  tenant-auth-service:
+    <<: *private
+    environment:
+      <<: *env
+      SMTP_ADDR: ${SMTP_ADDR:?Falta el servidor de correo que envía los códigos}
+      SMTP_FROM: ${SMTP_FROM:?Falta el remitente de los correos}
+  catalog-service:
+    <<: *private
+    environment: *env
+  promos-service:
+    <<: *private
+    environment: *env
+  reservations-service:
+    <<: *private
+    environment: *env
+  orders-service:
+    <<: *private
+    environment: *env
+  loyalty-service:
+    <<: *private
+    environment: *env
+  media-service:
+    <<: *private
+    mem_limit: 1g # abre fotos de 360 completas para reducirlas
+    environment: *env
+  observability-service:
+    <<: *private
+    environment: *env
+
+  portal: *private
+  shell-host: *private
+  mfe-catalog: *private
+  mfe-promos: *private
+  mfe-reservations: *private
+  mfe-orders: *private
+  mfe-loyalty: *private
+  admin-onboarding: *private
+  admin-monitoring: *private
+
+  edge:
+    <<: *logs
+    profiles: [produccion]
+    mem_limit: 256m
+    environment:
+      APP_URL: ${APP_URL}
+      APP_HOST: ${APP_HOST:?Falta APP_HOST, por ejemplo app.ejemplo.com}
+
+  caddy:
+    <<: *logs
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [localidad]
+    profiles: [https]
+    environment:
+      APP_HOST: ${APP_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on: [edge]
+
+volumes:
+  caddy-data:
