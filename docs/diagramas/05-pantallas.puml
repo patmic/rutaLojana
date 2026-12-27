@@ -1,0 +1,56 @@
+@startuml 05-pantallas
+!include _estilo.iuml
+title Mapa de pantallas\n<size:11>Boceto 5, con detalles del 1 y el 6</size>
+
+state "App del cliente" as app {
+  state "Inicio de la ruta\nbuscador, lista y mapa" as inicio
+  state "Filtro por tipo de negocio\n(café, comida, lugares)" as filtro <<idea>>
+  state "Portada del negocio" as portada
+  state "Carta con botón +" as carta
+  state "Mi pedido" as pedido
+  state "Reserva" as reserva
+  state "Plano 3D de las mesas" as plano <<idea>>
+  state "Compartir" as compartir <<idea>>
+  state "WhatsApp del negocio" as wa
+
+  [*] --> inicio
+  inicio --> filtro
+  filtro --> portada
+  inicio --> portada : elige un negocio
+  portada --> inicio : cierra
+  portada --> carta
+  carta --> pedido : agrega productos
+  portada --> reserva
+  reserva --> plano : elige mesa
+  portada --> compartir
+  portada --> wa
+}
+
+state "Panel del negocio" as neg {
+  state "Resumen del negocio" as resumen
+  state "Carta, promos y reservas" as gestion
+  state "Bandeja de pedidos" as bandeja
+  state "Despacho en cocina" as despacho <<idea>>
+
+  [*] --> resumen
+  resumen --> gestion
+  resumen --> bandeja
+  bandeja --> despacho
+}
+
+state "Superadministrador" as sup {
+  state "Lista de negocios" as lista
+  state "Ficha de un negocio" as ficha
+  state "Monitoreo" as monitoreo
+
+  [*] --> lista
+  lista --> ficha : elige uno
+  lista --> monitoreo
+}
+
+ficha --> gestion : administra
+pedido --> bandeja : llega al negocio
+reserva --> gestion : llega al negocio
+
+$leyenda()
+@enduml
