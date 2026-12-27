@@ -39,11 +39,12 @@ Nada abierto: todo está en `main`. El trabajo nuevo sale de ahí.
   sus premios, niveles y mesas son de ejemplo. No aparece en buscadores. La cuenta del superAdmin ya existe; falta
   comprobar que lleguen los códigos por correo. La dirección la tiene Micha.
 - **Acceso rápido.** En desarrollo, el panel y el monitoreo se abren con un toque por perfil.
-- **Ingreso `admin` por perfiles.** Despachos lleva el pedido de principio a fin; Gerente personaliza el negocio. Al
+- **Ingreso `admin` por perfiles.** Despachos lleva el pedido de principio a fin; Gerencia personaliza el negocio. Al
   superAdmin no se le mira el perfil. La dirección es `/admin`, y `/panel` lleva ahí.
+- **Bitácora.** Despachos y Gerencia ven los pedidos atendidos y cancelados: cada paso, su hora y quién lo dio.
 - **Logo e ingreso.** El logo de Ruta Lojana es un SVG y está en el portal, los paneles, el pie de los sitios y el ícono
   de la app. El ingreso `admin` es una sola pantalla centrada. Ver [diseño visual](../design/08-diseno-visual.md).
-- **Negocio suspendido o de baja.** Su gerente entra y consulta; la API y el panel no lo dejan cambiar nada.
+- **Negocio suspendido o de baja.** Su gerencia entra y consulta; la API y el panel no lo dejan cambiar nada.
 - **Webs de los negocios.** Están en `webs/`, con su propio panel y su consola. Todavía guardan sus datos aparte y
   piden por WhatsApp: el código está junto, los datos no.
 
@@ -69,9 +70,10 @@ de aplicaciones.
 | Versión unida: tipos, unidad, Go, recorrido 19 de 19 y aislamiento en 8 servicios | Pasa | PC de patmic, 2026-12-27 |
 | Migrar la base que ya existía, y una recién creada | Pasa, sin perder datos | PC de patmic, 2026-12-27 |
 | Pantallas de cliente, administrador, superAdmin, solo lectura y monitoreo, a 375 px y en computadora | Pasa | PC de patmic, 2026-12-27 |
-| Perfiles Despachos y Gerente: recorrido 20 de 20, aislamiento, y pantallas a 375 px y en computadora | Pasa | PC de patmic, 2026-12-27 |
+| Perfiles Despachos y Gerencia: recorrido 20 de 20, aislamiento, y pantallas a 375 px y en computadora | Pasa | PC de patmic, 2026-12-27 |
 | Webs: 49 pruebas de `plataforma` y compilación de `plataforma` y `centro` | Pasa | PC de patmic, 2026-12-27 |
 | Rutas y página del negocio unidas a `main`: tipos, Go, `tests/smoke.mjs`, aislamiento y migración 016 | Pasa | PC de patmic, 2026-12-27 |
 | Logo e ingreso centrado, a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-27 |
+| Bitácora y perfil Gerencia: tipos, Go, `tests/smoke.mjs` 21 de 21, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-27 |
 | Correo real con el código | Sin hacer | |
 | Celulares reales | Sin hacer | |

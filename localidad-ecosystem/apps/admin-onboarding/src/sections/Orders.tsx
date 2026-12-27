@@ -183,7 +183,11 @@ const kitchenText = {
   ready: "Listo",
   delivered: "Entregado",
 };
-const methods: Record<string, string> = { qr: "con QR", cash: "en efectivo", card: "con tarjeta" };
+export const methods: Record<string, string> = {
+  qr: "con QR",
+  cash: "en efectivo",
+  card: "con tarjeta",
+};
 
 function OrderCard({
   order: o,

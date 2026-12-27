@@ -39,16 +39,16 @@ servidor, y el sistema no comprueba el pago con el banco.
 
 ```mermaid
 flowchart TD
-  A[Elige Despachos o Gerente] --> B{Correo y contraseña correctos}
+  A[Elige Despachos o Gerencia] --> B{Correo y contraseña correctos}
   B -- No --> A
   B -- Sí --> C{Tipo de cuenta}
   C -- superAdmin --> D[Acceso a todo, sin mirar el perfil]
-  C -- Gerente --> E{Perfil elegido}
-  E -- Gerente --> F[Personaliza su negocio]
-  E -- Despachos --> G[Solo pedidos y cocina]
+  C -- Gerencia --> E{Perfil elegido}
+  E -- Gerencia --> F[Personaliza su negocio]
+  E -- Despachos --> G[Pedidos, cocina y bitácora]
   C -- Equipo --> H{Perfil elegido}
   H -- Despachos --> I[Lo de su puesto]
-  H -- Gerente --> J[No entra: su cuenta no es de gerente]
+  H -- Gerencia --> J[No entra: su cuenta no es de Gerencia]
 ```
 
 ## Cocina
@@ -66,6 +66,9 @@ stateDiagram-v2
 
 El cliente elige servirse en el local o pasar a retirar. Si escanea el QR de su mesa, el pedido llega con
 el número de mesa.
+
+Cada paso del cobro y de la cocina queda en la bitácora con su hora y quién lo dio. El pedido pasa a la bitácora al
+estar pagado y entregado, o al cancelarse.
 
 ## Reserva
 
@@ -143,7 +146,7 @@ stateDiagram-v2
   closed --> active: reactivar
 ```
 
-| Estado | Sitio y clientes | Su gerente | Su equipo | Datos |
+| Estado | Sitio y clientes | Su gerencia | Su equipo | Datos |
 | --- | --- | --- | --- | --- |
 | Activo | Atiende | Consulta y edita | Entra | Se conservan |
 | Suspendido o de baja | No atiende | Solo consulta | No entra | Se conservan |

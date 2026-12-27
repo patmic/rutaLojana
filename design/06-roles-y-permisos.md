@@ -1,12 +1,13 @@
 # Roles y permisos
 
-| Acción | Visitante | Cliente | Cocina | Salón | Despachos | Gerente | superAdmin |
+| Acción | Visitante | Cliente | Cocina | Salón | Despachos | Gerencia | superAdmin |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Ver el menú, las promociones y los premios | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Ver el código de un cupón | | Sí | Sí | Sí | Sí | Sí | Sí |
 | Pedir, reservar y juntar estrellas | | Sí | | | | | |
 | Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí |
 | Confirmar, entregar y cobrar pedidos; tomar uno en el local | | | | Sí | Sí | Sí | Sí |
+| Ver la bitácora de pedidos atendidos | | | | | Sí | Sí | Sí |
 | Atender reservas y códigos de premios | | | | Sí | | Sí | Sí |
 | Cambiar menú, imágenes, promociones, horarios, locales y apariencia | | | | | | Sí | Sí |
 | Subir el QR de cobro | | | | | | Sí | Sí |
@@ -17,16 +18,16 @@
 | Módulos, dominios, cobros y destacados | | | | | | | Sí |
 | Ver el monitoreo y la demanda | | | | | | | Sí |
 
-El equipo y el gerente trabajan solo en su negocio. El superAdmin puede entrar a todos. El servidor aplica estos
+El equipo y la gerencia trabajan solo en su negocio. El superAdmin puede entrar a todos. El servidor aplica estos
 permisos en cada petición; el panel solo muestra lo que corresponde.
 
 ## Perfil al entrar
 
-En `/admin` se elige **Despachos** o **Gerente**.
+En `/admin` se elige **Despachos** o **Gerencia**.
 
-| Cuenta | Con Despachos | Con Gerente |
+| Cuenta | Con Despachos | Con Gerencia |
 | --- | --- | --- |
-| Gerente | Entra solo a despachar, con esos permisos | Entra con todo lo de su negocio |
+| Gerencia | Entra solo a despachar, con esos permisos | Entra con todo lo de su negocio |
 | Despacho, salón o cocina | Entra con los permisos de su puesto | No entra |
 | superAdmin | Entra con acceso a todo | Entra con acceso a todo |
 
@@ -36,16 +37,16 @@ En `/admin` se elige **Despachos** o **Gerente**.
 | --- | --- | --- |
 | Visitante | Token anónimo automático, para un solo negocio | Corta, se renueva sola |
 | Cliente | Código enviado a su correo | 365 días, se alarga con las visitas |
-| Equipo, gerente y superAdmin | Correo y contraseña en `/admin` | 60 minutos (`JWT_TTL_MINUTES`); se renueva mientras el panel está abierto |
+| Equipo, gerencia y superAdmin | Correo y contraseña en `/admin` | 60 minutos (`JWT_TTL_MINUTES`); se renueva mientras el panel está abierto |
 
 ## Casos especiales
 
 - **Cliente bloqueado:** no puede pedir ni reservar en ese negocio. Los demás negocios no cambian.
-- **Negocio suspendido o de baja:** no atiende al público. Su gerente entra y consulta, pero no
+- **Negocio suspendido o de baja:** no atiende al público. Su gerencia entra y consulta, pero no
   puede cambiar nada, y su equipo no entra. El superAdmin conserva todos sus permisos y los datos se
   quedan.
 - **Cuenta borrada:** el cliente puede borrar su cuenta desde la app. Se cancelan sus reservas
   pendientes y los pedidos quedan sin sus datos personales.
 - **Acceso rápido de demostración:** permite entrar sin contraseña al superAdmin y a las
-  cuentas de gerente y despacho de los dos negocios de demostración. Exige `DEMO_QUICK_LOGIN=true`, `SEED_DEMO_DATA=true` y
+  cuentas de gerencia y despacho de los dos negocios de demostración. Exige `DEMO_QUICK_LOGIN=true`, `SEED_DEMO_DATA=true` y
   `ENVIRONMENT=development` a la vez. En un servidor queda apagado.

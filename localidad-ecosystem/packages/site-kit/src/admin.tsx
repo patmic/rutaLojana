@@ -31,7 +31,7 @@ const RENEW_BEFORE = 30 * MINUTE;
 const inTab = () => sessionStorage;
 const inDevice = () => localStorage;
 
-/** Sesión del superAdmin, del gerente de un negocio o de su equipo. */
+/** Sesión del superAdmin, de la gerencia de un negocio o de su equipo. */
 class AdminSession extends Store {
   user: Saved | null;
   notice = "";
@@ -132,7 +132,7 @@ const jobNames: Record<string, string> = {
 
 /** Con qué perfil se entró. */
 export const profileName = ({ role, job }: Pick<Session, "role" | "job">) =>
-  role === "superadmin" ? "superAdmin" : role === "tenant_admin" ? "Gerente" : jobNames[job];
+  role === "superadmin" ? "superAdmin" : role === "tenant_admin" ? "Gerencia" : jobNames[job];
 
 export interface AdminContext {
   user: Session;
@@ -152,7 +152,7 @@ export function AdminGate({
   app: string;
   title: string;
   superadminOnly?: boolean;
-  /** Pide elegir Despachos o Gerente. */
+  /** Pide elegir Despachos o Gerencia. */
   profiles?: boolean;
   children: (ctx: AdminContext) => ReactNode;
 }) {
@@ -220,8 +220,9 @@ function Login({
   superadminOnly?: boolean;
   profiles?: boolean;
 }) {
-  const [profile, setProfile] = useState<AccessProfile>(
-    () => read<AccessProfile>(PROFILE) ?? "despacho",
+  // Un equipo que recuerda el nombre anterior, "gerente", sigue en Gerencia.
+  const [profile, setProfile] = useState<AccessProfile>(() =>
+    (read<string>(PROFILE) ?? "despacho") === "despacho" ? "despacho" : "gerencia",
   );
   const choose = (p: AccessProfile) => {
     setProfile(p);
@@ -312,7 +313,7 @@ function Login({
 
 const accessProfiles: { key: AccessProfile; label: string }[] = [
   { key: "despacho", label: "Despachos" },
-  { key: "gerente", label: "Gerente" },
+  { key: "gerencia", label: "Gerencia" },
 ];
 
 /** Perfiles de demostración que entran con un toque. En producción no hay ninguno. */
@@ -353,7 +354,7 @@ function QuickAccess({
                 <span className="block font-semibold">
                   {p.role === "superadmin"
                     ? "superAdmin"
-                    : `${p.role === "tenant_staff" ? "Despachos" : "Gerente"} de ${p.business}`}
+                    : `${p.role === "tenant_staff" ? "Despachos" : "Gerencia"} de ${p.business}`}
                 </span>
                 <span className="block text-sm leading-tight text-muted [overflow-wrap:anywhere]">
                   {p.email}

@@ -780,7 +780,7 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
 }
 
 // Bootstrap crea la cuenta del superAdmin y, en modo demostración, un
-// gerente y una cuenta de despacho por negocio semilla. No toca cuentas que ya existen.
+// cuenta de gerencia y una de despacho por negocio semilla. No toca cuentas que ya existen.
 func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPassword string) error {
 	create := func(tx pgx.Tx, tenantID *string, email, password, role string, job *string) error {
 		hash, err := hashPassword(password)

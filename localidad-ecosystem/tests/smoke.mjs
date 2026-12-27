@@ -397,7 +397,7 @@ step("una cuenta para toda la ruta", async () => {
   assert.equal(fresh.email, s.email);
 });
 
-step("perfiles: despacho atiende y gerente personaliza", async () => {
+step("perfiles: despacho atiende y gerencia personaliza", async () => {
   const a = { token: s.fogon, tenant: F };
   const body = {
     email: `despacho-${run}@prueba.test`,
@@ -407,10 +407,10 @@ step("perfiles: despacho atiende y gerente personaliza", async () => {
   };
   await ok("POST", `/api/tenants/${F}/staff`, { ...a, body }, 201);
   const enter = (email, password, profile) => ({ body: { email, password, profile } });
-  await denied(403, "POST", "/api/auth/login", enter(body.email, body.password, "gerente"));
+  await denied(403, "POST", "/api/auth/login", enter(body.email, body.password, "gerencia"));
   await denied(422, "POST", "/api/auth/login", enter(body.email, body.password, "otro"));
   // Al superAdmin no se le mira el perfil.
-  for (const profile of ["despacho", "gerente"]) {
+  for (const profile of ["despacho", "gerencia"]) {
     const top = await ok(
       "POST",
       "/api/auth/login",
@@ -418,7 +418,7 @@ step("perfiles: despacho atiende y gerente personaliza", async () => {
     );
     assert.equal(top.role, "superadmin");
   }
-  // El gerente que entra a despachar queda con los permisos de despacho, también al renovar.
+  // La gerencia que entra a despachar queda con los permisos de despacho, también al renovar.
   const boss = await ok(
     "POST",
     "/api/auth/login",
@@ -492,6 +492,29 @@ step("equipo: despacho y cocina, sin tocar la carta", async () => {
   );
   assert.equal(walkIn.status, "confirmed");
   await ok("PUT", `/api/orders/${walkIn.order_id}/status`, { ...d, body: { status: "cancelled" } });
+  // Bitácora: lo cerrado, con quién dio cada paso. Es de despachos y gerencia.
+  await ok("PUT", `${path}/kitchen`, { ...d, body: { kitchen_status: "delivered" } });
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
+  const log = (extra = "") => `/api/orders/log?from=${day}&to=${day}${extra}`;
+  for (const who of [a, d]) {
+    const entry = (await ok("GET", log(), who)).find((x) => x.order_id === s.grill);
+    assert.deepEqual(
+      entry.steps.map((x) => x.step),
+      ["pending", "confirmed", "preparing", "ready", "paid", "delivered"],
+    );
+    assert.deepEqual(
+      [0, 1, 2, 5].map((i) => entry.steps[i].actor),
+      ["Cliente", "Despacho (Despachos)", "Cocina (Cocina)", "Despacho (Despachos)"],
+    );
+  }
+  const dropped = await ok("GET", log("&result=cancelled&q=mesa%203"), d);
+  assert.ok(dropped.some((x) => x.order_id === walkIn.order_id));
+  assert.ok(!(await ok("GET", log(), d)).some((x) => x.order_id === walkIn.order_id));
+  await denied(403, "GET", log(), k);
+  await denied(403, "GET", log(), { ...d, tenant: T });
+  await denied(422, "GET", "/api/orders/log?from=ayer&to=hoy", d);
+  const other = await ok("GET", log(), { token: s.tamal, tenant: T });
+  assert.ok(!other.some((x) => x.order_id === s.grill), "otro negocio no la ve");
   const sum = await ok("GET", "/api/orders/summary?days=7", a);
   assert.ok(sum.sales > 0 && sum.series.length === 7 && sum.products.length);
   await ok("PUT", `/api/tenants/${F}/staff/${member.user_id}`, {

@@ -61,6 +61,7 @@ func (a *API) Routes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireStaff)
 			r.Method("GET", "/", httpx.Handler(a.list))
+			r.With(auth.RequireJob(auth.Dispatch)).Method("GET", "/log", httpx.Handler(a.orderLog))
 			r.With(serve).Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
 			r.Method("PUT", "/{id}/kitchen", httpx.Handler(a.setKitchen))
 			r.With(serve).Method("GET", "/payment-qr", httpx.Handler(a.managerQR))
@@ -119,7 +120,7 @@ const cols = `order_id::text, order_number, customer_name, customer_phone, statu
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`
 
 func (a *API) scope(r *http.Request) db.Scope {
-	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
+	return db.Scope{TenantID: auth.Tenant(r), Actor: actor(auth.From(r.Context()))}
 }
 
 type product struct {

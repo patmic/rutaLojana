@@ -149,7 +149,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Entrada del superAdmin, del gerente y del equipo de un negocio */
+    /** Entrada del superAdmin, de la gerencia y del equipo de un negocio */
     post: operations["login"];
     delete?: never;
     options?: never;
@@ -1303,6 +1303,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/orders/log": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Bitácora de pedidos cerrados, para despachos y gerencia */
+    get: operations["listOrderLog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/me/orders": {
     parameters: {
       query?: never;
@@ -1327,7 +1344,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Cómo se ganan los sellos y qué premios hay */
+    /** Cómo se ganan las estrellas y qué premios hay */
     get: operations["getLoyaltyProgram"];
     put?: never;
     post?: never;
@@ -1363,7 +1380,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Código corto para mostrar en la caja: sumar sellos o canjear */
+    /** Código corto para mostrar en la caja: sumar estrellas o canjear */
     post: operations["createLoyaltyCode"];
     delete?: never;
     options?: never;
@@ -1378,7 +1395,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SSE: evento "changed" cuando cambian los sellos */
+    /** SSE: evento "changed" cuando cambian las estrellas */
     get: operations["streamLoyalty"];
     put?: never;
     post?: never;
@@ -1418,7 +1435,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Suma los sellos o entrega el premio. El código se usa una vez */
+    /** Suma las estrellas o entrega el premio. El código se usa una vez */
     post: operations["useLoyaltyCode"];
     delete?: never;
     options?: never;
@@ -1433,7 +1450,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Clientes con tarjeta y sus sellos */
+    /** Clientes con tarjeta y sus estrellas */
     get: operations["listLoyaltyMembers"];
     put?: never;
     post?: never;
@@ -1454,7 +1471,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Corrige los sellos de un cliente */
+    /** Corrige las estrellas de un cliente */
     post: operations["adjustLoyalty"];
     delete?: never;
     options?: never;
@@ -1524,7 +1541,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Sellos y premios entregados en los últimos días */
+    /** Estrellas y premios entregados en los últimos días */
     get: operations["getLoyaltySummary"];
     put?: never;
     post?: never;
@@ -1832,11 +1849,11 @@ export interface components {
     LoginInput: {
       email: string;
       password: string;
-      /** @description Perfil elegido al entrar. Un gerente puede entrar como despacho; el equipo no puede entrar como gerente */
+      /** @description Perfil elegido al entrar. La gerencia puede entrar como despacho; el equipo no puede entrar como gerencia */
       profile?: components["schemas"]["AccessProfile"];
     };
     /** @enum {string} */
-    AccessProfile: "despacho" | "gerente";
+    AccessProfile: "despacho" | "gerencia";
     DemoProfile: {
       email: string;
       /** @enum {string} */
@@ -2160,6 +2177,27 @@ export interface components {
       ready_at: string | null;
       /** Format: date-time */
       paid_at: string | null;
+    };
+    LoggedOrder: components["schemas"]["Order"] & {
+      steps: components["schemas"]["LogStep"][];
+    };
+    LogStep: {
+      /** @enum {string} */
+      step:
+        | "pending"
+        | "confirmed"
+        | "payment"
+        | "qr_hidden"
+        | "paid"
+        | "cancelled"
+        | "queued"
+        | "preparing"
+        | "ready"
+        | "delivered";
+      /** @description Nombre y perfil. Un cliente queda como Cliente; null en lo anterior a la bitácora */
+      actor: string | null;
+      /** Format: date-time */
+      at: string;
     };
     OrderItem: {
       product_id: string;
@@ -5096,6 +5134,36 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OrderSummary"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listOrderLog: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+        result?: "attended" | "cancelled";
+        /** @description Nombre del cliente o número de pedido */
+        q?: string;
+        limit?: number;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoggedOrder"][];
         };
       };
       default: components["responses"]["Error"];

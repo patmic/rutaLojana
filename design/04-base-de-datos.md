@@ -84,6 +84,7 @@ intentos.
 erDiagram
   categories ||--o{ products : ""
   orders ||--|{ order_items : ""
+  orders ||--|{ order_log : "bitácora"
   areas ||--o{ tables : ""
   tables ||--o{ reservations : "mesa elegida"
   members ||--o{ movements : "suma y canjea"
@@ -157,6 +158,13 @@ erDiagram
     numeric unit_price
     int quantity
   }
+  order_log {
+    bigint log_id PK
+    uuid order_id FK
+    text step "paso del cobro o de la cocina"
+    text actor "nombre y perfil de quien lo dio"
+    timestamptz logged_at
+  }
   members {
     text tenant_id PK
     uuid customer_id PK
@@ -178,10 +186,13 @@ erDiagram
 | `catalog` | `categories`, `products` |
 | `promos` | `promotions` |
 | `reservations` | `reservations`, `settings`, `areas`, `tables` |
-| `orders` | `orders`, `order_items`, `payment_settings`, `settings` |
+| `orders` | `orders`, `order_items`, `order_log`, `payment_settings`, `settings` |
 | `loyalty` | `programs`, `rewards`, `members`, `movements`, `codes` |
 | `media` | `files` (los archivos van en un volumen de Docker) |
 | `observability` | `events`, `alerts`, `demand` |
+
+La bitácora `order_log` la escribe un trigger en cada cambio de estado, y el servicio no puede corregirla ni borrarla.
+De un cliente solo se anota "Cliente".
 
 Los niveles de premios están en `programs.levels`. Cuentan las estrellas ganadas en total.
 

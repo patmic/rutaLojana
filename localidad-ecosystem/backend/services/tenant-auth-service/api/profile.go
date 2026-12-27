@@ -10,12 +10,12 @@ import (
 // Perfiles que se eligen al entrar al panel.
 const (
 	profileDispatch = "despacho"
-	profileManager  = "gerente"
+	profileManager  = "gerencia"
 )
 
-// applyProfile ajusta la sesión al perfil elegido. Un gerente puede entrar a
+// applyProfile ajusta la sesión al perfil elegido. La gerencia puede entrar a
 // despachar, y entonces su token solo sirve para eso. El equipo no puede entrar
-// como gerente. Sin perfil vale el de la cuenta. Al superAdmin no se le mira el
+// como gerencia. Sin perfil vale el de la cuenta. Al superAdmin no se le mira el
 // perfil: entra siempre con acceso a todo.
 func applyProfile(u *account, profile string) error {
 	if auth.Role(u.Role) == auth.Superadmin {
@@ -24,12 +24,12 @@ func applyProfile(u *account, profile string) error {
 	switch profile {
 	case "", profileDispatch, profileManager:
 	default:
-		return httpx.Invalid("El perfil debe ser despacho o gerente.")
+		return httpx.Invalid("El perfil debe ser despacho o gerencia.")
 	}
 	switch auth.Role(u.Role) {
 	case auth.TenantStaff:
 		if profile == profileManager {
-			return httpx.NewError(http.StatusForbidden, "wrong_profile", "Esta cuenta no es de gerente. Elige Despachos para entrar.")
+			return httpx.NewError(http.StatusForbidden, "wrong_profile", "Esta cuenta no es de Gerencia. Elige Despachos para entrar.")
 		}
 	case auth.TenantAdmin:
 		if profile == profileDispatch {

@@ -16,10 +16,10 @@ func TestApplyProfile(t *testing.T) {
 		wantJob    string
 		fails      bool
 	}{
-		{"gerente", "tenant_admin", nil, "gerente", auth.TenantAdmin, "", false},
-		{"gerente que despacha", "tenant_admin", nil, "despacho", auth.TenantStaff, auth.Dispatch, false},
+		{"gerencia", "tenant_admin", nil, "gerencia", auth.TenantAdmin, "", false},
+		{"gerencia que despacha", "tenant_admin", nil, "despacho", auth.TenantStaff, auth.Dispatch, false},
 		{"cocina conserva su puesto", "tenant_staff", &kitchen, "despacho", auth.TenantStaff, auth.Kitchen, false},
-		{"el equipo no es gerente", "tenant_staff", &kitchen, "gerente", "", "", true},
+		{"el equipo no es gerencia", "tenant_staff", &kitchen, "gerencia", "", "", true},
 		{"superAdmin no cambia", "superadmin", nil, "despacho", auth.Superadmin, "", false},
 		{"superAdmin con cualquier perfil", "superadmin", nil, "otro", auth.Superadmin, "", false},
 		{"sin perfil", "tenant_admin", nil, "", auth.TenantAdmin, "", false},
@@ -46,6 +46,6 @@ func TestApplyProfile(t *testing.T) {
 func TestRefreshKeepsProfile(t *testing.T) {
 	u := account{Role: "tenant_admin"}
 	if err := applyProfile(&u, currentProfile(&auth.Claims{Role: auth.TenantStaff, Job: auth.Dispatch})); err != nil || u.Role != "tenant_staff" {
-		t.Errorf("al renovar, el gerente que despacha quedó como %s (%v)", u.Role, err)
+		t.Errorf("al renovar, la gerencia que despacha quedó como %s (%v)", u.Role, err)
 	}
 }

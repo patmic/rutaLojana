@@ -25,12 +25,12 @@ El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso
 | --- | --- | --- |
 | Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba |
 | Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` y `despacho@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
-| Gerente | http://localhost:4100/admin | Marca **Gerente** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
+| Gerencia | http://localhost:4100/admin | Marca **Gerencia** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
 | superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |
 | superAdmin, monitoreo | http://localhost:4100/monitoreo | La misma cuenta |
 
-La dirección anterior, `/panel`, lleva a `/admin`. Un gerente también puede marcar **Despachos** con su propia
-cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo no puede entrar como gerente.
+La dirección anterior, `/panel`, lleva a `/admin`. La gerencia también puede marcar **Despachos** con su propia
+cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo no puede entrar como Gerencia.
 
 | También | Dirección |
 | --- | --- |
@@ -54,9 +54,9 @@ Las ubicaciones son inventadas, y los dos negocios de demostración no traen rut
 
 ## 3. Pedido, cocina y cobro
 
-Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despachos**. El primer paso es del **Gerente**.
+Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despachos**. El primer paso es de **Gerencia**.
 
-1. **Gerente:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
+1. **Gerencia:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
 2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Hasta aquí no se pide cuenta.
 3. **Cliente:** toca **Enviar mi pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
 4. **Cliente:** copia el código del buzón de prueba. La primera vez se piden nombre y celular. Después la sesión queda abierta.
@@ -67,30 +67,41 @@ Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despacho
 
 El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio.
 
+### Bitácora de pedidos
+
+Con **Despachos** o **Gerencia**, abre **Bitácora** en el menú. En el celular, Gerencia la encuentra en **Más**.
+
+1. **Atendidos** reúne los pedidos pagados y entregados; **Cancelados**, los que no siguieron. Un pedido pagado sin
+   entregar todavía está en **Pedidos**.
+2. Toca un pedido: se ven sus pasos con la hora y quién dio cada uno, además de los platos y el total.
+3. Cambia las fechas o busca por cliente o número. Al abrir muestra los últimos 7 días.
+
+De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, sin el nombre de quien los atendió.
+
 ## 4. Promociones y cupones
 
 1. Abre un negocio sin haber entrado. Las promociones con cupón muestran **Ver cupón**, no el código.
 2. Entra con tu cuenta de cliente. Ahora se ve el código y se puede copiar.
-3. Como gerente, abre **Promociones** y crea una con su fecha de inicio y de fin.
+3. Como gerencia, abre **Promociones** y crea una con su fecha de inicio y de fin.
 
 ## 5. Reservas y mesas
 
 1. En El Fogón, toca **Reservar**. Elige día, personas y hora. Los lunes está cerrado.
 2. Elige una mesa en la lista. Si el negocio subió su foto de 360, también se elige dentro de la foto.
-3. Como gerente de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
+3. Como gerencia de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
 4. Ahí mismo se configuran zonas, mesas, cupos y anticipación mínima. **QR para las mesas** imprime un letrero por mesa: al escanearlo, el pedido llega con su número.
 
 ## 6. Premios
 
 1. **Cliente:** abre **Premios** y muestra su código. Dura 3 minutos y sirve una vez.
-2. **Gerente o salón:** en **Premios**, escribe el código. Se ven el nombre y las estrellas, y se suman o se entrega el premio.
+2. **Gerencia o salón:** en **Premios**, escribe el código. Se ven el nombre y las estrellas, y se suman o se entrega el premio.
 3. En **Premios y reglas** se decide si la estrella es por visita o por consumo, qué premios hay y qué niveles, con el beneficio de cada uno. Canjear no baja de nivel.
 
 ## 7. Perfiles de un negocio
 
-**Despachos** ve **Pedidos**, **Cocina** y **Mi cuenta**: recibe, prepara, entrega y cobra. No ve ventas, clientes ni configuración.
+**Despachos** ve **Pedidos**, **Cocina**, **Bitácora** y **Mi cuenta**: recibe, prepara, entrega y cobra. No ve los resultados de ventas, clientes ni configuración.
 
-**Gerente** personaliza su negocio y puede consultar y atender el día a día:
+**Gerencia** personaliza su negocio y puede consultar y atender el día a día:
 
 - **Inicio:** lo pendiente, lo que le falta a la página y los resultados.
 - **Menú:** productos y servicios con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
@@ -102,10 +113,10 @@ El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio
 
 ### superAdmin
 
-1. En **Negocios**, crea uno: datos, ubicación, plantilla, y correo y clave de su gerente.
+1. En **Negocios**, crea uno: datos, ubicación, plantilla, y correo y clave de su gerencia.
 2. Abre un negocio. El superAdmin hace todo lo anterior y además ve **Plataforma**: módulos, dominio, estado y cobros.
 3. Apaga un módulo. Su sección desaparece del sitio al recargar.
-4. Toca **Suspender**. En unos segundos el sitio deja de verse. Su gerente todavía entra, pero solo consulta. **Reactivar** lo devuelve.
+4. Toca **Suspender**. En unos segundos el sitio deja de verse. Su gerencia todavía entra, pero solo consulta. **Reactivar** lo devuelve.
 5. **Dar de baja** lo saca de la plataforma y conserva sus datos.
 
 ## 8. Monitoreo en vivo

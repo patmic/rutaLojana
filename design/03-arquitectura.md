@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
   cliente([Cliente]) --> edge
-  equipo([Negocio: gerente, despacho, salón y cocina]) --> edge
+  equipo([Negocio: gerencia, despacho, salón y cocina]) --> edge
   super([superAdmin]) --> edge
 
   edge[edge<br/>una sola dirección] --> portal[Portal con mapa]

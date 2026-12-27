@@ -25,6 +25,18 @@ BEGIN
     RAISE EXCEPTION 'un pedido se cobró sin decir cómo';
   EXCEPTION WHEN check_violation THEN NULL; END;
 
+  -- Cada paso queda en la bitácora, y no se puede corregir ni borrar.
+  ASSERT (SELECT array_agg(step ORDER BY log_id) FROM orders.order_log WHERE order_id = o)
+         = ARRAY['pending', 'confirmed', 'preparing'], 'la bitácora no guardó los pasos';
+  BEGIN
+    UPDATE orders.order_log SET actor = 'otro' WHERE order_id = o;
+    RAISE EXCEPTION 'se pudo cambiar la bitácora';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    DELETE FROM orders.order_log WHERE order_id = o;
+    RAISE EXCEPTION 'se pudo borrar la bitácora';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+
   -- El cliente ve lo suyo en toda la ruta, y nada más.
   PERFORM set_config('app.tenant_id', '', true);
   PERFORM set_config('app.customer_id', (SELECT gen_random_uuid()::text), true);
@@ -33,6 +45,7 @@ BEGIN
 
   PERFORM set_config('app.tenant_id', 'el-fogon', true);
   ASSERT (SELECT count(*) FROM orders.orders WHERE order_id = o) = 0, 'no debe ver pedidos ajenos';
+  ASSERT (SELECT count(*) FROM orders.order_log WHERE order_id = o) = 0, 'no debe ver la bitácora ajena';
   ASSERT (SELECT count(*) FROM orders.payment_settings WHERE tenant_id = 'tamal-lojano') = 0, 'no debe ver el QR ajeno';
   BEGIN
     INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity)

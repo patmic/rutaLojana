@@ -140,7 +140,7 @@ paths:
     post:
       tags: [Cuentas]
       operationId: login
-      summary: "Entrada del superAdmin, del gerente y del equipo de un negocio"
+      summary: "Entrada del superAdmin, de la gerencia y del equipo de un negocio"
       security: []
       requestBody:
         required: true
@@ -1395,6 +1395,24 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/OrderSummary" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/orders/log:
+    get:
+      tags: [Pedidos]
+      operationId: listOrderLog
+      summary: "Bitácora de pedidos cerrados, para despachos y gerencia"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: result, in: query, required: false, schema: { type: string, enum: [attended, cancelled] } }
+        - { name: q, in: query, required: false, description: "Nombre del cliente o número de pedido", schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/LoggedOrder" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/me/orders:
     get:
       tags: [Pedidos]
@@ -1931,9 +1949,9 @@ components:
         email: { type: string }
         password: { type: string }
         profile:
-          description: "Perfil elegido al entrar. Un gerente puede entrar como despacho; el equipo no puede entrar como gerente"
+          description: "Perfil elegido al entrar. La gerencia puede entrar como despacho; el equipo no puede entrar como gerencia"
           $ref: "#/components/schemas/AccessProfile"
-    AccessProfile: { type: string, enum: [despacho, gerente] }
+    AccessProfile: { type: string, enum: [despacho, gerencia] }
     DemoProfile:
       type: object
       required: [email, role, business]
@@ -2291,6 +2309,20 @@ components:
         ready_by: { type: [string, "null"], format: date-time }
         ready_at: { type: [string, "null"], format: date-time }
         paid_at: { type: [string, "null"], format: date-time }
+    LoggedOrder:
+      allOf:
+        - $ref: "#/components/schemas/Order"
+        - type: object
+          required: [steps]
+          properties:
+            steps: { type: array, items: { $ref: "#/components/schemas/LogStep" } }
+    LogStep:
+      type: object
+      required: [step, actor, at]
+      properties:
+        step: { type: string, enum: [pending, confirmed, payment, qr_hidden, paid, cancelled, queued, preparing, ready, delivered] }
+        actor: { type: [string, "null"], description: "Nombre y perfil. Un cliente queda como Cliente; null en lo anterior a la bitácora" }
+        at: { type: string, format: date-time }
     OrderItem:
       type: object
       required: [product_id, name, unit_price, quantity, item_id, options, note]

@@ -13,6 +13,7 @@ import {
   ChefHat,
   ExternalLink,
   Gift,
+  History,
   House,
   Palette,
   ReceiptText,
@@ -33,6 +34,7 @@ import { Appearance } from "./sections/Appearance";
 import { Customers } from "./sections/Customers";
 import { Home } from "./sections/Home";
 import { Kitchen } from "./sections/Kitchen";
+import { Logbook } from "./sections/Logbook";
 import { Loyalty } from "./sections/Loyalty";
 import { Menu } from "./sections/Menu";
 import { Orders } from "./sections/Orders";
@@ -61,7 +63,7 @@ interface Section {
 
 const business = "Personalizar";
 const day = "El día a día";
-// El orden es el del menú: el gerente ve primero lo que personaliza.
+// El orden es el del menú: la gerencia ve primero lo que personaliza.
 const sections: Section[] = [
   { key: "inicio", label: "Inicio", icon: House, group: "", who: ["manager"], View: Home },
   {
@@ -131,6 +133,15 @@ const sections: Section[] = [
     module: "orders",
     who: ["manager", "despacho", "cocina"],
     View: Kitchen,
+  },
+  {
+    key: "bitacora",
+    label: "Bitácora",
+    icon: History,
+    group: day,
+    module: "orders",
+    who: ["manager", "despacho"],
+    View: Logbook,
   },
   {
     key: "reservas",

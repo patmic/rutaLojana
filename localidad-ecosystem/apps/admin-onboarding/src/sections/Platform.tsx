@@ -34,9 +34,9 @@ export function Platform(props: SectionProps) {
 
 const statusHelp: Record<TenantStatus, string> = {
   active: "El sitio está visible y su equipo puede trabajar.",
-  suspended: "El sitio está oculto y su gerente solo puede consultar. Puedes reactivarlo.",
+  suspended: "El sitio está oculto y su gerencia solo puede consultar. Puedes reactivarlo.",
   closed:
-    "El negocio salió de la plataforma. Su gerente solo puede consultar y los datos se conservan.",
+    "El negocio salió de la plataforma. Su gerencia solo puede consultar y los datos se conservan.",
 };
 
 function Status({ client, tenant, onTenant }: SectionProps) {
@@ -194,7 +194,7 @@ function Admins({ client, tenant }: SectionProps) {
     });
   };
   return (
-    <Panel title="Gerentes" hint="Personalizan y ven todo su negocio.">
+    <Panel title="Gerencia" hint="Cuentas que personalizan y ven todo su negocio.">
       {list.error && !list.data ? (
         <LoadError error={list.error} retry={list.reload} />
       ) : !list.data ? (
@@ -218,7 +218,7 @@ function Admins({ client, tenant }: SectionProps) {
         </ul>
       )}
       <form onSubmit={add} className="grid gap-3">
-        <h3 className="font-bold">Agregar gerente</h3>
+        <h3 className="font-bold">Agregar cuenta de gerencia</h3>
         <TextField
           label="Correo"
           type="email"
