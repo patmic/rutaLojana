@@ -42,11 +42,14 @@ Esta tabla es de la app:
 
 ## Quién toca qué
 
+Cada cambio lleva la marca de quien lo hizo: `Micha` o `patmic`. Va en `ESTADO.md`, en `DECISIONES.md`, en los
+pull requests y como nombre de autor en git (`git config user.name Micha`, sin `--global`).
+
 | Zona | Responsable |
 | --- | --- |
-| `backend/`, `docker/`, `docker-compose.yml` | Papá |
-| `apps/`, `packages/` | Michael |
-| `webs/` | Michael |
+| `backend/`, `docker/`, `docker-compose.yml` | patmic |
+| `apps/`, `packages/` | Micha |
+| `webs/` | Micha |
 | `backend/openapi/openapi.yaml` | Los dos: primero se acuerda, después se programa |
 
 Se puede tocar la zona del otro. Avísalo en `ESTADO.md` y en el pull request.
