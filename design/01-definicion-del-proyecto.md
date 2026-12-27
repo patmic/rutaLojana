@@ -232,7 +232,7 @@ El detalle de lo probado, y dónde, está en [ESTADO.md](../docs/ESTADO.md).
 
 ## 7. Decisiones tomadas
 
-Respondidas por papá el 26-12-2026. La lista completa y al día está en [DECISIONES.md](../docs/DECISIONES.md).
+Respondidas por patmic el 26-12-2026. La lista completa y al día está en [DECISIONES.md](../docs/DECISIONES.md).
 
 | Tema                         | Decisión                                                                                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

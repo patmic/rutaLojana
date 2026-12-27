@@ -23,7 +23,7 @@ La usan el portal, la administración y el monitoreo. Se cambia en
 ![Logo de Ruta Lojana](../localidad-ecosystem/packages/design-system/src/logo.svg)
 
 La Puerta de la Ciudad con su torre, las montañas, el sol y el camino, dentro de un aro. Es un SVG de trazos, con
-fondo transparente, dibujado a partir de la imagen que entregó papá.
+fondo transparente, dibujado a partir de la imagen que entregó patmic.
 
 | Archivo | Dónde se usa |
 | --- | --- |

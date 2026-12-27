@@ -1,6 +1,6 @@
 # Ruta Lojana: documento de definición del proyecto
 
-Escrito por papá el 26 de diciembre de 2026. Es la foto de ese día: lo que cambie después está en
+Escrito por patmic el 26 de diciembre de 2026. Es la foto de ese día: lo que cambie después está en
 [DECISIONES.md](DECISIONES.md) y [ESTADO.md](ESTADO.md). La versión que se mantiene al día es
 [design/01-definicion-del-proyecto.md](../design/01-definicion-del-proyecto.md).
 
@@ -237,7 +237,7 @@ El alcance actual es local, con Docker Compose. Hosting, dominios reales, certif
 
 ## 7. Decisiones tomadas
 
-Respondidas por papá el 26-12-2026. Varias todavía hay que construirlas o ajustarlas.
+Respondidas por patmic el 26-12-2026. Varias todavía hay que construirlas o ajustarlas.
 
 | Tema | Decisión |
 | --- | --- |
