@@ -236,7 +236,7 @@ function Setup({ client, tenant }: LiveProps) {
     },
     ...(has("catalog")
       ? [
-          { done: products.length > 0, text: "Crea tu carta", to: "carta" },
+          { done: products.length > 0, text: "Crea tu menú", to: "carta" },
           {
             done: products.some((p) => p.image_url),
             text: "Sube fotos de tus platos",

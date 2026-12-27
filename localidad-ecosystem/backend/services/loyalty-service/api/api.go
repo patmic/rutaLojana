@@ -53,14 +53,15 @@ func (a *API) Routes(r chi.Router) {
 	r.Route("/api/loyalty", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		r.Method("GET", "/program", httpx.Handler(a.program))
-		r.With(auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)).Get("/stream", a.stream)
+		floor := auth.RequireJob(auth.Floor)
+		r.With(auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin), floor).Get("/stream", a.stream)
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
 			r.Method("GET", "/card", httpx.Handler(a.card))
 			r.Method("POST", "/code", httpx.Handler(a.createCode))
 		})
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireStaff)
+			r.Use(auth.RequireStaff, floor)
 			r.Method("GET", "/codes/{code}", httpx.Handler(a.readCode))
 			r.Method("POST", "/codes/{code}/use", httpx.Handler(a.useCode))
 			r.Method("GET", "/members", httpx.Handler(a.members))

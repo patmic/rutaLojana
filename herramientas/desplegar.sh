@@ -142,7 +142,7 @@ port="${EDGE_PORT:-$(saved EDGE_PORT)}"
 for _ in $(seq 60); do
   if curl -fsS -o /dev/null "http://127.0.0.1:${port:-4100}/api/public/sites" 2>/dev/null; then
     echo; echo "Listo: $(saved APP_URL)"
-    echo "Panel: la misma dirección con /panel"
+    echo "Panel: la misma dirección con /admin"
     exit 0
   fi
   echo -n .; sleep 3

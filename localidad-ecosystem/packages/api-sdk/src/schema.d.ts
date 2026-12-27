@@ -115,7 +115,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Entrada del superAdmin y de los administradores de negocio */
+    /** Entrada del superAdmin, del gerente y del equipo de un negocio */
     post: operations["login"];
     delete?: never;
     options?: never;
@@ -1778,11 +1778,15 @@ export interface components {
     LoginInput: {
       email: string;
       password: string;
+      /** @description Perfil elegido al entrar. Un gerente puede entrar como despacho; el equipo no puede entrar como gerente */
+      profile?: components["schemas"]["AccessProfile"];
     };
+    /** @enum {string} */
+    AccessProfile: "despacho" | "gerente";
     DemoProfile: {
       email: string;
       /** @enum {string} */
-      role: "superadmin" | "tenant_admin";
+      role: "superadmin" | "tenant_admin" | "tenant_staff";
       business: string;
     };
     EmailInput: {
@@ -2215,7 +2219,7 @@ export interface components {
       | "directions"
       | "whatsapp";
     /** @enum {string} */
-    StaffJob: "salon" | "cocina";
+    StaffJob: "despacho" | "salon" | "cocina";
     /** @enum {string} */
     BillingState: "sin_plan" | "al_dia" | "por_vencer" | "vencida";
     /** @enum {string} */

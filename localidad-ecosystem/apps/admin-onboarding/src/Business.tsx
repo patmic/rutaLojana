@@ -1,4 +1,10 @@
-import { siteUrl, type Order, type Reservation, type TenantDetail } from "@localidad/api-sdk";
+import {
+  siteUrl,
+  type Order,
+  type Reservation,
+  type StaffJob,
+  type TenantDetail,
+} from "@localidad/api-sdk";
 import { Badge, LoadError, Notice, ReadOnly, Skeleton, useAsync } from "@localidad/design-system";
 import type { AdminContext } from "@localidad/site-kit/admin";
 import {
@@ -42,7 +48,7 @@ export interface LiveProps extends SectionProps {
   reservations: ReturnType<typeof useReservations>;
 }
 
-type Who = "manager" | "salon" | "cocina" | "superadmin";
+type Who = "manager" | StaffJob | "superadmin";
 interface Section {
   key: string;
   label: string;
@@ -53,17 +59,68 @@ interface Section {
   View: ComponentType<LiveProps>;
 }
 
+const business = "Personalizar";
 const day = "El día a día";
-const business = "Mi negocio";
+// El orden es el del menú: el gerente ve primero lo que personaliza.
 const sections: Section[] = [
   { key: "inicio", label: "Inicio", icon: House, group: "", who: ["manager"], View: Home },
+  {
+    key: "carta",
+    label: "Menú",
+    icon: UtensilsCrossed,
+    group: business,
+    module: "catalog",
+    who: ["manager"],
+    View: Menu,
+  },
+  {
+    key: "promociones",
+    label: "Promociones",
+    icon: Tag,
+    group: business,
+    module: "promos",
+    who: ["manager"],
+    View: Promos,
+  },
+  {
+    key: "apariencia",
+    label: "Apariencia",
+    icon: Palette,
+    group: business,
+    who: ["manager"],
+    View: Appearance,
+  },
+  {
+    key: "local",
+    label: "Locales y horarios",
+    icon: Store,
+    group: business,
+    who: ["manager"],
+    View: Places,
+  },
+  {
+    key: "equipo",
+    label: "Equipo",
+    icon: UserRound,
+    group: business,
+    who: ["manager"],
+    View: Staff,
+  },
+  {
+    key: "clientes",
+    label: "Clientes",
+    icon: UsersRound,
+    group: business,
+    who: ["manager"],
+    View: Customers,
+  },
   {
     key: "pedidos",
     label: "Pedidos",
     icon: ReceiptText,
     group: day,
     module: "orders",
-    who: ["manager", "salon"],
+    who: ["manager", "despacho", "salon"],
     View: Orders,
   },
   {
@@ -72,7 +129,7 @@ const sections: Section[] = [
     icon: ChefHat,
     group: day,
     module: "orders",
-    who: ["manager", "cocina"],
+    who: ["manager", "despacho", "cocina"],
     View: Kitchen,
   },
   {
@@ -94,61 +151,11 @@ const sections: Section[] = [
     View: Loyalty,
   },
   {
-    key: "carta",
-    label: "Carta",
-    icon: UtensilsCrossed,
-    group: business,
-    module: "catalog",
-    who: ["manager"],
-    View: Menu,
-  },
-  {
-    key: "promociones",
-    label: "Promociones",
-    icon: Tag,
-    group: business,
-    module: "promos",
-    who: ["manager"],
-    View: Promos,
-  },
-  {
-    key: "clientes",
-    label: "Clientes",
-    icon: UsersRound,
-    group: business,
-    who: ["manager"],
-    View: Customers,
-  },
-  {
-    key: "apariencia",
-    label: "Apariencia",
-    icon: Palette,
-    group: business,
-    who: ["manager"],
-    View: Appearance,
-  },
-  {
-    key: "local",
-    label: "Local y horarios",
-    icon: Store,
-    group: business,
-    who: ["manager"],
-    View: Places,
-  },
-  {
-    key: "equipo",
-    label: "Equipo",
-    icon: UserRound,
-    group: business,
-    who: ["manager"],
-    View: Staff,
-  },
-  {
     key: "cuenta",
     label: "Mi cuenta",
     icon: Settings2,
-    group: business,
-    who: ["manager", "salon", "cocina"],
+    group: "Cuenta",
+    who: ["manager", "despacho", "salon", "cocina"],
     View: AccountSection,
   },
   {
@@ -193,14 +200,14 @@ export function Business({
     ? ["manager", "superadmin"]
     : role === "tenant_admin"
       ? ["manager"]
-      : [job === "cocina" ? "cocina" : "salon"];
+      : [job as StaffJob];
   const has = (m: string) => !!tenant?.modules.includes(m);
   const orders = useOrders(client, has("orders"));
-  const reservations = useReservations(client, has("reservations") && job !== "cocina");
+  const reservations = useReservations(client, has("reservations") && (!job || job === "salon"));
 
   const pending = waitingOrders(orders.data);
   useEffect(() => {
-    if (tenant) document.title = `${pending ? `(${pending}) ` : ""}${tenant.display_name} | Panel`;
+    if (tenant) document.title = `${pending ? `(${pending}) ` : ""}${tenant.display_name} | admin`;
   }, [tenant, pending]);
 
   if (loaded.error && !tenant)

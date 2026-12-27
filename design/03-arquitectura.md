@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
   cliente([Cliente]) --> edge
-  equipo([Negocio: administrador, salón y cocina]) --> edge
+  equipo([Negocio: gerente, despacho, salón y cocina]) --> edge
   super([superAdmin]) --> edge
 
   edge[edge<br/>una sola dirección] --> portal[Portal con mapa]
@@ -45,7 +45,7 @@ y su sesión sirve en toda la ruta.
 | --- | --- |
 | `/` | Portal |
 | `/n/<negocio>` | Sitio de un negocio |
-| `/panel` | Panel del negocio y del superAdmin |
+| `/admin` | Panel del negocio y del superAdmin. `/panel` lleva aquí |
 | `/monitoreo` | Monitoreo, solo superAdmin |
 | `/api/` | API |
 

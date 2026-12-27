@@ -64,12 +64,12 @@ export function Menu({ client }: SectionProps) {
           </>
         }
       >
-        Carta
+        Menú y servicios
       </Title>
       {error && <Notice tone="bad">{error}</Notice>}
       {categories.length === 0 && (
-        <Empty title="Tu carta está vacía">
-          Crea primero una categoría, por ejemplo “Platos fuertes”.
+        <Empty title="Tu menú está vacío">
+          Crea primero una categoría, por ejemplo “Platos fuertes” o “Servicios”.
         </Empty>
       )}
       {categories.map((c) => {

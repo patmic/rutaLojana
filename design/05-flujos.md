@@ -35,6 +35,22 @@ También puede cobrarse en efectivo o con tarjeta, sin mostrar el QR. La base de
 otro cambio de estado. El cliente puede cancelar solo antes de la confirmación. Los precios los pone el
 servidor, y el sistema no comprueba el pago con el banco.
 
+## Ingreso a `/admin`
+
+```mermaid
+flowchart TD
+  A[Elige Despachos o Gerente] --> B{Correo y contraseña correctos}
+  B -- No --> A
+  B -- Sí --> C{Tipo de cuenta}
+  C -- superAdmin --> D[Acceso a todo, sin mirar el perfil]
+  C -- Gerente --> E{Perfil elegido}
+  E -- Gerente --> F[Personaliza su negocio]
+  E -- Despachos --> G[Solo pedidos y cocina]
+  C -- Equipo --> H{Perfil elegido}
+  H -- Despachos --> I[Lo de su puesto]
+  H -- Gerente --> J[No entra: su cuenta no es de gerente]
+```
+
 ## Cocina
 
 El cobro y la cocina son caminos separados, porque en un local se puede pagar antes o después de comer.
@@ -127,7 +143,7 @@ stateDiagram-v2
   closed --> active: reactivar
 ```
 
-| Estado | Sitio y clientes | Su administrador | Su equipo | Datos |
+| Estado | Sitio y clientes | Su gerente | Su equipo | Datos |
 | --- | --- | --- | --- | --- |
 | Activo | Atiende | Consulta y edita | Entra | Se conservan |
 | Suspendido o de baja | No atiende | Solo consulta | No entra | Se conservan |

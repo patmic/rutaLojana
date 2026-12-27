@@ -2,6 +2,7 @@ import {
   ApiClient,
   ApiError,
   runtimeConfig,
+  type AccessProfile,
   type DemoProfile,
   type Session,
 } from "@localidad/api-sdk";
@@ -21,6 +22,7 @@ import { read, Store, write } from "./store";
 type Saved = Session & { expires: number };
 
 const KEY = "rl:admin";
+const PROFILE = "rl:admin-profile";
 const MINUTE = 60_000;
 /** La sesión dura una hora; con menos de esto se renueva sola mientras se usa. */
 const RENEW_BEFORE = 30 * MINUTE;
@@ -28,7 +30,7 @@ const RENEW_BEFORE = 30 * MINUTE;
 const inTab = () => sessionStorage;
 const inDevice = () => localStorage;
 
-/** Sesión del superAdmin, del administrador de un negocio o de su equipo. */
+/** Sesión del superAdmin, del gerente de un negocio o de su equipo. */
 class AdminSession extends Store {
   user: Saved | null;
   notice = "";
@@ -88,8 +90,8 @@ class AdminSession extends Store {
     }
   }
 
-  async signIn(email: string, password: string, remember: boolean) {
-    const session = await this.client().post("/api/auth/login", { email, password });
+  async signIn(email: string, password: string, remember: boolean, profile?: AccessProfile) {
+    const session = await this.client().post("/api/auth/login", { email, password, profile });
     this.remember = remember;
     this.notice = "";
     this.save(session);
@@ -121,6 +123,16 @@ class AdminSession extends Store {
   }
 }
 
+const jobNames: Record<string, string> = {
+  despacho: "Despachos",
+  salon: "Salón",
+  cocina: "Cocina",
+};
+
+/** Con qué perfil se entró. */
+export const profileName = ({ role, job }: Pick<Session, "role" | "job">) =>
+  role === "superadmin" ? "superAdmin" : role === "tenant_admin" ? "Gerente" : jobNames[job];
+
 export interface AdminContext {
   user: Session;
   /** Cliente HTTP; con tenantId opera sobre ese negocio. */
@@ -133,11 +145,14 @@ export function AdminGate({
   app,
   title,
   superadminOnly,
+  profiles,
   children,
 }: {
   app: string;
   title: string;
   superadminOnly?: boolean;
+  /** Pide elegir Despachos o Gerente. */
+  profiles?: boolean;
   children: (ctx: AdminContext) => ReactNode;
 }) {
   const session = useMemo(() => {
@@ -181,7 +196,12 @@ export function AdminGate({
       {ctx ? (
         children(ctx)
       ) : (
-        <Login title={title} session={session} superadminOnly={superadminOnly} />
+        <Login
+          title={title}
+          session={session}
+          superadminOnly={superadminOnly}
+          profiles={profiles}
+        />
       )}
       <Toaster />
     </>
@@ -192,18 +212,29 @@ function Login({
   title,
   session,
   superadminOnly,
+  profiles,
 }: {
   title: string;
   session: AdminSession;
   superadminOnly?: boolean;
+  profiles?: boolean;
 }) {
+  const [profile, setProfile] = useState<AccessProfile>(
+    () => read<AccessProfile>(PROFILE) ?? "despacho",
+  );
+  const choose = (p: AccessProfile) => {
+    setProfile(p);
+    write(PROFILE, p);
+  };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void run(() => session.signIn(email.trim(), password, remember));
+    void run(() =>
+      session.signIn(email.trim(), password, remember, profiles ? profile : undefined),
+    );
   };
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -220,6 +251,32 @@ function Login({
         </div>
         <form onSubmit={submit} className="grid gap-4">
           {session.notice && <Notice tone="warn">{session.notice}</Notice>}
+          {profiles && (
+            <fieldset>
+              <legend className="mb-1 text-sm font-semibold">Perfil</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {accessProfiles.map((p) => (
+                  <label
+                    key={p.key}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-control border border-line bg-surface px-4 font-semibold has-checked:border-primary has-checked:bg-primary/8"
+                  >
+                    <input
+                      type="radio"
+                      name="profile"
+                      value={p.key}
+                      checked={profile === p.key}
+                      onChange={() => choose(p.key)}
+                      className="size-5 accent-primary"
+                    />
+                    {p.label}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-muted">
+                {accessProfiles.find((p) => p.key === profile)?.hint}
+              </p>
+            </fieldset>
+          )}
           <TextField
             label="Correo"
             type="email"
@@ -250,24 +307,47 @@ function Login({
             Entrar
           </Button>
         </form>
-        <QuickAccess session={session} superadminOnly={superadminOnly} />
+        <QuickAccess
+          session={session}
+          superadminOnly={superadminOnly}
+          profile={profiles ? profile : undefined}
+        />
       </div>
     </main>
   );
 }
 
+const accessProfiles: { key: AccessProfile; label: string; hint: string }[] = [
+  {
+    key: "despacho",
+    label: "Despachos",
+    hint: "Recibe los pedidos, los pasa por la cocina, los entrega y los cobra.",
+  },
+  {
+    key: "gerente",
+    label: "Gerente",
+    hint: "Personaliza el menú, las promociones, la apariencia, los locales y el equipo.",
+  },
+];
+
 /** Perfiles de demostración que entran con un toque. En producción no hay ninguno. */
 function QuickAccess({
   session,
   superadminOnly,
+  profile,
 }: {
   session: AdminSession;
   superadminOnly?: boolean;
+  profile?: AccessProfile;
 }) {
   const { busy, error, run } = useAction();
   // Si falla, el ingreso normal sigue disponible.
   const loaded = useAsync<DemoProfile[]>(() => session.demoProfiles(), [session]);
-  const profiles = (loaded.data ?? []).filter((p) => !superadminOnly || p.role === "superadmin");
+  const profiles = (loaded.data ?? []).filter(
+    (p) =>
+      p.role === "superadmin" ||
+      (!superadminOnly && p.role === (profile === "despacho" ? "tenant_staff" : "tenant_admin")),
+  );
   if (profiles.length === 0) return null;
   return (
     <section className="grid gap-3 rounded-card border border-line bg-surface p-5">
@@ -286,7 +366,9 @@ function QuickAccess({
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">
-                  {p.role === "superadmin" ? "superAdmin" : `Administrador de ${p.business}`}
+                  {p.role === "superadmin"
+                    ? "superAdmin"
+                    : `${p.role === "tenant_staff" ? "Despachos" : "Gerente"} de ${p.business}`}
                 </span>
                 <span className="block text-sm text-muted [overflow-wrap:anywhere]">{p.email}</span>
               </span>

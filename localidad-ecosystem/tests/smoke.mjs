@@ -226,6 +226,9 @@ step("cuentas de administración", async () => {
   if (profiles.length) {
     const quick = await ok("POST", "/api/auth/demo", { body: { email: profiles.at(-1).email } });
     assert.equal(quick.role, "tenant_admin");
+    const dispatch = profiles.find((p) => p.role === "tenant_staff");
+    const quickDispatch = await ok("POST", "/api/auth/demo", { body: { email: dispatch.email } });
+    assert.equal(quickDispatch.job, "despacho");
     await denied(403, "POST", "/api/auth/demo", { body: { email: "otra@prueba.test" } });
   } else {
     await denied(404, "POST", "/api/auth/demo", { body: { email: env.SUPERADMIN_EMAIL } });
@@ -394,7 +397,56 @@ step("una cuenta para toda la ruta", async () => {
   assert.equal(fresh.email, s.email);
 });
 
-step("equipo: cocina y salón, sin tocar la carta", async () => {
+step("perfiles: despacho atiende y gerente personaliza", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const body = {
+    email: `despacho-${run}@prueba.test`,
+    password: `clave-${run}-larga`,
+    name: "Despacho",
+    job: "despacho",
+  };
+  await ok("POST", `/api/tenants/${F}/staff`, { ...a, body }, 201);
+  const enter = (email, password, profile) => ({ body: { email, password, profile } });
+  await denied(403, "POST", "/api/auth/login", enter(body.email, body.password, "gerente"));
+  await denied(422, "POST", "/api/auth/login", enter(body.email, body.password, "otro"));
+  // Al superAdmin no se le mira el perfil.
+  for (const profile of ["despacho", "gerente"]) {
+    const top = await ok(
+      "POST",
+      "/api/auth/login",
+      enter(env.SUPERADMIN_EMAIL, env.SUPERADMIN_PASSWORD, profile),
+    );
+    assert.equal(top.role, "superadmin");
+  }
+  // El gerente que entra a despachar queda con los permisos de despacho, también al renovar.
+  const boss = await ok(
+    "POST",
+    "/api/auth/login",
+    enter("admin@el-fogon.test", env.DEMO_ADMIN_PASSWORD, "despacho"),
+  );
+  assert.equal(boss.job, "despacho");
+  const renewed = await ok("POST", "/api/auth/refresh", { token: boss.access_token });
+  assert.equal(renewed.role, "tenant_staff");
+  const staff = await ok("POST", "/api/auth/login", enter(body.email, body.password, "despacho"));
+  for (const token of [staff.access_token, renewed.access_token]) {
+    const d = { token, tenant: F };
+    await ok("GET", "/api/orders", d);
+    for (const path of [
+      "/api/catalog/products",
+      "/api/orders/summary",
+      "/api/reservations",
+      "/api/reservations/stream",
+      "/api/loyalty/members",
+      `/api/tenants/${F}/staff`,
+      `/api/tenants/${F}/locations`,
+    ])
+      await denied(403, "GET", path, d);
+    await denied(403, "PUT", "/api/orders/settings", { ...d, body: {} });
+  }
+  s.dispatch = { token: staff.access_token, tenant: F };
+});
+
+step("equipo: despacho y cocina, sin tocar la carta", async () => {
   const a = { token: s.fogon, tenant: F };
   const body = {
     email: `cocina-${run}@prueba.test`,
@@ -406,12 +458,14 @@ step("equipo: cocina y salón, sin tocar la carta", async () => {
   const k = { token: await login(body.email, body.password), tenant: F };
   const path = `/api/orders/${s.grill}`;
   await denied(422, "PUT", `${path}/kitchen`, { ...k, body: { kitchen_status: "preparing" } });
-  const confirmed = await ok("PUT", `${path}/status`, { ...k, body: { status: "confirmed" } });
+  await denied(403, "PUT", `${path}/status`, { ...k, body: { status: "confirmed" } });
+  const d = s.dispatch;
+  const confirmed = await ok("PUT", `${path}/status`, { ...d, body: { status: "confirmed" } });
   assert.ok(confirmed.ready_by, "al confirmar se sabe para cuándo");
   for (const kitchen_status of ["preparing", "ready"])
     await ok("PUT", `${path}/kitchen`, { ...k, body: { kitchen_status } });
-  await denied(422, "PUT", `${path}/status`, { ...k, body: { status: "paid" } });
-  await ok("PUT", `${path}/status`, { ...k, body: { status: "paid", payment_method: "cash" } });
+  await denied(422, "PUT", `${path}/status`, { ...d, body: { status: "paid" } });
+  await ok("PUT", `${path}/status`, { ...d, body: { status: "paid", payment_method: "cash" } });
   await denied(403, "GET", "/api/catalog/products", k);
   await denied(403, "GET", "/api/orders/summary", k);
   await denied(403, "GET", "/api/orders", { ...k, tenant: T });
@@ -420,7 +474,7 @@ step("equipo: cocina y salón, sin tocar la carta", async () => {
     "POST",
     "/api/orders",
     {
-      ...k,
+      ...d,
       body: {
         notes: "",
         mode: "dine_in",
@@ -437,7 +491,7 @@ step("equipo: cocina y salón, sin tocar la carta", async () => {
     201,
   );
   assert.equal(walkIn.status, "confirmed");
-  await ok("PUT", `/api/orders/${walkIn.order_id}/status`, { ...k, body: { status: "cancelled" } });
+  await ok("PUT", `/api/orders/${walkIn.order_id}/status`, { ...d, body: { status: "cancelled" } });
   const sum = await ok("GET", "/api/orders/summary?days=7", a);
   assert.ok(sum.sales > 0 && sum.series.length === 7 && sum.products.length);
   await ok("PUT", `/api/tenants/${F}/staff/${member.user_id}`, {

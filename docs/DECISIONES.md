@@ -5,6 +5,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-27 | El ingreso del negocio se llama `admin` y tiene dos perfiles: Despachos (pedido, cocina y entrega) y Gerente (personaliza el negocio). Al superAdmin no se le valora el perfil | P |
+| 2026-12-27 | El equipo suma el puesto de despacho. Salón y cocina siguen, y la cocina ya no confirma ni cobra | P |
 | 2026-12-27 | La sesión del cliente queda abierta en su celular: 365 días que se alargan con las visitas. Otro código, solo en un equipo nuevo o al cerrar sesión | P |
 | 2026-12-27 | Un negocio suspendido o de baja no atiende al público. Su administrador entra y solo consulta, su equipo no entra y los datos se conservan | P |
 | 2026-12-27 | El panel tiene un acceso rápido por perfil, solo con datos de demostración y en desarrollo | P |

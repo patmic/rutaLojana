@@ -22,10 +22,13 @@ docker compose --profile all down
 | Perfil | Dirección | Cómo entra |
 | --- | --- | --- |
 | Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba |
-| Administrador de un negocio | http://localhost:4100/panel | Acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
-| superAdmin | http://localhost:4100/panel | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env` |
+| Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` y `despacho@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
+| Gerente | http://localhost:4100/admin | Marca **Gerente** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
+| superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |
 | superAdmin, monitoreo | http://localhost:4100/monitoreo | La misma cuenta |
-| Salón y cocina | http://localhost:4100/panel | Con la cuenta que crea su administrador en **Equipo** |
+
+La dirección anterior, `/panel`, lleva a `/admin`. Un gerente también puede marcar **Despachos** con su propia
+cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo no puede entrar como gerente.
 
 | También | Dirección |
 | --- | --- |
@@ -45,20 +48,20 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
 3. Toca **Ir**: Google Maps abre la ruta. Toca **Entrar** para ver el negocio.
 4. Abajo están **Pedidos**, **Premios** y **Yo**: reúnen lo del cliente en todos los negocios.
 
-Las ubicaciones son inventadas. Se corrigen en el panel, en **Local y horarios**.
+Las ubicaciones son inventadas. Se corrigen en el panel, en **Locales y horarios**.
 
 ## 3. Pedido, cocina y cobro
 
-Usa dos ventanas: Tamal Lojano como cliente, y el panel con su administrador.
+Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despachos**. El primer paso es del **Gerente**.
 
-1. **Negocio:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
+1. **Gerente:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
 2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Hasta aquí no se pide cuenta.
 3. **Cliente:** toca **Enviar mi pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
 4. **Cliente:** copia el código del buzón de prueba. La primera vez se piden nombre y celular. Después la sesión queda abierta.
-5. **Negocio:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.
-6. **Cocina:** en **Cocina**, márcalo en preparación y luego listo. El cliente ve cada paso al instante.
-7. **Negocio:** toca **Cobrar** y elige QR, efectivo o tarjeta. Con QR, la imagen y el total aparecen en el celular del cliente.
-8. **Negocio:** revisa en tu banco que el dinero llegó y márcalo como pagado.
+5. **Despachos:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.
+6. **Despachos:** toca **Empezar a preparar**, **Está listo** y, al darlo al cliente, **Entregado**. La pantalla **Cocina** muestra lo mismo en grande. El cliente ve cada paso al instante.
+7. **Despachos:** toca **Cobrar** y elige QR, efectivo o tarjeta. Con QR, la imagen y el total aparecen en el celular del cliente.
+8. **Despachos:** revisa en tu banco que el dinero llegó y márcalo como pagado.
 
 El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio.
 
@@ -66,38 +69,41 @@ El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio
 
 1. Abre un negocio sin haber entrado. Las promociones con cupón muestran **Ver cupón**, no el código.
 2. Entra con tu cuenta de cliente. Ahora se ve el código y se puede copiar.
-3. En el panel, abre **Promociones** y crea una con su fecha de inicio y de fin.
+3. Como gerente, abre **Promociones** y crea una con su fecha de inicio y de fin.
 
 ## 5. Reservas y mesas
 
 1. En El Fogón, toca **Reservar**. Elige día, personas y hora. Los lunes está cerrado.
 2. Elige una mesa en la lista. Si el negocio subió su foto de 360, también se elige dentro de la foto.
-3. En el panel, con la cuenta de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
+3. Como gerente de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
 4. Ahí mismo se configuran zonas, mesas, cupos y anticipación mínima. **QR para las mesas** imprime un letrero por mesa: al escanearlo, el pedido llega con su número.
 
 ## 6. Premios
 
 1. **Cliente:** abre **Premios** y muestra su código. Dura 3 minutos y sirve una vez.
-2. **Negocio:** en **Premios**, escribe el código. Se ven el nombre y los sellos, y se suman o se entrega el premio.
+2. **Gerente o salón:** en **Premios**, escribe el código. Se ven el nombre y los sellos, y se suman o se entrega el premio.
 3. En **Premios y reglas** se decide si el sello es por visita o por consumo, y qué premios hay.
 
-## 7. Panel de un negocio
+## 7. Perfiles de un negocio
 
-Cada administrador ve solo su negocio:
+**Despachos** ve **Pedidos**, **Cocina** y **Mi cuenta**: recibe, prepara, entrega y cobra. No ve ventas, clientes ni configuración.
+
+**Gerente** personaliza su negocio y puede consultar y atender el día a día:
 
 - **Inicio:** lo pendiente, lo que le falta a la página y los resultados.
-- **Carta:** productos con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
+- **Menú:** productos y servicios con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
 - **Clientes:** quienes entraron, con un botón que abre WhatsApp. Bloquear impide pedir y reservar solo en ese negocio.
 - **Apariencia:** título, colores, letra y animación, con vista previa.
-- **Local y horarios:** datos, mapa, horario partido y otros locales.
-- **Equipo:** cuentas de salón y de cocina. Ninguna ve las ventas ni cambia la configuración.
+- **Locales y horarios:** datos, mapa, horario partido y otros locales.
+- **Promociones:** ofertas y cupones con fecha de inicio y de fin.
+- **Equipo:** cuentas de despacho, de salón (pedidos, reservas y premios) y de cocina (solo su pantalla). Ninguna ve las ventas ni cambia la configuración.
 
 ### superAdmin
 
-1. En **Negocios**, crea uno: datos, ubicación, plantilla, y correo y clave de su administrador.
+1. En **Negocios**, crea uno: datos, ubicación, plantilla, y correo y clave de su gerente.
 2. Abre un negocio. El superAdmin hace todo lo anterior y además ve **Plataforma**: módulos, dominio, estado y cobros.
 3. Apaga un módulo. Su sección desaparece del sitio al recargar.
-4. Toca **Suspender**. En unos segundos el sitio deja de verse. Su administrador todavía entra, pero solo consulta. **Reactivar** lo devuelve.
+4. Toca **Suspender**. En unos segundos el sitio deja de verse. Su gerente todavía entra, pero solo consulta. **Reactivar** lo devuelve.
 5. **Dar de baja** lo saca de la plataforma y conserva sus datos.
 
 ## 8. Monitoreo en vivo

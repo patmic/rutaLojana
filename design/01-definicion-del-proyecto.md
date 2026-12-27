@@ -21,11 +21,11 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 | Premios con sellos (`loyalty-service`) y archivos con 3D y 360 (`media-service`) | Implementado |
 | Mesas elegidas en una foto de 360 o en una lista, y QR por mesa | Implementado |
 | Tablero de cocina, opciones por plato y cobro con QR, efectivo o tarjeta | Implementado |
-| Equipo del negocio con puestos de salón y cocina | Implementado |
+| Ingreso `admin` con perfiles Despachos y Gerente, y equipo con puestos de despacho, salón y cocina | Implementado |
 | Cobros de la suscripción, puestos promocionados y demanda para el superAdmin | Implementado |
 | Acceso rápido por perfil, solo en modo demostración | Implementado |
 | La sesión del cliente queda abierta; otro código solo en un equipo nuevo o al cerrar sesión | Implementado |
-| Negocio suspendido o de baja: administrador en solo lectura | Implementado |
+| Negocio suspendido o de baja: gerente en solo lectura | Implementado |
 | Despliegue en un servidor y respaldos con un comando | Implementado |
 | Web propia para cada negocio, en [`webs/`](../webs/README.md) | Implementada; sus datos siguen aparte |
 | Pago en línea, WhatsApp automático y entregas a domicilio | Para después |
@@ -37,7 +37,7 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 | Portal con mapa | http://localhost:4100 |
 | Tamal Lojano | http://localhost:4100/n/tamal-lojano |
 | El Fogón | http://localhost:4100/n/el-fogon |
-| Panel | http://localhost:4100/panel |
+| Panel | http://localhost:4100/admin |
 | Monitoreo | http://localhost:4100/monitoreo |
 | Buzón de prueba | http://localhost:8025 |
 
@@ -48,8 +48,9 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | Actor                     | Qué puede hacer                                                                                     | Qué no puede hacer                                        |
 | ------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | superAdmin                | Crear, suspender y dar de baja negocios. Gestionar todo lo de cualquier negocio y ver el monitoreo. | Sin restricciones (acceso total).                         |
-| Administrador del negocio | Actualizar carta, ofertas y demás. Confirmar pedidos, subir su QR de cobro y marcar pagos.          | Ver o cambiar otros negocios. Darse de alta por sí mismo. |
-| Equipo del negocio | Salón atiende pedidos, reservas y premios. Cocina mueve los pedidos en su tablero. | Ver las ventas ni cambiar la carta o la configuración. |
+| Gerente (administrador del negocio) | Personalizar menú, imágenes, servicios, promociones, apariencia, horarios, locales y equipo. Confirmar pedidos, subir su QR de cobro y marcar pagos.          | Ver o cambiar otros negocios. Darse de alta por sí mismo. |
+| Despachos | Llevar el pedido del cliente: confirmarlo, pasarlo por la cocina, entregarlo y cobrarlo. | Ver ventas, clientes o reservas, ni cambiar la configuración. |
+| Resto del equipo | Salón atiende pedidos, reservas y premios. Cocina mueve los pedidos en su tablero. | Ver las ventas ni cambiar la carta o la configuración. |
 | Cliente del negocio       | Ver la página, pedir, reservar y usar promociones con su cuenta.                                    | Administrar contenido.                                    |
 | Visitante sin cuenta      | Ver la carta y las promociones.                                                                     | Comprar, reservar o usar promociones.                     |
 

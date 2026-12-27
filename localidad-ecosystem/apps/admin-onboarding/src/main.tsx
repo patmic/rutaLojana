@@ -22,7 +22,7 @@ function Panel({ ctx }: { ctx: AdminContext }) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AdminGate app="admin-onboarding" title="Entra a tu panel">
+    <AdminGate app="admin-onboarding" title="admin" profiles>
       {(ctx) => <Panel ctx={ctx} />}
     </AdminGate>
   </StrictMode>,

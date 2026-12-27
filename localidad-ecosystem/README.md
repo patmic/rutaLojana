@@ -16,7 +16,7 @@ docker compose --profile all up --build -d --wait
 ```
 
 **Todo junto, como en producción: http://localhost:4100.** El portal está en `/`, cada negocio en
-`/n/tamal-lojano`, el panel en `/panel` y el monitoreo en `/monitoreo`. Así la cuenta del cliente
+`/n/tamal-lojano`, el panel en `/admin` y el monitoreo en `/monitoreo`. Así la cuenta del cliente
 sirve en toda la ruta. Cada aplicación también responde sola en su puerto:
 
 | Qué                  | Dirección                                    |

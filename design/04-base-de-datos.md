@@ -42,7 +42,7 @@ erDiagram
     text tenant_id "vacío en el superAdmin"
     text email
     text role "superadmin, tenant_admin, tenant_staff"
-    text job "salon o cocina, solo en el equipo"
+    text job "despacho, salon o cocina, solo en el equipo"
     bool is_active
   }
   customers {

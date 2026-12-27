@@ -22,6 +22,18 @@ func TestTenantAccess(t *testing.T) {
 		}
 		return raw
 	}
+	jobs := httpx.Trace(tokens.Authenticate(RequireTenant(RequireStaff(RequireJob(Dispatch)(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) }))))))
+	for job, want := range map[string]int{Dispatch: 200, Floor: 403, Kitchen: 403, "": 403} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("Authorization", "Bearer "+issue(tokens, Claims{Role: TenantStaff, TenantID: "el-fogon", Job: job}, time.Hour))
+		r.Header.Set("X-Tenant-ID", "el-fogon")
+		w := httptest.NewRecorder()
+		jobs.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("puesto %q: esperaba %d, obtuve %d", job, want, w.Code)
+		}
+	}
 	none, _ := jwt.NewWithClaims(jwt.SigningMethodNone, Claims{Role: Superadmin}).SignedString(jwt.UnsafeAllowNoneSignatureType)
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) })
 	h := httpx.Trace(tokens.Authenticate(RequireTenant(RequireManager(ok))))

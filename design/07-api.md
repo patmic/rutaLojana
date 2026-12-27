@@ -10,7 +10,7 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 | Grupo | Para qué |
 | --- | --- |
 | `/api/public/*` | Lista de negocios, tema de un sitio, dominios propios y vista previa al compartir |
-| `/api/auth/*` | Entrada de administradores, equipo, clientes, visitantes y demostración |
+| `/api/auth/*` | Entrada de gerentes, equipo, clientes, visitantes y demostración |
 | `/api/tenants/*` | Negocios, locales, equipo, módulos, clientes y cobros |
 | `/api/templates` | Plantillas visuales |
 | `/api/catalog/*` | Carta |

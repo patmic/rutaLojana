@@ -3,6 +3,7 @@ import {
   money,
   whatsappUrl,
   type ApiClient,
+  type KitchenStatus,
   type Order,
   type OrderSettings,
   type OrderStatus,
@@ -73,6 +74,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
   if (!orders.data) return <Skeleton className="h-60" />;
   const current = orders.data.filter(isOpen);
   const done = orders.data.filter((o) => !isOpen(o));
+  const dispatch = ctx.user.job === "despacho";
   const card = (o: Order) => (
     <OrderCard
       key={o.order_id}
@@ -80,6 +82,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
       client={client}
       business={tenant.display_name}
       hasQr={!!qr.data}
+      cooks={dispatch}
       onChange={orders.reload}
     />
   );
@@ -187,12 +190,15 @@ function OrderCard({
   client,
   business,
   hasQr,
+  cooks,
   onChange,
 }: {
   order: Order;
   client: ApiClient;
   business: string;
   hasQr: boolean;
+  /** Quien despacha también marca los pasos de la cocina desde el pedido. */
+  cooks: boolean;
   onChange: () => Promise<void>;
 }) {
   const { busy, error, run } = useAction();
@@ -206,9 +212,9 @@ function OrderCard({
       setCancelling(false);
       await onChange();
     });
-  const deliver = () =>
+  const cook = (kitchen_status: KitchenStatus) =>
     void run(async () => {
-      await client.put("/api/orders/{id}/kitchen", { kitchen_status: "delivered" }, { params });
+      await client.put("/api/orders/{id}/kitchen", { kitchen_status }, { params });
       await onChange();
     });
   const paid = o.status === "paid";
@@ -275,8 +281,18 @@ function OrderCard({
               Confirmar y enviar a cocina
             </Button>
           )}
+          {cooks && o.status !== "pending" && o.kitchen_status === "queued" && (
+            <Button busy={busy} onClick={() => cook("preparing")}>
+              Empezar a preparar
+            </Button>
+          )}
+          {cooks && o.kitchen_status === "preparing" && (
+            <Button busy={busy} onClick={() => cook("ready")}>
+              Está listo
+            </Button>
+          )}
           {o.kitchen_status === "ready" && (
-            <Button busy={busy} onClick={deliver}>
+            <Button busy={busy} onClick={() => cook("delivered")}>
               Entregado
             </Button>
           )}

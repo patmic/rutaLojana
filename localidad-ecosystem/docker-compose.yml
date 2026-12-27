@@ -375,7 +375,7 @@ services:
     healthcheck: *frontend-healthcheck
 
   # Junta todo en una sola dirección: el portal en /, cada negocio en /n/<id>,
-  # el panel en /panel y el monitoreo en /monitoreo. Así el cliente entra una vez
+  # el panel en /admin y el monitoreo en /monitoreo. Así el cliente entra una vez
   # y su sesión sirve en toda la ruta.
   edge:
     <<: *service

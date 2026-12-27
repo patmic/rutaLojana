@@ -15,7 +15,8 @@ import (
 
 var demoTenants = []string{"tamal-lojano", "el-fogon"}
 
-func demoAdmin(tenantID string) string { return "admin@" + tenantID + ".test" }
+func demoAdmin(tenantID string) string    { return "admin@" + tenantID + ".test" }
+func demoDispatch(tenantID string) string { return "despacho@" + tenantID + ".test" }
 
 // demoAccounts devuelve las cuentas que entran sin contraseña. Hacen falta las
 // tres condiciones: así, copiar DEMO_QUICK_LOGIN a producción no abre nada.
@@ -27,7 +28,7 @@ func demoAccounts() []string {
 	}
 	out := []string{strings.ToLower(config.String("SUPERADMIN_EMAIL", ""))}
 	for _, id := range demoTenants {
-		out = append(out, demoAdmin(id))
+		out = append(out, demoDispatch(id), demoAdmin(id))
 	}
 	return out
 }

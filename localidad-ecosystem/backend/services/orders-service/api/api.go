@@ -48,7 +48,9 @@ func (a *API) Routes(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		people := auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)
 		r.With(people).Get("/stream", a.stream)
-		r.With(people).Method("POST", "/", httpx.Handler(a.create))
+		// La cocina prepara; atender y cobrar es de despacho y de salón.
+		serve := auth.RequireJob(auth.Dispatch, auth.Floor)
+		r.With(people, serve).Method("POST", "/", httpx.Handler(a.create))
 		r.Method("GET", "/settings", httpx.Handler(a.getSettings))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
@@ -59,9 +61,9 @@ func (a *API) Routes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireStaff)
 			r.Method("GET", "/", httpx.Handler(a.list))
-			r.Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
+			r.With(serve).Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
 			r.Method("PUT", "/{id}/kitchen", httpx.Handler(a.setKitchen))
-			r.Method("GET", "/payment-qr", httpx.Handler(a.managerQR))
+			r.With(serve).Method("GET", "/payment-qr", httpx.Handler(a.managerQR))
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireManager)

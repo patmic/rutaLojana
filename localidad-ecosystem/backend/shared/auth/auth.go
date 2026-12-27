@@ -4,6 +4,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,6 +25,13 @@ const (
 	Visitor     Role = "visitor"      // quien mira el sitio sin iniciar sesión
 )
 
+// Puestos del equipo de un negocio.
+const (
+	Dispatch = "despacho" // el pedido completo: confirmar, cocina, entrega y cobro
+	Floor    = "salon"    // pedidos, reservas y premios
+	Kitchen  = "cocina"   // solo el tablero de cocina
+)
+
 type Claims struct {
 	Role     Role     `json:"role"`
 	TenantID string   `json:"tenant_id,omitempty"`
@@ -31,7 +39,7 @@ type Claims struct {
 	Email    string   `json:"email,omitempty"`
 	Name     string   `json:"name,omitempty"`
 	Phone    string   `json:"phone,omitempty"`
-	Job      string   `json:"job,omitempty"` // salon o cocina, solo para el equipo
+	Job      string   `json:"job,omitempty"` // puesto, solo para el equipo
 	jwt.RegisteredClaims
 }
 
@@ -140,6 +148,20 @@ var (
 	RequireManager = RequireRole(Superadmin, TenantAdmin)
 	RequireStaff   = RequireRole(Superadmin, TenantAdmin, TenantStaff)
 )
+
+// RequireJob limita al equipo a los puestos indicados. No revisa los demás
+// roles: va después de RequireRole.
+func RequireJob(jobs ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if c := From(r.Context()); c.Role == TenantStaff && !slices.Contains(jobs, c.Job) {
+				httpx.WriteError(w, r, forbidden())
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
 
 func forbidden() error {
 	return httpx.NewError(http.StatusForbidden, "forbidden", "No tienes permiso para esta operación.")
