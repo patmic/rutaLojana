@@ -46,8 +46,17 @@ location / {
 }
 ```
 
-Si ese proxy es un contenedor, no ve `127.0.0.1`. La primera vez indica su red de Docker y apúntalo a
-`http://ruta-lojana:80`:
+Con Caddy basta esto, que ya envía los encabezados y no retiene los avisos:
+
+```caddy
+app.ejemplo.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4100
+}
+```
+
+Si ese proxy es un contenedor, no ve `127.0.0.1`. La primera vez indica su red de Docker, y apúntalo a
+`ruta-lojana:80`:
 
 ```sh
 PROXY_NETWORK=red-del-proxy bash herramientas/desplegar.sh

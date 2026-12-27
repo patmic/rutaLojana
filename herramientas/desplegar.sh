@@ -127,8 +127,9 @@ if [[ -n "$old_admin" ]]; then
 fi
 
 "${compose[@]}" config --quiet
-# De a dos: compilar todo a la vez deja sin memoria a un servidor pequeño.
-COMPOSE_PARALLEL_LIMIT=2 "${compose[@]}" build
+# De a dos: compilar todo a la vez deja sin memoria a un servidor pequeño. Compose no
+# respeta COMPOSE_PARALLEL_LIMIT al compilar con Bake, por eso va en tandas.
+"${compose[@]}" config --services | xargs -n 2 "${compose[@]}" build
 "${compose[@]}" up -d --remove-orphans
 # Compose no nota los cambios dentro de su configuración: se reinician los proxies.
 restart=(edge)
