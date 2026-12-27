@@ -115,7 +115,7 @@ if ($sitios -notmatch 'cafe-neblina') {
 }
 
 Write-Host "`nLista: $url" -ForegroundColor Green
-Write-Host "  Panel    $url/panel"
+Write-Host "  Panel    $url/admin"
 Write-Host "  Correos  http://localhost:$correos  (aquí llegan los códigos para entrar como cliente)"
 Write-Host "  Cuenta del panel: SUPERADMIN_EMAIL y SUPERADMIN_PASSWORD, en $Entorno"
 Write-Host "  Para apagarla: Docker Desktop > Containers > Stop`n"

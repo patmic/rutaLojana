@@ -78,7 +78,7 @@ export function Brand({ className }: { className?: string }) {
         className,
       )}
     >
-      <img src="/icono.svg" alt="" className="size-9 rounded-[0.7rem]" />
+      <img src="/icono.svg" alt="" className="h-11 w-auto" />
       Ruta Lojana
     </a>
   );

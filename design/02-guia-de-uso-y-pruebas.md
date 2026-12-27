@@ -19,6 +19,8 @@ docker compose --profile all down
 
 ### Accesos por perfil
 
+El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso rápido debajo del botón **Entrar**.
+
 | Perfil | Dirección | Cómo entra |
 | --- | --- | --- |
 | Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba |
@@ -44,11 +46,11 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
 ## 2. Portal y mapa
 
 1. Abre la app. Deben verse dos marcadores sobre Loja.
-2. Escribe un antojo en el buscador o usa los filtros: **Abierto ahora**, **Reservar mesa**, **Con premios** y **Con promos**.
-3. Toca **Ir**: Google Maps abre la ruta. Toca **Entrar** para ver el negocio.
+2. Escribe un antojo en el buscador o toca **Abiertos ahora**. Si hay rutas cargadas, elige una arriba: el mapa la dibuja con sus paradas en orden.
+3. Toca la tarjeta para ver el negocio. En su página, **Cómo llegar** abre el mapa del celular.
 4. Abajo están **Pedidos**, **Premios** y **Yo**: reúnen lo del cliente en todos los negocios.
 
-Las ubicaciones son inventadas. Se corrigen en el panel, en **Locales y horarios**.
+Las ubicaciones son inventadas, y los dos negocios de demostración no traen rutas. El superAdmin las carga con `PUT /api/routes`; sin ellas el mapa muestra todos los negocios a la vez. Se corrigen en el panel, en **Locales y horarios**.
 
 ## 3. Pedido, cocina y cobro
 
@@ -81,8 +83,8 @@ El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio
 ## 6. Premios
 
 1. **Cliente:** abre **Premios** y muestra su código. Dura 3 minutos y sirve una vez.
-2. **Gerente o salón:** en **Premios**, escribe el código. Se ven el nombre y los sellos, y se suman o se entrega el premio.
-3. En **Premios y reglas** se decide si el sello es por visita o por consumo, y qué premios hay.
+2. **Gerente o salón:** en **Premios**, escribe el código. Se ven el nombre y las estrellas, y se suman o se entrega el premio.
+3. En **Premios y reglas** se decide si la estrella es por visita o por consumo, qué premios hay y qué niveles, con el beneficio de cada uno. Canjear no baja de nivel.
 
 ## 7. Perfiles de un negocio
 

@@ -62,7 +62,7 @@ Cada pieza también responde sola en su puerto, para desarrollarla o revisarla a
 | `mfe-reservations` | 4003 | Reservas y mesas en 360 |
 | `mfe-orders` | 4004 | Pedido, seguimiento y QR de cobro |
 | `portal` | 4005 | App del cliente: mapa, pedidos, premios y cuenta. Se puede instalar |
-| `mfe-loyalty` | 4006 | Sellos y premios |
+| `mfe-loyalty` | 4006 | Estrellas, niveles y premios |
 | `admin-onboarding` | 4010 | Panel del superAdmin y de cada negocio con su equipo |
 | `admin-monitoring` | 4011 | Monitoreo en vivo |
 | `api-gateway` | 8180 | Única entrada: token, permisos, CORS, límite de uso, módulos activos y clientes bloqueados |
@@ -72,7 +72,7 @@ Cada pieza también responde sola en su puerto, para desarrollarla o revisarla a
 | `reservations-service` | 8004 | Reservas, zonas, mesas, horario y cupos |
 | `observability-service` | 8005 | Eventos, trazas, alertas y demanda |
 | `orders-service` | 8006 | Pedidos, cocina, ventas y QR de cobro |
-| `loyalty-service` | 8007 | Programa de sellos, premios y códigos |
+| `loyalty-service` | 8007 | Programa de estrellas, niveles, premios y códigos |
 | `media-service` | 8008 | Fotos, modelos 3D y fotos de 360 |
 
 PostgreSQL (5432), Mailpit (8025), Prometheus (9090), Loki (3100) y Grafana (3030) completan el

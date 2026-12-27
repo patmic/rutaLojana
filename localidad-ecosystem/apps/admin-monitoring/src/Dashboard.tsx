@@ -9,6 +9,7 @@ import {
   Skeleton,
   useAsync,
 } from "@localidad/design-system";
+import { Logo } from "@localidad/design-system/logo";
 import type { AdminContext } from "@localidad/site-kit/admin";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -48,6 +49,7 @@ export function Dashboard({ ctx }: { ctx: AdminContext }) {
           >
             <ArrowLeft aria-hidden="true" className="size-4" /> Panel
           </a>
+          <Logo className="hidden h-10 w-auto sm:block" />
           <h1 className="mr-auto text-xl font-bold">Monitoreo</h1>
           <span role="status" className="flex items-center gap-2 font-semibold">
             <Light health={connected ? "good" : "warn"} /> {connected ? "En vivo" : "Reconectando"}

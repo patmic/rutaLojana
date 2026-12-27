@@ -1,6 +1,6 @@
 // Guarda lo justo para que la app abra rápido y muestre la lista sin señal. No
 // toca los paneles, ni guarda pedidos, cuentas o cualquier dato personal.
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `rl-archivos-${VERSION}`;
 const PHOTOS = `rl-fotos-${VERSION}`;
 const PAGES = `rl-paginas-${VERSION}`;

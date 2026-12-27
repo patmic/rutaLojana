@@ -18,6 +18,22 @@ La usan el portal, la administración y el monitoreo. Se cambia en
 | Texto secundario | `#566661` |
 | Bordes           | `#D5DEDB` |
 
+### Logo
+
+![Logo de Ruta Lojana](../localidad-ecosystem/packages/design-system/src/logo.svg)
+
+La Puerta de la Ciudad con su torre, las montañas, el sol y el camino, dentro de un aro. Es un SVG de trazos, con
+fondo transparente, dibujado a partir de la imagen que entregó papá.
+
+| Archivo | Dónde se usa |
+| --- | --- |
+| [logo.svg](../localidad-ecosystem/packages/design-system/src/logo.svg) | Ingreso, panel del superAdmin, monitoreo, pie del sitio de cada negocio e ícono de esas pestañas |
+| [icono.svg](../localidad-ecosystem/apps/portal/public/icono.svg) | Portal e ícono de su pestaña. Es una copia: si cambia el logo, se cambian los dos |
+| `icono-180`, `icono-192`, `icono-512` y `icono-mascara-512` en [public](../localidad-ecosystem/apps/portal/public/) | App instalada en el celular. Se exportan del SVG |
+
+En las pantallas va junto al nombre escrito "Ruta Lojana" siempre que hay espacio. No se estira ni se le cambian los
+colores. El sitio de cada negocio conserva su propia marca: el logo de la plataforma solo sale en el pie.
+
 Los títulos usan Bricolage Grotesque y los textos, la letra del sistema.
 
 ## Plantillas de los negocios
@@ -54,13 +70,14 @@ Los tres estilos (`suave`, `energico`, `sutil`) están en
 
 | Pantalla | Estructura en celular |
 | --- | --- |
-| Portal | Mapa a pantalla completa, buscador y filtros arriba, tarjeta del negocio abajo y barra con Mapa, Pedidos, Premios y Yo |
+| Portal | Mapa a pantalla completa, logo y buscador arriba, tarjeta del negocio abajo y barra con Rutas, Pedidos, Premios y Yo |
 | Sitio del negocio | Portada con cómo llegar, WhatsApp y llamar; barra con Carta, Reservar y Premios; el pedido aparece al agregar un plato |
-| Ingreso | Correo y contraseña; debajo, el acceso rápido por perfil en demostración |
+| Ingreso | Una sola columna centrada: logo, nombre, perfil, correo, contraseña y acceso rápido en demostración |
 | Panel | Inicio con lo pendiente y barra inferior; el resto de secciones en Más. En computadora, menú lateral |
 | Monitoreo | Alertas, estado por negocio, gráficas, trazas y eventos |
 
-En computadora, el ingreso muestra a la izquierda un panel verde con montañas.
+El ingreso es igual en celular y en computadora. El logo se achica cuando la pantalla es baja, para que todo quepa sin
+desplazarse desde 768 px de alto en computadora y 812 px en celular. El monitoreo usa la misma pantalla, sin perfiles.
 
 ## Componentes
 

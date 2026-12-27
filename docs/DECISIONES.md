@@ -39,6 +39,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-27 | El cliente llega por dos lados: Ruta Lojana o la web propia del negocio. Todos los negocios comparten la app y la misma estructura | M |
 | 2026-12-27 | El mapa se organiza por rutas a pie: las mismas de la bitácora de visitas | M |
 | 2026-12-27 | Se dice "estrellas", no "sellos". Los niveles cuentan lo ganado en total: canjear no baja de nivel | M |
+| 2026-12-27 | El logo de la plataforma es la Puerta de la Ciudad con el camino, en SVG | P |
+| 2026-12-27 | El ingreso `admin` es una sola pantalla centrada, con el logo arriba | P |
 
 ## Por decidir
 

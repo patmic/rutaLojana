@@ -7,6 +7,7 @@ import {
   type Session,
 } from "@localidad/api-sdk";
 import { Button, Notice, TextField, Toaster, useAction, useAsync } from "@localidad/design-system";
+import { Logo } from "@localidad/design-system/logo";
 import { Telemetry } from "@localidad/telemetry-sdk";
 import { ArrowRight } from "lucide-react";
 import {
@@ -237,97 +238,81 @@ function Login({
     );
   };
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-primary text-on-primary lg:block">
-        <Mountains />
-        <p className="relative max-w-lg p-14 font-heading text-5xl font-bold leading-[1.05]">
-          Tu negocio, tus pedidos y tus clientes en un solo lugar
-        </p>
+    <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-3 px-5 py-3 [--rl-control:2.75rem]">
+      {/* El logo cede altura para que todo quepa en una sola pantalla. */}
+      <div className="grid justify-items-center gap-1">
+        <Logo className="h-[clamp(5.5rem,calc(100dvh-42.5rem),11rem)] w-auto" />
+        <h1 className="text-2xl font-bold text-primary">
+          Ruta Lojana<span className="sr-only">, {title}</span>
+        </h1>
       </div>
-      <div className="mx-auto grid w-full max-w-md content-center gap-6 p-6">
-        <div>
-          <p className="font-heading text-xl font-bold text-primary">Ruta Lojana</p>
-          <h1 className="text-4xl font-bold">{title}</h1>
-        </div>
-        <form onSubmit={submit} className="grid gap-4">
-          {session.notice && <Notice tone="warn">{session.notice}</Notice>}
-          {profiles && (
-            <fieldset>
-              <legend className="mb-1 text-sm font-semibold">Perfil</legend>
-              <div className="grid grid-cols-2 gap-3">
-                {accessProfiles.map((p) => (
-                  <label
-                    key={p.key}
-                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-control border border-line bg-surface px-4 font-semibold has-checked:border-primary has-checked:bg-primary/8"
-                  >
-                    <input
-                      type="radio"
-                      name="profile"
-                      value={p.key}
-                      checked={profile === p.key}
-                      onChange={() => choose(p.key)}
-                      className="size-5 accent-primary"
-                    />
-                    {p.label}
-                  </label>
-                ))}
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                {accessProfiles.find((p) => p.key === profile)?.hint}
-              </p>
-            </fieldset>
-          )}
-          <TextField
-            label="Correo"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <TextField
-            label="Contraseña"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              className="size-5"
-            />
-            Recordarme en este equipo
-          </label>
-          {error && <Notice tone="bad">{error}</Notice>}
-          <Button type="submit" busy={busy}>
-            Entrar
-          </Button>
-        </form>
-        <QuickAccess
-          session={session}
-          superadminOnly={superadminOnly}
-          profile={profiles ? profile : undefined}
+      <form onSubmit={submit} className="grid gap-3">
+        {session.notice && <Notice tone="warn">{session.notice}</Notice>}
+        {profiles && (
+          <fieldset>
+            <legend className="mb-1 text-sm font-semibold">Perfil</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {accessProfiles.map((p) => (
+                <label
+                  key={p.key}
+                  className="flex min-h-(--rl-control) cursor-pointer items-center gap-3 rounded-control border border-line bg-surface px-4 font-semibold has-checked:border-primary has-checked:bg-primary/8"
+                >
+                  <input
+                    type="radio"
+                    name="profile"
+                    value={p.key}
+                    checked={profile === p.key}
+                    onChange={() => choose(p.key)}
+                    className="size-5 accent-primary"
+                  />
+                  {p.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <TextField
+          label="Correo"
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
-      </div>
+        <TextField
+          label="Contraseña"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <label className="flex min-h-9 cursor-pointer items-center gap-3 justify-self-start">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+            className="size-5"
+          />
+          Recordarme en este equipo
+        </label>
+        {error && <Notice tone="bad">{error}</Notice>}
+        <Button type="submit" busy={busy}>
+          Entrar
+        </Button>
+      </form>
+      <QuickAccess
+        session={session}
+        superadminOnly={superadminOnly}
+        profile={profiles ? profile : undefined}
+      />
     </main>
   );
 }
 
-const accessProfiles: { key: AccessProfile; label: string; hint: string }[] = [
-  {
-    key: "despacho",
-    label: "Despachos",
-    hint: "Recibe los pedidos, los pasa por la cocina, los entrega y los cobra.",
-  },
-  {
-    key: "gerente",
-    label: "Gerente",
-    hint: "Personaliza el menú, las promociones, la apariencia, los locales y el equipo.",
-  },
+const accessProfiles: { key: AccessProfile; label: string }[] = [
+  { key: "despacho", label: "Despachos" },
+  { key: "gerente", label: "Gerente" },
 ];
 
 /** Perfiles de demostración que entran con un toque. En producción no hay ninguno. */
@@ -350,10 +335,10 @@ function QuickAccess({
   );
   if (profiles.length === 0) return null;
   return (
-    <section className="grid gap-3 rounded-card border border-line bg-surface p-5">
+    <section className="grid gap-2 rounded-card border border-line bg-surface p-3.5">
       <div>
-        <h2 className="text-xl font-bold">Acceso rápido de demostración</h2>
-        <p className="text-muted">Toca un perfil para entrar, sin escribir contraseña.</p>
+        <h2 className="text-lg font-bold leading-tight">Acceso rápido de demostración</h2>
+        <p className="text-sm text-muted">Toca un perfil y entra sin contraseña.</p>
       </div>
       <ul className="grid gap-2">
         {profiles.map((p) => (
@@ -362,7 +347,7 @@ function QuickAccess({
               type="button"
               disabled={busy}
               onClick={() => void run(() => session.quickSignIn(p.email))}
-              className="flex w-full items-center gap-3 rounded-control border border-line px-4 py-3 text-left transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+              className="flex w-full items-center gap-3 rounded-control border border-line px-4 py-1.5 text-left leading-tight transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">
@@ -370,7 +355,9 @@ function QuickAccess({
                     ? "superAdmin"
                     : `${p.role === "tenant_staff" ? "Despachos" : "Gerente"} de ${p.business}`}
                 </span>
-                <span className="block text-sm text-muted [overflow-wrap:anywhere]">{p.email}</span>
+                <span className="block text-sm leading-tight text-muted [overflow-wrap:anywhere]">
+                  {p.email}
+                </span>
               </span>
               <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
             </button>
@@ -379,21 +366,5 @@ function QuickAccess({
       </ul>
       {error && <Notice tone="bad">{error}</Notice>}
     </section>
-  );
-}
-
-function Mountains() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 1200 520"
-      preserveAspectRatio="xMidYMax slice"
-      className="absolute inset-0 size-full"
-      fill="currentColor"
-    >
-      <path opacity=".08" d="M0 330 170 190l150 100 190-180 210 170 170-90 190 150 120-60v250H0Z" />
-      <path opacity=".1" d="M0 410 210 280l170 90 190-130 230 130 170-80 230 120v150H0Z" />
-      <path opacity=".12" d="M0 470l240-60 220 40 260-60 230 50 250-40v120H0Z" />
-    </svg>
   );
 }

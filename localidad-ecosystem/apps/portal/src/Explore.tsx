@@ -200,17 +200,20 @@ export function Explore({
             {list ? (
               openToggle
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  // Dentro del toque: así el celular abre el teclado de una vez.
-                  flushSync(() => setView("list"));
-                  input.current?.focus();
-                }}
-                className="flex min-h-12 items-center gap-2 justify-self-start rounded-full bg-surface px-4.5 font-semibold shadow-float transition-transform duration-150 ease-ui active:scale-[0.97]"
-              >
-                <Search aria-hidden="true" className="size-5 text-primary" /> Buscar
-              </button>
+              <div className="flex items-center gap-2.5">
+                <img src="/icono.svg" alt="Ruta Lojana" className="h-14 w-auto drop-shadow-md" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Dentro del toque: así el celular abre el teclado de una vez.
+                    flushSync(() => setView("list"));
+                    input.current?.focus();
+                  }}
+                  className="flex min-h-12 items-center gap-2 justify-self-start rounded-full bg-surface px-4.5 font-semibold shadow-float transition-transform duration-150 ease-ui active:scale-[0.97]"
+                >
+                  <Search aria-hidden="true" className="size-5 text-primary" /> Buscar
+                </button>
+              </div>
             )}
           </div>
         )}

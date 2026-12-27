@@ -18,7 +18,11 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 | --- | --- |
 | Una sola dirección para portal, negocios, panel y monitoreo, con una sola sesión de cliente | Implementado |
 | App del cliente instalable: mapa, pedidos, premios y cuenta | Implementado |
-| Premios con sellos (`loyalty-service`) y archivos con 3D y 360 (`media-service`) | Implementado |
+| Logo de Ruta Lojana en SVG, en toda la plataforma y en el ícono de la app | Implementado |
+| Ingreso `admin` en una sola pantalla centrada | Implementado |
+| Rutas a pie en el mapa, con sus paradas en orden | Implementado; cada instalación carga las suyas |
+| Página del negocio con Carta, Reservar y Premios, y niveles con beneficios | Implementado |
+| Premios con estrellas (`loyalty-service`) y archivos con 3D y 360 (`media-service`) | Implementado |
 | Mesas elegidas en una foto de 360 o en una lista, y QR por mesa | Implementado |
 | Tablero de cocina, opciones por plato y cobro con QR, efectivo o tarjeta | Implementado |
 | Ingreso `admin` con perfiles Despachos y Gerente, y equipo con puestos de despacho, salón y cocina | Implementado |
@@ -75,7 +79,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | Móvil primero      | Todo responsive, incluidos los paneles de administración.                                               | Pedido   |
 | Monitoreo          | Panel en vivo de errores, latencia, trazas y estado por negocio.                                        | Pedido   |
 
-Se añadieron después: premios con sellos, mesas en 360, cocina, equipo por puestos, varios locales, cobros y destacados.
+Se añadieron después: premios con estrellas, rutas a pie, mesas en 360, cocina, equipo por puestos, varios locales, cobros y destacados.
 
 Los módulos (carta, promociones, reservas, pedidos y premios) se activan o desactivan por negocio.
 

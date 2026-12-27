@@ -18,6 +18,8 @@ erDiagram
   tenants ||--o{ locations : "otros locales"
   tenants ||--o| subscriptions : "lo que paga"
   tenants ||--o{ subscription_payments : ""
+  routes ||--o{ route_stops : "paradas en orden"
+  tenants ||--o| route_stops : "está en una sola ruta"
   tenants ||--o{ featured : "puestos promocionados"
   tenants ||--o{ tenant_status_log : historial
   tenants ||--o{ tenant_customers : ""
@@ -31,6 +33,20 @@ erDiagram
     float longitude
     text status "active, suspended, closed"
     jsonb opening_hours
+    text category "rubro"
+    text website_url "su web propia"
+  }
+  routes {
+    text route_id PK
+    text name
+    int position
+  }
+  route_stops {
+    text tenant_id PK
+    text route_id FK
+    int position
+    jsonb path "camino a pie desde la parada anterior"
+    int meters
   }
   tenant_configs {
     text tenant_id PK
@@ -148,7 +164,7 @@ erDiagram
   movements {
     bigint movement_id PK
     text tenant_id
-    int delta "sellos"
+    int delta "estrellas"
     text reason "order, visit, redeem, adjust"
   }
   payment_settings {
@@ -166,6 +182,8 @@ erDiagram
 | `loyalty` | `programs`, `rewards`, `members`, `movements`, `codes` |
 | `media` | `files` (los archivos van en un volumen de Docker) |
 | `observability` | `events`, `alerts`, `demand` |
+
+Los niveles de premios están en `programs.levels`. Cuentan las estrellas ganadas en total.
 
 `orders` y `reservations` guardan `customer_id` sin llave foránea, porque la cuenta pertenece a
 otro servicio.

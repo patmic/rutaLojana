@@ -12,12 +12,13 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 | `/api/public/*` | Lista de negocios, tema de un sitio, dominios propios y vista previa al compartir |
 | `/api/auth/*` | Entrada de gerentes, equipo, clientes, visitantes y demostración |
 | `/api/tenants/*` | Negocios, locales, equipo, módulos, clientes y cobros |
+| `/api/routes` | Rutas a pie y sus paradas, solo superAdmin. Se leen en `/api/public/routes` |
 | `/api/templates` | Plantillas visuales |
 | `/api/catalog/*` | Carta |
 | `/api/promos/*` | Promociones y cupones |
 | `/api/reservations/*` | Reservas, zonas, mesas, turnos y horario |
 | `/api/orders/*` | Pedidos, cocina, ventas y QR de cobro |
-| `/api/loyalty/*` | Sellos, premios y códigos |
+| `/api/loyalty/*` | Estrellas, niveles, premios y códigos |
 | `/api/media/*` | Fotos, modelos 3D y fotos de 360 |
 | `/api/me/*` | Pedidos, reservas y premios del cliente en toda la ruta |
 | `/api/billing`, `/api/featured` | Suscripciones y puestos promocionados, solo superAdmin |

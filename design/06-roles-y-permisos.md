@@ -4,7 +4,7 @@
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Ver el menú, las promociones y los premios | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Ver el código de un cupón | | Sí | Sí | Sí | Sí | Sí | Sí |
-| Pedir, reservar y juntar sellos | | Sí | | | | | |
+| Pedir, reservar y juntar estrellas | | Sí | | | | | |
 | Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí |
 | Confirmar, entregar y cobrar pedidos; tomar uno en el local | | | | Sí | Sí | Sí | Sí |
 | Atender reservas y códigos de premios | | | | Sí | | Sí | Sí |

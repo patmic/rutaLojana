@@ -34,6 +34,7 @@ El sistema los lee desde su lugar. Se editan allí y aquí solo se enlazan, para
 | [migrations](../localidad-ecosystem/backend/database/migrations/) | Estructura exacta de la base |
 | [templates](../localidad-ecosystem/packages/theme-templates/templates/) | Plantillas visuales |
 | [tokens.css](../localidad-ecosystem/packages/design-system/src/tokens.css) | Marca Ruta Lojana |
+| [logo.svg](../localidad-ecosystem/packages/design-system/src/logo.svg) | Logo de Ruta Lojana |
 | [docker-compose.yml](../localidad-ecosystem/docker-compose.yml) | Servicios y perfiles |
 | [.env.example](../localidad-ecosystem/.env.example) | Configuración, explicada |
 

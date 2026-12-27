@@ -102,12 +102,12 @@ sequenceDiagram
   S-->>C: 6 números que duran 3 minutos
   C->>N: Los dice en la caja
   N->>S: Escribe el código en Premios
-  S-->>N: Nombre del cliente y sus sellos
-  N->>S: Suma sellos o entrega el premio
+  S-->>N: Nombre del cliente y sus estrellas
+  N->>S: Suma estrellas o entrega el premio
   S-->>C: Ve el cambio al instante
 ```
 
-Cada negocio decide si da un sello por visita o por consumo, cuántos al día como máximo y qué premios
+Cada negocio decide si da una estrella por visita o por consumo, cuántas al día como máximo y qué premios
 ofrece. Un código se usa una sola vez.
 
 ## Entrada del cliente

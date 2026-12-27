@@ -1,5 +1,6 @@
 import { runtimeConfig, type ModuleKey } from "@localidad/api-sdk";
 import { cx, Toaster } from "@localidad/design-system";
+import { Logo } from "@localidad/design-system/logo";
 import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
   ArrowLeft,
@@ -120,6 +121,7 @@ export function SitePage({ session }: { session: SiteSession }) {
 
       <footer className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center text-muted">
         {site.content.notice && <p className="mb-3">{site.content.notice}</p>}
+        <Logo className="mx-auto mb-3 h-16 w-auto" />
         {site.display_name} es parte de{" "}
         <a className="font-semibold text-ink underline" href={runtimeConfig().portalUrl}>
           Ruta Lojana

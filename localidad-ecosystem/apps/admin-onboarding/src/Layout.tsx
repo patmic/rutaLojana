@@ -1,4 +1,5 @@
 import { cx, Sheet } from "@localidad/design-system";
+import { Logo } from "@localidad/design-system/logo";
 import { profileName, type AdminContext } from "@localidad/site-kit/admin";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -42,6 +43,7 @@ export function Layout({
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col gap-1 overflow-y-auto border-r border-line bg-surface px-3 py-5 lg:flex">
         <div className="mb-3 grid gap-2 px-3">
+          <Logo className="h-16 w-auto" />
           <p className="font-heading text-xl font-bold leading-tight">{title}</p>
           {top}
         </div>
@@ -68,6 +70,7 @@ export function Layout({
 
       <div className="min-w-0">
         <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 lg:hidden">
+          <Logo className="h-10 w-auto shrink-0" />
           <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold leading-tight">
             {title}
             <span className="block font-sans text-sm font-normal text-muted">
