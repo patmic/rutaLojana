@@ -25,7 +25,8 @@
         "durationMs": 350,
         "scroll": "parallax",
         "lottie": null
-      }
+      },
+      "scene": "brasas"
     },
     "modules": {
       "catalog": {
@@ -46,7 +47,11 @@
         "settings": {}
       },
       "orders": {
-        "enabled": false,
+        "enabled": true,
+        "settings": {}
+      },
+      "loyalty": {
+        "enabled": true,
         "settings": {}
       }
     },

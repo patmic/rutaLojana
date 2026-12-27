@@ -23,15 +23,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
 }
 
-/** Mínimo 44 px de alto en tamaño normal, cómodo para el pulgar. */
+/** 56 px de alto en tamaño normal para los clientes: cómodo para cualquier pulgar. */
 export function buttonClass(
   variant: keyof typeof variants = "primary",
   size: "md" | "sm" = "md",
   className?: string,
 ) {
   return cx(
-    "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
-    size === "md" ? "min-h-11 px-4 text-base" : "min-h-9 px-3 text-sm",
+    "inline-flex items-center justify-center gap-2 rounded-control text-center font-semibold leading-tight transition-[transform,background-color,border-color,filter,opacity] duration-150 ease-ui active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
+    size === "md" ? "min-h-(--rl-control) px-5 text-base" : "min-h-11 px-4 text-sm",
     variants[variant],
     className,
   );
@@ -72,7 +72,7 @@ export function Spinner() {
 
 // text-base (16 px) evita que iOS haga zoom al enfocar un campo.
 const control =
-  "w-full min-h-11 rounded-control border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 disabled:opacity-60";
+  "w-full min-h-(--rl-control) rounded-control border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted disabled:opacity-60";
 
 export function Field({
   label,
@@ -184,7 +184,7 @@ export function Switch({
       />
       <span
         aria-hidden="true"
-        className="relative h-7 w-12 shrink-0 rounded-full bg-muted/40 transition after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-primary peer-checked:after:translate-x-5 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-disabled:opacity-50"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-muted/50 transition-colors duration-200 after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-primary peer-checked:after:translate-x-5 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-disabled:opacity-50"
       />
     </label>
   );
@@ -204,7 +204,7 @@ export function Stepper({
   onChange: (v: number) => void;
 }) {
   const button =
-    "grid size-11 place-items-center rounded-full border border-line bg-surface text-xl font-semibold disabled:opacity-40";
+    "grid size-12 place-items-center rounded-full border border-line bg-surface text-xl font-semibold transition-transform duration-150 ease-ui active:scale-95 disabled:opacity-40";
   return (
     <div role="group" aria-label={label} className="inline-flex items-center gap-2">
       <button
@@ -226,6 +226,51 @@ export function Stepper({
       >
         +
       </button>
+    </div>
+  );
+}
+
+/** Opciones grandes para escoger una: se ve cuál está marcada sin depender del color. */
+export function ChoiceGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  columns = 2,
+}: {
+  label: string;
+  options: { key: T; label: string; hint?: string; icon?: ReactNode; disabled?: boolean }[];
+  value: T | undefined;
+  onChange: (v: T) => void;
+  columns?: 1 | 2 | 3;
+}) {
+  const name = useId();
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cx("grid gap-3", { 1: "", 2: "grid-cols-2", 3: "grid-cols-3" }[columns])}
+    >
+      {options.map((o) => (
+        <label
+          key={o.key}
+          className="relative flex min-h-16 cursor-pointer items-center gap-3 rounded-card border border-line bg-surface p-4 transition-[transform,border-color,background-color] duration-150 ease-ui active:scale-[0.98] has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-3"
+        >
+          <input
+            type="radio"
+            name={name}
+            className="sr-only"
+            checked={o.key === value}
+            disabled={o.disabled}
+            onChange={() => onChange(o.key)}
+          />
+          {o.icon}
+          <span className="min-w-0">
+            <span className="block font-semibold leading-tight">{o.label}</span>
+            {o.hint && <span className="block text-sm opacity-80">{o.hint}</span>}
+          </span>
+        </label>
+      ))}
     </div>
   );
 }

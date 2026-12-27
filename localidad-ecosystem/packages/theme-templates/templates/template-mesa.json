@@ -1,0 +1,63 @@
+{
+  "template_id": "template-mesa",
+  "name": "Mesa de autor",
+  "description": "Sobria y elegante, para restaurantes de mantel.",
+  "config": {
+    "theme": {
+      "dataTheme": "mesa",
+      "scene": "mantel",
+      "colors": {
+        "primary": "#1F3D36",
+        "onPrimary": "#F7F3EA",
+        "accent": "#9C6B1E",
+        "background": "#F7F3EA",
+        "surface": "#FFFDF8",
+        "text": "#1C2421",
+        "muted": "#5F6A64",
+        "border": "#DDD5C3"
+      },
+      "fonts": {
+        "heading": "Cormorant Garamond",
+        "body": "Mulish"
+      },
+      "radius": "0.25rem",
+      "motion": {
+        "preset": "sutil",
+        "durationMs": 640,
+        "scroll": "fade",
+        "lottie": null
+      }
+    },
+    "modules": {
+      "catalog": {
+        "enabled": true,
+        "settings": {
+          "layout": "list",
+          "showPrices": true
+        }
+      },
+      "promos": {
+        "enabled": false,
+        "settings": {}
+      },
+      "reservations": {
+        "enabled": true,
+        "settings": {}
+      },
+      "orders": {
+        "enabled": true,
+        "settings": {}
+      },
+      "loyalty": {
+        "enabled": true,
+        "settings": {}
+      }
+    },
+    "content": {
+      "hero": {
+        "title": "La mesa está servida",
+        "subtitle": "Cocina con calma, para quedarse."
+      }
+    }
+  }
+}

@@ -1,19 +1,29 @@
 import {
   ApiClient,
   runtimeConfig,
+  sendDemand,
+  siteUrl,
+  type ChosenOption,
+  type DemandKind,
   type ModuleKey,
   type Product,
-  type Session,
   type Site,
 } from "@localidad/api-sdk";
 import type { Telemetry } from "@localidad/telemetry-sdk";
+import { Account } from "./account";
+import { read, write } from "./store";
 
 export interface CartLine {
+  /** Un mismo plato con otras opciones o nota es otra línea. */
+  key: string;
   product_id: string;
   name: string;
+  /** Precio de una unidad con sus opciones. El servidor vuelve a calcularlo. */
   price: number;
   currency: string;
   quantity: number;
+  options: ChosenOption[];
+  note: string;
 }
 
 /** Lo que recibe cada microfrontend, lo cargue el shell o corra por su cuenta. */
@@ -21,51 +31,37 @@ export interface MfeProps {
   session: SiteSession;
 }
 
-function read<T>(key: string): T | null {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
-  } catch {
-    return null;
-  }
-}
+const lineKey = (id: string, options: ChosenOption[], note: string) =>
+  [id, ...options.map((o) => `${o.group}:${o.choice}`).sort(), note].join("|");
 
-function write(key: string, value: unknown) {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Modo privado o sin espacio: la sesión dura lo que dure la página.
-  }
-}
+const MAX_QUANTITY = 99;
+const TABLE_HOURS = 4;
 
 /**
  * Estado que comparten el shell y los microfrontends de un negocio: tema,
  * módulos, cuenta del cliente y pedido en curso.
  *
  * Quien mira usa un token de visitante; al iniciar sesión se cambia por el del
- * cliente. La sesión se guarda por dominio, así que en cada negocio con dominio
- * propio se entra una vez.
+ * cliente, que es el mismo en toda la ruta.
  */
-export class SiteSession {
-  customer: Session | null;
+export class SiteSession extends Account {
   cart: CartLine[];
-  signInReason: string | null = null;
+  /** Mesa del código QR que escaneó el cliente ("?mesa=5"). */
+  table: string | null;
 
   private visitor: { token: string; expires: number } | null = null;
   private visitorRequest: Promise<string> | null = null;
-  private pending: ((signedIn: boolean) => void) | null = null;
-  private readonly listeners = new Set<() => void>();
-  private version = 0;
-  private readonly keys: { customer: string; cart: string };
+  private readonly cartKey: string;
 
   private constructor(
     readonly site: Site,
-    readonly telemetry: Telemetry,
+    telemetry: Telemetry,
   ) {
-    this.keys = { customer: `rl:cliente:${site.tenant_id}`, cart: `rl:pedido:${site.tenant_id}` };
-    const saved = read<Session & { expires: number }>(this.keys.customer);
-    this.customer = saved && saved.expires > Date.now() ? saved : null;
-    this.cart = read<CartLine[]>(this.keys.cart) ?? [];
+    super(telemetry, "shell-host", site.tenant_id);
+    this.cartKey = `rl:pedido:${site.tenant_id}`;
+    this.cart = receivedCart() ?? valid(read(this.cartKey));
+    this.table = scannedTable(site.tenant_id);
+    write(this.cartKey, this.cart.length ? this.cart : null);
   }
 
   static async open(tenantId: string, telemetry: Telemetry) {
@@ -90,21 +86,13 @@ export class SiteSession {
     return new ApiClient({
       baseUrl: runtimeConfig().apiUrl,
       tenantId: this.tenantId,
-      getToken: () => this.customer?.access_token ?? this.visitorToken(),
+      getToken: () => this.customerToken() ?? this.visitorToken(),
       onUnauthorized: () => {
         if (this.customer) this.signOut();
         this.visitor = null;
         return true;
       },
       onRequest: (r) => this.telemetry.request(module, r),
-    });
-  }
-
-  private publicClient() {
-    return new ApiClient({
-      baseUrl: runtimeConfig().apiUrl,
-      tenantId: this.tenantId,
-      onRequest: (r) => this.telemetry.request("shell-host", r),
     });
   }
 
@@ -123,86 +111,156 @@ export class SiteSession {
     return this.visitorRequest;
   }
 
-  // ---- Cuenta del cliente ------------------------------------------------------
+  // ---- Página propia y app --------------------------------------------------------
 
-  /** Abre el inicio de sesión si hace falta. Se cumple con true al entrar. */
-  requireCustomer(reason: string): Promise<boolean> {
-    if (this.customer) return Promise.resolve(true);
-    this.pending?.(false);
-    this.signInReason = reason;
-    this.emit();
-    return new Promise((resolve) => {
-      this.pending = resolve;
-    });
+  /**
+   * En el dominio propio del negocio se mira la carta; pedir, reservar y ganar
+   * premios pasa en la app, donde vive la cuenta. Null si ya estamos en ella.
+   */
+  appUrl(view = "") {
+    const url = new URL(siteUrl(this.site), location.href);
+    if (url.origin === location.origin) return null;
+    if (this.cart.length) url.searchParams.set("pedido", encodeCart(this.cart));
+    if (this.table) url.searchParams.set("mesa", this.table);
+    url.hash = view;
+    return url.href;
   }
 
-  closeSignIn() {
-    this.finishSignIn(false);
-  }
+  // ---- Demanda --------------------------------------------------------------------
 
-  sendCode(email: string) {
-    return this.publicClient().post("/api/auth/customer/code", { email });
-  }
-
-  async verifyCode(input: { email: string; code: string; name?: string; phone?: string }) {
-    const s = await this.publicClient().post("/api/auth/customer/verify", input);
-    this.customer = s;
-    write(this.keys.customer, { ...s, expires: Date.now() + (s.expires_in - 60) * 1000 });
-    this.finishSignIn(true);
-  }
-
-  signOut() {
-    this.customer = null;
-    write(this.keys.customer, null);
-    this.emit();
-  }
-
-  private finishSignIn(signedIn: boolean) {
-    this.signInReason = null;
-    this.pending?.(signedIn);
-    this.pending = null;
-    this.emit();
+  demand(kind: DemandKind, key?: string) {
+    sendDemand(kind, key, this.tenantId);
   }
 
   // ---- Pedido en curso -----------------------------------------------------------
 
-  setQuantity(p: Pick<Product, "product_id" | "name" | "price" | "currency">, quantity: number) {
-    const line: CartLine = {
-      product_id: p.product_id,
-      name: p.name,
-      price: p.price,
-      currency: p.currency,
-      quantity,
-    };
-    const exists = this.cart.some((l) => l.product_id === p.product_id);
-    const next = exists
-      ? this.cart.map((l) => (l.product_id === p.product_id ? line : l))
-      : [...this.cart, line];
-    this.saveCart(next.filter((l) => l.quantity > 0));
+  get items() {
+    return this.cart.reduce((n, l) => n + l.quantity, 0);
+  }
+
+  get total() {
+    return this.cart.reduce((n, l) => n + l.quantity * l.price, 0);
+  }
+
+  quantityOf(productId: string) {
+    return this.cart.reduce((n, l) => n + (l.product_id === productId ? l.quantity : 0), 0);
+  }
+
+  add(
+    product: Pick<Product, "product_id" | "name" | "price" | "currency">,
+    { quantity = 1, options = [] as ChosenOption[], note = "" } = {},
+  ) {
+    if (product.price === null) return;
+    const key = lineKey(product.product_id, options, note);
+    const existing = this.cart.find((l) => l.key === key);
+    this.demand("cart", product.name);
+    if (existing) return this.setLine(key, existing.quantity + quantity);
+    this.saveCart([
+      ...this.cart,
+      {
+        key,
+        product_id: product.product_id,
+        name: product.name,
+        price: product.price + options.reduce((n, o) => n + o.price, 0),
+        currency: product.currency,
+        quantity: Math.min(quantity, MAX_QUANTITY),
+        options,
+        note,
+      },
+    ]);
+  }
+
+  setLine(key: string, quantity: number) {
+    this.saveCart(
+      this.cart
+        .map((l) => (l.key === key ? { ...l, quantity: Math.min(quantity, MAX_QUANTITY) } : l))
+        .filter((l) => l.quantity > 0),
+    );
   }
 
   clearCart() {
     this.saveCart([]);
   }
 
-  private saveCart(cart: CartLine[]) {
-    this.cart = cart;
-    write(this.keys.cart, cart.length ? cart : null);
+  forgetTable() {
+    this.table = null;
+    write(`rl:mesa:${this.tenantId}`, null, () => sessionStorage);
     this.emit();
   }
 
-  // ---- Suscripción (useSession) ----------------------------------------------------
-
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-  getVersion = () => this.version;
-
-  private emit() {
-    this.version++;
-    for (const l of this.listeners) l();
+  private saveCart(cart: CartLine[]) {
+    this.cart = cart;
+    write(this.cartKey, cart.length ? cart : null);
+    this.emit();
   }
+}
+
+const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
+
+/** Descarta líneas que no tienen la forma esperada: vienen del navegador o de un enlace. */
+function valid(lines: unknown): CartLine[] {
+  if (!Array.isArray(lines)) return [];
+  return (lines as Partial<CartLine>[]).slice(0, 50).flatMap((l) => {
+    const options = Array.isArray(l?.options) ? l.options : null;
+    if (
+      !options ||
+      !isText(l.product_id, 64) ||
+      !isText(l.name, 200) ||
+      !isText(l.note, 300) ||
+      typeof l.price !== "number" ||
+      !Number.isInteger(l.quantity) ||
+      l.quantity! < 1 ||
+      l.quantity! > MAX_QUANTITY ||
+      !options.every((o) => isText(o?.group, 80) && isText(o.choice, 80) && o.price >= 0)
+    )
+      return [];
+    return [
+      {
+        key: lineKey(l.product_id, options, l.note),
+        product_id: l.product_id,
+        name: l.name,
+        price: l.price,
+        currency: isText(l.currency, 3) ? l.currency : "USD",
+        quantity: l.quantity!,
+        options,
+        note: l.note,
+      },
+    ];
+  });
+}
+
+const encodeCart = (cart: CartLine[]) => {
+  const bytes = new TextEncoder().encode(JSON.stringify(cart.map(({ key: _, ...l }) => l)));
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+};
+
+/** Pedido que empezó en el dominio propio del negocio. Se lee una sola vez. */
+function receivedCart(): CartLine[] | null {
+  const url = new URL(location.href);
+  const raw = url.searchParams.get("pedido");
+  if (!raw) return null;
+  url.searchParams.delete("pedido");
+  history.replaceState(null, "", url);
+  try {
+    const text = atob(raw.replaceAll("-", "+").replaceAll("_", "/"));
+    const bytes = Uint8Array.from(text, (ch) => ch.charCodeAt(0));
+    const cart = valid(JSON.parse(new TextDecoder().decode(bytes)));
+    return cart.length ? cart : null;
+  } catch {
+    return null;
+  }
+}
+
+function scannedTable(tenantId: string) {
+  const key = `rl:mesa:${tenantId}`;
+  const label = new URLSearchParams(location.search).get("mesa")?.trim().slice(0, 40);
+  if (label) {
+    write(key, { label, until: Date.now() + TABLE_HOURS * 3_600_000 }, () => sessionStorage);
+    return label;
+  }
+  const saved = read<{ label: string; until: number }>(key, () => sessionStorage);
+  return saved && saved.until > Date.now() ? saved.label : null;
 }

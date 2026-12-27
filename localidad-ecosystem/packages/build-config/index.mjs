@@ -16,11 +16,21 @@ const server = (port) => ({
   origin: `http://localhost:${port}`,
 });
 
+/**
+ * Cada aplicación guarda sus archivos en una carpeta con su nombre: detrás de
+ * una sola dirección (docker/nginx/edge.conf) no se pisan entre sí.
+ */
+const build = (name) => ({
+  target: "es2022",
+  assetsDir: `assets/${name}`,
+  chunkSizeWarningLimit: 1200,
+});
+
 /** Aplicación independiente: portal y paneles. */
-export const appConfig = (port) => ({
+export const appConfig = (port, name) => ({
   plugins: [react(), tailwindcss()],
   server: server(port),
-  build: { target: "es2022" },
+  build: build(name),
 });
 
 /** Shell: comparte React y registra los microfrontends en tiempo de ejecución. */
@@ -31,11 +41,16 @@ export const hostConfig = (port) => ({
     tailwindcss(),
   ],
   server: server(port),
-  build: { target: "es2022" },
+  build: build("shell"),
 });
 
-/** Microfrontend: expone ./App y publica mf-manifest.json. */
+/**
+ * Microfrontend: expone ./App y publica mf-manifest.json. Sus archivos se piden
+ * en relación con el manifiesto, así funciona en su propio puerto o en
+ * /mfe/<módulo>/.
+ */
 export const remoteConfig = (name, port) => ({
+  base: "./",
   plugins: [
     federation({
       name,
@@ -49,5 +64,5 @@ export const remoteConfig = (name, port) => ({
     tailwindcss(),
   ],
   server: server(port),
-  build: { target: "es2022" },
+  build: { target: "es2022", chunkSizeWarningLimit: 1200 },
 });

@@ -25,7 +25,8 @@
         "durationMs": 500,
         "scroll": "fade-up",
         "lottie": null
-      }
+      },
+      "scene": "montanas"
     },
     "modules": {
       "catalog": {
@@ -42,10 +43,14 @@
         }
       },
       "reservations": {
-        "enabled": false,
+        "enabled": true,
         "settings": {}
       },
       "orders": {
+        "enabled": true,
+        "settings": {}
+      },
+      "loyalty": {
         "enabled": true,
         "settings": {}
       }

@@ -3,6 +3,9 @@
 @import "tailwindcss/preflight.css" layer(base);
 @source "./";
 @source "../../site-kit/src";
+@source "../../motion-kit/src";
+@source "../../map-kit/src";
+@source "../../viewer-kit/src";
 
 /* Marca Ruta Lojana: la usan el portal y los paneles. En la landing de un
    negocio, applyTheme() reemplaza estos valores con los de su plantilla. */
@@ -15,9 +18,16 @@
   --rl-text: #13211e;
   --rl-muted: #566661;
   --rl-border: #d5dedb;
-  --rl-radius: 0.75rem;
+  --rl-radius: 0.875rem;
   --rl-font-heading: "Bricolage Grotesque";
-  --rl-font-body: system-ui;
+  /* Hecha para leerse bien con vista cansada: distingue I, l y 1. */
+  --rl-font-body: "Atkinson Hyperlegible Next";
+  /* Tamaño base de la letra y alto de los botones. Los clientes ven 18 y 56 px;
+     los paneles lo bajan para que entre más información. */
+  --rl-size: 112.5%;
+  --rl-control: 3.125rem;
+  --rl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --rl-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -33,12 +43,19 @@
   --radius-control: min(var(--rl-radius), 0.9rem);
   --font-heading: var(--rl-font-heading), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--rl-font-body), ui-sans-serif, system-ui, sans-serif;
+  --ease-ui: var(--rl-ease);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 34px -14px rgb(0 0 0 / 0.38);
 }
 
 @layer base {
   html {
     background: var(--rl-background);
     color: var(--rl-text);
+    font-size: var(--rl-size);
+    accent-color: var(--rl-primary);
+    caret-color: var(--rl-primary);
+    scrollbar-color: color-mix(in srgb, var(--rl-muted) 55%, transparent) transparent;
+    -webkit-tap-highlight-color: transparent;
     font-family: var(--rl-font-body), ui-sans-serif, system-ui, sans-serif;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -49,6 +66,13 @@
     font-family: var(--rl-font-heading), ui-sans-serif, system-ui, sans-serif;
     text-wrap: balance;
   }
+  ::selection {
+    background: var(--rl-primary);
+    color: var(--rl-on-primary);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
   button:not(:disabled),
   [role="button"],
   select {
@@ -58,9 +82,54 @@
     outline: 3px solid color-mix(in srgb, var(--rl-primary) 60%, var(--rl-text));
     outline-offset: 2px;
   }
+  /* Hoja y ventana: entran desde abajo y salen más rápido de lo que entraron. */
+  dialog.rl-sheet {
+    transform: translateY(100%);
+    transition:
+      transform 220ms var(--rl-ease),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  dialog.rl-sheet::backdrop {
+    background: rgb(0 0 0 / 0);
+    transition:
+      background-color 220ms,
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  dialog.rl-sheet[open] {
+    transform: none;
+    transition-duration: 420ms;
+    transition-timing-function: var(--rl-ease-drawer);
+  }
+  dialog.rl-sheet[open]::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  @starting-style {
+    dialog.rl-sheet[open] {
+      transform: translateY(100%);
+    }
+    dialog.rl-sheet[open]::backdrop {
+      background: rgb(0 0 0 / 0);
+    }
+  }
+  .rl-toast {
+    transition:
+      opacity 300ms ease,
+      transform 300ms var(--rl-ease);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
+    }
+    dialog.rl-sheet,
+    .rl-toast {
+      transform: none !important;
+      transition-duration: 1ms !important;
     }
   }
 }
