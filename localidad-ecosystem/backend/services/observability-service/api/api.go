@@ -47,9 +47,12 @@ var asSuper = db.Scope{Superadmin: true, Actor: "observability-service"}
 func (a *API) Routes(r chi.Router) {
 	r.Method("POST", "/internal/events", httpx.Handler(a.ingestBackend))
 	r.Method("POST", "/api/telemetry", httpx.Handler(a.ingestBrowser))
+	r.Method("POST", "/api/demand", httpx.Handler(a.ingestDemand))
+	r.With(a.tokens.Authenticate, auth.RequireTenant, auth.RequireManager).Method("GET", "/api/insights", httpx.Handler(a.getInsights))
 	r.Route("/api/monitoring", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireRole(auth.Superadmin))
 		r.Method("GET", "/snapshot", httpx.Handler(a.getSnapshot))
+		r.Method("GET", "/demand", httpx.Handler(a.getNetworkDemand))
 		r.Method("GET", "/traces/{trace}", httpx.Handler(a.getTrace))
 		r.Get("/stream", a.stream)
 	})

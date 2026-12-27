@@ -22,7 +22,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   return (
     <span
       className={cx(
-        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold leading-none",
         tones[tone],
       )}
     >
@@ -35,7 +35,7 @@ export function Notice({ tone = "neutral", children }: { tone?: Tone; children: 
   return (
     <div
       role={tone === "bad" ? "alert" : "status"}
-      className={cx("rounded-control px-3 py-2 text-base", tones[tone])}
+      className={cx("rounded-control px-4 py-3 text-base", tones[tone])}
     >
       {children}
     </div>
@@ -105,7 +105,7 @@ export function Tabs<T extends string>({
           aria-pressed={t.key === value}
           onClick={() => onChange(t.key)}
           className={cx(
-            "min-h-11 shrink-0 rounded-full px-4 font-semibold transition",
+            "min-h-12 shrink-0 rounded-full px-5 font-semibold transition-[transform,background-color,color] duration-150 ease-ui active:scale-[0.97]",
             t.key === value
               ? "bg-primary text-on-primary"
               : "border border-line bg-surface text-ink",

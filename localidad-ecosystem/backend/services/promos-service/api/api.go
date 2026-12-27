@@ -116,25 +116,17 @@ func (a *API) scope(r *http.Request) db.Scope {
 	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
 }
 
-// query oculta el cupón a quien no inició sesión y a quien el negocio bloqueó: solo
-// saben que existe.
+// query oculta el cupón a quien no inició sesión: hasta entonces solo sabe que existe.
 func (a *API) query(w http.ResponseWriter, r *http.Request, sql string) error {
 	var out []Promotion
-	claims := auth.From(r.Context())
-	hide := claims.Role == auth.Visitor
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
-		if claims.Role == auth.Customer {
-			if hide, err = db.CustomerBlocked(r.Context(), tx, claims.Subject); err != nil {
-				return err
-			}
-		}
 		out, err = db.List[Promotion](r.Context(), tx, sql)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	if hide {
+	if auth.From(r.Context()).Role == auth.Visitor {
 		for i := range out {
 			out[i].CouponCode = nil
 		}

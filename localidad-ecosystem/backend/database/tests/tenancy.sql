@@ -15,19 +15,10 @@ BEGIN
       ('uno@rls.test', 'Uno', '+593990000201'), ('dos@rls.test', 'Dos', '+593990000202') RETURNING customer_id, email)
   INSERT INTO tenancy.tenant_customers (tenant_id, customer_id)
     SELECT CASE email WHEN 'uno@rls.test' THEN 'tamal-lojano' ELSE 'el-fogon' END, customer_id FROM c;
-  INSERT INTO tenancy.tenant_customers (tenant_id, customer_id)
-    SELECT 'el-fogon', customer_id FROM tenancy.customers WHERE email = 'uno@rls.test';
   INSERT INTO tenancy.login_codes (email, code_hash, expires_at) VALUES ('uno@rls.test', 'x', now());
   PERFORM set_config('app.role', '', true);
-  ASSERT (SELECT array_agg(name) FROM tenancy.customers WHERE email LIKE '%@rls.test') = ARRAY['Uno'], 'solo debe ver a sus clientes';
+  ASSERT (SELECT array_agg(name) FROM tenancy.customers WHERE email IN ('uno@rls.test', 'dos@rls.test')) = ARRAY['Uno'], 'solo debe ver a sus clientes';
   ASSERT (SELECT count(*) FROM tenancy.login_codes) = 0, 'un negocio no debe ver códigos';
-
-  -- El bloqueo vale solo en el negocio que lo puso.
-  UPDATE tenancy.tenant_customers SET blocked_at = now();
-  ASSERT (SELECT app.customer_blocked(customer_id) FROM tenancy.customers WHERE email = 'uno@rls.test'), 'debe quedar bloqueado';
-  PERFORM set_config('app.tenant_id', 'el-fogon', true);
-  ASSERT (SELECT NOT app.customer_blocked(customer_id) FROM tenancy.customers WHERE email = 'uno@rls.test'), 'el bloqueo pasó a otro negocio';
-  PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
 
   -- El administrador de un negocio no crea negocios ni cambia el estado del suyo.
   BEGIN
@@ -48,9 +39,24 @@ BEGIN
   VALUES ('cafe-prueba', 'Café Prueba', 'Prueba', 'prueba@cafe.test', 'template-cafeteria');
   PERFORM tenancy.clone_template('cafe-prueba');
   UPDATE tenancy.tenants SET status = 'closed' WHERE tenant_id = 'cafe-prueba';
-  ASSERT (SELECT count(*) FROM tenancy.tenant_modules WHERE tenant_id = 'cafe-prueba') = 4, 'debe tener 4 módulos';
+  ASSERT (SELECT count(*) FROM tenancy.tenant_modules WHERE tenant_id = 'cafe-prueba') = 5, 'debe tener 5 módulos';
   ASSERT (SELECT array_agg(new_status ORDER BY log_id) FROM tenancy.tenant_status_log
            WHERE tenant_id = 'cafe-prueba') = ARRAY['active', 'closed'], 'debe quedar en el historial';
   ASSERT (SELECT count(*) FROM tenancy.tenants WHERE tenant_id IN ('tamal-lojano', 'el-fogon', 'cafe-prueba')) = 3, 'el superAdmin debe ver todos';
+
+  -- El negocio ve lo que paga y sus puestos promocionados, y no los cambia.
+  INSERT INTO tenancy.subscriptions (tenant_id, monthly_price) VALUES ('tamal-lojano', 1), ('el-fogon', 1)
+    ON CONFLICT (tenant_id) DO NOTHING;
+  INSERT INTO tenancy.locations (tenant_id, name) VALUES ('el-fogon', 'Local de prueba');
+  PERFORM set_config('app.role', '', true);
+  PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
+  ASSERT (SELECT array_agg(tenant_id::text) FROM tenancy.subscriptions) = ARRAY['tamal-lojano'], 'solo debe ver su suscripción';
+  UPDATE tenancy.subscriptions SET monthly_price = 0;
+  ASSERT (SELECT monthly_price FROM tenancy.subscriptions) > 0, 'un negocio cambió su precio';
+  BEGIN
+    INSERT INTO tenancy.featured (tenant_id, starts_at, ends_at, actor) VALUES ('tamal-lojano', now(), now() + interval '1 day', 'x');
+    RAISE EXCEPTION 'un negocio se promocionó solo';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  ASSERT (SELECT count(*) FROM tenancy.locations WHERE tenant_id = 'el-fogon') = 0, 'no debe editar locales ajenos';
 END $$;
 ROLLBACK;

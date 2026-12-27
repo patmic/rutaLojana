@@ -2,25 +2,32 @@ import type { TenantAdmin, TenantStatus } from "@localidad/api-sdk";
 import {
   Badge,
   Button,
-  Card,
   LoadError,
   Notice,
   Skeleton,
   Switch,
   TextField,
+  toast,
   useAction,
   useAsync,
 } from "@localidad/design-system";
 import { useState, type FormEvent } from "react";
-import { dateTime, orNull, tenantStatus, type SectionProps } from "../shared";
+import { Billing } from "../Billing";
+import { dateTime, orNull, Panel, tenantStatus, Title, type SectionProps } from "../shared";
 
 export function Platform(props: SectionProps) {
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
-      <Status {...props} />
-      <Modules {...props} />
-      <Domain {...props} />
-      <Admins {...props} />
+    <div className="grid grid-cols-1 gap-5">
+      <Title>Plataforma</Title>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Billing {...props} />
+        <Status {...props} />
+        <Modules {...props} />
+        <div className="grid gap-4">
+          <Domain {...props} />
+          <Admins {...props} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -48,11 +55,7 @@ function Status({ client, tenant, onTenant }: SectionProps) {
     });
   const [text, tone] = tenantStatus[tenant.status];
   return (
-    <Card className="grid gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Estado</h2>
-        <Badge tone={tone}>{text}</Badge>
-      </div>
+    <Panel title="Estado" actions={<Badge tone={tone}>{text}</Badge>}>
       <p>{statusHelp[tenant.status]}</p>
       {error && <Notice tone="bad">{error}</Notice>}
       {confirming ? (
@@ -100,16 +103,15 @@ function Status({ client, tenant, onTenant }: SectionProps) {
           ))}
         </ul>
       </details>
-    </Card>
+    </Panel>
   );
 }
 
 function Modules({ client, tenant, onTenant }: SectionProps) {
   const { busy, error, run } = useAction();
   return (
-    <Card>
-      <h2 className="mb-2 text-xl font-bold">Módulos</h2>
-      <ul className="divide-y divide-line">
+    <Panel title="Módulos" hint="Lo que este negocio tiene contratado.">
+      <ul className="-my-2 divide-y divide-line">
         {tenant.module_list.map((m) => (
           <li key={m.key} className="py-1">
             <Switch
@@ -133,13 +135,12 @@ function Modules({ client, tenant, onTenant }: SectionProps) {
         ))}
       </ul>
       {error && <Notice tone="bad">{error}</Notice>}
-    </Card>
+    </Panel>
   );
 }
 
 function Domain({ client, tenant, onTenant }: SectionProps) {
   const [domain, setDomain] = useState(tenant.domain ?? "");
-  const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -151,30 +152,25 @@ function Domain({ client, tenant, onTenant }: SectionProps) {
           { params: { tenant: tenant.tenant_id } },
         ),
       );
-      setSaved(true);
+      toast("Dominio guardado");
     });
   };
   return (
-    <Card>
+    <Panel title="Dominio propio">
       <form onSubmit={submit} className="grid gap-3">
-        <h2 className="text-xl font-bold">Dominio propio</h2>
         <TextField
           label="Dominio"
           placeholder="mi-negocio.com"
           hint="Sin https. Su DNS debe apuntar al servidor de Ruta Lojana."
           value={domain}
-          onChange={(e) => {
-            setDomain(e.target.value);
-            setSaved(false);
-          }}
+          onChange={(e) => setDomain(e.target.value)}
         />
         {error && <Notice tone="bad">{error}</Notice>}
-        {saved && <Notice tone="good">Dominio guardado.</Notice>}
         <Button type="submit" busy={busy} className="justify-self-start">
           Guardar dominio
         </Button>
       </form>
-    </Card>
+    </Panel>
   );
 }
 
@@ -198,8 +194,7 @@ function Admins({ client, tenant }: SectionProps) {
     });
   };
   return (
-    <Card className="grid gap-4">
-      <h2 className="text-xl font-bold">Administradores</h2>
+    <Panel title="Administradores" hint="Los dueños: ven todo su negocio.">
       {list.error && !list.data ? (
         <LoadError error={list.error} retry={list.reload} />
       ) : !list.data ? (
@@ -247,7 +242,7 @@ function Admins({ client, tenant }: SectionProps) {
           Agregar
         </Button>
       </form>
-    </Card>
+    </Panel>
   );
 }
 

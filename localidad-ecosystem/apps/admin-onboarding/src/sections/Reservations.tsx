@@ -1,7 +1,7 @@
 import {
-  duration,
   whatsappUrl,
   type ApiClient,
+  type Area,
   type Reservation,
   type ReservationSettings,
   type ReservationStatus,
@@ -10,154 +10,255 @@ import {
   Badge,
   Button,
   buttonClass,
-  Card,
+  cx,
   Empty,
   LoadError,
   Notice,
   SelectField,
+  Sheet,
   Skeleton,
-  Switch,
+  Stepper,
   Tabs,
   TextField,
+  toast,
   useAction,
   useAsync,
-  useReadOnly,
-  type Tone,
 } from "@localidad/design-system";
-import { useLive } from "@localidad/site-kit";
-import { MessageCircle } from "lucide-react";
+import { longDate, normalizePhone, people, reservationStatus, time } from "@localidad/site-kit";
+import { MessageCircle, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { dateTime, type SectionProps } from "../shared";
+import type { LiveProps } from "../Business";
+import { HoursEditor } from "../HoursEditor";
+import { isoDay, Panel, Title } from "../shared";
+import { Spaces } from "./Spaces";
 
-const statusText: Record<ReservationStatus, [string, Tone]> = {
-  pending: ["Por confirmar", "warn"],
-  confirmed: ["Confirmada", "good"],
-  seated: ["En el local", "primary"],
-  completed: ["Terminada", "neutral"],
-  cancelled: ["Cancelada", "neutral"],
-  no_show: ["No asistió", "neutral"],
-};
 const actions: Partial<Record<ReservationStatus, [ReservationStatus, string][]>> = {
   pending: [
     ["confirmed", "Confirmar"],
-    ["cancelled", "Cancelar"],
+    ["cancelled", "Rechazar"],
   ],
   confirmed: [
     ["seated", "Ya llegó"],
-    ["no_show", "No asistió"],
+    ["no_show", "No vino"],
     ["cancelled", "Cancelar"],
   ],
-  seated: [["completed", "Terminar"]],
+  seated: [["completed", "Ya se fue"]],
 };
+const isLive = (r: Reservation) =>
+  r.status === "pending" || r.status === "confirmed" || r.status === "seated";
+const noon = (day: string) => `${day}T12:00:00-05:00`;
+const dayOf = (r: Reservation) => isoDay(new Date(r.reserved_for));
 
-export function Reservations({ client, tenant }: SectionProps) {
-  const [tab, setTab] = useState<"next" | "past" | "hours">("next");
-  const list = useAsync(
-    () => client.get("/api/reservations", { query: tab === "past" ? { past: "true" } : {} }),
-    [client, tab === "past"],
-  );
-  const settings = useAsync(() => client.get("/api/reservations/settings"), [client]);
-  useLive(client, "/api/reservations/stream", () => void list.reload());
+export function Reservations(props: LiveProps) {
+  const { client, tenant, ctx, reservations } = props;
+  const [tab, setTab] = useState<"next" | "past" | "tables" | "hours">("next");
+  const [adding, setAdding] = useState(false);
+  const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
+  const manager = ctx.user.role !== "tenant_staff";
   return (
-    <div className="grid grid-cols-1 gap-4">
+    <div className="grid grid-cols-1 gap-5">
+      <Title
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" className="size-5" /> Anotar reserva
+          </Button>
+        }
+      >
+        Reservas
+      </Title>
       <Tabs
         label="Reservas"
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "next", label: "Próximas" },
+          { key: "next", label: "Agenda" },
           { key: "past", label: "Pasadas" },
-          { key: "hours", label: "Horario y cupos" },
+          ...(manager
+            ? ([
+                { key: "tables", label: "Mesas" },
+                { key: "hours", label: "Horario y cupos" },
+              ] as const)
+            : []),
         ]}
       />
-      {tab === "hours" ? (
-        settings.error && !settings.data ? (
-          <LoadError error={settings.error} retry={settings.reload} />
-        ) : settings.data ? (
-          <SettingsForm client={client} value={settings.data} />
-        ) : (
-          <Skeleton className="h-60" />
-        )
-      ) : list.error && !list.data ? (
-        <LoadError error={list.error} retry={list.reload} />
-      ) : !list.data ? (
-        <Skeleton className="h-40" />
-      ) : list.data.length === 0 ? (
-        <Empty title={tab === "next" ? "No hay reservas próximas" : "No hay reservas pasadas"} />
-      ) : (
-        <ul className="grid items-start gap-3 md:grid-cols-2">
-          {list.data.map((r) => (
-            <li key={r.reservation_id}>
-              <ReservationCard
-                r={r}
-                client={client}
-                business={tenant.display_name}
-                zone={settings.data?.timezone}
-                onChange={list.reload}
-              />
-            </li>
-          ))}
-        </ul>
+      {tab === "next" && (
+        <Agenda
+          list={reservations}
+          client={client}
+          business={tenant.display_name}
+          areas={areas.data ?? []}
+        />
       )}
+      {tab === "past" && <Past client={client} />}
+      {tab === "tables" && <Spaces client={client} tenant={tenant} areas={areas} />}
+      {tab === "hours" && <Settings client={client} />}
+      <Sheet open={adding} title="Anotar una reserva" onClose={() => setAdding(false)}>
+        {adding && (
+          <NewReservation
+            client={client}
+            areas={areas.data ?? []}
+            onDone={async (r) => {
+              setAdding(false);
+              toast(`Anotada para el ${longDate(r.reserved_for)}`);
+              await reservations.reload();
+            }}
+          />
+        )}
+      </Sheet>
     </div>
   );
 }
 
-function ReservationCard({
+/** Reservas agrupadas por día y en orden de llegada. */
+function Agenda({
+  list,
+  client,
+  business,
+  areas,
+}: {
+  list: LiveProps["reservations"];
+  client: ApiClient;
+  business: string;
+  areas: Area[];
+}) {
+  if (list.error && !list.data) return <LoadError error={list.error} retry={list.reload} />;
+  if (!list.data) return <Skeleton className="h-40" />;
+  const live = list.data.filter(isLive);
+  if (live.length === 0)
+    return (
+      <Empty title="No hay reservas próximas">Las que hagan en tu página aparecen aquí.</Empty>
+    );
+  const days = [...new Set(live.map(dayOf))].sort();
+  return (
+    <div className="grid gap-8">
+      {days.map((day) => {
+        const mine = live
+          .filter((r) => dayOf(r) === day)
+          .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for));
+        return (
+          <section key={day} aria-label={longDate(noon(day))}>
+            <h2 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-xl font-bold">
+              <span className="inline-block first-letter:uppercase">
+                {day === isoDay() ? "Hoy" : longDate(noon(day))}
+              </span>
+              <span className="text-base font-normal text-muted">
+                {people(mine.reduce((n, r) => n + r.party_size, 0))} en total
+              </span>
+            </h2>
+            <ul className="grid gap-3">
+              {mine.map((r) => (
+                <li key={r.reservation_id}>
+                  <Row
+                    r={r}
+                    client={client}
+                    business={business}
+                    areas={areas}
+                    onChange={list.reload}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Row({
   r,
   client,
   business,
-  zone,
+  areas,
   onChange,
 }: {
   r: Reservation;
   client: ApiClient;
   business: string;
-  zone?: string;
+  areas: Area[];
   onChange: () => Promise<void>;
 }) {
   const { busy, error, run } = useAction();
-  const [text, tone] = statusText[r.status];
-  const when = dateTime(r.reserved_for, zone);
+  const [text, tone] = reservationStatus[r.status];
+  const params = { id: r.reservation_id };
+  // Que llegó o que no vino se sabe el mismo día, no antes.
+  const early = r.status === "confirmed" && dayOf(r) > isoDay();
+  const options = (actions[r.status] ?? []).filter(([s]) => !early || s === "cancelled");
   return (
-    <Card className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{when}</h2>
-        <Badge tone={tone}>{text}</Badge>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <p>
-          <strong>{r.customer_name}</strong>,{" "}
-          {r.party_size === 1 ? "1 persona" : `${r.party_size} personas`}
+    <article
+      className={cx(
+        "grid gap-x-5 gap-y-3 rounded-card border border-line bg-surface p-4 md:grid-cols-[5.5rem_minmax(0,1fr)_auto] md:items-center",
+        r.status === "pending" && "border-amber-400",
+      )}
+    >
+      <p className="flex items-center justify-between gap-3 text-2xl font-bold tabular-nums md:block">
+        {time(r.reserved_for)}
+        <span className="md:hidden">
+          <Badge tone={tone}>{text}</Badge>
+        </span>
+      </p>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <strong className="text-lg">{r.customer_name}</strong>
+          <span>{people(r.party_size)}</span>
+          <span className="hidden md:inline">
+            <Badge tone={tone}>{text}</Badge>
+          </span>
         </p>
-        <a
-          className={buttonClass("secondary", "md", "px-3")}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Escribir a ${r.customer_name} por WhatsApp`}
-          href={whatsappUrl(
-            r.customer_phone,
-            `Hola ${r.customer_name}, te escribimos de ${business} por tu reserva del ${when}.`,
-          )}
-        >
-          <MessageCircle aria-hidden="true" className="size-5" />
-        </a>
+        {r.notes && <p className="text-muted">{r.notes}</p>}
+        {areas.some((a) => a.tables.length > 0) && (
+          <label className="mt-2 inline-flex items-center gap-2">
+            <span className="text-muted">Mesa</span>
+            <select
+              value={r.table_id ?? ""}
+              disabled={busy}
+              onChange={(e) =>
+                void run(async () => {
+                  await client.put(
+                    "/api/reservations/{id}/table",
+                    { table_id: e.target.value || null },
+                    { params },
+                  );
+                  await onChange();
+                })
+              }
+              className="min-h-11 rounded-control border border-line bg-surface px-3 font-semibold"
+            >
+              <option value="">Sin asignar</option>
+              {areas.map((a) => (
+                <optgroup key={a.area_id} label={a.name}>
+                  {a.tables
+                    .filter((t) => t.is_active || t.table_id === r.table_id)
+                    .map((t) => (
+                      <option
+                        key={t.table_id}
+                        value={t.table_id}
+                        disabled={t.seats < r.party_size && t.table_id !== r.table_id}
+                      >
+                        {t.label}, {t.seats} puestos
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        )}
+        {error && (
+          <div className="mt-2">
+            <Notice tone="bad">{error}</Notice>
+          </div>
+        )}
       </div>
-      {r.notes && <p className="rounded-control bg-ink/5 px-3 py-2">{r.notes}</p>}
-      {error && <Notice tone="bad">{error}</Notice>}
-      <div className="flex flex-wrap gap-2 empty:hidden">
-        {actions[r.status]?.map(([status, label], i) => (
+      <div className="flex flex-wrap items-center gap-2">
+        {options.map(([status, label], i) => (
           <Button
             key={status}
-            variant={i === 0 ? "primary" : "ghost"}
+            size="sm"
+            variant={i === 0 && !early ? "primary" : "ghost"}
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await client.put(
-                  "/api/reservations/{id}/status",
-                  { status },
-                  { params: { id: r.reservation_id } },
-                );
+                await client.put("/api/reservations/{id}/status", { status }, { params });
                 await onChange();
               })
             }
@@ -165,108 +266,257 @@ function ReservationCard({
             {label}
           </Button>
         ))}
+        {r.customer_phone && (
+          <a
+            className={buttonClass("secondary", "sm", "px-3")}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Escribir a ${r.customer_name} por WhatsApp`}
+            href={whatsappUrl(
+              r.customer_phone,
+              `Hola ${r.customer_name}, te escribimos de ${business} por tu reserva del ${longDate(r.reserved_for)} a las ${time(r.reserved_for)}.`,
+            )}
+          >
+            <MessageCircle aria-hidden="true" className="size-5" />
+          </a>
+        )}
       </div>
-    </Card>
+    </article>
   );
 }
 
-const notices = [0, 30, 60, 120, 180, 360, 720, 1440, 2880];
+function Past({ client }: { client: ApiClient }) {
+  const list = useAsync(
+    () => client.get("/api/reservations", { query: { past: "true" } }),
+    [client],
+  );
+  if (list.error && !list.data) return <LoadError error={list.error} retry={list.reload} />;
+  if (!list.data) return <Skeleton className="h-40" />;
+  if (list.data.length === 0) return <Empty title="Aún no hay reservas pasadas" />;
+  return (
+    <ul className="divide-y divide-line rounded-card border border-line bg-surface px-4">
+      {list.data.map((r) => {
+        const [text, tone] = reservationStatus[r.status];
+        return (
+          <li key={r.reservation_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+            <span className="w-56 first-letter:uppercase">
+              {longDate(r.reserved_for)}, {time(r.reserved_for)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong>{r.customer_name}</strong>, {people(r.party_size)}
+              {r.table_label && `, ${r.table_label}`}
+            </span>
+            <Badge tone={tone}>{text}</Badge>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
-const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+/** Reserva de alguien que llama o pasa por el local. Queda confirmada. */
+function NewReservation({
+  client,
+  areas,
+  onDone,
+}: {
+  client: ApiClient;
+  areas: Area[];
+  onDone: (r: Reservation) => Promise<void>;
+}) {
+  const [date, setDate] = useState(() => isoDay());
+  const [slot, setSlot] = useState("");
+  const [party, setParty] = useState(2);
+  const [table, setTable] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const { busy, error, run } = useAction();
+  const day = useAsync(
+    () => client.get("/api/reservations/availability", { query: { date } }),
+    [client, date],
+  );
+  const chosen = day.data?.slots.find((s) => s.starts_at === slot);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await onDone(
+        await client.post("/api/reservations", {
+          reserved_for: slot,
+          party_size: party,
+          notes: notes.trim(),
+          customer_name: name.trim(),
+          customer_phone: normalizePhone(phone),
+          table_id: table || null,
+        }),
+      );
+    });
+  };
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-semibold">Personas</span>
+        <Stepper
+          label="Personas"
+          value={party}
+          min={1}
+          max={day.data?.max_party_size ?? 10}
+          onChange={setParty}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <TextField
+          label="Día"
+          type="date"
+          required
+          min={isoDay()}
+          value={date}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setSlot("");
+            setTable("");
+          }}
+        />
+        <SelectField
+          label="Hora"
+          required
+          value={slot}
+          onChange={(e) => {
+            setSlot(e.target.value);
+            setTable("");
+          }}
+        >
+          <option value="">{day.data?.slots.length === 0 ? "Sin turnos" : "Elige"}</option>
+          {day.data?.slots.map((s) => (
+            <option key={s.starts_at} value={s.starts_at} disabled={s.available < party}>
+              {time(s.starts_at)}
+              {s.available < party ? ", lleno" : ""}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      {chosen && areas.some((a) => a.tables.length > 0) && (
+        <SelectField label="Mesa" value={table} onChange={(e) => setTable(e.target.value)}>
+          <option value="">Asignar después</option>
+          {areas.map((a) => (
+            <optgroup key={a.area_id} label={a.name}>
+              {a.tables
+                .filter(
+                  (t) =>
+                    t.is_active && t.seats >= party && !chosen.taken_tables.includes(t.table_id),
+                )
+                .map((t) => (
+                  <option key={t.table_id} value={t.table_id}>
+                    {t.label}, {t.seats} puestos
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </SelectField>
+      )}
+      <TextField
+        label="Nombre"
+        required
+        maxLength={120}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <TextField
+        label="Celular"
+        type="tel"
+        required
+        placeholder="099 123 4567"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <TextField
+        label="Nota (opcional)"
+        maxLength={300}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" busy={busy} disabled={!slot}>
+        Anotar reserva
+      </Button>
+    </form>
+  );
+}
+
+function Settings({ client }: { client: ApiClient }) {
+  const loaded = useAsync(() => client.get("/api/reservations/settings"), [client]);
+  if (loaded.error && !loaded.data) return <LoadError error={loaded.error} retry={loaded.reload} />;
+  if (!loaded.data) return <Skeleton className="h-60" />;
+  return <SettingsForm client={client} value={loaded.data} />;
+}
 
 function SettingsForm({ client, value }: { client: ApiClient; value: ReservationSettings }) {
-  const readOnly = useReadOnly();
   const [f, setF] = useState(value);
-  const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
-  const change = (next: Partial<ReservationSettings>) => {
-    setF((x) => ({ ...x, ...next }));
-    setSaved(false);
-  };
-  const setDay = (key: string, hours?: string[]) => {
-    const { [key]: _, ...rest } = f.opening_hours;
-    change({ opening_hours: hours ? { ...rest, [key]: hours } : rest });
-  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
       setF(await client.put("/api/reservations/settings", f));
-      setSaved(true);
+      toast("Horario de reservas guardado");
     });
   };
-  const number = (key: "capacity_per_slot" | "max_party_size" | "slot_minutes") => ({
+  const number = (
+    key:
+      | "capacity_per_slot"
+      | "max_party_size"
+      | "slot_minutes"
+      | "min_notice_minutes"
+      | "max_days_ahead",
+  ) => ({
     type: "number",
     required: true,
-    value: f[key] || "",
-    onChange: (e: { target: { value: string } }) => change({ [key]: Number(e.target.value) }),
+    value: f[key],
+    onChange: (e: { target: { value: string } }) =>
+      setF((x) => ({ ...x, [key]: Number(e.target.value) })),
   });
   return (
-    <Card>
-      <form onSubmit={submit} className="grid gap-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <TextField label="Personas por turno" min={1} {...number("capacity_per_slot")} />
+    <form onSubmit={submit} className="grid gap-4">
+      <Panel title="Cuándo se puede reservar">
+        <HoursEditor
+          value={f.opening_hours}
+          onChange={(opening_hours) => setF({ ...f, opening_hours })}
+        />
+      </Panel>
+      <Panel title="Cupos">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <TextField
+            label="Minutos por turno"
+            hint="Cuánto dura una mesa ocupada."
+            min={15}
+            step={5}
+            {...number("slot_minutes")}
+          />
+          <TextField
+            label="Personas por turno"
+            hint="Entre todas las mesas."
+            min={1}
+            {...number("capacity_per_slot")}
+          />
           <TextField label="Máximo por reserva" min={1} {...number("max_party_size")} />
-          <TextField label="Minutos por turno" min={15} step={5} {...number("slot_minutes")} />
-          <SelectField
-            label="Anticipación mínima"
-            hint="Vale para los clientes."
-            fieldClass="sm:col-span-3"
-            value={f.min_notice_minutes}
-            onChange={(e) => change({ min_notice_minutes: Number(e.target.value) })}
-          >
-            {[...new Set([...notices, f.min_notice_minutes])]
-              .sort((a, b) => a - b)
-              .map((m) => (
-                <option key={m} value={m}>
-                  {m === 0 ? "Sin mínimo" : duration(m)}
-                </option>
-              ))}
-          </SelectField>
+          <TextField
+            label="Anticipación mínima, en minutos"
+            hint="No aplica a las que anotas tú."
+            min={0}
+            {...number("min_notice_minutes")}
+          />
+          <TextField
+            label="Días hacia adelante"
+            hint="Hasta cuándo pueden reservar."
+            min={1}
+            max={365}
+            {...number("max_days_ahead")}
+          />
         </div>
-        <ul className="divide-y divide-line">
-          {days.map((day, i) => {
-            const key = String(i + 1);
-            const hours = f.opening_hours[key];
-            return (
-              <li key={key} className="grid gap-2 py-2 sm:grid-cols-[12rem_1fr] sm:items-center">
-                <Switch
-                  label={day}
-                  checked={!!hours}
-                  onChange={(on) => setDay(key, on ? ["12:00", "21:00"] : undefined)}
-                />
-                {hours && (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="time"
-                      disabled={readOnly}
-                      required
-                      aria-label={`${day}, abre`}
-                      value={hours[0]}
-                      onChange={(e) => setDay(key, [e.target.value, hours[1]!])}
-                      className="min-h-11 rounded-control border border-line px-3 text-base"
-                    />
-                    <span>a</span>
-                    <input
-                      type="time"
-                      disabled={readOnly}
-                      required
-                      aria-label={`${day}, cierra`}
-                      value={hours[1]}
-                      onChange={(e) => setDay(key, [hours[0]!, e.target.value])}
-                      className="min-h-11 rounded-control border border-line px-3 text-base"
-                    />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {error && <Notice tone="bad">{error}</Notice>}
-        {saved && <Notice tone="good">Horario guardado.</Notice>}
-        <Button type="submit" busy={busy} className="justify-self-start">
-          Guardar horario
-        </Button>
-      </form>
-    </Card>
+      </Panel>
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" busy={busy} className="justify-self-start">
+        Guardar horario y cupos
+      </Button>
+    </form>
   );
 }

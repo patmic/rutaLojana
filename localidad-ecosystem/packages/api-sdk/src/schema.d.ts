@@ -55,6 +55,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/public/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Página mínima con el nombre y la foto, para quien comparte el enlace */
+    get: operations["previewSite"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/telemetry": {
     parameters: {
       query?: never;
@@ -66,6 +83,23 @@ export interface paths {
     put?: never;
     /** Eventos del navegador (acepta sendBeacon con text/plain) */
     post: operations["sendTelemetry"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/demand": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Qué se mira y se busca, sin datos de la persona (acepta sendBeacon con text/plain) */
+    post: operations["sendDemand"];
     delete?: never;
     options?: never;
     head?: never;
@@ -124,23 +158,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/auth/customer/renew": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Alarga la sesión abierta de un cliente */
-    post: operations["renewCustomerSession"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/auth/customer/code": {
     parameters: {
       query?: never;
@@ -169,6 +186,76 @@ export interface paths {
     put?: never;
     /** Comprueba el código; responde profile_required si la cuenta es nueva */
     post: operations["verifyCustomerCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Renueva la sesión del cliente sin pedir otro código */
+    post: operations["refreshCustomer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Datos de la cuenta del cliente */
+    get: operations["getCustomerAccount"];
+    /** Cambia nombre y celular; devuelve una sesión con los datos nuevos */
+    put: operations["updateCustomerAccount"];
+    post?: never;
+    /** Borra la cuenta y quita sus datos de pedidos, reservas y premios */
+    delete: operations["deleteCustomerAccount"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Renueva la sesión del superAdmin, administrador o equipo */
+    post: operations["refreshSession"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Cambia la contraseña propia del superAdmin, administrador o equipo */
+    put: operations["changePassword"];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -395,10 +482,223 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Bloquea o desbloquea a un cliente solo en este negocio */
+    /** Bloquea o desbloquea a un cliente en el negocio */
     put: operations["blockTenantCustomer"];
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/hours": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Horario del local principal */
+    put: operations["setTenantHours"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/locations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    /** Otros locales del negocio */
+    get: operations["listLocations"];
+    put?: never;
+    /** Agrega un local */
+    post: operations["createLocation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/locations/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Modifica un local */
+    put: operations["updateLocation"];
+    post?: never;
+    /** Quita un local */
+    delete: operations["deleteLocation"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/staff": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    /** Equipo que atiende el negocio */
+    get: operations["listStaff"];
+    put?: never;
+    /** Agrega a una persona del equipo */
+    post: operations["createStaff"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/staff/{user}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        user: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Cambia nombre, puesto, acceso o contraseña */
+    put: operations["updateStaff"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/billing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    /** Suscripción y pagos del negocio */
+    get: operations["getBilling"];
+    /** Valores de la suscripción. Solo superAdmin */
+    put: operations["setBilling"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/billing/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Anota un pago de la suscripción. Solo superAdmin */
+    post: operations["addPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/billing/payments/{payment}/void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        payment: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Anula un pago mal anotado. Solo superAdmin */
+    post: operations["voidPayment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/billing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cobro de todos los negocios. Solo superAdmin */
+    get: operations["listBilling"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/featured": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Puestos promocionados del portal. Solo superAdmin */
+    get: operations["listFeatured"];
+    put?: never;
+    /** Promociona un negocio entre dos fechas. Solo superAdmin */
+    post: operations["createFeatured"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/featured/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Quita una promoción del portal. Solo superAdmin */
+    delete: operations["deleteFeatured"];
     options?: never;
     head?: never;
     patch?: never;
@@ -677,6 +977,134 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/reservations/spaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Zonas y mesas que puede elegir el cliente */
+    get: operations["listSpaces"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reservations/areas": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Zonas con todas sus mesas, también las apagadas */
+    get: operations["listAreas"];
+    put?: never;
+    /** Agrega una zona */
+    post: operations["createArea"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reservations/areas/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Modifica una zona */
+    put: operations["updateArea"];
+    post?: never;
+    /** Quita una zona y sus mesas */
+    delete: operations["deleteArea"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reservations/tables": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Agrega una mesa */
+    post: operations["createTable"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reservations/tables/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Modifica una mesa */
+    put: operations["updateTable"];
+    post?: never;
+    /** Quita una mesa; sus reservas quedan sin mesa asignada */
+    delete: operations["deleteTable"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reservations/{id}/table": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Asigna o cambia la mesa de una reserva */
+    put: operations["assignTable"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/reservations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reservas del cliente en toda la ruta */
+    get: operations["myNetworkReservations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/orders": {
     parameters: {
       query?: never;
@@ -787,6 +1215,365 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/orders/{id}/kitchen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Avanza el pedido en la cocina */
+    put: operations["setKitchenStatus"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Formas de pedir que acepta el negocio */
+    get: operations["getOrderSettings"];
+    /** Cambia las formas de pedir */
+    put: operations["setOrderSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Ventas, horas y platos de los últimos días */
+    get: operations["getOrderSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/orders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pedidos del cliente en toda la ruta */
+    get: operations["myNetworkOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/program": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cómo se ganan los sellos y qué premios hay */
+    get: operations["getLoyaltyProgram"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/card": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tarjeta del cliente. Suma los pedidos pagados que falten */
+    get: operations["getLoyaltyCard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Código corto para mostrar en la caja: sumar sellos o canjear */
+    post: operations["createLoyaltyCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** SSE: evento "changed" cuando cambian los sellos */
+    get: operations["streamLoyalty"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/codes/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    /** A quién pertenece un código y para qué sirve */
+    get: operations["readLoyaltyCode"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/codes/{code}/use": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Suma los sellos o entrega el premio. El código se usa una vez */
+    post: operations["useLoyaltyCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Clientes con tarjeta y sus sellos */
+    get: operations["listLoyaltyMembers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/members/{customer}/adjust": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        customer: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Corrige los sellos de un cliente */
+    post: operations["adjustLoyalty"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reglas y todos los premios */
+    get: operations["getLoyaltySettings"];
+    /** Cambia las reglas */
+    put: operations["setLoyaltySettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/rewards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Agrega un premio */
+    post: operations["createReward"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/rewards/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Modifica un premio */
+    put: operations["updateReward"];
+    post?: never;
+    /** Quita un premio */
+    delete: operations["deleteReward"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/loyalty/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sellos y premios entregados en los últimos días */
+    get: operations["getLoyaltySummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/loyalty": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tarjetas del cliente en toda la ruta */
+    get: operations["myNetworkLoyalty"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/media": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Archivos del negocio */
+    get: operations["listMedia"];
+    put?: never;
+    /** Sube una foto, un modelo 3D (.glb) o una foto de 360 grados */
+    post: operations["uploadMedia"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/media/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Borra un archivo */
+    delete: operations["deleteMedia"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/media/files/{tenant}/{file}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        file: string;
+      };
+      cookie?: never;
+    };
+    /** Archivo público. La dirección no cambia y se puede guardar para siempre */
+    get: operations["getMediaFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/orders/stream": {
     parameters: {
       query?: never;
@@ -813,6 +1600,40 @@ export interface paths {
     };
     /** Estado actual. Solo superAdmin */
     get: operations["getMonitoringSnapshot"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/monitoring/demand": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Qué se busca y se visita en toda la ruta */
+    get: operations["getNetworkDemand"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/insights": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Demanda del negocio: visitas, horas, platos mirados y búsquedas */
+    get: operations["getInsights"];
     put?: never;
     post?: never;
     delete?: never;
@@ -880,6 +1701,11 @@ export interface components {
       latitude: number | null;
       longitude: number | null;
       modules: string[];
+      template_id: string;
+      image_url: string | null;
+      opening_hours: components["schemas"]["OpeningHours"];
+      locations: components["schemas"]["Location"][];
+      promoted: boolean;
     };
     Site: {
       tenant_id: string;
@@ -892,6 +1718,8 @@ export interface components {
       theme: components["schemas"]["Theme"];
       content: components["schemas"]["Content"];
       modules: components["schemas"]["SiteModule"][];
+      opening_hours: components["schemas"]["OpeningHours"];
+      locations: components["schemas"]["Location"][];
     };
     SiteModule: {
       key: components["schemas"]["ModuleKey"];
@@ -901,7 +1729,7 @@ export interface components {
       };
     };
     /** @enum {string} */
-    ModuleKey: "catalog" | "promos" | "reservations" | "orders";
+    ModuleKey: "catalog" | "promos" | "reservations" | "orders" | "loyalty";
     ResolvedTenant: {
       tenant_id: string;
     };
@@ -911,6 +1739,8 @@ export interface components {
       fonts: components["schemas"]["ThemeFonts"];
       radius: string;
       motion: components["schemas"]["ThemeMotion"];
+      /** @enum {string} */
+      scene?: "montanas" | "brasas" | "vapor" | "noche" | "azucar" | "mantel";
     };
     ThemeColors: {
       primary: string;
@@ -936,10 +1766,14 @@ export interface components {
     };
     Content: {
       hero: components["schemas"]["Hero"];
+      about?: string;
+      social?: components["schemas"]["SocialLinks"];
     };
     Hero: {
       title: string;
       subtitle: string;
+      image_url?: string | null;
+      image_credit?: string;
     };
     LoginInput: {
       email: string;
@@ -967,12 +1801,13 @@ export interface components {
       access_token: string;
       expires_in: number;
       /** @enum {string} */
-      role: "superadmin" | "tenant_admin" | "customer" | "visitor";
+      role: "superadmin" | "tenant_admin" | "tenant_staff" | "customer" | "visitor";
       tenant_id: string;
       modules: string[];
       email: string;
       name: string;
       phone: string;
+      job: string;
     };
     TelemetryEvent: {
       trace_id?: string;
@@ -1020,6 +1855,7 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       modules: string[];
+      opening_hours: components["schemas"]["OpeningHours"];
     };
     TenantDetail: components["schemas"]["Tenant"] & {
       theme: components["schemas"]["Theme"];
@@ -1091,11 +1927,9 @@ export interface components {
       first_seen: string;
       /** Format: date-time */
       last_seen: string;
-      /** @description No puede pedir, reservar ni ver cupones en este negocio */
-      blocked: boolean;
-    };
-    CustomerBlockInput: {
-      blocked: boolean;
+      /** Format: date-time */
+      blocked_at: string | null;
+      blocked_reason: string;
     };
     Category: {
       category_id: string;
@@ -1115,7 +1949,7 @@ export interface components {
       category_id: string;
       name: string;
       description: string;
-      price: number;
+      price: number | null;
       currency: string;
       image_url: string | null;
       tags: string[];
@@ -1124,16 +1958,24 @@ export interface components {
       };
       position: number;
       is_available: boolean;
+      options: components["schemas"]["ProductOption"][];
+      ingredients: string[];
+      model_url: string | null;
+      image_credit: string;
     };
     ProductInput: {
       category_id: string;
       name: string;
       description: string;
-      price: number;
+      price: number | null;
       image_url: string | null;
       tags: string[];
       position: number;
       is_available: boolean;
+      options?: components["schemas"]["ProductOption"][];
+      ingredients?: string[];
+      model_url?: string | null;
+      image_credit?: string;
     };
     MenuCategory: components["schemas"]["Category"] & {
       products: components["schemas"]["Product"][];
@@ -1177,13 +2019,17 @@ export interface components {
       date: string;
       timezone: string;
       max_party_size: number;
-      min_notice_minutes: number;
       slots: components["schemas"]["Slot"][];
+      max_days_ahead: number;
+      min_notice_minutes: number;
     };
     Slot: {
       /** Format: date-time */
       starts_at: string;
       available: number;
+      /** Format: date-time */
+      ends_at: string;
+      taken_tables: string[];
     };
     /** @enum {string} */
     ReservationStatus: "pending" | "confirmed" | "seated" | "completed" | "cancelled" | "no_show";
@@ -1199,6 +2045,10 @@ export interface components {
       notes: string;
       /** Format: date-time */
       created_at: string;
+      table_id: string | null;
+      table_label: string | null;
+      /** Format: date-time */
+      ends_at: string | null;
     };
     ReservationInput: {
       /** Format: date-time */
@@ -1207,6 +2057,7 @@ export interface components {
       notes: string;
       customer_name?: string;
       customer_phone?: string;
+      table_id?: string | null;
     };
     ReservationStatusInput: {
       status: components["schemas"]["ReservationStatus"];
@@ -1215,13 +2066,10 @@ export interface components {
       capacity_per_slot: number;
       max_party_size: number;
       slot_minutes: number;
-      /** @description Anticipación mínima para los clientes */
-      min_notice_minutes: number;
       timezone: string;
-      /** @description Día 1 (lunes) a 7 (domingo) con apertura y cierre */
-      opening_hours: {
-        [key: string]: string[];
-      };
+      opening_hours: components["schemas"]["OpeningHours"];
+      min_notice_minutes: number;
+      max_days_ahead: number;
     };
     /** @enum {string} */
     OrderStatus: "pending" | "confirmed" | "payment" | "paid" | "cancelled";
@@ -1237,23 +2085,44 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       items: components["schemas"]["OrderItem"][];
+      mode: components["schemas"]["OrderMode"];
+      table_label: string | null;
+      kitchen_status: components["schemas"]["KitchenStatus"];
+      payment_method: string | null;
+      /** Format: date-time */
+      confirmed_at: string | null;
+      /** Format: date-time */
+      ready_by: string | null;
+      /** Format: date-time */
+      ready_at: string | null;
+      /** Format: date-time */
+      paid_at: string | null;
     };
     OrderItem: {
       product_id: string;
       name: string;
       unit_price: number;
       quantity: number;
+      item_id: number;
+      options: components["schemas"]["ChosenOption"][];
+      note: string;
     };
     OrderInput: {
       notes: string;
       items: components["schemas"]["OrderInputItem"][];
+      mode?: components["schemas"]["OrderMode"];
+      table_label?: string | null;
+      customer_name?: string;
     };
     OrderInputItem: {
       product_id: string;
       quantity: number;
+      options?: components["schemas"]["OptionChoice"][];
+      note?: string;
     };
     OrderStatusInput: {
       status: components["schemas"]["OrderStatus"];
+      payment_method?: components["schemas"]["PaymentMethod"];
     };
     MonitoringEvent: {
       event_id: number;
@@ -1334,6 +2203,453 @@ export interface components {
       vitals: components["schemas"]["MonitoringVital"][];
       events: components["schemas"]["MonitoringEvent"][];
     };
+    /** @enum {string} */
+    DemandKind:
+      | "visit"
+      | "product"
+      | "cart"
+      | "search"
+      | "search_empty"
+      | "reserve"
+      | "loyalty"
+      | "directions"
+      | "whatsapp";
+    /** @enum {string} */
+    StaffJob: "salon" | "cocina";
+    /** @enum {string} */
+    BillingState: "sin_plan" | "al_dia" | "por_vencer" | "vencida";
+    /** @enum {string} */
+    PaymentConcept: "setup" | "month";
+    /** @enum {string} */
+    SubscriptionMethod: "cash" | "transfer" | "qr" | "other";
+    /** @enum {string} */
+    OrderMode: "dine_in" | "pickup";
+    /** @enum {string} */
+    KitchenStatus: "queued" | "preparing" | "ready" | "delivered";
+    /** @enum {string} */
+    PaymentMethod: "qr" | "cash" | "card";
+    /** @enum {string} */
+    EarnRule: "visit" | "amount";
+    /** @enum {string} */
+    LoyaltyIcon: "tamal" | "cafe" | "parrilla" | "postre" | "copa";
+    /** @enum {string} */
+    MediaKind: "photo" | "model" | "panorama";
+    /** @description Del día 1 (lunes) al 7 (domingo), con sus tramos: [["08:00", "13:00"], ["15:00", "20:00"]]. Un día ausente está cerrado */
+    OpeningHours: {
+      [key: string]: string[][];
+    };
+    DemandEvent: {
+      kind: components["schemas"]["DemandKind"];
+      key?: string;
+    };
+    CustomerAccount: {
+      customer_id: string;
+      email: string;
+      name: string;
+      phone: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    CustomerAccountInput: {
+      name: string;
+      phone: string;
+    };
+    PasswordInput: {
+      current_password: string;
+      new_password: string;
+    };
+    BlockInput: {
+      blocked: boolean;
+      reason?: string;
+    };
+    HoursInput: {
+      opening_hours: components["schemas"]["OpeningHours"];
+    };
+    SocialLinks: {
+      instagram?: string;
+      facebook?: string;
+      tiktok?: string;
+    };
+    Location: {
+      location_id: string;
+      name: string;
+      address: string;
+      phone: string | null;
+      latitude: number | null;
+      longitude: number | null;
+      opening_hours: components["schemas"]["OpeningHours"];
+    };
+    LocationInput: {
+      name: string;
+      address: string;
+      phone: string | null;
+      latitude: number | null;
+      longitude: number | null;
+      opening_hours: components["schemas"]["OpeningHours"];
+      position?: number;
+    };
+    StaffMember: {
+      user_id: string;
+      email: string;
+      name: string;
+      job: components["schemas"]["StaffJob"];
+      is_active: boolean;
+      /** Format: date-time */
+      created_at: string;
+    };
+    StaffInput: {
+      email: string;
+      password: string;
+      name: string;
+      job: components["schemas"]["StaffJob"];
+    };
+    UpdateStaffInput: {
+      name: string;
+      job: components["schemas"]["StaffJob"];
+      is_active: boolean;
+      password?: string | null;
+    };
+    Billing: {
+      tenant_id: string;
+      setup_price: number;
+      monthly_price: number;
+      started_on: string;
+      notes: string;
+      state: components["schemas"]["BillingState"];
+      paid_until: string | null;
+      days_left: number | null;
+      payments: components["schemas"]["Payment"][];
+    };
+    BillingInput: {
+      setup_price: number;
+      monthly_price: number;
+      started_on: string;
+      notes: string;
+    };
+    Payment: {
+      payment_id: number;
+      concept: components["schemas"]["PaymentConcept"];
+      amount: number;
+      method: components["schemas"]["SubscriptionMethod"];
+      covers_until: string | null;
+      reference: string;
+      actor: string;
+      /** Format: date-time */
+      paid_at: string;
+      /** Format: date-time */
+      voided_at: string | null;
+    };
+    PaymentInput: {
+      concept: components["schemas"]["PaymentConcept"];
+      amount: number;
+      method: components["schemas"]["SubscriptionMethod"];
+      months?: number;
+      reference?: string;
+    };
+    BillingRow: {
+      tenant_id: string;
+      display_name: string;
+      status: components["schemas"]["TenantStatus"];
+      setup_price: number;
+      monthly_price: number;
+      state: components["schemas"]["BillingState"];
+      paid_until: string | null;
+      days_left: number | null;
+      total_paid: number;
+    };
+    Featured: {
+      featured_id: number;
+      tenant_id: string;
+      display_name: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      is_current: boolean;
+    };
+    FeaturedInput: {
+      tenant_id: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+    };
+    ProductOption: {
+      name: string;
+      required: boolean;
+      max: number;
+      choices: components["schemas"]["ProductChoice"][];
+    };
+    ProductChoice: {
+      name: string;
+      price: number;
+    };
+    Area: {
+      area_id: string;
+      name: string;
+      panorama_url: string | null;
+      credit: string;
+      initial_yaw: number;
+      position: number;
+      tables: components["schemas"]["DiningTable"][];
+    };
+    AreaInput: {
+      name: string;
+      panorama_url: string | null;
+      credit?: string;
+      initial_yaw?: number;
+      position?: number;
+    };
+    DiningTable: {
+      table_id: string;
+      area_id: string;
+      label: string;
+      seats: number;
+      note: string;
+      yaw: number | null;
+      pitch: number | null;
+      is_active: boolean;
+      position: number;
+    };
+    DiningTableInput: {
+      area_id: string;
+      label: string;
+      seats: number;
+      note?: string;
+      yaw: number | null;
+      pitch: number | null;
+      is_active: boolean;
+      position?: number;
+    };
+    AssignTableInput: {
+      table_id: string | null;
+    };
+    ChosenOption: {
+      group: string;
+      choice: string;
+      price: number;
+    };
+    OptionChoice: {
+      group: string;
+      choice: string;
+    };
+    KitchenInput: {
+      kitchen_status: components["schemas"]["KitchenStatus"];
+    };
+    OrderSettings: {
+      dine_in: boolean;
+      pickup: boolean;
+      prep_minutes: number;
+    };
+    OrderSummary: {
+      days: number;
+      orders: number;
+      paid_orders: number;
+      cancelled: number;
+      sales: number;
+      average_ticket: number;
+      average_minutes: number | null;
+      customers: number;
+      returning_customers: number;
+      series: components["schemas"]["SalesPoint"][];
+      hours: components["schemas"]["HourCount"][];
+      products: components["schemas"]["ProductSales"][];
+    };
+    SalesPoint: {
+      day: string;
+      orders: number;
+      sales: number;
+    };
+    HourCount: {
+      weekday: number;
+      hour: number;
+      total: number;
+    };
+    ProductSales: {
+      name: string;
+      quantity: number;
+      sales: number;
+    };
+    Reward: {
+      reward_id: string;
+      name: string;
+      description: string;
+      image_url: string | null;
+      cost: number;
+      is_active: boolean;
+    };
+    RewardInput: {
+      name: string;
+      description: string;
+      image_url: string | null;
+      cost: number;
+      is_active: boolean;
+    };
+    LoyaltyProgram: {
+      is_active: boolean;
+      earn_rule: components["schemas"]["EarnRule"];
+      amount_per_stamp: number | null;
+      icon: components["schemas"]["LoyaltyIcon"];
+      rewards: components["schemas"]["Reward"][];
+    };
+    LoyaltySettings: {
+      is_active: boolean;
+      earn_rule: components["schemas"]["EarnRule"];
+      amount_per_stamp: number | null;
+      icon: components["schemas"]["LoyaltyIcon"];
+      daily_limit: number;
+      rewards: components["schemas"]["Reward"][];
+    };
+    LoyaltySettingsInput: {
+      is_active: boolean;
+      earn_rule: components["schemas"]["EarnRule"];
+      amount_per_stamp: number | null;
+      icon: components["schemas"]["LoyaltyIcon"];
+      daily_limit: number;
+    };
+    LoyaltyMovement: {
+      delta: number;
+      /** @enum {string} */
+      reason: "order" | "visit" | "redeem" | "adjust";
+      detail: string;
+      /** Format: date-time */
+      created_at: string;
+    };
+    LoyaltyCard: {
+      balance: number;
+      lifetime: number;
+      goal: number | null;
+      next_reward: string | null;
+      program: components["schemas"]["LoyaltyProgram"];
+      history: components["schemas"]["LoyaltyMovement"][];
+    };
+    LoyaltyCodeInput: {
+      reward_id: string | null;
+    };
+    LoyaltyCode: {
+      code: string;
+      /** Format: date-time */
+      expires_at: string;
+      reward_id: string | null;
+    };
+    LoyaltyCodeInfo: {
+      code: string;
+      customer_name: string;
+      balance: number;
+      reward_name: string | null;
+      cost: number | null;
+      needs_amount: boolean;
+      already_earned: boolean;
+      /** Format: date-time */
+      expires_at: string;
+    };
+    LoyaltyUseInput: {
+      amount: number | null;
+    };
+    LoyaltyReceipt: {
+      customer_name: string;
+      stamps: number;
+      balance: number;
+      reward_name: string | null;
+    };
+    LoyaltyMember: {
+      customer_id: string;
+      customer_name: string;
+      balance: number;
+      lifetime: number;
+      /** Format: date-time */
+      joined_at: string;
+      /** Format: date-time */
+      last_movement: string | null;
+    };
+    LoyaltyAdjustInput: {
+      delta: number;
+      detail: string;
+    };
+    LoyaltySummary: {
+      days: number;
+      members: number;
+      new_members: number;
+      stamps: number;
+      redeemed: number;
+      rewards: components["schemas"]["RewardCount"][];
+    };
+    RewardCount: {
+      name: string;
+      total: number;
+    };
+    NetworkCard: {
+      tenant_id: string;
+      balance: number;
+      goal: number | null;
+      next_reward: string | null;
+      icon: components["schemas"]["LoyaltyIcon"];
+      /** Format: date-time */
+      last_movement: string | null;
+    };
+    MediaFile: {
+      file_id: string;
+      kind: components["schemas"]["MediaKind"];
+      title: string;
+      url: string;
+      small_url: string | null;
+      bytes: number;
+      width: number | null;
+      height: number | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    MediaLibrary: {
+      files: components["schemas"]["MediaFile"][];
+      used_bytes: number;
+      limit_bytes: number;
+    };
+    Insights: {
+      days: number;
+      visits: number;
+      directions: number;
+      whatsapp: number;
+      reservations: number;
+      series: components["schemas"]["VisitPoint"][];
+      hours: components["schemas"]["HourCount"][];
+      products: components["schemas"]["ProductInterest"][];
+      searches: components["schemas"]["SearchTerm"][];
+    };
+    VisitPoint: {
+      day: string;
+      total: number;
+    };
+    ProductInterest: {
+      name: string;
+      views: number;
+      carts: number;
+    };
+    SearchTerm: {
+      term: string;
+      total: number;
+      found: boolean;
+    };
+    NetworkDemand: {
+      days: number;
+      visits: number;
+      series: components["schemas"]["VisitPoint"][];
+      hours: components["schemas"]["HourCount"][];
+      searches: components["schemas"]["SearchTerm"][];
+      businesses: components["schemas"]["BusinessDemand"][];
+    };
+    BusinessDemand: {
+      tenant_id: string;
+      visits: number;
+      directions: number;
+      whatsapp: number;
+      carts: number;
+    };
+    NetworkReservation: components["schemas"]["Reservation"] & {
+      tenant_id: string;
+    };
+    NetworkOrder: components["schemas"]["Order"] & {
+      tenant_id: string;
+    };
   };
   responses: {
     /** @description Error con un código estable y un mensaje para mostrar */
@@ -1348,6 +2664,7 @@ export interface components {
   };
   parameters: {
     TenantId: string;
+    OptionalTenantId: string;
   };
   requestBodies: never;
   headers: never;
@@ -1422,6 +2739,31 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  previewSite: {
+    parameters: {
+      query?: {
+        tenant?: string;
+        host?: string;
+        base?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   sendTelemetry: {
     parameters: {
       query?: {
@@ -1434,6 +2776,33 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["TelemetryEvent"][];
+      };
+    };
+    responses: {
+      /** @description Aceptado */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Accepted"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  sendDemand: {
+    parameters: {
+      query?: {
+        tenant?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DemandEvent"][];
       };
     };
     responses: {
@@ -1543,32 +2912,11 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
-  renewCustomerSession: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Correcto */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Session"];
-        };
-      };
-      default: components["responses"]["Error"];
-    };
-  };
   sendCustomerCode: {
     parameters: {
       query?: never;
-      header: {
-        "X-Tenant-ID": components["parameters"]["TenantId"];
+      header?: {
+        "X-Tenant-ID"?: components["parameters"]["OptionalTenantId"];
       };
       path?: never;
       cookie?: never;
@@ -1594,8 +2942,8 @@ export interface operations {
   verifyCustomerCode: {
     parameters: {
       query?: never;
-      header: {
-        "X-Tenant-ID": components["parameters"]["TenantId"];
+      header?: {
+        "X-Tenant-ID"?: components["parameters"]["OptionalTenantId"];
       };
       path?: never;
       cookie?: never;
@@ -1614,6 +2962,136 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["Session"];
         };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  refreshCustomer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getCustomerAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerAccount"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  updateCustomerAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerAccountInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteCustomerAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  refreshSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  changePassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordInput"];
+      };
+    };
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       default: components["responses"]["Error"];
     };
@@ -1957,7 +3435,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CustomerBlockInput"];
+        "application/json": components["schemas"]["BlockInput"];
       };
     };
     responses: {
@@ -1969,6 +3447,400 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["Customer"];
         };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setTenantHours: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HoursInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TenantDetail"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listLocations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Location"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LocationInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Location"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  updateLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LocationInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Location"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffMember"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffMember"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  updateStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        user: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateStaffInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffMember"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getBilling: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Billing"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setBilling: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BillingInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Billing"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  addPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PaymentInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Billing"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  voidPayment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        payment: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Billing"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listBilling: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BillingRow"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Featured"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FeaturedInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Featured"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       default: components["responses"]["Error"];
     };
@@ -2552,6 +4424,260 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  listSpaces: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Area"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listAreas: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Area"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createArea: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AreaInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Area"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  updateArea: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AreaInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Area"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteArea: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createTable: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiningTableInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiningTable"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  updateTable: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiningTableInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiningTable"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteTable: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  assignTable: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignTableInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reservation"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  myNetworkReservations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkReservation"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   listOrders: {
     parameters: {
       query?: never;
@@ -2753,6 +4879,615 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  setKitchenStatus: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KitchenInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getOrderSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderSettings"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setOrderSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderSettings"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderSettings"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getOrderSummary: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrderSummary"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  myNetworkOrders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkOrder"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getLoyaltyProgram: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyProgram"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getLoyaltyCard: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyCard"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createLoyaltyCode: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoyaltyCodeInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyCode"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  streamLoyalty: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  readLoyaltyCode: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyCodeInfo"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  useLoyaltyCode: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoyaltyUseInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyReceipt"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listLoyaltyMembers: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyMember"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  adjustLoyalty: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        customer: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoyaltyAdjustInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyMember"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getLoyaltySettings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltySettings"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setLoyaltySettings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LoyaltySettingsInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltySettings"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createReward: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RewardInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reward"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  updateReward: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RewardInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reward"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteReward: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getLoyaltySummary: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltySummary"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  myNetworkLoyalty: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkCard"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listMedia: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["MediaKind"];
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaLibrary"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  uploadMedia: {
+    parameters: {
+      query: {
+        kind: components["schemas"]["MediaKind"];
+        title?: string;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "image/png": string;
+        "image/jpeg": string;
+        "image/webp": string;
+        "model/gltf-binary": string;
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MediaFile"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  deleteMedia: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getMediaFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        file: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/jpeg": string;
+          "image/png": string;
+          "model/gltf-binary": string;
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   streamOrders: {
     parameters: {
       query?: never;
@@ -2792,6 +5527,54 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MonitoringSnapshot"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getNetworkDemand: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkDemand"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getInsights: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Insights"];
         };
       };
       default: components["responses"]["Error"];

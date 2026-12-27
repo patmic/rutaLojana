@@ -11,12 +11,15 @@
   },
   "dependencies": {
     "@localidad/api-sdk": "workspace:*",
-    "@maplibre/maplibre-gl-leaflet": "catalog:",
-    "leaflet": "catalog:",
-    "maplibre-gl": "catalog:"
+    "@localidad/design-system": "workspace:*",
+    "lucide-react": "catalog:",
+    "maplibre-gl": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@types/leaflet": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

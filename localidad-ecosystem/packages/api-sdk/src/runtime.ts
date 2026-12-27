@@ -4,8 +4,8 @@ export interface RuntimeConfig {
   apiUrl: string;
   portalUrl: string;
   siteUrlTemplate: string;
-  /** Estilo de mapa compatible con MapLibre. */
-  mapStyleUrl: string;
+  panelUrl: string;
+  monitoringUrl: string;
   remotes: Partial<Record<ModuleKey, string>>;
 }
 
@@ -15,6 +15,10 @@ declare global {
   }
 }
 
+/** Detrás de una sola dirección los valores son rutas: "/" o "/mfe/orders/…". */
+const absolute = (value: string) =>
+  value.startsWith("/") ? (location.origin + value).replace(/\/$/, "") : value;
+
 /**
  * Configuración que Nginx escribe en /config.js al arrancar el contenedor. Los
  * valores por defecto sirven para `pnpm dev`.
@@ -22,24 +26,40 @@ declare global {
 export function runtimeConfig(): RuntimeConfig {
   const c = window.__LOCALIDAD__ ?? {};
   return {
-    apiUrl: c.apiUrl || "http://localhost:8180",
+    apiUrl: absolute(c.apiUrl || "http://localhost:8180"),
     portalUrl: c.portalUrl || "http://localhost:4005",
     siteUrlTemplate: c.siteUrlTemplate || "http://{tenant}.localhost:4000",
-    mapStyleUrl: c.mapStyleUrl || "https://tiles.openfreemap.org/styles/liberty",
+    panelUrl: c.panelUrl || "http://localhost:4010",
+    monitoringUrl: c.monitoringUrl || "http://localhost:4011",
     remotes: {
-      catalog: c.remotes?.catalog || "http://localhost:4001/mf-manifest.json",
-      promos: c.remotes?.promos || "http://localhost:4002/mf-manifest.json",
-      reservations: c.remotes?.reservations || "http://localhost:4003/mf-manifest.json",
-      orders: c.remotes?.orders || "http://localhost:4004/mf-manifest.json",
+      catalog: absolute(c.remotes?.catalog || "http://localhost:4001/mf-manifest.json"),
+      promos: absolute(c.remotes?.promos || "http://localhost:4002/mf-manifest.json"),
+      reservations: absolute(c.remotes?.reservations || "http://localhost:4003/mf-manifest.json"),
+      orders: absolute(c.remotes?.orders || "http://localhost:4004/mf-manifest.json"),
+      loyalty: absolute(c.remotes?.loyalty || "http://localhost:4006/mf-manifest.json"),
     },
   };
 }
 
-/** Dirección pública de un negocio: su dominio propio o el subdominio. */
-export function siteUrl(site: { tenant_id: string; domain: string | null }) {
-  return site.domain
-    ? `https://${site.domain}`
-    : runtimeConfig().siteUrlTemplate.replace("{tenant}", site.tenant_id);
+/**
+ * Página del negocio dentro de la app. Aquí la sesión del cliente sirve para
+ * todos, por eso el portal enlaza aquí aunque el negocio tenga dominio propio.
+ */
+export function siteUrl(site: { tenant_id: string }) {
+  return runtimeConfig().siteUrlTemplate.replace("{tenant}", site.tenant_id);
+}
+
+/** Imagen o archivo del negocio. Los de media-service llegan como ruta. */
+export function assetUrl(url: string): string;
+export function assetUrl(url: string | null | undefined): string | undefined;
+export function assetUrl(url: string | null | undefined) {
+  if (!url) return undefined;
+  return url.startsWith("/api/") ? runtimeConfig().apiUrl + url : url;
+}
+
+/** Versión liviana de una foto subida al panel, para listas y celulares. */
+export function smallUrl(url: string | null | undefined) {
+  return assetUrl(url?.replace(/(\/api\/media\/files\/.+?)(?:-s)?\.(jpg|png)$/, "$1-s.$2"));
 }
 
 export function whatsappUrl(phone: string, text?: string) {
@@ -49,13 +69,6 @@ export function whatsappUrl(phone: string, text?: string) {
 
 export function directionsUrl(place: { latitude: number; longitude: number }) {
   return `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`;
-}
-
-/** "30 minutos", "1 hora", "24 horas". */
-export function duration(minutes: number) {
-  const [n, one, many] =
-    minutes % 60 === 0 ? [minutes / 60, "hora", "horas"] : [minutes, "minuto", "minutos"];
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 export const money = (value: number, currency = "USD") =>

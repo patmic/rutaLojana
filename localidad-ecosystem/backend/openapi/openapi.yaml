@@ -7,8 +7,9 @@ info:
     `backend/openapi/contract_test.go` falla si una ruta falta en alguno de los
     dos lados, y `pnpm --filter @localidad/api-sdk generate` crea los tipos.
 
-    Roles: `visitor` (sin cuenta), `customer` (cliente con cuenta),
-    `tenant_admin` (administra un negocio) y `superadmin` (administra todos).
+    Roles: `visitor` (sin cuenta), `customer` (cliente con una cuenta para toda la
+    ruta), `tenant_staff` (atiende un negocio), `tenant_admin` (lo administra) y
+    `superadmin` (administra todos).
 servers:
   - url: http://localhost:8180
 tags:
@@ -19,6 +20,8 @@ tags:
   - name: Promociones
   - name: Reservas
   - name: Pedidos
+  - name: Premios
+  - name: Archivos
   - name: Monitoreo
 paths:
   /api/public/sites:
@@ -58,6 +61,21 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/ResolvedTenant" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/preview:
+    get:
+      tags: [Sitio público]
+      operationId: previewSite
+      summary: "Página mínima con el nombre y la foto, para quien comparte el enlace"
+      security: []
+      parameters:
+        - { name: tenant, in: query, required: false, schema: { type: string } }
+        - { name: host, in: query, required: false, schema: { type: string } }
+        - { name: base, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { text/html: { schema: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/telemetry:
     post:
       tags: [Sitio público]
@@ -70,6 +88,23 @@ paths:
         required: true
         content:
           application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TelemetryEvent" } } }
+      responses:
+        "202":
+          description: Aceptado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Accepted" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/demand:
+    post:
+      tags: [Sitio público]
+      operationId: sendDemand
+      summary: "Qué se mira y se busca, sin datos de la persona (acepta sendBeacon con text/plain)"
+      security: []
+      parameters:
+        - { name: tenant, in: query, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: array, items: { $ref: "#/components/schemas/DemandEvent" } } }
       responses:
         "202":
           description: Aceptado
@@ -130,16 +165,6 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
         default: { $ref: "#/components/responses/Error" }
-  /api/auth/customer/renew:
-    post:
-      tags: [Cuentas]
-      operationId: renewCustomerSession
-      summary: "Alarga la sesión abierta de un cliente"
-      responses:
-        "200":
-          description: Correcto
-          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
-        default: { $ref: "#/components/responses/Error" }
   /api/auth/customer/code:
     post:
       tags: [Cuentas]
@@ -147,7 +172,7 @@ paths:
       summary: "Envía al correo el código de acceso del cliente"
       security: []
       parameters:
-        - $ref: "#/components/parameters/TenantId"
+        - $ref: "#/components/parameters/OptionalTenantId"
       requestBody:
         required: true
         content:
@@ -164,7 +189,7 @@ paths:
       summary: "Comprueba el código; responde profile_required si la cuenta es nueva"
       security: []
       parameters:
-        - $ref: "#/components/parameters/TenantId"
+        - $ref: "#/components/parameters/OptionalTenantId"
       requestBody:
         required: true
         content:
@@ -173,6 +198,76 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/refresh:
+    post:
+      tags: [Cuentas]
+      operationId: refreshCustomer
+      summary: "Renueva la sesión del cliente sin pedir otro código"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/me:
+    get:
+      tags: [Cuentas]
+      operationId: getCustomerAccount
+      summary: "Datos de la cuenta del cliente"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CustomerAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Cuentas]
+      operationId: updateCustomerAccount
+      summary: "Cambia nombre y celular; devuelve una sesión con los datos nuevos"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CustomerAccountInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Cuentas]
+      operationId: deleteCustomerAccount
+      summary: "Borra la cuenta y quita sus datos de pedidos, reservas y premios"
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/refresh:
+    post:
+      tags: [Cuentas]
+      operationId: refreshSession
+      summary: "Renueva la sesión del superAdmin, administrador o equipo"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/password:
+    put:
+      tags: [Cuentas]
+      operationId: changePassword
+      summary: "Cambia la contraseña propia del superAdmin, administrador o equipo"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/PasswordInput" } }
+      responses:
+        "204":
+          description: Sin contenido
         default: { $ref: "#/components/responses/Error" }
   /api/templates:
     get:
@@ -374,16 +469,238 @@ paths:
     put:
       tags: [Negocios]
       operationId: blockTenantCustomer
-      summary: "Bloquea o desbloquea a un cliente solo en este negocio"
+      summary: "Bloquea o desbloquea a un cliente en el negocio"
       security: [{ bearer: [] }]
       requestBody:
         required: true
         content:
-          application/json: { schema: { $ref: "#/components/schemas/CustomerBlockInput" } }
+          application/json: { schema: { $ref: "#/components/schemas/BlockInput" } }
       responses:
         "200":
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Customer" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/hours:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: setTenantHours
+      summary: "Horario del local principal"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/HoursInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TenantDetail" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/locations:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Negocios]
+      operationId: listLocations
+      summary: "Otros locales del negocio"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Location" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Negocios]
+      operationId: createLocation
+      summary: "Agrega un local"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LocationInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Location" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/locations/{id}:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: updateLocation
+      summary: "Modifica un local"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LocationInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Location" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Negocios]
+      operationId: deleteLocation
+      summary: "Quita un local"
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/staff:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Negocios]
+      operationId: listStaff
+      summary: "Equipo que atiende el negocio"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/StaffMember" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Negocios]
+      operationId: createStaff
+      summary: "Agrega a una persona del equipo"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/StaffInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/StaffMember" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/staff/{user}:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: user, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Negocios]
+      operationId: updateStaff
+      summary: "Cambia nombre, puesto, acceso o contraseña"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/UpdateStaffInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/StaffMember" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/billing:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Negocios]
+      operationId: getBilling
+      summary: "Suscripción y pagos del negocio"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Billing" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Negocios]
+      operationId: setBilling
+      summary: "Valores de la suscripción. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/BillingInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Billing" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/billing/payments:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Negocios]
+      operationId: addPayment
+      summary: "Anota un pago de la suscripción. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/PaymentInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Billing" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/tenants/{tenant}/billing/payments/{payment}/void:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: payment, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Negocios]
+      operationId: voidPayment
+      summary: "Anula un pago mal anotado. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Billing" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/billing:
+    get:
+      tags: [Negocios]
+      operationId: listBilling
+      summary: "Cobro de todos los negocios. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BillingRow" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/featured:
+    get:
+      tags: [Negocios]
+      operationId: listFeatured
+      summary: "Puestos promocionados del portal. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Featured" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Negocios]
+      operationId: createFeatured
+      summary: "Promociona un negocio entre dos fechas. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/FeaturedInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Featured" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/featured/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [Negocios]
+      operationId: deleteFeatured
+      summary: "Quita una promoción del portal. Solo superAdmin"
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: Sin contenido
         default: { $ref: "#/components/responses/Error" }
   /api/catalog/menu:
     get:
@@ -721,6 +1038,155 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservationSettings" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/reservations/spaces:
+    get:
+      tags: [Reservas]
+      operationId: listSpaces
+      summary: "Zonas y mesas que puede elegir el cliente"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Area" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/areas:
+    get:
+      tags: [Reservas]
+      operationId: listAreas
+      summary: "Zonas con todas sus mesas, también las apagadas"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Area" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Reservas]
+      operationId: createArea
+      summary: "Agrega una zona"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/AreaInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Area" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/areas/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Reservas]
+      operationId: updateArea
+      summary: "Modifica una zona"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/AreaInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Area" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Reservas]
+      operationId: deleteArea
+      summary: "Quita una zona y sus mesas"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/tables:
+    post:
+      tags: [Reservas]
+      operationId: createTable
+      summary: "Agrega una mesa"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DiningTableInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/DiningTable" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/tables/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Reservas]
+      operationId: updateTable
+      summary: "Modifica una mesa"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DiningTableInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/DiningTable" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Reservas]
+      operationId: deleteTable
+      summary: "Quita una mesa; sus reservas quedan sin mesa asignada"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/{id}/table:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Reservas]
+      operationId: assignTable
+      summary: "Asigna o cambia la mesa de una reserva"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/AssignTableInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/me/reservations:
+    get:
+      tags: [Reservas]
+      operationId: myNetworkReservations
+      summary: "Reservas del cliente en toda la ruta"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkReservation" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/orders:
     post:
       tags: [Pedidos]
@@ -841,6 +1307,368 @@ paths:
         "204":
           description: Sin contenido
         default: { $ref: "#/components/responses/Error" }
+  /api/orders/{id}/kitchen:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Pedidos]
+      operationId: setKitchenStatus
+      summary: "Avanza el pedido en la cocina"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/KitchenInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/settings:
+    get:
+      tags: [Pedidos]
+      operationId: getOrderSettings
+      summary: "Formas de pedir que acepta el negocio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrderSettings" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Pedidos]
+      operationId: setOrderSettings
+      summary: "Cambia las formas de pedir"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OrderSettings" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrderSettings" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/summary:
+    get:
+      tags: [Pedidos]
+      operationId: getOrderSummary
+      summary: "Ventas, horas y platos de los últimos días"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: days, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/OrderSummary" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/me/orders:
+    get:
+      tags: [Pedidos]
+      operationId: myNetworkOrders
+      summary: "Pedidos del cliente en toda la ruta"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkOrder" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/program:
+    get:
+      tags: [Premios]
+      operationId: getLoyaltyProgram
+      summary: "Cómo se ganan los sellos y qué premios hay"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyProgram" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/card:
+    get:
+      tags: [Premios]
+      operationId: getLoyaltyCard
+      summary: "Tarjeta del cliente. Suma los pedidos pagados que falten"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyCard" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/code:
+    post:
+      tags: [Premios]
+      operationId: createLoyaltyCode
+      summary: "Código corto para mostrar en la caja: sumar sellos o canjear"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LoyaltyCodeInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyCode" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/stream:
+    get:
+      tags: [Premios]
+      operationId: streamLoyalty
+      summary: "SSE: evento \"changed\" cuando cambian los sellos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { text/event-stream: { schema: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/codes/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Premios]
+      operationId: readLoyaltyCode
+      summary: "A quién pertenece un código y para qué sirve"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyCodeInfo" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/codes/{code}/use:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Premios]
+      operationId: useLoyaltyCode
+      summary: "Suma los sellos o entrega el premio. El código se usa una vez"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LoyaltyUseInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyReceipt" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/members:
+    get:
+      tags: [Premios]
+      operationId: listLoyaltyMembers
+      summary: "Clientes con tarjeta y sus sellos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/LoyaltyMember" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/members/{customer}/adjust:
+    parameters:
+      - { name: customer, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Premios]
+      operationId: adjustLoyalty
+      summary: "Corrige los sellos de un cliente"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LoyaltyAdjustInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyMember" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/settings:
+    get:
+      tags: [Premios]
+      operationId: getLoyaltySettings
+      summary: "Reglas y todos los premios"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltySettings" } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Premios]
+      operationId: setLoyaltySettings
+      summary: "Cambia las reglas"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LoyaltySettingsInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltySettings" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/rewards:
+    post:
+      tags: [Premios]
+      operationId: createReward
+      summary: "Agrega un premio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RewardInput" } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reward" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/rewards/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Premios]
+      operationId: updateReward
+      summary: "Modifica un premio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RewardInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reward" } } }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Premios]
+      operationId: deleteReward
+      summary: "Quita un premio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/loyalty/summary:
+    get:
+      tags: [Premios]
+      operationId: getLoyaltySummary
+      summary: "Sellos y premios entregados en los últimos días"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: days, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltySummary" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/me/loyalty:
+    get:
+      tags: [Premios]
+      operationId: myNetworkLoyalty
+      summary: "Tarjetas del cliente en toda la ruta"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkCard" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/media:
+    get:
+      tags: [Archivos]
+      operationId: listMedia
+      summary: "Archivos del negocio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/MediaKind" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/MediaLibrary" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Archivos]
+      operationId: uploadMedia
+      summary: "Sube una foto, un modelo 3D (.glb) o una foto de 360 grados"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: kind, in: query, required: true, schema: { $ref: "#/components/schemas/MediaKind" } }
+        - { name: title, in: query, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+          model/gltf-binary: { schema: { type: string, format: binary } }
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/MediaFile" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/media/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [Archivos]
+      operationId: deleteMedia
+      summary: "Borra un archivo"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/media/files/{tenant}/{file}:
+    parameters:
+      - { name: tenant, in: path, required: true, schema: { type: string } }
+      - { name: file, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Archivos]
+      operationId: getMediaFile
+      summary: "Archivo público. La dirección no cambia y se puede guardar para siempre"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            model/gltf-binary: { schema: { type: string, format: binary } }
+        default: { $ref: "#/components/responses/Error" }
   /api/orders/stream:
     get:
       tags: [Pedidos]
@@ -864,6 +1692,33 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/MonitoringSnapshot" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/monitoring/demand:
+    get:
+      tags: [Monitoreo]
+      operationId: getNetworkDemand
+      summary: "Qué se busca y se visita en toda la ruta"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: days, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/NetworkDemand" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/insights:
+    get:
+      tags: [Monitoreo]
+      operationId: getInsights
+      summary: "Demanda del negocio: visitas, horas, platos mirados y búsquedas"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: days, in: query, required: false, schema: { type: integer } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Insights" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/monitoring/traces/{trace}:
     parameters:
@@ -898,6 +1753,11 @@ components:
       in: header
       required: true
       schema: { type: string, pattern: "^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])$" }
+    OptionalTenantId:
+      name: X-Tenant-ID
+      in: header
+      required: false
+      schema: { type: string, pattern: "^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])$" }
   responses:
     Error:
       description: Error con un código estable y un mensaje para mostrar
@@ -917,7 +1777,7 @@ components:
         accepted: { type: integer }
     SiteSummary:
       type: object
-      required: [tenant_id, display_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules]
+      required: [tenant_id, display_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules, template_id, image_url, opening_hours, locations, promoted]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
@@ -929,9 +1789,14 @@ components:
         latitude: { type: [number, "null"] }
         longitude: { type: [number, "null"] }
         modules: { type: array, items: { type: string } }
+        template_id: { type: string }
+        image_url: { type: [string, "null"] }
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+        locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
+        promoted: { type: boolean }
     Site:
       type: object
-      required: [tenant_id, display_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules]
+      required: [tenant_id, display_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules, opening_hours, locations]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
@@ -943,6 +1808,8 @@ components:
         theme: { $ref: "#/components/schemas/Theme" }
         content: { $ref: "#/components/schemas/Content" }
         modules: { type: array, items: { $ref: "#/components/schemas/SiteModule" } }
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+        locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
     SiteModule:
       type: object
       required: [key, name, settings]
@@ -950,7 +1817,7 @@ components:
         key: { $ref: "#/components/schemas/ModuleKey" }
         name: { type: string }
         settings: { type: object, additionalProperties: true }
-    ModuleKey: { type: string, enum: [catalog, promos, reservations, orders] }
+    ModuleKey: { type: string, enum: [catalog, promos, reservations, orders, loyalty] }
     ResolvedTenant:
       type: object
       required: [tenant_id]
@@ -965,6 +1832,7 @@ components:
         fonts: { $ref: "#/components/schemas/ThemeFonts" }
         radius: { type: string }
         motion: { $ref: "#/components/schemas/ThemeMotion" }
+        scene: { type: string, enum: [montanas, brasas, vapor, noche, azucar, mantel] }
     ThemeColors:
       type: object
       required: [primary, onPrimary, accent, background, surface, text, muted, border]
@@ -996,12 +1864,16 @@ components:
       required: [hero]
       properties:
         hero: { $ref: "#/components/schemas/Hero" }
+        about: { type: string }
+        social: { $ref: "#/components/schemas/SocialLinks" }
     Hero:
       type: object
       required: [title, subtitle]
       properties:
         title: { type: string }
         subtitle: { type: string }
+        image_url: { type: [string, "null"] }
+        image_credit: { type: string }
     LoginInput:
       type: object
       required: [email, password]
@@ -1035,16 +1907,17 @@ components:
         phone: { type: string }
     Session:
       type: object
-      required: [access_token, expires_in, role, tenant_id, modules, email, name, phone]
+      required: [access_token, expires_in, role, tenant_id, modules, email, name, phone, job]
       properties:
         access_token: { type: string }
         expires_in: { type: integer }
-        role: { type: string, enum: [superadmin, tenant_admin, customer, visitor] }
+        role: { type: string, enum: [superadmin, tenant_admin, tenant_staff, customer, visitor] }
         tenant_id: { type: string }
         modules: { type: array, items: { type: string } }
         email: { type: string }
         name: { type: string }
         phone: { type: string }
+        job: { type: string }
     TelemetryEvent:
       type: object
       required: [module, kind, level, message, occurred_at]
@@ -1076,7 +1949,7 @@ components:
     TenantStatus: { type: string, enum: [active, suspended, closed] }
     Tenant:
       type: object
-      required: [tenant_id, display_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules]
+      required: [tenant_id, display_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules, opening_hours]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
@@ -1091,6 +1964,7 @@ components:
         status: { $ref: "#/components/schemas/TenantStatus" }
         created_at: { type: string, format: date-time }
         modules: { type: array, items: { type: string } }
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
     TenantDetail:
       allOf:
         - $ref: "#/components/schemas/Tenant"
@@ -1176,7 +2050,7 @@ components:
         password: { type: [string, "null"] }
     Customer:
       type: object
-      required: [customer_id, email, name, phone, first_seen, last_seen, blocked]
+      required: [customer_id, email, name, phone, first_seen, last_seen, blocked_at, blocked_reason]
       properties:
         customer_id: { type: string }
         email: { type: string }
@@ -1184,12 +2058,8 @@ components:
         phone: { type: string }
         first_seen: { type: string, format: date-time }
         last_seen: { type: string, format: date-time }
-        blocked: { type: boolean, description: "No puede pedir, reservar ni ver cupones en este negocio" }
-    CustomerBlockInput:
-      type: object
-      required: [blocked]
-      properties:
-        blocked: { type: boolean }
+        blocked_at: { type: [string, "null"], format: date-time }
+        blocked_reason: { type: string }
     Category:
       type: object
       required: [category_id, name, description, position, is_active]
@@ -1209,19 +2079,23 @@ components:
         is_active: { type: boolean }
     Product:
       type: object
-      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available]
+      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit]
       properties:
         product_id: { type: string }
         category_id: { type: string }
         name: { type: string }
         description: { type: string }
-        price: { type: number }
+        price: { type: [number, "null"] }
         currency: { type: string }
         image_url: { type: [string, "null"] }
         tags: { type: array, items: { type: string } }
         attributes: { type: object, additionalProperties: true }
         position: { type: integer }
         is_available: { type: boolean }
+        options: { type: array, items: { $ref: "#/components/schemas/ProductOption" } }
+        ingredients: { type: array, items: { type: string } }
+        model_url: { type: [string, "null"] }
+        image_credit: { type: string }
     ProductInput:
       type: object
       required: [category_id, name, description, price, image_url, tags, position, is_available]
@@ -1229,11 +2103,15 @@ components:
         category_id: { type: string }
         name: { type: string }
         description: { type: string }
-        price: { type: number }
+        price: { type: [number, "null"] }
         image_url: { type: [string, "null"] }
         tags: { type: array, items: { type: string } }
         position: { type: integer }
         is_available: { type: boolean }
+        options: { type: array, items: { $ref: "#/components/schemas/ProductOption" } }
+        ingredients: { type: array, items: { type: string } }
+        model_url: { type: [string, "null"] }
+        image_credit: { type: string }
     MenuCategory:
       allOf:
         - $ref: "#/components/schemas/Category"
@@ -1273,23 +2151,26 @@ components:
         animation: { type: string, enum: [slide-in, fade, pulse] }
     Availability:
       type: object
-      required: [date, timezone, max_party_size, min_notice_minutes, slots]
+      required: [date, timezone, max_party_size, slots, max_days_ahead, min_notice_minutes]
       properties:
         date: { type: string }
         timezone: { type: string }
         max_party_size: { type: integer }
-        min_notice_minutes: { type: integer }
         slots: { type: array, items: { $ref: "#/components/schemas/Slot" } }
+        max_days_ahead: { type: integer }
+        min_notice_minutes: { type: integer }
     Slot:
       type: object
-      required: [starts_at, available]
+      required: [starts_at, available, ends_at, taken_tables]
       properties:
         starts_at: { type: string, format: date-time }
         available: { type: integer }
+        ends_at: { type: string, format: date-time }
+        taken_tables: { type: array, items: { type: string } }
     ReservationStatus: { type: string, enum: [pending, confirmed, seated, completed, cancelled, no_show] }
     Reservation:
       type: object
-      required: [reservation_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, created_at]
+      required: [reservation_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, created_at, table_id, table_label, ends_at]
       properties:
         reservation_id: { type: string }
         customer_name: { type: string }
@@ -1300,6 +2181,9 @@ components:
         status: { $ref: "#/components/schemas/ReservationStatus" }
         notes: { type: string }
         created_at: { type: string, format: date-time }
+        table_id: { type: [string, "null"] }
+        table_label: { type: [string, "null"] }
+        ends_at: { type: [string, "null"], format: date-time }
     ReservationInput:
       type: object
       required: [reserved_for, party_size, notes]
@@ -1309,6 +2193,7 @@ components:
         notes: { type: string }
         customer_name: { type: string }
         customer_phone: { type: string }
+        table_id: { type: [string, "null"] }
     ReservationStatusInput:
       type: object
       required: [status]
@@ -1316,18 +2201,19 @@ components:
         status: { $ref: "#/components/schemas/ReservationStatus" }
     ReservationSettings:
       type: object
-      required: [capacity_per_slot, max_party_size, slot_minutes, min_notice_minutes, timezone, opening_hours]
+      required: [capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours, min_notice_minutes, max_days_ahead]
       properties:
         capacity_per_slot: { type: integer }
         max_party_size: { type: integer }
         slot_minutes: { type: integer }
-        min_notice_minutes: { type: integer, minimum: 0, maximum: 43200, description: "Anticipación mínima para los clientes" }
         timezone: { type: string }
-        opening_hours: { type: object, additionalProperties: { type: array, items: { type: string } }, description: "Día 1 (lunes) a 7 (domingo) con apertura y cierre" }
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+        min_notice_minutes: { type: integer }
+        max_days_ahead: { type: integer }
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
     Order:
       type: object
-      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items]
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at]
       properties:
         order_id: { type: string }
         order_number: { type: integer }
@@ -1339,31 +2225,48 @@ components:
         notes: { type: string }
         created_at: { type: string, format: date-time }
         items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+        mode: { $ref: "#/components/schemas/OrderMode" }
+        table_label: { type: [string, "null"] }
+        kitchen_status: { $ref: "#/components/schemas/KitchenStatus" }
+        payment_method: { type: [string, "null"] }
+        confirmed_at: { type: [string, "null"], format: date-time }
+        ready_by: { type: [string, "null"], format: date-time }
+        ready_at: { type: [string, "null"], format: date-time }
+        paid_at: { type: [string, "null"], format: date-time }
     OrderItem:
       type: object
-      required: [product_id, name, unit_price, quantity]
+      required: [product_id, name, unit_price, quantity, item_id, options, note]
       properties:
         product_id: { type: string }
         name: { type: string }
         unit_price: { type: number }
         quantity: { type: integer }
+        item_id: { type: integer }
+        options: { type: array, items: { $ref: "#/components/schemas/ChosenOption" } }
+        note: { type: string }
     OrderInput:
       type: object
       required: [notes, items]
       properties:
         notes: { type: string }
         items: { type: array, items: { $ref: "#/components/schemas/OrderInputItem" } }
+        mode: { $ref: "#/components/schemas/OrderMode" }
+        table_label: { type: [string, "null"] }
+        customer_name: { type: string }
     OrderInputItem:
       type: object
       required: [product_id, quantity]
       properties:
         product_id: { type: string }
         quantity: { type: integer }
+        options: { type: array, items: { $ref: "#/components/schemas/OptionChoice" } }
+        note: { type: string }
     OrderStatusInput:
       type: object
       required: [status]
       properties:
         status: { $ref: "#/components/schemas/OrderStatus" }
+        payment_method: { $ref: "#/components/schemas/PaymentMethod" }
     MonitoringEvent:
       type: object
       required: [event_id, tenant_id, trace_id, source, module, kind, level, message, duration_ms, http_status, payload, received_at]
@@ -1444,3 +2347,540 @@ components:
         series: { type: array, items: { $ref: "#/components/schemas/MonitoringPoint" } }
         vitals: { type: array, items: { $ref: "#/components/schemas/MonitoringVital" } }
         events: { type: array, items: { $ref: "#/components/schemas/MonitoringEvent" } }
+    DemandKind: { type: string, enum: [visit, product, cart, search, search_empty, reserve, loyalty, directions, whatsapp] }
+    StaffJob: { type: string, enum: [salon, cocina] }
+    BillingState: { type: string, enum: [sin_plan, al_dia, por_vencer, vencida] }
+    PaymentConcept: { type: string, enum: [setup, month] }
+    SubscriptionMethod: { type: string, enum: [cash, transfer, qr, other] }
+    OrderMode: { type: string, enum: [dine_in, pickup] }
+    KitchenStatus: { type: string, enum: [queued, preparing, ready, delivered] }
+    PaymentMethod: { type: string, enum: [qr, cash, card] }
+    EarnRule: { type: string, enum: [visit, amount] }
+    LoyaltyIcon: { type: string, enum: [tamal, cafe, parrilla, postre, copa] }
+    MediaKind: { type: string, enum: [photo, model, panorama] }
+    OpeningHours:
+      type: object
+      description: "Del día 1 (lunes) al 7 (domingo), con sus tramos: [[\"08:00\", \"13:00\"], [\"15:00\", \"20:00\"]]. Un día ausente está cerrado"
+      additionalProperties: { type: array, items: { type: array, items: { type: string } } }
+    DemandEvent:
+      type: object
+      required: [kind]
+      properties:
+        kind: { $ref: "#/components/schemas/DemandKind" }
+        key: { type: string }
+    CustomerAccount:
+      type: object
+      required: [customer_id, email, name, phone, created_at]
+      properties:
+        customer_id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        created_at: { type: string, format: date-time }
+    CustomerAccountInput:
+      type: object
+      required: [name, phone]
+      properties:
+        name: { type: string }
+        phone: { type: string }
+    PasswordInput:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: { type: string }
+        new_password: { type: string }
+    BlockInput:
+      type: object
+      required: [blocked]
+      properties:
+        blocked: { type: boolean }
+        reason: { type: string }
+    HoursInput:
+      type: object
+      required: [opening_hours]
+      properties:
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+    SocialLinks:
+      type: object
+      required: []
+      properties:
+        instagram: { type: string }
+        facebook: { type: string }
+        tiktok: { type: string }
+    Location:
+      type: object
+      required: [location_id, name, address, phone, latitude, longitude, opening_hours]
+      properties:
+        location_id: { type: string }
+        name: { type: string }
+        address: { type: string }
+        phone: { type: [string, "null"] }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+    LocationInput:
+      type: object
+      required: [name, address, phone, latitude, longitude, opening_hours]
+      properties:
+        name: { type: string }
+        address: { type: string }
+        phone: { type: [string, "null"] }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+        position: { type: integer }
+    StaffMember:
+      type: object
+      required: [user_id, email, name, job, is_active, created_at]
+      properties:
+        user_id: { type: string }
+        email: { type: string }
+        name: { type: string }
+        job: { $ref: "#/components/schemas/StaffJob" }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    StaffInput:
+      type: object
+      required: [email, password, name, job]
+      properties:
+        email: { type: string }
+        password: { type: string }
+        name: { type: string }
+        job: { $ref: "#/components/schemas/StaffJob" }
+    UpdateStaffInput:
+      type: object
+      required: [name, job, is_active]
+      properties:
+        name: { type: string }
+        job: { $ref: "#/components/schemas/StaffJob" }
+        is_active: { type: boolean }
+        password: { type: [string, "null"] }
+    Billing:
+      type: object
+      required: [tenant_id, setup_price, monthly_price, started_on, notes, state, paid_until, days_left, payments]
+      properties:
+        tenant_id: { type: string }
+        setup_price: { type: number }
+        monthly_price: { type: number }
+        started_on: { type: string }
+        notes: { type: string }
+        state: { $ref: "#/components/schemas/BillingState" }
+        paid_until: { type: [string, "null"] }
+        days_left: { type: [integer, "null"] }
+        payments: { type: array, items: { $ref: "#/components/schemas/Payment" } }
+    BillingInput:
+      type: object
+      required: [setup_price, monthly_price, started_on, notes]
+      properties:
+        setup_price: { type: number }
+        monthly_price: { type: number }
+        started_on: { type: string }
+        notes: { type: string }
+    Payment:
+      type: object
+      required: [payment_id, concept, amount, method, covers_until, reference, actor, paid_at, voided_at]
+      properties:
+        payment_id: { type: integer }
+        concept: { $ref: "#/components/schemas/PaymentConcept" }
+        amount: { type: number }
+        method: { $ref: "#/components/schemas/SubscriptionMethod" }
+        covers_until: { type: [string, "null"] }
+        reference: { type: string }
+        actor: { type: string }
+        paid_at: { type: string, format: date-time }
+        voided_at: { type: [string, "null"], format: date-time }
+    PaymentInput:
+      type: object
+      required: [concept, amount, method]
+      properties:
+        concept: { $ref: "#/components/schemas/PaymentConcept" }
+        amount: { type: number }
+        method: { $ref: "#/components/schemas/SubscriptionMethod" }
+        months: { type: integer }
+        reference: { type: string }
+    BillingRow:
+      type: object
+      required: [tenant_id, display_name, status, setup_price, monthly_price, state, paid_until, days_left, total_paid]
+      properties:
+        tenant_id: { type: string }
+        display_name: { type: string }
+        status: { $ref: "#/components/schemas/TenantStatus" }
+        setup_price: { type: number }
+        monthly_price: { type: number }
+        state: { $ref: "#/components/schemas/BillingState" }
+        paid_until: { type: [string, "null"] }
+        days_left: { type: [integer, "null"] }
+        total_paid: { type: number }
+    Featured:
+      type: object
+      required: [featured_id, tenant_id, display_name, starts_at, ends_at, is_current]
+      properties:
+        featured_id: { type: integer }
+        tenant_id: { type: string }
+        display_name: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        is_current: { type: boolean }
+    FeaturedInput:
+      type: object
+      required: [tenant_id, starts_at, ends_at]
+      properties:
+        tenant_id: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+    ProductOption:
+      type: object
+      required: [name, required, max, choices]
+      properties:
+        name: { type: string }
+        required: { type: boolean }
+        max: { type: integer }
+        choices: { type: array, items: { $ref: "#/components/schemas/ProductChoice" } }
+    ProductChoice:
+      type: object
+      required: [name, price]
+      properties:
+        name: { type: string }
+        price: { type: number }
+    Area:
+      type: object
+      required: [area_id, name, panorama_url, credit, initial_yaw, position, tables]
+      properties:
+        area_id: { type: string }
+        name: { type: string }
+        panorama_url: { type: [string, "null"] }
+        credit: { type: string }
+        initial_yaw: { type: number }
+        position: { type: integer }
+        tables: { type: array, items: { $ref: "#/components/schemas/DiningTable" } }
+    AreaInput:
+      type: object
+      required: [name, panorama_url]
+      properties:
+        name: { type: string }
+        panorama_url: { type: [string, "null"] }
+        credit: { type: string }
+        initial_yaw: { type: number }
+        position: { type: integer }
+    DiningTable:
+      type: object
+      required: [table_id, area_id, label, seats, note, yaw, pitch, is_active, position]
+      properties:
+        table_id: { type: string }
+        area_id: { type: string }
+        label: { type: string }
+        seats: { type: integer }
+        note: { type: string }
+        yaw: { type: [number, "null"] }
+        pitch: { type: [number, "null"] }
+        is_active: { type: boolean }
+        position: { type: integer }
+    DiningTableInput:
+      type: object
+      required: [area_id, label, seats, yaw, pitch, is_active]
+      properties:
+        area_id: { type: string }
+        label: { type: string }
+        seats: { type: integer }
+        note: { type: string }
+        yaw: { type: [number, "null"] }
+        pitch: { type: [number, "null"] }
+        is_active: { type: boolean }
+        position: { type: integer }
+    AssignTableInput:
+      type: object
+      required: [table_id]
+      properties:
+        table_id: { type: [string, "null"] }
+    ChosenOption:
+      type: object
+      required: [group, choice, price]
+      properties:
+        group: { type: string }
+        choice: { type: string }
+        price: { type: number }
+    OptionChoice:
+      type: object
+      required: [group, choice]
+      properties:
+        group: { type: string }
+        choice: { type: string }
+    KitchenInput:
+      type: object
+      required: [kitchen_status]
+      properties:
+        kitchen_status: { $ref: "#/components/schemas/KitchenStatus" }
+    OrderSettings:
+      type: object
+      required: [dine_in, pickup, prep_minutes]
+      properties:
+        dine_in: { type: boolean }
+        pickup: { type: boolean }
+        prep_minutes: { type: integer }
+    OrderSummary:
+      type: object
+      required: [days, orders, paid_orders, cancelled, sales, average_ticket, average_minutes, customers, returning_customers, series, hours, products]
+      properties:
+        days: { type: integer }
+        orders: { type: integer }
+        paid_orders: { type: integer }
+        cancelled: { type: integer }
+        sales: { type: number }
+        average_ticket: { type: number }
+        average_minutes: { type: [number, "null"] }
+        customers: { type: integer }
+        returning_customers: { type: integer }
+        series: { type: array, items: { $ref: "#/components/schemas/SalesPoint" } }
+        hours: { type: array, items: { $ref: "#/components/schemas/HourCount" } }
+        products: { type: array, items: { $ref: "#/components/schemas/ProductSales" } }
+    SalesPoint:
+      type: object
+      required: [day, orders, sales]
+      properties:
+        day: { type: string }
+        orders: { type: integer }
+        sales: { type: number }
+    HourCount:
+      type: object
+      required: [weekday, hour, total]
+      properties:
+        weekday: { type: integer }
+        hour: { type: integer }
+        total: { type: integer }
+    ProductSales:
+      type: object
+      required: [name, quantity, sales]
+      properties:
+        name: { type: string }
+        quantity: { type: integer }
+        sales: { type: number }
+    Reward:
+      type: object
+      required: [reward_id, name, description, image_url, cost, is_active]
+      properties:
+        reward_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        image_url: { type: [string, "null"] }
+        cost: { type: integer }
+        is_active: { type: boolean }
+    RewardInput:
+      type: object
+      required: [name, description, image_url, cost, is_active]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        image_url: { type: [string, "null"] }
+        cost: { type: integer }
+        is_active: { type: boolean }
+    LoyaltyProgram:
+      type: object
+      required: [is_active, earn_rule, amount_per_stamp, icon, rewards]
+      properties:
+        is_active: { type: boolean }
+        earn_rule: { $ref: "#/components/schemas/EarnRule" }
+        amount_per_stamp: { type: [number, "null"] }
+        icon: { $ref: "#/components/schemas/LoyaltyIcon" }
+        rewards: { type: array, items: { $ref: "#/components/schemas/Reward" } }
+    LoyaltySettings:
+      type: object
+      required: [is_active, earn_rule, amount_per_stamp, icon, daily_limit, rewards]
+      properties:
+        is_active: { type: boolean }
+        earn_rule: { $ref: "#/components/schemas/EarnRule" }
+        amount_per_stamp: { type: [number, "null"] }
+        icon: { $ref: "#/components/schemas/LoyaltyIcon" }
+        daily_limit: { type: integer }
+        rewards: { type: array, items: { $ref: "#/components/schemas/Reward" } }
+    LoyaltySettingsInput:
+      type: object
+      required: [is_active, earn_rule, amount_per_stamp, icon, daily_limit]
+      properties:
+        is_active: { type: boolean }
+        earn_rule: { $ref: "#/components/schemas/EarnRule" }
+        amount_per_stamp: { type: [number, "null"] }
+        icon: { $ref: "#/components/schemas/LoyaltyIcon" }
+        daily_limit: { type: integer }
+    LoyaltyMovement:
+      type: object
+      required: [delta, reason, detail, created_at]
+      properties:
+        delta: { type: integer }
+        reason: { type: string, enum: [order, visit, redeem, adjust] }
+        detail: { type: string }
+        created_at: { type: string, format: date-time }
+    LoyaltyCard:
+      type: object
+      required: [balance, lifetime, goal, next_reward, program, history]
+      properties:
+        balance: { type: integer }
+        lifetime: { type: integer }
+        goal: { type: [integer, "null"] }
+        next_reward: { type: [string, "null"] }
+        program: { $ref: "#/components/schemas/LoyaltyProgram" }
+        history: { type: array, items: { $ref: "#/components/schemas/LoyaltyMovement" } }
+    LoyaltyCodeInput:
+      type: object
+      required: [reward_id]
+      properties:
+        reward_id: { type: [string, "null"] }
+    LoyaltyCode:
+      type: object
+      required: [code, expires_at, reward_id]
+      properties:
+        code: { type: string }
+        expires_at: { type: string, format: date-time }
+        reward_id: { type: [string, "null"] }
+    LoyaltyCodeInfo:
+      type: object
+      required: [code, customer_name, balance, reward_name, cost, needs_amount, already_earned, expires_at]
+      properties:
+        code: { type: string }
+        customer_name: { type: string }
+        balance: { type: integer }
+        reward_name: { type: [string, "null"] }
+        cost: { type: [integer, "null"] }
+        needs_amount: { type: boolean }
+        already_earned: { type: boolean }
+        expires_at: { type: string, format: date-time }
+    LoyaltyUseInput:
+      type: object
+      required: [amount]
+      properties:
+        amount: { type: [number, "null"] }
+    LoyaltyReceipt:
+      type: object
+      required: [customer_name, stamps, balance, reward_name]
+      properties:
+        customer_name: { type: string }
+        stamps: { type: integer }
+        balance: { type: integer }
+        reward_name: { type: [string, "null"] }
+    LoyaltyMember:
+      type: object
+      required: [customer_id, customer_name, balance, lifetime, joined_at, last_movement]
+      properties:
+        customer_id: { type: string }
+        customer_name: { type: string }
+        balance: { type: integer }
+        lifetime: { type: integer }
+        joined_at: { type: string, format: date-time }
+        last_movement: { type: [string, "null"], format: date-time }
+    LoyaltyAdjustInput:
+      type: object
+      required: [delta, detail]
+      properties:
+        delta: { type: integer }
+        detail: { type: string }
+    LoyaltySummary:
+      type: object
+      required: [days, members, new_members, stamps, redeemed, rewards]
+      properties:
+        days: { type: integer }
+        members: { type: integer }
+        new_members: { type: integer }
+        stamps: { type: integer }
+        redeemed: { type: integer }
+        rewards: { type: array, items: { $ref: "#/components/schemas/RewardCount" } }
+    RewardCount:
+      type: object
+      required: [name, total]
+      properties:
+        name: { type: string }
+        total: { type: integer }
+    NetworkCard:
+      type: object
+      required: [tenant_id, balance, goal, next_reward, icon, last_movement]
+      properties:
+        tenant_id: { type: string }
+        balance: { type: integer }
+        goal: { type: [integer, "null"] }
+        next_reward: { type: [string, "null"] }
+        icon: { $ref: "#/components/schemas/LoyaltyIcon" }
+        last_movement: { type: [string, "null"], format: date-time }
+    MediaFile:
+      type: object
+      required: [file_id, kind, title, url, small_url, bytes, width, height, created_at]
+      properties:
+        file_id: { type: string }
+        kind: { $ref: "#/components/schemas/MediaKind" }
+        title: { type: string }
+        url: { type: string }
+        small_url: { type: [string, "null"] }
+        bytes: { type: integer }
+        width: { type: [integer, "null"] }
+        height: { type: [integer, "null"] }
+        created_at: { type: string, format: date-time }
+    MediaLibrary:
+      type: object
+      required: [files, used_bytes, limit_bytes]
+      properties:
+        files: { type: array, items: { $ref: "#/components/schemas/MediaFile" } }
+        used_bytes: { type: integer }
+        limit_bytes: { type: integer }
+    Insights:
+      type: object
+      required: [days, visits, directions, whatsapp, reservations, series, hours, products, searches]
+      properties:
+        days: { type: integer }
+        visits: { type: integer }
+        directions: { type: integer }
+        whatsapp: { type: integer }
+        reservations: { type: integer }
+        series: { type: array, items: { $ref: "#/components/schemas/VisitPoint" } }
+        hours: { type: array, items: { $ref: "#/components/schemas/HourCount" } }
+        products: { type: array, items: { $ref: "#/components/schemas/ProductInterest" } }
+        searches: { type: array, items: { $ref: "#/components/schemas/SearchTerm" } }
+    VisitPoint:
+      type: object
+      required: [day, total]
+      properties:
+        day: { type: string }
+        total: { type: integer }
+    ProductInterest:
+      type: object
+      required: [name, views, carts]
+      properties:
+        name: { type: string }
+        views: { type: integer }
+        carts: { type: integer }
+    SearchTerm:
+      type: object
+      required: [term, total, found]
+      properties:
+        term: { type: string }
+        total: { type: integer }
+        found: { type: boolean }
+    NetworkDemand:
+      type: object
+      required: [days, visits, series, hours, searches, businesses]
+      properties:
+        days: { type: integer }
+        visits: { type: integer }
+        series: { type: array, items: { $ref: "#/components/schemas/VisitPoint" } }
+        hours: { type: array, items: { $ref: "#/components/schemas/HourCount" } }
+        searches: { type: array, items: { $ref: "#/components/schemas/SearchTerm" } }
+        businesses: { type: array, items: { $ref: "#/components/schemas/BusinessDemand" } }
+    BusinessDemand:
+      type: object
+      required: [tenant_id, visits, directions, whatsapp, carts]
+      properties:
+        tenant_id: { type: string }
+        visits: { type: integer }
+        directions: { type: integer }
+        whatsapp: { type: integer }
+        carts: { type: integer }
+    NetworkReservation:
+      allOf:
+        - $ref: "#/components/schemas/Reservation"
+        - type: object
+          required: [tenant_id]
+          properties:
+            tenant_id: { type: string }
+    NetworkOrder:
+      allOf:
+        - $ref: "#/components/schemas/Order"
+        - type: object
+          required: [tenant_id]
+          properties:
+            tenant_id: { type: string }

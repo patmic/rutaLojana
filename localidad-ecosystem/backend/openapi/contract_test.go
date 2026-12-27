@@ -12,6 +12,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	catalog "localidad/backend/services/catalog-service/api"
+	loyalty "localidad/backend/services/loyalty-service/api"
+	media "localidad/backend/services/media-service/api"
 	observability "localidad/backend/services/observability-service/api"
 	orders "localidad/backend/services/orders-service/api"
 	promos "localidad/backend/services/promos-service/api"
@@ -48,6 +50,8 @@ func TestRoutesMatchContract(t *testing.T) {
 		promos.New(nil, tokens).Routes,
 		reservations.New(nil, tokens, nil).Routes,
 		orders.New(nil, tokens, nil, "").Routes,
+		loyalty.New(nil, tokens, nil, "").Routes,
+		media.New(nil, tokens, "", 0).Routes,
 		observability.New(nil, tokens, nil, observability.Config{}).Routes,
 	} {
 		root.Group(routes)

@@ -1,17 +1,18 @@
-import type { Theme } from "@localidad/api-sdk";
+import { smallUrl, type Theme } from "@localidad/api-sdk";
 import {
   Button,
-  Card,
+  cx,
   Notice,
   SelectField,
-  TextArea,
   TextField,
+  toast,
   useAction,
   useReadOnly,
 } from "@localidad/design-system";
 import { fontOptions, loadFonts, templates } from "@localidad/theme-templates";
 import { useEffect, useState, type FormEvent } from "react";
-import { orNull, type SectionProps } from "../shared";
+import { MediaField } from "../media";
+import { orNull, Panel, Title, type SectionProps } from "../shared";
 
 const colorLabels = {
   primary: "Principal",
@@ -36,17 +37,13 @@ function contrast(a: string, b: string) {
 }
 
 export function Appearance({ client, tenant, onTenant }: SectionProps) {
-  const readOnly = useReadOnly();
   const [theme, setTheme] = useState<Theme>(tenant.theme);
   const [hero, setHero] = useState(tenant.content.hero);
-  const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
+  const readOnly = useReadOnly();
   useEffect(() => loadFonts(theme), [theme]);
 
-  const change = (next: Partial<Theme>) => {
-    setTheme((t) => ({ ...t, ...next }));
-    setSaved(false);
-  };
+  const change = (next: Partial<Theme>) => setTheme((t) => ({ ...t, ...next }));
   const setColor = (key: keyof typeof colorLabels, value: string) => {
     const colors = { ...theme.colors, [key]: value };
     // El texto sobre el color principal se elige solo, el que mejor se lea.
@@ -71,186 +68,267 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
           { params: { tenant: tenant.tenant_id } },
         ),
       );
-      setSaved(true);
+      toast("Apariencia guardada");
     });
   };
 
   return (
-    <form onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
-      <div className="grid gap-5">
-        <Card className="grid gap-4">
-          <h2 className="text-xl font-bold">Portada</h2>
-          <TextField
-            label="Título"
-            required
-            maxLength={120}
-            value={hero.title}
-            onChange={(e) => {
-              setHero({ ...hero, title: e.target.value });
-              setSaved(false);
-            }}
-          />
-          <TextArea
-            label="Subtítulo"
-            maxLength={240}
-            rows={2}
-            value={hero.subtitle}
-            onChange={(e) => {
-              setHero({ ...hero, subtitle: e.target.value });
-              setSaved(false);
-            }}
-          />
-        </Card>
-        <Card className="grid gap-4">
-          <h2 className="text-xl font-bold">Colores</h2>
-          <div className="flex flex-wrap gap-2">
-            {templates.map((t) => (
-              <Button
-                key={t.template_id}
-                variant="secondary"
-                size="sm"
-                onClick={() => change(t.config.theme as Theme)}
-              >
-                Usar {t.name}
-              </Button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(Object.keys(colorLabels) as (keyof typeof colorLabels)[]).map((key) => (
-              <label key={key} className="grid gap-1 text-sm font-semibold">
-                {colorLabels[key]}
-                <input
-                  type="color"
-                  disabled={readOnly}
-                  value={c[key]}
-                  onChange={(e) => setColor(key, e.target.value.toUpperCase())}
-                  className="h-11 w-full cursor-pointer rounded-control border border-line bg-surface p-1"
-                />
-              </label>
-            ))}
-          </div>
-          {hardToRead && (
-            <Notice tone="warn">
-              El texto se leería con dificultad sobre estos fondos. Prueba con más contraste.
-            </Notice>
-          )}
-        </Card>
-        <Card className="grid gap-4 sm:grid-cols-2">
-          <h2 className="text-xl font-bold sm:col-span-2">Letra y movimiento</h2>
-          <SelectField
-            label="Letra de títulos"
-            value={theme.fonts.heading}
-            onChange={(e) => change({ fonts: { ...theme.fonts, heading: e.target.value } })}
-          >
-            {fontOptions.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </SelectField>
-          <SelectField
-            label="Letra de textos"
-            value={theme.fonts.body}
-            onChange={(e) => change({ fonts: { ...theme.fonts, body: e.target.value } })}
-          >
-            {fontOptions.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </SelectField>
-          <SelectField
-            label="Esquinas"
-            value={theme.radius}
-            onChange={(e) => change({ radius: e.target.value })}
-          >
-            {[...new Set(["0rem", "0.25rem", "0.5rem", "1rem", "1.5rem", theme.radius])].map(
-              (r) => (
-                <option key={r} value={r}>
-                  {r === "0rem" ? "Rectas" : `Redondeo ${r.replace("rem", "")}`}
-                </option>
-              ),
-            )}
-          </SelectField>
-          <SelectField
-            label="Estilo de animación"
-            value={theme.motion.preset}
-            onChange={(e) =>
-              change({
-                motion: { ...theme.motion, preset: e.target.value as Theme["motion"]["preset"] },
-              })
-            }
-          >
-            <option value="suave">Suave</option>
-            <option value="energico">Enérgico</option>
-            <option value="sutil">Sutil</option>
-          </SelectField>
-          <SelectField
-            label="Portada al desplazarse"
-            value={theme.motion.scroll}
-            onChange={(e) =>
-              change({
-                motion: { ...theme.motion, scroll: e.target.value as Theme["motion"]["scroll"] },
-              })
-            }
-          >
-            <option value="parallax">Capas en profundidad</option>
-            <option value="fade-up">Sube y se desvanece</option>
-            <option value="fade">Se desvanece</option>
-          </SelectField>
-          <TextField
-            label="Animación Lottie (opcional)"
-            type="url"
-            placeholder="https://…/animacion.json"
-            value={theme.motion.lottie ?? ""}
-            onChange={(e) =>
-              change({ motion: { ...theme.motion, lottie: orNull(e.target.value) } })
-            }
-          />
-        </Card>
-        {error && <Notice tone="bad">{error}</Notice>}
-        {saved && <Notice tone="good">Apariencia guardada. Tus clientes ya la ven.</Notice>}
-        <Button type="submit" busy={busy} className="justify-self-start">
-          Guardar apariencia
-        </Button>
-      </div>
-      <div
-        className="overflow-hidden border shadow-sm lg:sticky lg:top-4"
-        style={{
-          borderRadius: theme.radius,
-          background: c.background,
-          color: c.text,
-          borderColor: c.border,
-          fontFamily: `"${theme.fonts.body}", system-ui`,
-        }}
+    <form onSubmit={submit} className="grid grid-cols-1 gap-5">
+      <Title
+        actions={
+          <Button type="submit" busy={busy}>
+            Guardar apariencia
+          </Button>
+        }
       >
-        <div className="grid gap-2 p-5" style={{ background: c.primary, color: c.onPrimary }}>
-          <p
-            className="text-3xl font-bold leading-tight"
-            style={{ fontFamily: `"${theme.fonts.heading}", system-ui` }}
-          >
-            {hero.title || "Título"}
-          </p>
-          <p>{hero.subtitle}</p>
+        Apariencia
+      </Title>
+      {error && <Notice tone="bad">{error}</Notice>}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid gap-5">
+          <Panel title="Portada" hint="Lo primero que ven tus clientes.">
+            <MediaField
+              client={client}
+              kind="photo"
+              label="Foto"
+              value={hero.image_url ?? null}
+              onChange={(image_url) => setHero({ ...hero, image_url, image_credit: "" })}
+            />
+            <TextField
+              label="Frase corta"
+              hint="Una línea que dé ganas de ir."
+              maxLength={240}
+              value={hero.subtitle}
+              onChange={(e) => setHero({ ...hero, subtitle: e.target.value })}
+            />
+          </Panel>
+          <Panel title="Estilo" hint="Elige uno y ajústalo si quieres.">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {templates.map((t) => {
+                const s = t.config.theme as Theme;
+                const on = s.dataTheme === theme.dataTheme;
+                return (
+                  <button
+                    key={t.template_id}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={readOnly}
+                    onClick={() => change(s)}
+                    className={cx(
+                      "overflow-hidden rounded-control border-2 text-left transition-transform duration-150 ease-ui active:scale-[0.97]",
+                      on ? "border-primary" : "border-line",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-16 items-end gap-1.5 p-2.5"
+                      style={{ background: s.colors.background }}
+                    >
+                      {[s.colors.primary, s.colors.accent, s.colors.text].map((x) => (
+                        <span key={x} className="size-6 rounded-full" style={{ background: x }} />
+                      ))}
+                    </span>
+                    <span className="block px-3 py-2 font-semibold">{t.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Panel>
+          <Panel title="Colores">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(Object.keys(colorLabels) as (keyof typeof colorLabels)[]).map((key) => (
+                <label key={key} className="grid gap-1 text-sm font-semibold">
+                  {colorLabels[key]}
+                  <input
+                    type="color"
+                    disabled={readOnly}
+                    value={c[key]}
+                    onChange={(e) => setColor(key, e.target.value.toUpperCase())}
+                    className="h-11 w-full cursor-pointer rounded-control border border-line bg-surface p-1"
+                  />
+                </label>
+              ))}
+            </div>
+            {hardToRead && (
+              <Notice tone="warn">
+                El texto se leería con dificultad sobre estos fondos. Prueba con más contraste.
+              </Notice>
+            )}
+          </Panel>
+          <Panel title="Letra y movimiento">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Letra de títulos"
+                value={theme.fonts.heading}
+                onChange={(e) => change({ fonts: { ...theme.fonts, heading: e.target.value } })}
+              >
+                {fontOptions.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </SelectField>
+              <SelectField
+                label="Letra de textos"
+                value={theme.fonts.body}
+                onChange={(e) => change({ fonts: { ...theme.fonts, body: e.target.value } })}
+              >
+                {fontOptions.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </SelectField>
+              <SelectField
+                label="Esquinas"
+                value={theme.radius}
+                onChange={(e) => change({ radius: e.target.value })}
+              >
+                {Object.entries({
+                  ...radii,
+                  [theme.radius]: radii[theme.radius] ?? "A medida",
+                }).map(([r, name]) => (
+                  <option key={r} value={r}>
+                    {name}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                label="Ambiente de la portada"
+                value={theme.scene ?? "montanas"}
+                onChange={(e) => change({ scene: e.target.value as Theme["scene"] })}
+              >
+                {Object.entries(scenes).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                label="Movimiento"
+                value={theme.motion.preset}
+                onChange={(e) =>
+                  change({
+                    motion: {
+                      ...theme.motion,
+                      preset: e.target.value as Theme["motion"]["preset"],
+                    },
+                  })
+                }
+              >
+                <option value="suave">Suave</option>
+                <option value="energico">Enérgico</option>
+                <option value="sutil">Sutil</option>
+              </SelectField>
+              <SelectField
+                label="Portada al bajar"
+                value={theme.motion.scroll}
+                onChange={(e) =>
+                  change({
+                    motion: {
+                      ...theme.motion,
+                      scroll: e.target.value as Theme["motion"]["scroll"],
+                    },
+                  })
+                }
+              >
+                <option value="parallax">Capas en profundidad</option>
+                <option value="fade-up">Sube y se desvanece</option>
+                <option value="fade">Se desvanece</option>
+              </SelectField>
+              <TextField
+                label="Animación Lottie (opcional)"
+                type="url"
+                placeholder="https://…/animacion.json"
+                fieldClass="sm:col-span-2"
+                value={theme.motion.lottie ?? ""}
+                onChange={(e) =>
+                  change({ motion: { ...theme.motion, lottie: orNull(e.target.value) } })
+                }
+              />
+            </div>
+          </Panel>
         </div>
-        <div className="p-4">
-          <div
-            className="border p-4"
-            style={{ background: c.surface, borderColor: c.border, borderRadius: theme.radius }}
-          >
-            <p className="font-bold" style={{ fontFamily: `"${theme.fonts.heading}", system-ui` }}>
-              Plato de ejemplo
-            </p>
-            <p style={{ color: c.muted }}>Así se ve la descripción.</p>
-            <p
-              className="mt-2 inline-block px-3 py-1.5 font-semibold"
-              style={{
-                background: c.primary,
-                color: c.onPrimary,
-                borderRadius: `min(${theme.radius}, .9rem)`,
-              }}
-            >
-              Agregar
-            </p>
-          </div>
-        </div>
+        <Preview theme={theme} hero={hero} name={tenant.display_name} />
       </div>
     </form>
+  );
+}
+
+const radii: Record<string, string> = {
+  "0rem": "Rectas",
+  "0.375rem": "Apenas redondas",
+  "0.75rem": "Redondas",
+  "1.25rem": "Muy redondas",
+};
+const scenes: Record<NonNullable<Theme["scene"]>, string> = {
+  montanas: "Montañas de Loja",
+  brasas: "Brasas que suben",
+  vapor: "Vapor de café",
+  noche: "Luces de la ciudad",
+  azucar: "Azúcar en el aire",
+  mantel: "Sin efectos",
+};
+
+/** Cómo se verá en un celular, antes de guardar. */
+function Preview({
+  theme,
+  hero,
+  name,
+}: {
+  theme: Theme;
+  hero: { subtitle: string; image_url?: string | null };
+  name: string;
+}) {
+  const c = theme.colors;
+  const heading = { fontFamily: `"${theme.fonts.heading}", system-ui` };
+  return (
+    <div
+      aria-label="Vista previa"
+      role="img"
+      className="overflow-hidden rounded-[2rem] border-8 border-ink shadow-float lg:sticky lg:top-6"
+      style={{
+        background: c.background,
+        color: c.text,
+        fontFamily: `"${theme.fonts.body}", system-ui`,
+      }}
+    >
+      <div
+        className="relative grid h-60 content-end gap-1 bg-cover bg-center p-4"
+        style={
+          hero.image_url
+            ? {
+                backgroundImage: `linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.1)), url("${smallUrl(hero.image_url)}")`,
+                color: "#fff",
+              }
+            : { background: c.primary, color: c.onPrimary }
+        }
+      >
+        <p className="text-3xl font-bold leading-none" style={heading}>
+          {name}
+        </p>
+        <p className="leading-snug">{hero.subtitle}</p>
+      </div>
+      <div className="grid gap-3 p-4">
+        <p className="text-xl font-bold" style={heading}>
+          Platos fuertes
+        </p>
+        <div
+          className="border p-3"
+          style={{ background: c.surface, borderColor: c.border, borderRadius: theme.radius }}
+        >
+          <p className="font-bold">Plato de ejemplo</p>
+          <p className="text-sm" style={{ color: c.muted }}>
+            Así se ve la descripción.
+          </p>
+          <p
+            className="mt-3 px-3 py-2 text-center font-semibold"
+            style={{
+              background: c.primary,
+              color: c.onPrimary,
+              borderRadius: `min(${theme.radius}, .9rem)`,
+            }}
+          >
+            Agregar
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }

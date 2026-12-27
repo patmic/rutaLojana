@@ -64,13 +64,14 @@ func (a *API) demoLogin(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
-		u, err := db.One[account](ctx, tx, accountQuery+` AND lower(email) = ANY($2)`, in.Email, accounts)
+		u, err := db.One[account](ctx, tx, `SELECT `+userCols+` FROM tenancy.users
+			WHERE lower(email) = lower($1) AND is_active AND lower(email) = ANY($2)`, in.Email, accounts)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return tokenResponse{}, httpx.NewError(http.StatusForbidden, "forbidden", "Esta cuenta no tiene acceso rápido.")
 		}
 		if err != nil {
 			return tokenResponse{}, err
 		}
-		return a.session(ctx, tx, u)
+		return a.panelSession(ctx, tx, u)
 	})
 }

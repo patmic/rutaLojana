@@ -1,44 +1,174 @@
-import { siteUrl, type TenantDetail } from "@localidad/api-sdk";
-import {
-  Badge,
-  buttonClass,
-  LoadError,
-  Notice,
-  ReadOnly,
-  Skeleton,
-  Tabs,
-  useAsync,
-} from "@localidad/design-system";
+import { siteUrl, type Order, type Reservation, type TenantDetail } from "@localidad/api-sdk";
+import { Badge, LoadError, Notice, ReadOnly, Skeleton, useAsync } from "@localidad/design-system";
 import type { AdminContext } from "@localidad/site-kit/admin";
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import { useMemo, useState, type ComponentType } from "react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChefHat,
+  ExternalLink,
+  Gift,
+  House,
+  Palette,
+  ReceiptText,
+  Settings2,
+  Store,
+  Tag,
+  UserRound,
+  UsersRound,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { Layout } from "./Layout";
+import { useOrders, useReservations } from "./live";
 import { businessHref } from "./route";
+import { AccountSection } from "./sections/Account";
 import { Appearance } from "./sections/Appearance";
 import { Customers } from "./sections/Customers";
+import { Home } from "./sections/Home";
+import { Kitchen } from "./sections/Kitchen";
+import { Loyalty } from "./sections/Loyalty";
 import { Menu } from "./sections/Menu";
 import { Orders } from "./sections/Orders";
+import { Places } from "./sections/Places";
 import { Platform } from "./sections/Platform";
-import { ProfileSection } from "./sections/ProfileSection";
 import { Promos } from "./sections/Promos";
 import { Reservations } from "./sections/Reservations";
-import { tenantStatus, type SectionProps } from "./shared";
+import { Staff } from "./sections/Staff";
+import { isoDay, tenantStatus, type SectionProps } from "./shared";
 
-const sections: {
+export interface LiveProps extends SectionProps {
+  orders: ReturnType<typeof useOrders>;
+  reservations: ReturnType<typeof useReservations>;
+}
+
+type Who = "manager" | "salon" | "cocina" | "superadmin";
+interface Section {
   key: string;
   label: string;
+  icon: LucideIcon;
+  group: string;
   module?: string;
-  superadmin?: boolean;
-  View: ComponentType<SectionProps>;
-}[] = [
-  { key: "pedidos", label: "Pedidos", module: "orders", View: Orders },
-  { key: "reservas", label: "Reservas", module: "reservations", View: Reservations },
-  { key: "carta", label: "Carta", module: "catalog", View: Menu },
-  { key: "promociones", label: "Promociones", module: "promos", View: Promos },
-  { key: "clientes", label: "Clientes", View: Customers },
-  { key: "datos", label: "Datos y ubicación", View: ProfileSection },
-  { key: "apariencia", label: "Apariencia", View: Appearance },
-  { key: "plataforma", label: "Estado y módulos", superadmin: true, View: Platform },
+  who: Who[];
+  View: ComponentType<LiveProps>;
+}
+
+const day = "El día a día";
+const business = "Mi negocio";
+const sections: Section[] = [
+  { key: "inicio", label: "Inicio", icon: House, group: "", who: ["manager"], View: Home },
+  {
+    key: "pedidos",
+    label: "Pedidos",
+    icon: ReceiptText,
+    group: day,
+    module: "orders",
+    who: ["manager", "salon"],
+    View: Orders,
+  },
+  {
+    key: "cocina",
+    label: "Cocina",
+    icon: ChefHat,
+    group: day,
+    module: "orders",
+    who: ["manager", "cocina"],
+    View: Kitchen,
+  },
+  {
+    key: "reservas",
+    label: "Reservas",
+    icon: CalendarDays,
+    group: day,
+    module: "reservations",
+    who: ["manager", "salon"],
+    View: Reservations,
+  },
+  {
+    key: "premios",
+    label: "Premios",
+    icon: Gift,
+    group: day,
+    module: "loyalty",
+    who: ["manager", "salon"],
+    View: Loyalty,
+  },
+  {
+    key: "carta",
+    label: "Carta",
+    icon: UtensilsCrossed,
+    group: business,
+    module: "catalog",
+    who: ["manager"],
+    View: Menu,
+  },
+  {
+    key: "promociones",
+    label: "Promociones",
+    icon: Tag,
+    group: business,
+    module: "promos",
+    who: ["manager"],
+    View: Promos,
+  },
+  {
+    key: "clientes",
+    label: "Clientes",
+    icon: UsersRound,
+    group: business,
+    who: ["manager"],
+    View: Customers,
+  },
+  {
+    key: "apariencia",
+    label: "Apariencia",
+    icon: Palette,
+    group: business,
+    who: ["manager"],
+    View: Appearance,
+  },
+  {
+    key: "local",
+    label: "Local y horarios",
+    icon: Store,
+    group: business,
+    who: ["manager"],
+    View: Places,
+  },
+  {
+    key: "equipo",
+    label: "Equipo",
+    icon: UserRound,
+    group: business,
+    who: ["manager"],
+    View: Staff,
+  },
+  {
+    key: "cuenta",
+    label: "Mi cuenta",
+    icon: Settings2,
+    group: business,
+    who: ["manager", "salon", "cocina"],
+    View: AccountSection,
+  },
+  {
+    key: "plataforma",
+    label: "Plataforma",
+    icon: Settings2,
+    group: "Ruta Lojana",
+    who: ["superadmin"],
+    View: Platform,
+  },
 ];
+
+const waitingOrders = (list?: Order[]) => list?.filter((o) => o.status === "pending").length;
+const waitingReservations = (list?: Reservation[]) =>
+  list?.filter((r) => r.status === "pending" && isoDay(new Date(r.reserved_for)) >= isoDay())
+    .length;
+const inKitchen = (list?: Order[]) =>
+  list?.filter(
+    (o) => o.status !== "pending" && o.status !== "cancelled" && o.kitchen_status === "queued",
+  ).length;
 
 export function Business({
   ctx,
@@ -56,58 +186,97 @@ export function Business({
   );
   const [saved, setSaved] = useState<TenantDetail>();
   const tenant = saved ?? loaded.data;
-  if (loaded.error && !tenant) return <LoadError error={loaded.error} retry={loaded.reload} />;
-  if (!tenant) return <Skeleton className="h-60" />;
 
-  const superadmin = ctx.user.role === "superadmin";
+  const { role, job } = ctx.user;
+  const superadmin = role === "superadmin";
+  const who: Who[] = superadmin
+    ? ["manager", "superadmin"]
+    : role === "tenant_admin"
+      ? ["manager"]
+      : [job === "cocina" ? "cocina" : "salon"];
+  const has = (m: string) => !!tenant?.modules.includes(m);
+  const orders = useOrders(client, has("orders"));
+  const reservations = useReservations(client, has("reservations") && job !== "cocina");
+
+  const pending = waitingOrders(orders.data);
+  useEffect(() => {
+    if (tenant) document.title = `${pending ? `(${pending}) ` : ""}${tenant.display_name} | Panel`;
+  }, [tenant, pending]);
+
+  if (loaded.error && !tenant)
+    return (
+      <main className="p-6">
+        <LoadError error={loaded.error} retry={loaded.reload} />
+      </main>
+    );
+  if (!tenant)
+    return (
+      <main className="p-6">
+        <Skeleton className="h-60" />
+      </main>
+    );
+
   const available = sections.filter(
-    (s) => (!s.superadmin || superadmin) && (!s.module || tenant.modules.includes(s.module)),
+    (s) => s.who.some((x) => who.includes(x)) && (!s.module || has(s.module)),
   );
   const current = available.find((s) => s.key === section) ?? available[0]!;
+  const counts: Record<string, number | undefined> = {
+    pedidos: pending,
+    cocina: inKitchen(orders.data),
+    reservas: waitingReservations(reservations.data),
+  };
   const [status, tone] = tenantStatus[tenant.status];
+  const link =
+    "inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline";
   return (
-    <div className="grid grid-cols-1 gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        {superadmin && (
-          <a
-            href="#/"
-            aria-label="Volver a los negocios"
-            className={buttonClass("secondary", "md", "px-3")}
-          >
-            <ArrowLeft aria-hidden="true" className="size-5" />
-          </a>
-        )}
-        <h1 className="mr-auto text-3xl font-bold">{tenant.display_name}</h1>
-        {tenant.status === "active" ? (
-          <a
-            href={siteUrl(tenant)}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClass("secondary")}
-          >
-            Ver sitio <ExternalLink aria-hidden="true" className="size-4" />
-          </a>
-        ) : (
-          <Badge tone={tone}>{status}</Badge>
-        )}
-      </div>
+    <Layout
+      ctx={ctx}
+      title={tenant.display_name}
+      current={current.key}
+      nav={available.map(({ key, label, icon, group }) => ({
+        key,
+        label,
+        icon,
+        group,
+        href: businessHref(tenantId, key),
+        count: counts[key],
+      }))}
+      top={
+        <span className="flex shrink-0 flex-wrap items-center gap-x-4">
+          {superadmin && (
+            <a href="#/" className={link}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Negocios
+            </a>
+          )}
+          {tenant.status === "active" ? (
+            <a href={siteUrl(tenant)} target="_blank" rel="noreferrer" className={link}>
+              Ver sitio <ExternalLink aria-hidden="true" className="size-4" />
+            </a>
+          ) : (
+            <Badge tone={tone}>{status}</Badge>
+          )}
+        </span>
+      }
+    >
       {tenant.status !== "active" && (
-        <Notice tone="warn">
-          El sitio no está visible para los clientes.
-          {!superadmin && " Puedes consultar tus datos, pero no hacer cambios."}
-        </Notice>
+        <div className="mb-5">
+          <Notice tone="warn">
+            El sitio no está visible para los clientes.
+            {!superadmin && " Puedes consultar tus datos, pero no hacer cambios."}
+          </Notice>
+        </div>
       )}
-      <Tabs
-        label="Secciones"
-        tabs={available}
-        value={current.key}
-        onChange={(k) => {
-          location.hash = businessHref(tenantId, k);
-        }}
-      />
       <ReadOnly value={tenant.status !== "active" && !superadmin}>
-        <current.View ctx={ctx} client={client} tenant={tenant} onTenant={setSaved} />
+        <current.View
+          key={current.key}
+          ctx={ctx}
+          client={client}
+          tenant={tenant}
+          onTenant={setSaved}
+          orders={orders}
+          reservations={reservations}
+        />
       </ReadOnly>
-    </div>
+    </Layout>
   );
 }

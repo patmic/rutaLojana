@@ -20,6 +20,18 @@ export function registerModules(session: SiteSession) {
   );
 }
 
+/** Trae los módulos cuando la página ya está quieta: las pestañas abren al toque. */
+export function preloadModules(session: SiteSession) {
+  const { saveData } = (navigator as { connection?: { saveData?: boolean } }).connection ?? {};
+  if (saveData) return;
+  const timer = setTimeout(() => {
+    for (const { key } of session.site.modules) {
+      void loadRemote(`${remoteName(key)}/App`).catch(() => {});
+    }
+  }, 2500);
+  return () => clearTimeout(timer);
+}
+
 function lazyRemote(key: ModuleKey, session: SiteSession) {
   return lazy(async () => {
     const start = performance.now();
@@ -46,16 +58,22 @@ export function RemoteModule({
   moduleKey,
   name,
   session,
+  quiet,
+  onReady,
 }: {
   moduleKey: ModuleKey;
   name: string;
   session: SiteSession;
+  /** Contenido extra: mientras carga no reserva espacio. */
+  quiet?: boolean;
+  onReady?: () => void;
 }) {
   const [App, setApp] = useState(() => lazyRemote(moduleKey, session));
   return (
     <ErrorBoundary
       name={name.toLowerCase()}
       onError={(e) => {
+        onReady?.();
         if (!(e instanceof RemoteLoadError)) session.telemetry.error(e, moduleName(moduleKey));
       }}
       onRetry={() => {
@@ -65,14 +83,16 @@ export function RemoteModule({
     >
       <Suspense
         fallback={
-          <div className="grid gap-3">
-            <Skeleton className="h-24" />
-            <Skeleton className="h-24" />
-          </div>
+          quiet ? null : (
+            <div className="grid gap-3">
+              <Skeleton className="h-24" />
+              <Skeleton className="h-24" />
+            </div>
+          )
         }
       >
         <div data-mfe={moduleName(moduleKey)}>
-          <App session={session} />
+          <App session={session} onReady={onReady} />
         </div>
       </Suspense>
     </ErrorBoundary>

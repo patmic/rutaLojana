@@ -67,6 +67,8 @@ func translate(err error) *Error {
 		switch pg.Code {
 		case "23505":
 			return NewError(http.StatusConflict, "conflict", "Ya existe un registro con esos datos.")
+		case "23P01":
+			return NewError(http.StatusConflict, "conflict", "Ya está ocupado en ese horario. Elige otro.")
 		case "23503":
 			return NewError(http.StatusConflict, "conflict", "El registro está relacionado con otro que no existe o que todavía lo usa.")
 		case "23514", "23502", "22003":
@@ -93,6 +95,10 @@ func Decode(r *http.Request, dst any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
+		var e *Error
+		if errors.As(err, &e) { // un campo que se valida al leerlo
+			return e
+		}
 		return NewError(http.StatusBadRequest, "bad_request", "El cuerpo de la petición no es un JSON válido para esta operación.")
 	}
 	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {

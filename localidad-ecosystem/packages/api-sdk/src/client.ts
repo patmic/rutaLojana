@@ -78,6 +78,12 @@ export class ApiClient {
   async upload<P extends PathsWith<"put">>(path: P, file: Blob, o?: CallOptions) {
     await this.send("PUT", path, { body: file, headers: { "Content-Type": file.type } }, o);
   }
+  /** Sube un archivo y devuelve sus datos. */
+  async uploadNew<P extends PathsWith<"post">>(path: P, file: Blob, o?: CallOptions) {
+    const headers = { "Content-Type": file.type || "application/octet-stream" };
+    const res = await this.send("POST", path, { body: file, headers }, o);
+    return (await res.json()) as Success<Operation<P, "post">>;
+  }
 
   /**
    * Eventos en vivo. Usa fetch porque EventSource no permite encabezados. Se

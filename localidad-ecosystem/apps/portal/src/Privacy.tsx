@@ -1,0 +1,48 @@
+import { Page } from "./Page";
+
+/** Describe lo que el sistema hace de verdad. Si cambia el sistema, cambia aquí. */
+const sections: { title: string; text: string[] }[] = [
+  {
+    title: "Qué guardamos",
+    text: [
+      "Tu correo, nombre y celular, tus pedidos, tus reservas y tus sellos. Nada más.",
+      "No guardamos números de tarjeta ni contraseñas: entras con un código que llega a tu correo.",
+    ],
+  },
+  {
+    title: "Quién los ve",
+    text: [
+      "Cada negocio ve solo a los clientes que le pidieron, le reservaron o tienen su tarjeta de sellos. Usa tu nombre y celular para atenderte.",
+      "No vendemos tus datos ni los usamos para publicidad.",
+    ],
+  },
+  {
+    title: "Qué contamos sin tu nombre",
+    text: [
+      "Contamos cuántas personas miran un plato o buscan algo, para que los negocios sepan qué hace falta en Loja. Ese conteo no dice quién fue.",
+    ],
+  },
+  {
+    title: "Tus derechos",
+    text: [
+      "Puedes corregir tus datos o borrar tu cuenta cuando quieras, en la pestaña Yo. Al borrarla, quitamos tu nombre, correo y celular de los pedidos y reservas anteriores.",
+    ],
+  },
+];
+
+export function Privacy() {
+  return (
+    <Page title="Cómo cuidamos tus datos">
+      {sections.map((s) => (
+        <section key={s.title} className="mt-3 max-w-prose">
+          <h2 className="mb-1 text-xl font-bold">{s.title}</h2>
+          {s.text.map((p) => (
+            <p key={p} className="mb-2">
+              {p}
+            </p>
+          ))}
+        </section>
+      ))}
+    </Page>
+  );
+}

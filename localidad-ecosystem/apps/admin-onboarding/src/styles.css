@@ -1,13 +1,58 @@
 @import "@localidad/design-system/theme.css";
 @source "./";
 
-.rl-pin {
-  display: block;
-  width: 32px;
-  height: 32px;
-  border: 3px solid #fff;
-  border-radius: 50% 50% 50% 4px;
-  background: var(--rl-accent);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
-  transform: rotate(-45deg);
+/* En los paneles cabe más información que en la app del cliente. */
+:root {
+  --rl-size: 100%;
+  --rl-control: 3rem;
+}
+
+/* Letreros de las mesas */
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+.code {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.25rem 1rem;
+  border: 1px dashed var(--rl-border);
+  background: #fff;
+  color: #111;
+  text-align: center;
+  break-inside: avoid;
+}
+.code img {
+  width: 100%;
+  max-width: 9rem;
+  margin-block: 0.35rem;
+}
+.code-name {
+  font-weight: 700;
+}
+.code-label {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.print-only {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  #root,
+  dialog {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  .print-only .codes {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

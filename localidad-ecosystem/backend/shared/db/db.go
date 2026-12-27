@@ -4,7 +4,6 @@ package db
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"time"
 
@@ -12,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"localidad/backend/shared/config"
-	"localidad/backend/shared/httpx"
 )
 
 type DB struct{ Pool *pgxpool.Pool }
@@ -33,9 +31,11 @@ func Open(ctx context.Context) *DB {
 
 func (d *DB) Health(ctx context.Context) error { return d.Pool.Ping(ctx) }
 
-// Scope define qué filas ve la transacción. Sin negocio ni Superadmin, ninguna.
+// Scope define qué filas ve la transacción. Vacío, ninguna. CustomerID deja ver
+// lo de ese cliente en todos los negocios, y va sin TenantID.
 type Scope struct {
 	TenantID   string
+	CustomerID string
 	Superadmin bool
 	Actor      string
 }
@@ -48,26 +48,12 @@ func (d *DB) Tx(ctx context.Context, s Scope, fn func(pgx.Tx) error) error {
 			role = "superadmin"
 		}
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true),
-			set_config('app.role', $2, true), set_config('app.actor', $3, true)`, s.TenantID, role, s.Actor); err != nil {
+			set_config('app.role', $2, true), set_config('app.actor', $3, true),
+			set_config('app.customer_id', $4, true)`, s.TenantID, role, s.Actor, s.CustomerID); err != nil {
 			return err
 		}
 		return fn(tx)
 	})
-}
-
-// CustomerBlocked dice si el negocio de la transacción bloqueó a ese cliente. Se consulta
-// en cada operación porque la sesión del cliente sigue vigente después del bloqueo.
-func CustomerBlocked(ctx context.Context, tx pgx.Tx, customerID string) (blocked bool, err error) {
-	err = tx.QueryRow(ctx, `SELECT app.customer_blocked($1::uuid)`, customerID).Scan(&blocked)
-	return blocked, err
-}
-
-func RequireNotBlocked(ctx context.Context, tx pgx.Tx, customerID string) error {
-	blocked, err := CustomerBlocked(ctx, tx, customerID)
-	if err == nil && blocked {
-		return httpx.NewError(http.StatusForbidden, "customer_blocked", "Este negocio no recibe pedidos ni reservas de tu cuenta. Comunícate con el local.")
-	}
-	return err
 }
 
 // List devuelve siempre un arreglo, nunca null, en el JSON.

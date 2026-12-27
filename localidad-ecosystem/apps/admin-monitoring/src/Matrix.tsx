@@ -9,6 +9,7 @@ const columns: { label: string; key?: string; modules: string[] }[] = [
   { label: "Promociones", key: "promos", modules: ["mfe-promos", "promos-service"] },
   { label: "Reservas", key: "reservations", modules: ["mfe-reservations", "reservations-service"] },
   { label: "Pedidos", key: "orders", modules: ["mfe-orders", "orders-service"] },
+  { label: "Premios", key: "loyalty", modules: ["mfe-loyalty", "loyalty-service"] },
 ];
 
 export function Matrix({
@@ -24,7 +25,7 @@ export function Matrix({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[42rem] border-separate border-spacing-1">
+      <table className="w-full min-w-[48rem] border-separate border-spacing-1">
         <thead>
           <tr>
             <th scope="col" className="p-2 text-left">

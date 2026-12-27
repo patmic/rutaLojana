@@ -1,26 +1,131 @@
-import { ApiClient, runtimeConfig, type DemoProfile, type Session } from "@localidad/api-sdk";
-import { Button, Card, cx, Notice, TextField, useAction, useAsync } from "@localidad/design-system";
+import {
+  ApiClient,
+  ApiError,
+  runtimeConfig,
+  type DemoProfile,
+  type Session,
+} from "@localidad/api-sdk";
+import { Button, Notice, TextField, Toaster, useAction, useAsync } from "@localidad/design-system";
 import { Telemetry } from "@localidad/telemetry-sdk";
 import { ArrowRight } from "lucide-react";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { read, Store, write } from "./store";
+
+type Saved = Session & { expires: number };
 
 const KEY = "rl:admin";
+const MINUTE = 60_000;
+/** La sesión dura una hora; con menos de esto se renueva sola mientras se usa. */
+const RENEW_BEFORE = 30 * MINUTE;
+
+const inTab = () => sessionStorage;
+const inDevice = () => localStorage;
+
+/** Sesión del superAdmin, del administrador de un negocio o de su equipo. */
+class AdminSession extends Store {
+  user: Saved | null;
+  notice = "";
+  /** Recordar en este equipo: la tableta de la cocina no pide entrar cada día. */
+  private remember: boolean;
+  private renewing = false;
+
+  constructor(
+    private readonly app: string,
+    private readonly telemetry: Telemetry,
+  ) {
+    super();
+    const saved = read<Saved>(KEY, inTab) ?? read<Saved>(KEY, inDevice);
+    this.remember = read<Saved>(KEY, inDevice) !== null;
+    this.user = saved && saved.expires > Date.now() ? saved : null;
+  }
+
+  client(tenantId?: string) {
+    return new ApiClient({
+      baseUrl: runtimeConfig().apiUrl,
+      tenantId,
+      getToken: () => this.token(),
+      onUnauthorized: () => {
+        this.signOut("Tu sesión terminó. Entra de nuevo.");
+        return false;
+      },
+      onRequest: (r) => this.telemetry.request(this.app, r),
+    });
+  }
+
+  private token() {
+    if (!this.user) return null;
+    if (this.user.expires <= Date.now()) {
+      this.signOut("Tu sesión terminó. Entra de nuevo.");
+      return null;
+    }
+    if (this.user.expires - Date.now() < RENEW_BEFORE) void this.renew();
+    return this.user.access_token;
+  }
+
+  async renew() {
+    if (this.renewing || !this.user || this.user.expires - Date.now() > RENEW_BEFORE) return;
+    this.renewing = true;
+    const { access_token } = this.user;
+    const api = new ApiClient({
+      baseUrl: runtimeConfig().apiUrl,
+      getToken: () => access_token,
+    });
+    try {
+      this.save(await api.post("/api/auth/refresh", undefined));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        this.signOut("Tu sesión terminó. Entra de nuevo.");
+      }
+    } finally {
+      this.renewing = false;
+    }
+  }
+
+  async signIn(email: string, password: string, remember: boolean) {
+    const session = await this.client().post("/api/auth/login", { email, password });
+    this.remember = remember;
+    this.notice = "";
+    this.save(session);
+  }
+
+  demoProfiles() {
+    return this.client().get("/api/auth/demo");
+  }
+
+  async quickSignIn(email: string) {
+    const session = await this.client().post("/api/auth/demo", { email });
+    this.remember = false;
+    this.notice = "";
+    this.save(session);
+  }
+
+  signOut(notice = "") {
+    this.user = null;
+    this.notice = notice;
+    write(KEY, null, inTab);
+    write(KEY, null, inDevice);
+    this.emit();
+  }
+
+  private save(session: Session) {
+    this.user = { ...session, expires: Date.now() + (session.expires_in - 30) * 1000 };
+    write(KEY, this.user, this.remember ? inDevice : inTab);
+    this.emit();
+  }
+}
 
 export interface AdminContext {
   user: Session;
   /** Cliente HTTP; con tenantId opera sobre ese negocio. */
   client: (tenantId?: string) => ApiClient;
   signOut: () => void;
-}
-
-function load(): (Session & { expires: number }) | null {
-  try {
-    const s = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as
-      (Session & { expires: number }) | null;
-    return s && s.expires > Date.now() ? s : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Pide correo y contraseña antes de mostrar un panel. */
@@ -35,177 +140,178 @@ export function AdminGate({
   superadminOnly?: boolean;
   children: (ctx: AdminContext) => ReactNode;
 }) {
-  const [user, setUser] = useState(load);
-  const [expired, setExpired] = useState(false);
-  const telemetry = useMemo(() => {
-    const t = new Telemetry(runtimeConfig().apiUrl, app);
-    t.start();
-    return t;
+  const session = useMemo(() => {
+    const telemetry = new Telemetry(runtimeConfig().apiUrl, app);
+    telemetry.start();
+    return new AdminSession(app, telemetry);
   }, [app]);
+  useSyncExternalStore(session.subscribe, session.getVersion);
+  const { user } = session;
 
-  const ctx = useMemo<AdminContext | null>(() => {
-    if (!user) return null;
-    const signOut = () => {
-      sessionStorage.removeItem(KEY);
-      setUser(null);
-    };
-    return {
-      user,
-      signOut,
-      client: (tenantId) =>
-        new ApiClient({
-          baseUrl: runtimeConfig().apiUrl,
-          tenantId,
-          getToken: () => user.access_token,
-          onUnauthorized: () => {
-            setExpired(true);
-            signOut();
-            return false;
-          },
-          onRequest: (r) => telemetry.request(app, r),
-        }),
-    };
-  }, [user, telemetry, app]);
+  // La pantalla de la cocina puede pasar horas sin que nadie la toque.
+  useEffect(() => {
+    const timer = setInterval(() => void session.renew(), 5 * MINUTE);
+    return () => clearInterval(timer);
+  }, [session]);
+
+  // Renovar cambia el token, no quién entró: las pantallas abiertas no se recargan.
+  const who = user && `${user.email}|${user.role}|${user.tenant_id}`;
+  const ctx = useMemo<AdminContext | null>(
+    () =>
+      who
+        ? {
+            user: session.user!,
+            client: (tenantId) => session.client(tenantId),
+            signOut: () => session.signOut(),
+          }
+        : null,
+    [session, who],
+  );
 
   if (ctx && superadminOnly && ctx.user.role !== "superadmin") {
     return (
-      <main className="mx-auto grid max-w-sm gap-4 p-6">
+      <main className="mx-auto grid min-h-dvh max-w-sm content-center gap-4 p-6">
         <Notice tone="warn">Este panel es solo para el superAdmin.</Notice>
         <Button onClick={ctx.signOut}>Entrar con otra cuenta</Button>
       </main>
     );
   }
-  if (ctx) return children(ctx);
-  const api = new ApiClient({
-    baseUrl: runtimeConfig().apiUrl,
-    onRequest: (r) => telemetry.request(app, r),
-  });
-  const enter = (s: Session) => {
-    const saved = { ...s, expires: Date.now() + (s.expires_in - 30) * 1000 };
-    sessionStorage.setItem(KEY, JSON.stringify(saved));
-    setExpired(false);
-    setUser(saved);
-  };
   return (
-    <Login
-      title={title}
-      superadminOnly={superadminOnly}
-      notice={expired ? "Tu sesión terminó. Entra de nuevo." : undefined}
-      loadProfiles={() => api.get("/api/auth/demo")}
-      onLogin={async (email, password) =>
-        enter(await api.post("/api/auth/login", { email, password }))
-      }
-      onQuickLogin={async (email) => enter(await api.post("/api/auth/demo", { email }))}
-    />
+    <>
+      {ctx ? (
+        children(ctx)
+      ) : (
+        <Login title={title} session={session} superadminOnly={superadminOnly} />
+      )}
+      <Toaster />
+    </>
   );
 }
 
 function Login({
   title,
+  session,
   superadminOnly,
-  notice,
-  loadProfiles,
-  onLogin,
-  onQuickLogin,
 }: {
   title: string;
+  session: AdminSession;
   superadminOnly?: boolean;
-  notice?: string;
-  loadProfiles: () => Promise<DemoProfile[]>;
-  onLogin: (email: string, password: string) => Promise<void>;
-  onQuickLogin: (email: string) => Promise<void>;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
   const { busy, error, run } = useAction();
-  const quick = useAction();
-  // Si falla, el ingreso normal sigue disponible.
-  const profiles = (useAsync(loadProfiles, []).data ?? []).filter(
-    (p) => !superadminOnly || p.role === "superadmin",
-  );
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void run(() => onLogin(email.trim(), password));
+    void run(() => session.signIn(email.trim(), password, remember));
   };
   return (
-    <main
-      className={cx(
-        "mx-auto grid min-h-dvh content-center gap-5 p-4 sm:p-6",
-        profiles.length ? "max-w-md lg:max-w-5xl" : "max-w-md",
-      )}
-    >
-      <p className="font-semibold text-primary">Ruta Lojana · {title}</p>
-      <div className={cx("grid gap-5", profiles.length > 0 && "lg:grid-cols-2")}>
-        <Card className="sm:p-7">
-          <h1 className="text-3xl font-bold">Ingresar</h1>
-          <p className="mt-1 text-muted">
-            {superadminOnly
-              ? "Accede como superAdmin."
-              : "Accede como superAdmin o administrador de un negocio."}
-          </p>
-          <form onSubmit={submit} className="mt-6 grid gap-4">
-            {notice && <Notice tone="warn">{notice}</Notice>}
-            <TextField
-              label="Correo electrónico"
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative hidden overflow-hidden bg-primary text-on-primary lg:block">
+        <Mountains />
+        <p className="relative max-w-lg p-14 font-heading text-5xl font-bold leading-[1.05]">
+          Tu negocio, tus pedidos y tus clientes en un solo lugar
+        </p>
+      </div>
+      <div className="mx-auto grid w-full max-w-md content-center gap-6 p-6">
+        <div>
+          <p className="font-heading text-xl font-bold text-primary">Ruta Lojana</p>
+          <h1 className="text-4xl font-bold">{title}</h1>
+        </div>
+        <form onSubmit={submit} className="grid gap-4">
+          {session.notice && <Notice tone="warn">{session.notice}</Notice>}
+          <TextField
+            label="Correo"
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextField
+            label="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="size-5"
             />
-            <TextField
-              label="Contraseña"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {error && <Notice tone="bad">{error}</Notice>}
-            <Button type="submit" busy={busy} disabled={quick.busy}>
-              Ingresar
-            </Button>
-          </form>
-        </Card>
-        {profiles.length > 0 && (
-          <Card className="sm:p-7">
-            <h2 className="text-2xl font-bold">Acceso rápido de demostración</h2>
-            <p className="mt-1 text-muted">Toca un perfil para entrar, sin escribir contraseña.</p>
-            <ul className="mt-6 grid gap-3">
-              {profiles.map((p) => (
-                <li key={p.email}>
-                  <button
-                    type="button"
-                    disabled={busy || quick.busy}
-                    onClick={() => void quick.run(() => onQuickLogin(p.email))}
-                    className="flex w-full items-center gap-3 rounded-control border border-line px-4 py-3 text-left transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">
-                        {p.role === "superadmin" ? "superAdmin" : `Administrador de ${p.business}`}
-                      </span>
-                      <span className="block text-sm text-muted">
-                        {p.role === "superadmin"
-                          ? "Todos los negocios y el monitoreo"
-                          : "Solo su negocio"}
-                      </span>
-                      <span className="block text-sm text-muted [overflow-wrap:anywhere]">
-                        {p.email}
-                      </span>
-                    </span>
-                    <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {quick.error && (
-              <div className="mt-3">
-                <Notice tone="bad">{quick.error}</Notice>
-              </div>
-            )}
-          </Card>
-        )}
+            Recordarme en este equipo
+          </label>
+          {error && <Notice tone="bad">{error}</Notice>}
+          <Button type="submit" busy={busy}>
+            Entrar
+          </Button>
+        </form>
+        <QuickAccess session={session} superadminOnly={superadminOnly} />
       </div>
     </main>
+  );
+}
+
+/** Perfiles de demostración que entran con un toque. En producción no hay ninguno. */
+function QuickAccess({
+  session,
+  superadminOnly,
+}: {
+  session: AdminSession;
+  superadminOnly?: boolean;
+}) {
+  const { busy, error, run } = useAction();
+  // Si falla, el ingreso normal sigue disponible.
+  const loaded = useAsync<DemoProfile[]>(() => session.demoProfiles(), [session]);
+  const profiles = (loaded.data ?? []).filter((p) => !superadminOnly || p.role === "superadmin");
+  if (profiles.length === 0) return null;
+  return (
+    <section className="grid gap-3 rounded-card border border-line bg-surface p-5">
+      <div>
+        <h2 className="text-xl font-bold">Acceso rápido de demostración</h2>
+        <p className="text-muted">Toca un perfil para entrar, sin escribir contraseña.</p>
+      </div>
+      <ul className="grid gap-2">
+        {profiles.map((p) => (
+          <li key={p.email}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => session.quickSignIn(p.email))}
+              className="flex w-full items-center gap-3 rounded-control border border-line px-4 py-3 text-left transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  {p.role === "superadmin" ? "superAdmin" : `Administrador de ${p.business}`}
+                </span>
+                <span className="block text-sm text-muted [overflow-wrap:anywhere]">{p.email}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <Notice tone="bad">{error}</Notice>}
+    </section>
+  );
+}
+
+function Mountains() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1200 520"
+      preserveAspectRatio="xMidYMax slice"
+      className="absolute inset-0 size-full"
+      fill="currentColor"
+    >
+      <path opacity=".08" d="M0 330 170 190l150 100 190-180 210 170 170-90 190 150 120-60v250H0Z" />
+      <path opacity=".1" d="M0 410 210 280l170 90 190-130 230 130 170-80 230 120v150H0Z" />
+      <path opacity=".12" d="M0 470l240-60 220 40 260-60 230 50 250-40v120H0Z" />
+    </svg>
   );
 }

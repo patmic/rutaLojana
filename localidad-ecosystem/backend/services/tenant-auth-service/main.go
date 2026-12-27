@@ -3,6 +3,7 @@ package main
 import (
 	"log/slog"
 	"os"
+	"strings"
 	"time"
 
 	"localidad/backend/services/tenant-auth-service/api"
@@ -25,7 +26,7 @@ func main() {
 	h := api.New(database, auth.TokensFromEnv(), time.Duration(config.Int("JWT_TTL_MINUTES", 60))*time.Minute, api.Mailer{
 		Addr: config.Must("SMTP_ADDR"), From: config.Must("SMTP_FROM"),
 		User: config.String("SMTP_USER", ""), Password: config.String("SMTP_PASSWORD", ""),
-	})
+	}, strings.Fields(config.String("CUSTOMER_DATA_URLS", ""))...)
 
 	demo := ""
 	if config.String("SEED_DEMO_DATA", "false") == "true" {

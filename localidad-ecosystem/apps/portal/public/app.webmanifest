@@ -1,0 +1,41 @@
+{
+  "id": "/",
+  "name": "Ruta Lojana",
+  "short_name": "Ruta Lojana",
+  "description": "Come, reserva y gana premios en los negocios de Loja.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6f5",
+  "theme_color": "#0b5d4e",
+  "categories": ["food", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-mascara-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mis pedidos",
+      "url": "/#/pedidos"
+    },
+    {
+      "name": "Mis premios",
+      "url": "/#/premios"
+    }
+  ]
+}

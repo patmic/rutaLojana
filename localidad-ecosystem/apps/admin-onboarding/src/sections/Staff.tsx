@@ -1,0 +1,183 @@
+import type { ApiClient, StaffJob, StaffMember } from "@localidad/api-sdk";
+import {
+  Badge,
+  Button,
+  ChoiceGroup,
+  Empty,
+  LoadError,
+  Notice,
+  Sheet,
+  Skeleton,
+  Switch,
+  TextField,
+  toast,
+  useAction,
+  useAsync,
+} from "@localidad/design-system";
+import { ChefHat, Plus, Utensils } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Title, type SectionProps } from "../shared";
+
+const jobs: Record<StaffJob, { label: string; hint: string }> = {
+  salon: { label: "Salón", hint: "Pedidos, reservas y premios" },
+  cocina: { label: "Cocina", hint: "Solo la pantalla de cocina" },
+};
+
+export function Staff({ client, tenant }: SectionProps) {
+  const params = { tenant: tenant.tenant_id };
+  const list = useAsync(() => client.get("/api/tenants/{tenant}/staff", { params }), [client]);
+  const [editing, setEditing] = useState<StaffMember | "new">();
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      <Title
+        actions={
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden="true" className="size-5" /> Persona
+          </Button>
+        }
+      >
+        Equipo
+      </Title>
+      {list.error && !list.data ? (
+        <LoadError error={list.error} retry={list.reload} />
+      ) : !list.data ? (
+        <Skeleton className="h-40" />
+      ) : list.data.length === 0 ? (
+        <Empty title="Trabajas solo por ahora">
+          Dale a cada persona su propia entrada. Ven solo lo que necesitan para atender: ni tus
+          ventas, ni tus ajustes.
+        </Empty>
+      ) : (
+        <ul className="divide-y divide-line rounded-card border border-line bg-surface px-4">
+          {list.data.map((m) => (
+            <li key={m.user_id}>
+              <button
+                type="button"
+                onClick={() => setEditing(m)}
+                className="flex min-h-16 w-full items-center gap-4 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate">{m.name}</strong>
+                  <span className="block truncate text-muted">{m.email}</span>
+                </span>
+                {!m.is_active && <Badge>Sin acceso</Badge>}
+                <Badge tone="primary">{jobs[m.job].label}</Badge>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Sheet
+        open={!!editing}
+        title={editing === "new" ? "Nueva persona" : "Editar persona"}
+        onClose={() => setEditing(undefined)}
+      >
+        {editing && (
+          <StaffForm
+            client={client}
+            tenant={tenant.tenant_id}
+            item={editing === "new" ? undefined : editing}
+            onDone={async () => {
+              setEditing(undefined);
+              toast("Equipo actualizado");
+              await list.reload();
+            }}
+          />
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+function StaffForm({
+  client,
+  tenant,
+  item,
+  onDone,
+}: {
+  client: ApiClient;
+  tenant: string;
+  item?: StaffMember;
+  onDone: () => Promise<void>;
+}) {
+  const [name, setName] = useState(item?.name ?? "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [job, setJob] = useState<StaffJob>(item?.job ?? "salon");
+  const [active, setActive] = useState(item?.is_active ?? true);
+  const { busy, error, run } = useAction();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      if (item)
+        await client.put(
+          "/api/tenants/{tenant}/staff/{user}",
+          { name: name.trim(), job, is_active: active, password: password || null },
+          { params: { tenant, user: item.user_id } },
+        );
+      else
+        await client.post(
+          "/api/tenants/{tenant}/staff",
+          { name: name.trim(), email: email.trim(), password, job },
+          { params: { tenant } },
+        );
+      await onDone();
+    });
+  };
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <TextField
+        label="Nombre"
+        required
+        maxLength={120}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <div>
+        <p className="mb-1 text-sm font-semibold">Qué hace</p>
+        <ChoiceGroup<StaffJob>
+          label="Qué hace"
+          value={job}
+          onChange={setJob}
+          options={[
+            {
+              key: "salon",
+              ...jobs.salon,
+              icon: <Utensils aria-hidden="true" className="size-6 shrink-0" />,
+            },
+            {
+              key: "cocina",
+              ...jobs.cocina,
+              icon: <ChefHat aria-hidden="true" className="size-6 shrink-0" />,
+            },
+          ]}
+        />
+      </div>
+      {!item && (
+        <TextField
+          label="Correo para entrar"
+          type="email"
+          required
+          autoComplete="off"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      )}
+      <TextField
+        label={item ? "Contraseña nueva (opcional)" : "Contraseña"}
+        type="password"
+        required={!item}
+        minLength={10}
+        hint="Mínimo 10 caracteres."
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      {item && <Switch label="Puede entrar" checked={active} onChange={setActive} />}
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" busy={busy} className="justify-self-start">
+        Guardar
+      </Button>
+    </form>
+  );
+}

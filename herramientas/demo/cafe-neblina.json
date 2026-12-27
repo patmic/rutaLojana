@@ -1,0 +1,380 @@
+{
+  "tenant_id": "cafe-neblina",
+  "template_id": "template-cafeteria",
+  "profile": {
+    "display_name": "Café Neblina",
+    "contact_name": "Contacto de prueba",
+    "contact_email": "contacto@cafe-neblina.test",
+    "contact_phone": "+593990000103",
+    "address": "Ubicación de prueba, calle Bolívar",
+    "latitude": -3.9931,
+    "longitude": -79.2031
+  },
+  "hours": {
+    "1": [
+      [
+        "07:30",
+        "20:30"
+      ]
+    ],
+    "2": [
+      [
+        "07:30",
+        "20:30"
+      ]
+    ],
+    "3": [
+      [
+        "07:30",
+        "20:30"
+      ]
+    ],
+    "4": [
+      [
+        "07:30",
+        "20:30"
+      ]
+    ],
+    "5": [
+      [
+        "07:30",
+        "20:30"
+      ]
+    ],
+    "6": [
+      [
+        "08:00",
+        "21:00"
+      ]
+    ],
+    "7": [
+      [
+        "08:00",
+        "13:00"
+      ]
+    ]
+  },
+  "hero": {
+    "title": "Café de altura, tostado aquí",
+    "subtitle": "Granos del sur de Loja, tostados en el local cada semana.",
+    "photo": "fotos/cafe-tostado.webp"
+  },
+  "about": "Negocio ficticio, creado para mostrar cómo funciona Ruta Lojana.",
+  "social": {
+    "instagram": "https://www.instagram.com/"
+  },
+  "catalog": [
+    {
+      "name": "Café",
+      "products": [
+        {
+          "name": "Café filtrado",
+          "description": "Una taza, el grano de la semana.",
+          "price": 2,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Café arábigo lojano",
+            "Agua filtrada"
+          ],
+          "options": [
+            {
+              "name": "Tamaño",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Pequeño",
+                  "price": 0
+                },
+                {
+                  "name": "Grande",
+                  "price": 0.75
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/cafe-taza.webp",
+          "model": "3d/cafe.glb"
+        },
+        {
+          "name": "Capuchino",
+          "description": "Espresso doble y leche texturizada.",
+          "price": 2.75,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Espresso",
+            "Leche"
+          ],
+          "options": [
+            {
+              "name": "¿Con qué leche?",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Entera",
+                  "price": 0
+                },
+                {
+                  "name": "Deslactosada",
+                  "price": 0
+                },
+                {
+                  "name": "De almendra",
+                  "price": 0.5
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/capuchino.webp"
+        },
+        {
+          "name": "Chocolate con leche",
+          "description": "Cacao fino del sur, espeso.",
+          "price": 2.5,
+          "ingredients": [
+            "Cacao",
+            "Leche",
+            "Panela"
+          ],
+          "options": [
+            {
+              "name": "¿Con qué leche?",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Entera",
+                  "price": 0
+                },
+                {
+                  "name": "Deslactosada",
+                  "price": 0
+                },
+                {
+                  "name": "De almendra",
+                  "price": 0.5
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/latte.webp"
+        }
+      ]
+    },
+    {
+      "name": "Para acompañar",
+      "products": [
+        {
+          "name": "Desayuno de la casa",
+          "description": "Croissant, café, jugo y mermelada.",
+          "price": 5.5,
+          "tags": [
+            "hasta las 11:00"
+          ],
+          "ingredients": [
+            "Croissant",
+            "Café",
+            "Jugo de naranja",
+            "Mermelada de mora"
+          ],
+          "photo": "fotos/desayuno.webp"
+        },
+        {
+          "name": "Tostada con miel",
+          "description": "Pan de masa madre, quesillo y miel de monte.",
+          "price": 3.25,
+          "tags": [
+            "vegetariano"
+          ],
+          "ingredients": [
+            "Pan de masa madre",
+            "Quesillo",
+            "Miel"
+          ],
+          "photo": "fotos/miel.webp"
+        },
+        {
+          "name": "Humita con café",
+          "description": "La humita del día y un filtrado pequeño.",
+          "price": 3.5,
+          "tags": [
+            "vegetariano"
+          ],
+          "ingredients": [
+            "Choclo",
+            "Queso",
+            "Huevo"
+          ],
+          "photo": "fotos/humitas.webp"
+        }
+      ]
+    },
+    {
+      "name": "Para llevar",
+      "products": [
+        {
+          "name": "Café en grano, 340 g",
+          "description": "Tostado de la semana. Dinos cómo lo preparas y lo molemos.",
+          "price": 9.5,
+          "options": [
+            {
+              "name": "¿Cómo lo quieres?",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "En grano",
+                  "price": 0
+                },
+                {
+                  "name": "Molido para filtro",
+                  "price": 0
+                },
+                {
+                  "name": "Molido para cafetera italiana",
+                  "price": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reservations": {
+    "capacity_per_slot": 20,
+    "max_party_size": 6,
+    "slot_minutes": 60,
+    "min_notice_minutes": 30,
+    "max_days_ahead": 14,
+    "opening_hours": {
+      "1": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "2": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "3": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "4": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "5": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "6": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "7": [
+        [
+          "08:00",
+          "12:00"
+        ]
+      ]
+    }
+  },
+  "spaces": [
+    {
+      "name": "Salón",
+      "panorama": "360/salon.webp",
+      "initial_yaw": 39,
+      "tables": [
+        {
+          "label": "Mesa 1",
+          "seats": 2,
+          "yaw": 39,
+          "pitch": -15,
+          "note": "Junto a los cuadros"
+        },
+        {
+          "label": "Mesa 2",
+          "seats": 4,
+          "yaw": 117,
+          "pitch": -22,
+          "note": "Con sillones"
+        },
+        {
+          "label": "Mesa 3",
+          "seats": 4,
+          "yaw": 178,
+          "pitch": -21,
+          "note": ""
+        },
+        {
+          "label": "Mesa 4",
+          "seats": 6,
+          "yaw": -112,
+          "pitch": -25,
+          "note": "Para la familia"
+        },
+        {
+          "label": "Mesa 5",
+          "seats": 4,
+          "yaw": -70,
+          "pitch": -15,
+          "note": "En el rincón"
+        },
+        {
+          "label": "Mesa 6",
+          "seats": 4,
+          "yaw": -43,
+          "pitch": -13,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "loyalty": {
+    "earn_rule": "visit",
+    "amount_per_stamp": null,
+    "icon": "cafe",
+    "daily_limit": 1,
+    "rewards": [
+      {
+        "name": "Café filtrado",
+        "description": "El grano de la semana.",
+        "cost": 6,
+        "photo": "fotos/cafe-taza.webp"
+      },
+      {
+        "name": "Desayuno de la casa",
+        "description": "Completo, para ti.",
+        "cost": 15,
+        "photo": "fotos/desayuno.webp"
+      }
+    ]
+  },
+  "promos": [
+    {
+      "title": "Tardes de lluvia",
+      "description": "El segundo capuchino a mitad de precio, de 15:00 a 18:00.",
+      "kind": "announcement",
+      "days": 60,
+      "animation": "fade"
+    }
+  ]
+}

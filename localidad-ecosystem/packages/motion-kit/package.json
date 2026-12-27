@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./scene": "./src/scene.tsx",
     "./scroll": "./src/scroll.ts",
     "./lottie": "./src/lottie.tsx"
   },

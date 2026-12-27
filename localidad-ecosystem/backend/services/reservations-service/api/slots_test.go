@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+
+	"localidad/backend/shared/auth"
+	"localidad/backend/shared/hours"
 )
 
 func TestSlots(t *testing.T) {
 	s := defaultSettings
 	s.SlotMinutes = 90
-	s.OpeningHours = json.RawMessage(`{"6": ["12:00", "17:00"], "7": ["12:00", "13:00"]}`)
+	s.OpeningHours = week(t, `{"6": ["12:00", "17:00"], "7": ["12:00", "13:00"]}`)
 
 	got, err := s.slots(2026, 12, 26) // sábado
 	if err != nil || len(got) != 3 {
@@ -30,24 +33,39 @@ func TestSlots(t *testing.T) {
 	if ok, _ := s.isSlot(got[1].Add(time.Minute)); ok {
 		t.Error("13:31 no debe ser un turno")
 	}
-	s.OpeningHours = json.RawMessage(`{"8": ["12:00", "13:00"]}`)
-	if _, _, err := s.parse(); err == nil {
+	if err := json.Unmarshal([]byte(`{"opening_hours": {"8": ["12:00", "13:00"]}}`), &s); err == nil {
 		t.Error("el día 8 debe rechazarse")
 	}
 }
 
-func TestMinNotice(t *testing.T) {
-	now := time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
-	s := Settings{MinNoticeMinutes: 90}
-	if got := s.earliest(now, true); !got.Equal(now.Add(90 * time.Minute)) {
-		t.Errorf("el cliente reserva con 90 minutos: %v", got)
+func TestSplitDay(t *testing.T) {
+	s := defaultSettings
+	s.OpeningHours = week(t, `{"6": [["08:00", "10:00"], ["15:30", "17:30"]]}`)
+	got, err := s.slots(2026, 12, 26)
+	if err != nil || len(got) != 4 {
+		t.Fatalf("esperaba dos turnos en la mañana y dos en la tarde; obtuve %v, %v", got, err)
 	}
-	if got := s.earliest(now, false); !got.Equal(now) {
-		t.Errorf("el negocio anota sin anticipación: %v", got)
+	if h, m, _ := got[2].Clock(); h != 15 || m != 30 {
+		t.Errorf("la tarde empieza a las 15:30, obtuve %d:%02d", h, m)
 	}
-	for minutes, want := range map[int]string{30: "30 minutos", 60: "1 hora", 90: "90 minutos", 1440: "24 horas"} {
-		if got := (Settings{MinNoticeMinutes: minutes}).noticeText(); got != want {
-			t.Errorf("%d: esperaba %q, obtuve %q", minutes, want, got)
-		}
+}
+
+func TestWindow(t *testing.T) {
+	s := defaultSettings
+	s.MinNoticeMinutes, s.MaxDaysAhead = 120, 7
+	soon := time.Now().Add(30 * time.Minute)
+	if from, _ := s.window(auth.Customer); !soon.Before(from) {
+		t.Error("el cliente debe reservar con dos horas de anticipación")
 	}
+	if from, until := s.window(auth.TenantStaff); soon.Before(from) || time.Now().AddDate(0, 0, 9).Before(until) {
+		t.Error("el negocio anota reservas sin anticipación, pero con la misma fecha límite")
+	}
+}
+
+func week(t *testing.T, raw string) (w hours.Week) {
+	t.Helper()
+	if err := json.Unmarshal([]byte(raw), &w); err != nil {
+		t.Fatal(err)
+	}
+	return w
 }

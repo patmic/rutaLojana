@@ -1,0 +1,329 @@
+{
+  "tenant_id": "mesa-zamora",
+  "template_id": "template-mesa",
+  "profile": {
+    "display_name": "Mesa Zamora",
+    "contact_name": "Contacto de prueba",
+    "contact_email": "contacto@mesa-zamora.test",
+    "contact_phone": "+593990000106",
+    "address": "Ubicación de prueba, junto al río",
+    "latitude": -4.0049,
+    "longitude": -79.1987
+  },
+  "hours": {
+    "2": [
+      [
+        "12:00",
+        "15:30"
+      ],
+      [
+        "18:30",
+        "23:00"
+      ]
+    ],
+    "3": [
+      [
+        "12:00",
+        "15:30"
+      ],
+      [
+        "18:30",
+        "23:00"
+      ]
+    ],
+    "4": [
+      [
+        "12:00",
+        "15:30"
+      ],
+      [
+        "18:30",
+        "23:00"
+      ]
+    ],
+    "5": [
+      [
+        "12:00",
+        "15:30"
+      ],
+      [
+        "18:30",
+        "23:00"
+      ]
+    ],
+    "6": [
+      [
+        "12:00",
+        "15:30"
+      ],
+      [
+        "18:30",
+        "23:00"
+      ]
+    ],
+    "7": [
+      [
+        "12:00",
+        "16:30"
+      ]
+    ]
+  },
+  "hero": {
+    "title": "Cocina de río y montaña",
+    "subtitle": "Productos de los Andes y la costa, en una mesa sin apuro.",
+    "photo": "fotos/vino.webp"
+  },
+  "about": "Negocio ficticio, creado para mostrar cómo funciona Ruta Lojana.",
+  "catalog": [
+    {
+      "name": "Entradas",
+      "products": [
+        {
+          "name": "Ceviche de la casa",
+          "description": "Pescado del día, limón, camote y cebolla morada.",
+          "price": 11,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Pescado del día",
+            "Limón",
+            "Camote",
+            "Cebolla morada",
+            "Ají"
+          ],
+          "photo": "fotos/ceviche.webp"
+        },
+        {
+          "name": "Causa de temporada",
+          "description": "Papa amarilla, ají y relleno del día.",
+          "price": 8.5,
+          "ingredients": [
+            "Papa amarilla",
+            "Ají",
+            "Aguacate",
+            "Huevo"
+          ],
+          "photo": "fotos/causa.webp"
+        }
+      ]
+    },
+    {
+      "name": "Fondos",
+      "products": [
+        {
+          "name": "Lomo saltado",
+          "description": "Lomo de res al wok, papas y arroz.",
+          "price": 14.5,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Lomo de res",
+            "Tomate",
+            "Cebolla",
+            "Papas",
+            "Arroz"
+          ],
+          "options": [
+            {
+              "name": "Término",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Medio",
+                  "price": 0
+                },
+                {
+                  "name": "Tres cuartos",
+                  "price": 0
+                },
+                {
+                  "name": "Bien cocido",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/lomo-saltado.webp"
+        },
+        {
+          "name": "Pesca del día",
+          "description": "Pregunta qué llegó hoy y cómo lo preparamos.",
+          "price": null,
+          "tags": [
+            "según el día"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Barra",
+      "products": [
+        {
+          "name": "Pisco sour",
+          "description": "Pisco, limón y clara batida.",
+          "price": 7.5,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Pisco",
+            "Limón",
+            "Clara de huevo",
+            "Amargo"
+          ],
+          "photo": "fotos/pisco-sour.webp"
+        },
+        {
+          "name": "Sour de flores",
+          "description": "Con flor comestible del huerto.",
+          "price": 8,
+          "ingredients": [
+            "Pisco",
+            "Limón",
+            "Flor comestible"
+          ],
+          "photo": "fotos/pisco-flor.webp"
+        }
+      ]
+    }
+  ],
+  "reservations": {
+    "capacity_per_slot": 28,
+    "max_party_size": 10,
+    "slot_minutes": 60,
+    "min_notice_minutes": 120,
+    "max_days_ahead": 45,
+    "opening_hours": {
+      "2": [
+        [
+          "12:00",
+          "15:00"
+        ],
+        [
+          "18:30",
+          "22:00"
+        ]
+      ],
+      "3": [
+        [
+          "12:00",
+          "15:00"
+        ],
+        [
+          "18:30",
+          "22:00"
+        ]
+      ],
+      "4": [
+        [
+          "12:00",
+          "15:00"
+        ],
+        [
+          "18:30",
+          "22:00"
+        ]
+      ],
+      "5": [
+        [
+          "12:00",
+          "15:00"
+        ],
+        [
+          "18:30",
+          "22:00"
+        ]
+      ],
+      "6": [
+        [
+          "12:00",
+          "15:00"
+        ],
+        [
+          "18:30",
+          "22:00"
+        ]
+      ],
+      "7": [
+        [
+          "12:00",
+          "16:00"
+        ]
+      ]
+    }
+  },
+  "spaces": [
+    {
+      "name": "Salón",
+      "panorama": "360/salon.webp",
+      "initial_yaw": 39,
+      "tables": [
+        {
+          "label": "Mesa 1",
+          "seats": 2,
+          "yaw": 39,
+          "pitch": -15,
+          "note": "Junto a los cuadros"
+        },
+        {
+          "label": "Mesa 2",
+          "seats": 4,
+          "yaw": 117,
+          "pitch": -22,
+          "note": "Con sillones"
+        },
+        {
+          "label": "Mesa 3",
+          "seats": 4,
+          "yaw": 178,
+          "pitch": -21,
+          "note": ""
+        },
+        {
+          "label": "Mesa 4",
+          "seats": 6,
+          "yaw": -112,
+          "pitch": -25,
+          "note": "Para la familia"
+        },
+        {
+          "label": "Mesa 5",
+          "seats": 4,
+          "yaw": -70,
+          "pitch": -15,
+          "note": "En el rincón"
+        },
+        {
+          "label": "Mesa 6",
+          "seats": 4,
+          "yaw": -43,
+          "pitch": -13,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "loyalty": {
+    "earn_rule": "amount",
+    "amount_per_stamp": 20,
+    "icon": "copa",
+    "daily_limit": 8,
+    "rewards": [
+      {
+        "name": "Pisco sour",
+        "description": "De cortesía, al llegar.",
+        "cost": 5,
+        "photo": "fotos/pisco-sour.webp"
+      },
+      {
+        "name": "Ceviche de la casa",
+        "description": "Para compartir.",
+        "cost": 10,
+        "photo": "fotos/ceviche.webp"
+      }
+    ]
+  }
+}

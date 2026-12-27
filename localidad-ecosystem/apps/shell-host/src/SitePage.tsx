@@ -1,288 +1,347 @@
+import { runtimeConfig } from "@localidad/api-sdk";
+import { cx, Skeleton, Toaster } from "@localidad/design-system";
+import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
-  directionsUrl,
-  money,
-  runtimeConfig,
-  whatsappUrl,
-  type ModuleKey,
-} from "@localidad/api-sdk";
-import { buttonClass, cx } from "@localidad/design-system";
-import { LottiePlayer } from "@localidad/motion-kit/lottie";
-import { useHeroScroll } from "@localidad/motion-kit/scroll";
-import { SignInSheet, useSession, type SiteSession } from "@localidad/site-kit";
-import {
+  ArrowLeft,
   CalendarDays,
-  LogOut,
-  MapPin,
-  MessageCircle,
-  ShoppingBag,
-  Tag,
-  User,
+  Gift,
+  UserRound,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { RemoteModule } from "./remotes";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Hero } from "./Hero";
+import { OrderBar } from "./OrderBar";
+import { preloadModules, RemoteModule } from "./remotes";
+import { useView, viewModule, type View } from "./view";
+import { Visit } from "./Visit";
 
-const icons: Record<ModuleKey, LucideIcon> = {
-  catalog: UtensilsCrossed,
-  promos: Tag,
-  reservations: CalendarDays,
-  orders: ShoppingBag,
-};
-const shortNames: Record<ModuleKey, string> = {
-  catalog: "Carta",
-  promos: "Promos",
-  reservations: "Reservas",
-  orders: "Pedido",
-};
+const tabs: { key: View; label: string; icon: LucideIcon }[] = [
+  { key: "carta", label: "Carta", icon: UtensilsCrossed },
+  { key: "reservar", label: "Reservar", icon: CalendarDays },
+  { key: "premios", label: "Premios", icon: Gift },
+];
 
 export function SitePage({ session }: { session: SiteSession }) {
   useSession(session);
-  const { site, customer, cart } = session;
-  const active = useActiveSection(site.modules.map((m) => m.key));
-  const items = cart.reduce((n, l) => n + l.quantity, 0);
-  const total = cart.reduce((n, l) => n + l.quantity * l.price, 0);
+  const desktop = useDesktop();
+  const { site } = session;
+  const shown = tabs.filter((t) => session.has(viewModule[t.key]));
+  const orders = session.has("orders");
+  const view = useView([...shown.map((t) => t.key), ...(orders ? (["pedido"] as const) : [])]);
+  const visited = useVisited(view);
+  useDemand(session, view);
+  useTopOnChange(view);
+  useEffect(() => preloadModules(session), [session]);
+
+  const [promosReady, showMenu] = useWaitForPromos(session);
+
+  // En computadora el pedido va al lado de la carta, siempre a la vista.
+  const split = desktop && orders && (view === "carta" || view === "pedido");
+  const home = view === "carta" || split;
+  const names: Record<View, string> = {
+    carta: "Carta",
+    reservar: "Reserva tu mesa",
+    premios: "Tus premios",
+    pedido: "Tu pedido",
+  };
+  const remote = (v: View) => (
+    <RemoteModule moduleKey={viewModule[v]} name={names[v]} session={session} />
+  );
 
   return (
-    <div className="pb-24 md:pb-0">
-      <header className="sticky top-0 z-30 border-b border-line bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2">
-          <a href="#inicio" className="mr-auto truncate font-heading text-xl font-bold">
-            {site.display_name}
-          </a>
-          <nav aria-label="Secciones" className="hidden gap-1 md:flex">
-            {site.modules.map((m) => (
-              <a
-                key={m.key}
-                href={`#${m.key}`}
-                aria-current={active === m.key || undefined}
-                className={buttonClass("ghost", "sm", active === m.key ? "bg-ink/8" : "")}
-              >
-                {shortNames[m.key]}
-                {m.key === "orders" && items > 0 && <span className="tabular-nums">({items})</span>}
-              </a>
-            ))}
-          </nav>
-          {customer ? (
-            <button
-              type="button"
-              onClick={() => session.signOut()}
-              className={buttonClass("secondary", "sm", "min-h-11")}
-              aria-label={`Cerrar la sesión de ${customer.name}`}
-            >
-              <span className="max-w-28 truncate">{customer.name.split(" ")[0]}</span>
-              <LogOut className="size-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() =>
-                void session.requireCustomer(
-                  "Usa tu cuenta para pedir, reservar y ver tus cupones.",
-                )
-              }
-              className={buttonClass("secondary", "sm", "min-h-11")}
-            >
-              <User className="size-4" aria-hidden="true" /> Entrar
-            </button>
-          )}
-        </div>
-      </header>
+    <div className="min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom))] [--shell-header:3.75rem] lg:pb-10">
+      <Header session={session} overHero={home}>
+        <Tabs tabs={shown} view={view} session={session} />
+      </Header>
 
-      <Hero session={session} />
-
-      <main className="mx-auto grid max-w-5xl grid-cols-1 gap-14 px-4 py-10">
-        {site.modules.map((m) => (
-          <section
-            key={m.key}
-            id={m.key}
-            aria-labelledby={`${m.key}-titulo`}
-            className="min-w-0 scroll-mt-20"
-          >
-            <h2 id={`${m.key}-titulo`} className="mb-4 text-3xl font-bold">
-              {m.name}
-            </h2>
-            <RemoteModule moduleKey={m.key} name={m.name} session={session} />
-          </section>
-        ))}
-        <Location session={session} />
-      </main>
-
-      <footer className="border-t border-line px-4 py-8 text-center text-muted">
-        <p>
-          {site.display_name} es parte de{" "}
-          <a className="font-semibold text-ink underline" href={runtimeConfig().portalUrl}>
-            Ruta Lojana
-          </a>
-        </p>
-      </footer>
-
-      {items > 0 && session.has("orders") && active !== "orders" && (
-        <a
-          href="#orders"
-          className={buttonClass(
-            "primary",
-            "md",
-            "fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 shadow-lg md:inset-x-auto md:bottom-6 md:right-6",
+      <main>
+        {home && <Hero session={session} />}
+        <div
+          className={cx(
+            "mx-auto w-full px-4 pt-6 lg:pt-10",
+            split
+              ? "grid max-w-7xl grid-cols-[minmax(0,1fr)_25rem] items-start gap-10"
+              : "max-w-3xl",
           )}
         >
-          <span className="mr-auto">Ver pedido ({items})</span>
-          <span className="tabular-nums">{money(total, cart[0]?.currency)}</span>
-        </a>
-      )}
-
-      <nav
-        aria-label="Secciones"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        {site.modules.map((m) => {
-          const Icon = icons[m.key];
-          return (
-            <a
-              key={m.key}
-              href={`#${m.key}`}
-              aria-current={active === m.key || undefined}
+          {(home || visited.has("carta")) && session.has("catalog") && (
+            <Section hidden={!home} title={names.carta} titleHidden>
+              {session.has("promos") && (
+                <RemoteModule
+                  moduleKey="promos"
+                  name="las promociones"
+                  session={session}
+                  quiet
+                  onReady={showMenu}
+                />
+              )}
+              {/* La carta carga a la vez, pero aparece junto con las promociones: así
+                  no salta cuando ellas llegan. */}
+              {!promosReady && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Skeleton className="h-72" />
+                  <Skeleton className="h-72" />
+                </div>
+              )}
+              <div hidden={!promosReady}>{remote("carta")}</div>
+            </Section>
+          )}
+          {orders && (split || visited.has("pedido")) && (
+            <Section
+              hidden={!split && view !== "pedido"}
+              title={names.pedido}
               className={cx(
-                "relative grid min-h-16 flex-1 content-center justify-items-center gap-1 text-sm font-semibold",
-                active === m.key ? "text-ink" : "text-muted",
+                split &&
+                  "sticky top-[calc(var(--shell-header)+1.5rem)] max-h-[calc(100dvh-var(--shell-header)-3rem)] overflow-y-auto pb-2",
               )}
             >
-              <span
-                className={cx(
-                  "rounded-full px-4 py-0.5",
-                  active === m.key && "bg-primary text-on-primary",
-                )}
-              >
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              {shortNames[m.key]}
-              {m.key === "orders" && items > 0 && (
-                <span className="absolute right-[calc(50%-1.9rem)] top-1 grid size-5 place-items-center rounded-full bg-ink text-xs text-background">
-                  {items}
-                  <span className="sr-only"> productos</span>
-                </span>
-              )}
-            </a>
-          );
-        })}
-      </nav>
+              {remote("pedido")}
+            </Section>
+          )}
+          {visited.has("reservar") && (
+            <Section hidden={view !== "reservar"} title={names.reservar}>
+              {remote("reservar")}
+            </Section>
+          )}
+          {visited.has("premios") && (
+            <Section hidden={view !== "premios"} title={names.premios}>
+              {remote("premios")}
+            </Section>
+          )}
+        </div>
+        {home && <Visit session={session} />}
+      </main>
+
+      <footer className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center text-muted">
+        {site.display_name} es parte de{" "}
+        <a className="font-semibold text-ink underline" href={runtimeConfig().portalUrl}>
+          Ruta Lojana
+        </a>
+      </footer>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
+        {view === "carta" && orders && <OrderBar session={session} />}
+        <div className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+          <Tabs tabs={shown} view={view} session={session} />
+        </div>
+      </div>
       <SignInSheet session={session} />
+      <Toaster />
     </div>
   );
 }
 
-function Hero({ session }: { session: SiteSession }) {
-  const { site } = session;
-  const { hero } = site.content;
-  const ref = useRef<HTMLElement>(null);
-  useHeroScroll(ref, site.theme.motion);
-  const first = site.modules[0];
+function Section({
+  title,
+  titleHidden,
+  hidden,
+  className,
+  children,
+}: {
+  title: string;
+  titleHidden?: boolean;
+  hidden: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section id="inicio" ref={ref} className="relative overflow-hidden bg-primary text-on-primary">
-      {/* Montañas de Loja: tres capas que se separan al desplazarse. */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1200 320"
-        preserveAspectRatio="none"
-        className="absolute inset-x-0 bottom-0 h-3/5 w-full"
-      >
-        <path
-          data-depth="0.35"
-          fill="currentColor"
-          opacity=".10"
-          d="M0 190 160 90l130 80L470 40l190 140L830 80l170 110 200-120v250H0Z"
-        />
-        <path
-          data-depth="0.2"
-          fill="currentColor"
-          opacity=".12"
-          d="M0 250 210 150l170 90L560 130l220 120 180-90 240 100v60H0Z"
-        />
-        <path fill="var(--rl-background)" d="M0 300 240 262l220 34 260-44 230 40 250-30v60H0Z" />
-      </svg>
-      <div
-        data-hero-copy
-        className="relative mx-auto grid max-w-5xl gap-5 px-4 pb-28 pt-14 md:pb-40 md:pt-24"
-      >
-        {site.theme.motion.lottie && (
-          <LottiePlayer src={site.theme.motion.lottie} className="size-28" />
-        )}
-        <h1 className="max-w-3xl text-5xl font-bold leading-[1.05] md:text-7xl">{hero.title}</h1>
-        {hero.subtitle && <p className="max-w-xl text-xl">{hero.subtitle}</p>}
-        <div className="flex flex-wrap gap-3">
-          {first && (
-            <a href={`#${first.key}`} className={buttonClass("secondary")}>
-              Ver {shortNames[first.key].toLowerCase()}
-            </a>
-          )}
-          {site.contact_phone && (
-            <a
-              href={whatsappUrl(
-                site.contact_phone,
-                `Hola, vi ${site.display_name} en Ruta Lojana.`,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonClass("ghost", "md", "border border-current text-on-primary")}
-            >
-              <MessageCircle className="size-5" aria-hidden="true" /> WhatsApp
-            </a>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Location({ session }: { session: SiteSession }) {
-  const { address, latitude, longitude, display_name } = session.site;
-  if (!address && latitude === null) return null;
-  return (
-    <section
-      aria-labelledby="ubicacion"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-surface p-5"
-    >
-      <div className="flex gap-3">
-        <MapPin className="mt-1 size-6 shrink-0" aria-hidden="true" />
-        <div>
-          <h2 id="ubicacion" className="text-xl font-bold">
-            Visítanos
-          </h2>
-          <p className="text-muted">{address || display_name}</p>
-        </div>
-      </div>
-      {latitude !== null && longitude !== null && (
-        <a
-          className={buttonClass()}
-          href={directionsUrl({ latitude, longitude })}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Cómo llegar
-        </a>
-      )}
-    </section>
-  );
-}
-
-function useActiveSection(keys: string[]) {
-  const [active, setActive] = useState<string>();
-  const list = keys.join();
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActive(e.target.id);
-          else setActive((current) => (current === e.target.id ? undefined : current));
+    <section hidden={hidden} aria-label={title} className={cx("min-w-0", className)}>
+      <h2
+        className={
+          titleHidden ? "sr-only" : "mb-5 text-[clamp(2rem,8vw,2.75rem)] font-bold leading-[1.05]"
         }
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    for (const key of list.split(",")) {
-      const el = document.getElementById(key);
-      if (el) observer.observe(el);
-    }
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Header({
+  session,
+  overHero,
+  children,
+}: {
+  session: SiteSession;
+  overHero: boolean;
+  children: ReactNode;
+}) {
+  const { site, customer } = session;
+  // Sobre la portada los botones flotan; al bajar aparece la barra con el nombre.
+  const [passed, setPassed] = useState(false);
+  const mark = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([e]) => setPassed(!e!.isIntersecting));
+    observer.observe(mark.current!);
     return () => observer.disconnect();
-  }, [list]);
-  return active;
+  }, []);
+  const solid = !overHero || passed;
+  const inApp = session.appUrl() === null;
+  const pill = cx(
+    "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 font-semibold transition-[transform,background-color] duration-150 ease-ui active:scale-[0.97]",
+    solid ? "hover:bg-ink/5" : "bg-black/55 text-white",
+  );
+  return (
+    <>
+      <span ref={mark} aria-hidden="true" className="absolute top-[34svh] h-px w-px" />
+      <header
+        className={cx(
+          "inset-x-0 top-0 z-30 transition-[background-color,border-color] duration-200",
+          overHero ? "fixed" : "sticky",
+          solid ? "border-b border-line bg-background" : "border-b border-transparent",
+        )}
+      >
+        <div className="mx-auto flex h-(--shell-header) max-w-7xl items-center gap-2 px-2 lg:px-4">
+          {inApp && (
+            <a href={runtimeConfig().portalUrl} className={pill}>
+              <ArrowLeft aria-hidden="true" className="size-5" /> Mapa
+            </a>
+          )}
+          <a
+            href="#carta"
+            className={cx(
+              "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.1] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
+              !solid && "pointer-events-none opacity-0",
+            )}
+            tabIndex={solid ? undefined : -1}
+          >
+            {site.display_name}
+          </a>
+          <div
+            className={cx(
+              "mx-auto hidden lg:block",
+              !solid && "rounded-full bg-black/55 text-white",
+            )}
+          >
+            {children}
+          </div>
+          <Account session={session} className={pill} name={customer?.name.split(" ")[0]} />
+        </div>
+      </header>
+    </>
+  );
+}
+
+function Account({
+  session,
+  name,
+  className,
+}: {
+  session: SiteSession;
+  name?: string;
+  className: string;
+}) {
+  const icon = <UserRound aria-hidden="true" className="size-5" />;
+  const app = session.appUrl();
+  if (name || app)
+    return (
+      <a href={app ?? `${runtimeConfig().portalUrl}#/yo`} className={className}>
+        {icon}
+        <span className="max-w-24 truncate">{name ?? "Entrar"}</span>
+      </a>
+    );
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() =>
+        void session.requireCustomer("Usa tu cuenta para pedir, reservar y juntar premios.")
+      }
+    >
+      {icon} Entrar
+    </button>
+  );
+}
+
+function Tabs({
+  tabs: shown,
+  view,
+  session,
+}: {
+  tabs: typeof tabs;
+  view: View;
+  session: SiteSession;
+}) {
+  if (shown.length < 2) return null;
+  const active = view === "pedido" ? "carta" : view;
+  return (
+    <nav aria-label="Secciones" className="flex lg:gap-1">
+      {shown.map(({ key, label, icon: Icon }) => (
+        <a
+          key={key}
+          // Desde el dominio propio, reservar y ganar premios pasa en la app.
+          href={(key !== "carta" && session.appUrl(key)) || `#${key}`}
+          aria-current={key === active ? "page" : undefined}
+          className={cx(
+            "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
+            key === active
+              ? "text-ink lg:bg-primary lg:text-on-primary"
+              : "text-muted lg:text-current lg:hover:bg-current/10",
+          )}
+        >
+          <span
+            className={cx(
+              "rounded-full px-5 py-1 transition-colors duration-200 lg:p-0",
+              key === active && "bg-primary text-on-primary lg:bg-transparent",
+            )}
+          >
+            <Icon aria-hidden="true" className="size-6 lg:size-5" />
+          </span>
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** Espera a saber si hay promociones, pero nunca más de dos segundos. */
+function useWaitForPromos(session: SiteSession) {
+  const [ready, setReady] = useState(() => !session.has("promos"));
+  const show = useCallback(() => setReady(true), []);
+  useEffect(() => {
+    const timer = setTimeout(show, 2000);
+    return () => clearTimeout(timer);
+  }, [show]);
+  return [ready, show] as const;
+}
+
+/** Lo visitado queda montado: al volver, cada sección sigue como estaba. */
+function useVisited(view: View) {
+  const visited = useRef(new Set<View>());
+  visited.current.add(view);
+  return visited.current;
+}
+
+function useTopOnChange(view: View) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    scrollTo({ top: 0, behavior: "instant" });
+  }, [view]);
+}
+
+/** Una visita por pestaña y, de cada sección, una sola cuenta. */
+function useDemand(session: SiteSession, view: View) {
+  const sent = useRef(new Set<string>());
+  useEffect(() => {
+    const once = (kind: "visit" | "reserve" | "loyalty") => {
+      const key = `rl:visto:${session.tenantId}:${kind}`;
+      if (sent.current.has(key) || sessionStorage.getItem(key)) return;
+      sent.current.add(key);
+      sessionStorage.setItem(key, "1");
+      session.demand(kind);
+    };
+    try {
+      once("visit");
+      if (view === "reservar") once("reserve");
+      if (view === "premios") once("loyalty");
+    } catch {
+      // Sin almacenamiento no se cuenta: mejor eso que contar de más.
+    }
+  }, [session, view]);
 }

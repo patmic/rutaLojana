@@ -6,3 +6,6 @@ export function normalizePhone(input: string) {
   if (compact.startsWith("593")) return `+${compact}`;
   return `+593${compact.replace(/^0/, "")}`;
 }
+
+/** "+593991234567" como se escribe en Ecuador: "0991234567". */
+export const localPhone = (phone: string) => phone.replace(/^\+593/, "0");

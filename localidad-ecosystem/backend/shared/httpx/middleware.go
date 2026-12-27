@@ -123,7 +123,9 @@ func Observe(service string, report func(telemetry.Event)) func(http.Handler) ht
 			}
 			slog.Log(r.Context(), lvl, "petición", "method", r.Method, "path", r.URL.Path,
 				"status", status, "duration_ms", ms)
-			if report != nil && !noise(r) {
+			// Una carta tiene decenas de fotos: solo interesan las que fallan.
+			photo := status < 400 && strings.HasPrefix(r.URL.Path, MediaPath)
+			if report != nil && !noise(r) && !photo {
 				meta := logging.FromContext(r.Context())
 				report(telemetry.Event{
 					TenantID: meta.TenantID, TraceID: meta.TraceID, Source: "backend", Module: service,

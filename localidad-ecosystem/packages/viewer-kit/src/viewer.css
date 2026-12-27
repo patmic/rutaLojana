@@ -1,0 +1,144 @@
+.rl-pano {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0f1513;
+  color: #fff;
+}
+.rl-pano-view,
+.rl-pano-poster {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rl-pano-poster {
+  z-index: 1;
+  object-fit: cover;
+  filter: blur(6px);
+  scale: 1.04;
+  pointer-events: none;
+  transition: opacity 500ms ease;
+}
+.rl-pano-poster[data-gone] {
+  opacity: 0;
+}
+.rl-pano[data-placing] .rl-pano-view {
+  cursor: crosshair;
+}
+.rl-pano .pnlm-load-box,
+.rl-pano .pnlm-about-msg {
+  display: none !important;
+}
+.rl-pano-note {
+  position: absolute;
+  inset: auto 0 1rem;
+  z-index: 2;
+  display: flex;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgb(10 14 13 / 0.78);
+  color: #fff;
+  font-weight: 600;
+}
+.rl-pano-credit {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.35rem;
+  z-index: 2;
+  font-size: 0.7rem;
+  opacity: 0.8;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+  pointer-events: none;
+}
+.rl-pano-tilt {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: rgb(10 14 13 / 0.78);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Mesas en el 360 */
+.rl-spot-host {
+  width: 0;
+  height: 0;
+}
+.rl-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.9rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #0b7a4b;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% -50%;
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.8);
+  transition:
+    scale 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms ease;
+}
+.rl-spot:active {
+  scale: 0.95;
+}
+.rl-spot[data-state="selected"] {
+  background: #fff;
+  color: #0b2f22;
+  scale: 1.12;
+}
+.rl-spot[data-state="off"] {
+  border-color: rgb(255 255 255 / 0.45);
+  background: rgb(28 32 31 / 0.82);
+  color: rgb(255 255 255 / 0.82);
+  cursor: not-allowed;
+}
+
+.rl-model {
+  position: relative;
+  overflow: hidden;
+  height: min(58dvh, 30rem);
+  border-radius: var(--rl-radius);
+  background: radial-gradient(circle at 50% 40%, #fff, #e9e4db 75%);
+}
+.rl-model model-viewer {
+  width: 100%;
+  height: 100%;
+  --poster-color: transparent;
+}
+.rl-model-ar {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: #16201d;
+  color: #fff;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-spot,
+  .rl-pano-poster {
+    transition: none;
+  }
+}

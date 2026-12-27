@@ -14,6 +14,7 @@
     "@localidad/design-system": "workspace:*",
     "@localidad/motion-kit": "workspace:*",
     "@localidad/site-kit": "workspace:*",
+    "@localidad/viewer-kit": "workspace:*",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
