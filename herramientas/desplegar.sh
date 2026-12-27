@@ -5,14 +5,16 @@
 #   bash herramientas/desplegar.sh           # ya hay un proxy con HTTPS (nginx, Caddy…)
 #   bash herramientas/desplegar.sh --https   # no lo hay: Caddy usa los puertos 80 y 443
 #
-# La primera vez crea las claves en .env, solo legible por quien lo corre, y no las
-# muestra. Con el proxy propio, apúntalo a http://127.0.0.1:4100.
+# La primera vez crea las claves en localidad-ecosystem/.env, solo legible por quien lo
+# corre, y no las muestra. Para guardarlas en otra parte: RUTA_ENV=/ruta/al/archivo.
+# Con el proxy propio, apúntalo a http://127.0.0.1:4100.
 set -euo pipefail
 cd "$(dirname "$0")/../localidad-ecosystem"
 
+env_file="${RUTA_ENV:-.env}"
 profiles=(--profile produccion)
 [[ "${1:-}" == "--https" ]] && profiles+=(--profile https)
-compose=(docker compose -f docker-compose.yml -f docker-compose.produccion.yml "${profiles[@]}")
+compose=(docker compose --env-file "$env_file" -f docker-compose.yml -f docker-compose.produccion.yml "${profiles[@]}")
 
 docker info >/dev/null 2>&1 || { echo "Docker no responde. Revisa que esté encendido y que tengas permiso."; exit 1; }
 
@@ -36,7 +38,7 @@ ask_password() {
 # Docker Compose reemplaza "$": entre comillas simples el valor queda tal cual.
 quote() { [[ "$1" != *"'"* ]] || { echo "No uses comillas simples en las respuestas." >&2; exit 1; }; printf "'%s'" "$1"; }
 
-if [[ ! -f .env ]]; then
+if [[ ! -f "$env_file" ]]; then
   echo "Primera vez en este servidor. Unas preguntas y listo."
   ask APP_HOST "Dominio de la app, sin https"
   ask SUPERADMIN_EMAIL "Correo del superAdmin"
@@ -67,8 +69,8 @@ if [[ ! -f .env ]]; then
     for s in TENANT_AUTH CATALOG PROMOS RESERVATIONS ORDERS OBSERVABILITY LOYALTY MEDIA; do
       echo "DB_PASSWORD_$s=$(secret)"
     done
-  } >.env
-  echo "Claves guardadas en localidad-ecosystem/.env"
+  } >"$env_file"
+  echo "Claves guardadas en $(realpath "$env_file")"
 fi
 
 "${compose[@]}" config --quiet
@@ -80,10 +82,11 @@ front=(edge); [[ "${1:-}" == "--https" ]] && front+=(caddy)
 "${compose[@]}" up -d --force-recreate --no-deps "${front[@]}"
 
 echo -n "Esperando a que todo responda"
-port="$(sed -n "s/^EDGE_PORT=//p" .env | tr -d "'\"")"
+saved() { sed -n "s/^$1=//p" "$env_file" | tr -d "'\""; }
+port="${EDGE_PORT:-$(saved EDGE_PORT)}"
 for _ in $(seq 60); do
   if curl -fsS -o /dev/null "http://127.0.0.1:${port:-4100}/api/public/sites"; then
-    echo; echo "Listo: $(sed -n "s/^APP_URL=//p" .env | tr -d "'\"")"
+    echo; echo "Listo: $(saved APP_URL)"
     echo "Panel: la misma dirección con /panel"
     exit 0
   fi

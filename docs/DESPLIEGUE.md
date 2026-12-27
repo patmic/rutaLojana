@@ -28,7 +28,8 @@ bash herramientas/desplegar.sh --https    # no tiene: Caddy usa los puertos 80 y
 ```
 
 Pregunta el dominio, el correo y la contraseña del superAdmin, y la cuenta que envía los códigos. Crea las demás
-claves al azar en `localidad-ecosystem/.env`, que solo lee quien lo corrió. No muestra ninguna.
+claves al azar en `localidad-ecosystem/.env`, que solo lee quien lo corrió. No muestra ninguna. Para guardarlas
+fuera del repositorio: `RUTA_ENV=/ruta/al/archivo`, siempre la misma al actualizar y al respaldar.
 
 Con el proxy que ya tiene el servidor, apunta el dominio a `http://127.0.0.1:4100` y conserva el nombre original:
 
@@ -74,9 +75,9 @@ Para restaurar, dentro de `localidad-ecosystem/`. **Reemplaza lo que haya:**
 
 ```sh
 c="docker compose -f docker-compose.yml -f docker-compose.produccion.yml --profile produccion"
-$c stop && $c up -d --wait postgres
+$c stop && $c up -d --wait postgres && $c run --rm db-migrate   # crea los roles si el servidor es nuevo
 $c exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < base.dump
-$c up -d media-service && $c exec -T media-service tar -C /data -xzf - < archivos.tar.gz
+$c up -d media-service && $c exec -T media-service sh -c 'tar -C /data -xzf -' < archivos.tar.gz
 $c up -d
 ```
 
