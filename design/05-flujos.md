@@ -65,7 +65,12 @@ stateDiagram-v2
 ```
 
 El cliente elige servirse en el local o pasar a retirar. Si escanea el QR de su mesa, el pedido llega con
-el número de mesa.
+el número de mesa. Si no, la elige en la foto de 360 o en la lista, igual que en las reservas:
+
+- Una mesa reservada por otra persona para ese momento o el turno que sigue no se puede elegir.
+- Una mesa donde ya hay un pedido dice "En uso", pero se puede elegir: un grupo la comparte y cada persona envía el suyo.
+- Elegir mesa no es obligatorio, y se recuerda cuatro horas para el siguiente pedido.
+- Si el negocio no registró sus mesas, se escribe el número.
 
 Cada paso del cobro y de la cocina queda en la bitácora con su hora y quién lo dio. El pedido pasa a la bitácora al
 estar pagado y entregado, o al cancelarse.

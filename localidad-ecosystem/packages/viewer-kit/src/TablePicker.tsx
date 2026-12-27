@@ -1,8 +1,8 @@
 import { assetUrl, smallUrl, type Area, type DiningTable } from "@localidad/api-sdk";
 import { Button, cx, Tabs } from "@localidad/design-system";
-import { Panorama, type Spot } from "@localidad/viewer-kit";
 import { Check, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Panorama, type Spot } from "./Panorama";
 
 export interface TableChoice {
   id: string;
@@ -14,14 +14,24 @@ export function TablePicker({
   areas,
   people,
   taken,
+  takenText = "Ocupada",
+  inUse,
   value,
+  sticky,
+  skipText = "Cualquier mesa está bien",
   onChange,
   onNext,
 }: {
   areas: Area[];
   people: number;
   taken: string[];
+  takenText?: string;
+  /** Nombres de mesas donde ya hay alguien. Se avisa, pero se pueden elegir. */
+  inUse?: string[];
   value: TableChoice | undefined;
+  /** Dentro de una hoja: el botón queda a la vista al elegir. */
+  sticky?: boolean;
+  skipText?: string;
   onChange: (t: TableChoice) => void;
   onNext: (t: TableChoice | undefined) => void;
 }) {
@@ -32,8 +42,10 @@ export function TablePicker({
       withTables[0]!.area_id,
   );
   const area = withTables.find((a) => a.area_id === areaId)!;
+  const seats = (t: DiningTable) =>
+    `${inUse?.includes(t.label) ? "En uso, " : ""}${t.seats} puestos`;
   const why = (t: DiningTable) =>
-    taken.includes(t.table_id) ? "Ocupada" : t.seats < people ? "Muy pequeña" : null;
+    taken.includes(t.table_id) ? takenText : t.seats < people ? "Muy pequeña" : null;
 
   const spots = useMemo<Spot[]>(
     () =>
@@ -46,7 +58,7 @@ export function TablePicker({
             yaw: t.yaw,
             pitch: t.pitch,
             state: reason ? "off" : t.table_id === value?.id ? "selected" : "free",
-            label: `${t.label}, ${t.seats} puestos, ${reason?.toLowerCase() ?? "libre"}`,
+            label: `${t.label}, ${seats(t)}, ${reason?.toLowerCase() ?? (inUse?.includes(t.label) ? "se puede elegir" : "libre")}`,
             content: (
               <>
                 {t.table_id === value?.id && <Check aria-hidden="true" className="size-5" />}
@@ -60,7 +72,7 @@ export function TablePicker({
           },
         ];
       }),
-    [area, taken, people, value?.id],
+    [area, taken, inUse, people, value?.id],
   );
   // Al abrir una zona se mira hacia una mesa que sí se puede elegir.
   const start = useMemo(
@@ -122,21 +134,26 @@ export function TablePicker({
               >
                 <span className="text-lg font-bold leading-tight">{t.label}</span>
                 <span className="text-sm">
-                  {reason ?? `${t.seats} puestos${t.note ? `, ${t.note.toLowerCase()}` : ""}`}
+                  {reason ?? `${seats(t)}${t.note ? `, ${t.note.toLowerCase()}` : ""}`}
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <div className="grid gap-2">
+      <div
+        className={cx(
+          "grid gap-2",
+          sticky && value && "sticky bottom-0 -mx-4 bg-surface px-4 py-2",
+        )}
+      >
         {value && (
           <Button className="min-h-16 text-lg" onClick={() => onNext(value)}>
             Quiero {value.label}
           </Button>
         )}
         <Button variant={value ? "ghost" : "secondary"} onClick={() => onNext(undefined)}>
-          Cualquier mesa está bien
+          {skipText}
         </Button>
       </div>
     </div>

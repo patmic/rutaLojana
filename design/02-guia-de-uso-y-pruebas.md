@@ -57,7 +57,7 @@ Las ubicaciones son inventadas, y los dos negocios de demostración no traen rut
 Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despachos**. El primer paso es de **Gerencia**.
 
 1. **Gerencia:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
-2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Hasta aquí no se pide cuenta.
+2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Con **Servirme aquí** se abre **¿Dónde te sientas?**: elige la mesa en la foto de 360 o en la lista. Hasta aquí no se pide cuenta.
 3. **Cliente:** toca **Enviar mi pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
 4. **Cliente:** copia el código del buzón de prueba. La primera vez se piden nombre y celular. Después la sesión queda abierta.
 5. **Despachos:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.

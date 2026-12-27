@@ -1105,6 +1105,19 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Area" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/reservations/now:
+    get:
+      tags: [Reservas]
+      operationId: listReservedTablesNow
+      summary: "Mesas reservadas por otras personas para este momento"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReservedNow" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/reservations/areas:
     get:
       tags: [Reservas]
@@ -1379,6 +1392,19 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/tables:
+    get:
+      tags: [Pedidos]
+      operationId: listTablesInUse
+      summary: "Mesas donde alguien ya hizo un pedido"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/TablesInUse" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/orders/settings:
     get:
@@ -2283,6 +2309,16 @@ components:
         available: { type: integer }
         ends_at: { type: string, format: date-time }
         taken_tables: { type: array, items: { type: string } }
+    ReservedNow:
+      type: object
+      required: [taken_tables]
+      properties:
+        taken_tables: { type: array, items: { type: string } }
+    TablesInUse:
+      type: object
+      required: [tables]
+      properties:
+        tables: { type: array, items: { type: string } }
     ReservationStatus: { type: string, enum: [pending, confirmed, seated, completed, cancelled, no_show] }
     Reservation:
       type: object

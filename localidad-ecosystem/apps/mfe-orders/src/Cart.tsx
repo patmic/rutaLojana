@@ -11,8 +11,9 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import type { CartLine, SiteSession } from "@localidad/site-kit";
-import { ShoppingBag, Utensils } from "lucide-react";
+import { Armchair, ChevronRight, ShoppingBag, Utensils } from "lucide-react";
 import { useState } from "react";
+import { TableSheet, useTables } from "./TableSheet";
 
 export function Cart({
   session,
@@ -27,6 +28,7 @@ export function Cart({
   const settings = useAsync(() => client.get("/api/orders/settings"), [client]);
   const [choice, setChoice] = useState<OrderMode>();
   const [typedTable, setTypedTable] = useState("");
+  const [picking, setPicking] = useState(false);
   const [notes, setNotes] = useState("");
   const { busy, error, run } = useAction();
 
@@ -41,6 +43,22 @@ export function Cart({
           ? "dine_in"
           : "pickup"
         : undefined);
+  const tables = useTables(session, client);
+  const reserved = tables.data?.reserved(table);
+  const pickTable = () => {
+    void tables.reload();
+    setPicking(true);
+  };
+  const setTable = (label: string | null) => {
+    // Quien llegó por el QR y quita su mesa sigue sirviéndose en el local.
+    setChoice("dine_in");
+    session.chooseTable(label);
+    setPicking(false);
+  };
+  const chooseMode = (next: OrderMode) => {
+    setChoice(next);
+    if (next === "dine_in" && !table && tables.data) pickTable();
+  };
   const state = openState(site.opening_hours);
 
   const send = async () => {
@@ -83,7 +101,7 @@ export function Cart({
             label="Cómo quieres tu pedido"
             columns={dine_in && pickup ? 2 : 1}
             value={mode}
-            onChange={setChoice}
+            onChange={chooseMode}
             options={[
               ...(dine_in
                 ? [
@@ -109,15 +127,26 @@ export function Cart({
       )}
       {mode === "dine_in" &&
         (table ? (
-          <p className="flex flex-wrap items-center justify-between gap-2 text-lg">
-            <span>
-              Estás en <strong>{table}</strong>
-            </span>
-            <Button variant="ghost" size="sm" onClick={() => session.forgetTable()}>
-              Cambiar mesa
-            </Button>
-          </p>
-        ) : (
+          <div className="grid gap-3">
+            <TableRow
+              title={table}
+              text="Te servimos aquí"
+              action="Cambiar"
+              onClick={() => (tables.data ? pickTable() : setTable(null))}
+            />
+            {reserved && (
+              <Notice tone="warn">
+                {table} está reservada para este momento. Si la reserva no es tuya, elige otra.
+              </Notice>
+            )}
+          </div>
+        ) : tables.data ? (
+          <TableRow
+            title="¿En qué mesa estás?"
+            text="Elígela aquí. Si todavía no te sientas, pide igual."
+            onClick={pickTable}
+          />
+        ) : tables.loading ? null : (
           <TextField
             label="Número de mesa"
             hint="Si todavía no te sientas, déjalo vacío."
@@ -126,6 +155,15 @@ export function Cart({
             onChange={(e) => setTypedTable(e.target.value)}
           />
         ))}
+      {tables.data && (
+        <TableSheet
+          open={picking}
+          tables={tables.data}
+          current={table}
+          onClose={() => setPicking(false)}
+          onPick={setTable}
+        />
+      )}
       <TextArea
         label="Nota para el negocio (opcional)"
         rows={2}
@@ -181,5 +219,36 @@ function Line({ line: l, onChange }: { line: CartLine; onChange: (n: number) => 
         />
       </div>
     </li>
+  );
+}
+
+function TableRow({
+  title,
+  text,
+  action,
+  onClick,
+}: {
+  title: string;
+  text: string;
+  action?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-line bg-surface px-4 py-3 text-left transition-transform duration-150 ease-ui active:scale-[0.98]"
+    >
+      <Armchair aria-hidden="true" className="size-6 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold leading-tight">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+      </span>
+      {action ? (
+        <span className="shrink-0 font-semibold">{action}</span>
+      ) : (
+        <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-muted" />
+      )}
+    </button>
   );
 }

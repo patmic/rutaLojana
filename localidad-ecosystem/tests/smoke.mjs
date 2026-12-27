@@ -389,6 +389,11 @@ step("una cuenta para toda la ruta", async () => {
   const o = await ok("POST", "/api/orders", { ...c, body: order(picked) }, 201);
   assert.equal(o.total, (s.steak.price + 2.5) * 2, "el extra se suma por unidad");
   assert.equal(o.table_label, "Mesa 1");
+  const guest = { token: await visitor(F), tenant: F };
+  assert.ok((await ok("GET", "/api/orders/tables", guest)).tables.includes("Mesa 1"), "en uso");
+  const other = { token: await visitor(T), tenant: T };
+  assert.ok(!(await ok("GET", "/api/orders/tables", other)).tables.includes("Mesa 1"));
+  assert.ok(Array.isArray((await ok("GET", "/api/reservations/now", guest)).taken_tables));
   s.grill = o.order_id;
   const mine = await ok("GET", "/api/me/orders", { token: s.customer });
   assert.deepEqual(new Set(mine.map((x) => x.tenant_id)), new Set([T, F]));
