@@ -1,0 +1,461 @@
+{
+  "tenant_id": "tamal-lojano",
+  "template_id": "template-gastronomia",
+  "profile": {
+    "display_name": "Tamal Lojano",
+    "contact_name": "Contacto de prueba",
+    "contact_email": "contacto@tamal-lojano.test",
+    "contact_phone": "+593990000101",
+    "address": "Ubicación de prueba, centro de Loja",
+    "latitude": -3.9966,
+    "longitude": -79.2019
+  },
+  "hours": {
+    "1": [
+      [
+        "08:00",
+        "20:30"
+      ]
+    ],
+    "2": [
+      [
+        "08:00",
+        "20:30"
+      ]
+    ],
+    "3": [
+      [
+        "08:00",
+        "20:30"
+      ]
+    ],
+    "4": [
+      [
+        "08:00",
+        "20:30"
+      ]
+    ],
+    "5": [
+      [
+        "08:00",
+        "20:30"
+      ]
+    ],
+    "6": [
+      [
+        "08:00",
+        "12:00"
+      ],
+      [
+        "15:30",
+        "20:00"
+      ]
+    ],
+    "7": [
+      [
+        "08:00",
+        "12:00"
+      ]
+    ]
+  },
+  "locations": [
+    {
+      "name": "Local del parque",
+      "address": "Ubicación de prueba, frente al parque",
+      "phone": "+593990000111",
+      "latitude": -3.9991,
+      "longitude": -79.2008,
+      "opening_hours": {
+        "1": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "2": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "3": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "4": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "5": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "6": [
+          [
+            "09:00",
+            "20:00"
+          ]
+        ],
+        "7": [
+          [
+            "08:30",
+            "12:00"
+          ]
+        ]
+      }
+    }
+  ],
+  "hero": {
+    "title": "Tamales como en casa",
+    "subtitle": "Envueltos en hoja de achira, al estilo de Loja.",
+    "photo": "fotos/tamal-noche.webp"
+  },
+  "about": "Negocio ficticio, creado para mostrar cómo funciona Ruta Lojana.",
+  "catalog": [
+    {
+      "name": "Tamales y humitas",
+      "products": [
+        {
+          "name": "Tamal lojano de pollo",
+          "description": "Masa de maíz con relleno de pollo, en hoja de achira.",
+          "price": 2.5,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Maíz",
+            "Pollo",
+            "Huevo",
+            "Pasas",
+            "Hoja de achira"
+          ],
+          "options": [
+            {
+              "name": "¿Con qué lo acompañas?",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Café de Loja",
+                  "price": 1.25
+                },
+                {
+                  "name": "Ají de la casa",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/tamal-hoja.webp"
+        },
+        {
+          "name": "Tamal lojano de chancho",
+          "description": "Masa de maíz con relleno de chancho, en hoja de achira.",
+          "price": 2.5,
+          "tags": [
+            "tradicional"
+          ],
+          "ingredients": [
+            "Maíz",
+            "Chancho",
+            "Huevo",
+            "Aliño",
+            "Hoja de achira"
+          ],
+          "options": [
+            {
+              "name": "¿Con qué lo acompañas?",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Café de Loja",
+                  "price": 1.25
+                },
+                {
+                  "name": "Ají de la casa",
+                  "price": 0
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/tamal-cerdo.webp"
+        },
+        {
+          "name": "Humita",
+          "description": "Choclo tierno molido con queso.",
+          "price": 1.75,
+          "tags": [
+            "vegetariano"
+          ],
+          "ingredients": [
+            "Choclo",
+            "Queso",
+            "Huevo",
+            "Hoja de choclo"
+          ],
+          "photo": "fotos/humitas.webp"
+        }
+      ]
+    },
+    {
+      "name": "Platos típicos",
+      "products": [
+        {
+          "name": "Bolón de verde",
+          "description": "Verde majado con queso o chicharrón, con su salsa.",
+          "price": 3.25,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Verde",
+            "Queso",
+            "Chicharrón",
+            "Huevo"
+          ],
+          "options": [
+            {
+              "name": "¿De qué lo quieres?",
+              "required": true,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Queso",
+                  "price": 0
+                },
+                {
+                  "name": "Chicharrón",
+                  "price": 0
+                },
+                {
+                  "name": "Mixto",
+                  "price": 0.5
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/bolon.webp"
+        },
+        {
+          "name": "Tigrillo",
+          "description": "Verde majado con huevo y quesillo.",
+          "price": 3.75,
+          "tags": [
+            "vegetariano"
+          ],
+          "ingredients": [
+            "Verde",
+            "Huevo",
+            "Quesillo",
+            "Cebolla blanca"
+          ],
+          "photo": "fotos/tigrillo.webp"
+        },
+        {
+          "name": "Cecina lojana",
+          "description": "Carne de cerdo oreada y asada, con yuca.",
+          "price": 6.5,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Cerdo oreado",
+            "Mote",
+            "Tomate",
+            "Cebolla"
+          ],
+          "photo": "fotos/cecina.webp"
+        },
+        {
+          "name": "Repe lojano",
+          "description": "Sopa cremosa de guineo verde con quesillo.",
+          "price": 3.5,
+          "tags": [
+            "vegetariano"
+          ],
+          "ingredients": [
+            "Guineo verde",
+            "Quesillo",
+            "Leche",
+            "Cilantro"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bebidas",
+      "products": [
+        {
+          "name": "Café de Loja",
+          "description": "Café filtrado de la provincia.",
+          "price": 1.5,
+          "tags": [
+            "caliente"
+          ],
+          "ingredients": [
+            "Café arábigo",
+            "Agua"
+          ],
+          "options": [
+            {
+              "name": "¿Con qué leche?",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Entera",
+                  "price": 0
+                },
+                {
+                  "name": "Deslactosada",
+                  "price": 0
+                },
+                {
+                  "name": "De almendra",
+                  "price": 0.5
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/cafe-taza.webp",
+          "model": "3d/cafe.glb"
+        },
+        {
+          "name": "Horchata lojana",
+          "description": "Infusión de hierbas aromáticas.",
+          "price": 1.25,
+          "tags": [
+            "tradicional"
+          ]
+        }
+      ]
+    }
+  ],
+  "reservations": {
+    "capacity_per_slot": 24,
+    "max_party_size": 8,
+    "slot_minutes": 60,
+    "min_notice_minutes": 60,
+    "max_days_ahead": 21,
+    "opening_hours": {
+      "1": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "2": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "3": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "4": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "5": [
+        [
+          "08:00",
+          "20:00"
+        ]
+      ],
+      "6": [
+        [
+          "08:00",
+          "12:00"
+        ],
+        [
+          "15:30",
+          "19:30"
+        ]
+      ]
+    }
+  },
+  "spaces": [
+    {
+      "name": "Salón",
+      "panorama": "360/salon.webp",
+      "initial_yaw": 39,
+      "tables": [
+        {
+          "label": "Mesa 1",
+          "seats": 2,
+          "yaw": 39,
+          "pitch": -15,
+          "note": "Junto a los cuadros"
+        },
+        {
+          "label": "Mesa 2",
+          "seats": 4,
+          "yaw": 117,
+          "pitch": -22,
+          "note": "Con sillones"
+        },
+        {
+          "label": "Mesa 3",
+          "seats": 4,
+          "yaw": 178,
+          "pitch": -21,
+          "note": ""
+        },
+        {
+          "label": "Mesa 4",
+          "seats": 6,
+          "yaw": -112,
+          "pitch": -25,
+          "note": "Para la familia"
+        },
+        {
+          "label": "Mesa 5",
+          "seats": 4,
+          "yaw": -70,
+          "pitch": -15,
+          "note": "En el rincón"
+        },
+        {
+          "label": "Mesa 6",
+          "seats": 4,
+          "yaw": -43,
+          "pitch": -13,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "loyalty": {
+    "earn_rule": "amount",
+    "amount_per_stamp": 5,
+    "icon": "tamal",
+    "daily_limit": 5,
+    "rewards": [
+      {
+        "name": "Café de Loja",
+        "description": "Una taza de café filtrado.",
+        "cost": 4,
+        "photo": "fotos/cafe-taza.webp"
+      },
+      {
+        "name": "Tamal de cortesía",
+        "description": "El que prefieras: pollo o chancho.",
+        "cost": 8,
+        "photo": "fotos/tamal-hoja.webp"
+      }
+    ]
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "tenant_id": "dulces-abuela-rosa",
+  "template_id": "template-dulceria",
+  "profile": {
+    "display_name": "Dulces Abuela Rosa",
+    "contact_name": "Contacto de prueba",
+    "contact_email": "contacto@dulces-abuela-rosa.test",
+    "contact_phone": "+593990000105",
+    "address": "Ubicación de prueba, San Sebastián",
+    "latitude": -4.0013,
+    "longitude": -79.2023
+  },
+  "hours": {
+    "1": [
+      [
+        "09:00",
+        "19:30"
+      ]
+    ],
+    "2": [
+      [
+        "09:00",
+        "19:30"
+      ]
+    ],
+    "3": [
+      [
+        "09:00",
+        "19:30"
+      ]
+    ],
+    "4": [
+      [
+        "09:00",
+        "19:30"
+      ]
+    ],
+    "5": [
+      [
+        "09:00",
+        "19:30"
+      ]
+    ],
+    "6": [
+      [
+        "09:00",
+        "19:30"
+      ]
+    ],
+    "7": [
+      [
+        "10:00",
+        "17:00"
+      ]
+    ]
+  },
+  "hero": {
+    "title": "Hecho hoy, como siempre",
+    "subtitle": "Tortas, postres y dulces lojanos de receta familiar.",
+    "photo": "fotos/postre-cacao.webp"
+  },
+  "about": "Negocio ficticio, creado para mostrar cómo funciona Ruta Lojana.",
+  "catalog": [
+    {
+      "name": "Tortas y postres",
+      "products": [
+        {
+          "name": "Torta de cacao",
+          "description": "Porción de bizcocho húmedo y crema de cacao.",
+          "price": 3.25,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Cacao",
+            "Huevo",
+            "Harina",
+            "Crema"
+          ],
+          "photo": "fotos/postre-cacao.webp"
+        },
+        {
+          "name": "Volcán de chocolate",
+          "description": "Tibio, con el centro líquido y frutilla.",
+          "price": 3.75,
+          "tags": [
+            "popular"
+          ],
+          "ingredients": [
+            "Chocolate",
+            "Mantequilla",
+            "Huevo",
+            "Frutilla"
+          ],
+          "options": [
+            {
+              "name": "¿Le ponemos algo más?",
+              "required": false,
+              "max": 2,
+              "choices": [
+                {
+                  "name": "Bola de helado",
+                  "price": 1.25
+                },
+                {
+                  "name": "Crema batida",
+                  "price": 0.5
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/postre-frutilla.webp"
+        },
+        {
+          "name": "Cuadrado de frambuesa",
+          "description": "Chocolate, frambuesa y crema.",
+          "price": 3.5,
+          "ingredients": [
+            "Chocolate",
+            "Frambuesa",
+            "Crema"
+          ],
+          "photo": "fotos/postre-frambuesa.webp"
+        }
+      ]
+    },
+    {
+      "name": "Dulces lojanos",
+      "products": [
+        {
+          "name": "Bocadillo de panela",
+          "description": "Panela y maní. La docena.",
+          "price": 2.5,
+          "tags": [
+            "tradicional"
+          ],
+          "ingredients": [
+            "Panela",
+            "Maní"
+          ]
+        },
+        {
+          "name": "Miel con quesillo",
+          "description": "El postre de siempre en Loja.",
+          "price": 2.25,
+          "tags": [
+            "tradicional"
+          ],
+          "ingredients": [
+            "Quesillo",
+            "Miel de panela"
+          ],
+          "photo": "fotos/miel.webp"
+        },
+        {
+          "name": "Torta para tu fiesta",
+          "description": "Dinos para cuántos es y qué sabor quieres.",
+          "price": null,
+          "tags": [
+            "por encargo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bebidas",
+      "products": [
+        {
+          "name": "Capuchino",
+          "description": "Con cacao espolvoreado.",
+          "price": 2.5,
+          "ingredients": [
+            "Espresso",
+            "Leche",
+            "Cacao"
+          ],
+          "options": [
+            {
+              "name": "¿Con qué leche?",
+              "required": false,
+              "max": 1,
+              "choices": [
+                {
+                  "name": "Entera",
+                  "price": 0
+                },
+                {
+                  "name": "Deslactosada",
+                  "price": 0
+                },
+                {
+                  "name": "De almendra",
+                  "price": 0.5
+                }
+              ]
+            }
+          ],
+          "photo": "fotos/capuchino.webp"
+        },
+        {
+          "name": "Café de Loja",
+          "description": "Filtrado, recién hecho.",
+          "price": 1.5,
+          "ingredients": [
+            "Café arábigo"
+          ],
+          "photo": "fotos/cafe-taza.webp",
+          "model": "3d/cafe.glb"
+        }
+      ]
+    }
+  ],
+  "reservations": {
+    "capacity_per_slot": 16,
+    "max_party_size": 8,
+    "slot_minutes": 60,
+    "min_notice_minutes": 60,
+    "max_days_ahead": 21,
+    "opening_hours": {
+      "1": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "2": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "3": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "4": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "5": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "6": [
+        [
+          "10:00",
+          "19:00"
+        ]
+      ],
+      "7": [
+        [
+          "10:00",
+          "16:00"
+        ]
+      ]
+    }
+  },
+  "spaces": [
+    {
+      "name": "Salón",
+      "panorama": "360/salon.webp",
+      "initial_yaw": 39,
+      "tables": [
+        {
+          "label": "Mesa 1",
+          "seats": 2,
+          "yaw": 39,
+          "pitch": -15,
+          "note": "Junto a los cuadros"
+        },
+        {
+          "label": "Mesa 2",
+          "seats": 4,
+          "yaw": 117,
+          "pitch": -22,
+          "note": "Con sillones"
+        },
+        {
+          "label": "Mesa 3",
+          "seats": 4,
+          "yaw": 178,
+          "pitch": -21,
+          "note": ""
+        },
+        {
+          "label": "Mesa 4",
+          "seats": 6,
+          "yaw": -112,
+          "pitch": -25,
+          "note": "Para la familia"
+        },
+        {
+          "label": "Mesa 5",
+          "seats": 4,
+          "yaw": -70,
+          "pitch": -15,
+          "note": "En el rincón"
+        },
+        {
+          "label": "Mesa 6",
+          "seats": 4,
+          "yaw": -43,
+          "pitch": -13,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "loyalty": {
+    "earn_rule": "amount",
+    "amount_per_stamp": 3,
+    "icon": "postre",
+    "daily_limit": 6,
+    "rewards": [
+      {
+        "name": "Capuchino",
+        "description": "Para acompañar tu dulce.",
+        "cost": 5,
+        "photo": "fotos/capuchino.webp"
+      },
+      {
+        "name": "Torta de cacao",
+        "description": "Una porción.",
+        "cost": 9,
+        "photo": "fotos/postre-cacao.webp"
+      }
+    ]
+  },
+  "promos": [
+    {
+      "title": "Media docena de porciones",
+      "description": "Lleva seis y paga cinco. Pregunta por los sabores de hoy.",
+      "kind": "announcement",
+      "days": 60,
+      "animation": "pulse"
+    }
+  ]
+}
