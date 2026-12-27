@@ -170,6 +170,7 @@ step("traza, CORS y encabezados del gateway", async () => {
     ["/api/auth/visitor", "POST"],
     ["/api/auth/login", "POST"],
     ["/api/auth/customer/code", "POST"],
+    ["/api/auth/customer/google", "POST"],
     ["/api/telemetry", "POST"],
     ["/api/catalog/menu", "GET"],
     ["/api/orders", "POST"],

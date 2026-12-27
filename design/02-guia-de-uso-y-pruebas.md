@@ -23,7 +23,7 @@ El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso
 
 | Perfil | Dirección | Cómo entra |
 | --- | --- | --- |
-| Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba |
+| Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba. Con `GOOGLE_CLIENT_ID` en `.env`, también con Google |
 | Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` y `despacho@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
 | Gerencia | http://localhost:4100/admin | Marca **Gerencia** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
 | superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |

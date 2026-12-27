@@ -45,7 +45,7 @@ func TestRoutesMatchContract(t *testing.T) {
 	tokens := auth.NewTokens("secreto-de-prueba-de-32-caracteres", "prueba")
 	root := chi.NewRouter()
 	for _, routes := range []func(chi.Router){
-		tenantauth.New(nil, tokens, 0, tenantauth.Mailer{}).Routes,
+		tenantauth.New(nil, tokens, 0, tenantauth.Mailer{}, tenantauth.NewGoogle("")).Routes,
 		catalog.New(nil, tokens).Routes,
 		promos.New(nil, tokens).Routes,
 		reservations.New(nil, tokens, nil).Routes,

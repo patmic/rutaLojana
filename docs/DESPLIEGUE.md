@@ -79,6 +79,25 @@ bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo 
 bash herramientas/desplegar.sh --dominio app.ejemplo.com  # antes, crea su registro DNS y su sitio en el proxy
 ```
 
+## Entrar con Google
+
+Sin configurar, el botón no aparece y los clientes entran con el código. Para activarlo, una sola vez, con la cuenta
+de Google de la plataforma en [console.cloud.google.com](https://console.cloud.google.com):
+
+1. Crea un proyecto y abre **Google Auth Platform**. Completa la marca: nombre "Ruta Lojana", correo de contacto,
+   y las direcciones de la app y de su privacidad (`https://app.ejemplo.com/#/privacidad`). Público: **Externo**.
+2. En **Clientes**, crea uno de tipo **Aplicación web**. En **Orígenes autorizados de JavaScript** va
+   `https://app.ejemplo.com`, sin barra final. No hace falta dirección de redirección.
+3. En **Público**, publica la app. En modo de prueba solo entran los correos que agregues a mano.
+4. Copia el ID de cliente. Es público; la clave secreta no se usa, no la copies a ningún lado.
+
+```sh
+bash herramientas/desplegar.sh --google 123-abc.apps.googleusercontent.com
+```
+
+Si la app cambia de dominio, agrega el nuevo en el paso 2. Los dominios propios de los negocios no hacen falta: desde
+ahí se entra en la app. Para probar en tu PC, agrega `http://localhost` y `http://localhost:4100`.
+
 ## Dominio propio de un negocio
 
 1. El negocio crea un registro A de su dominio hacia el servidor.
@@ -126,6 +145,7 @@ El script ya las escribe. Quien tenga un `.env` anterior debe agregar las dos pr
 | `DB_PASSWORD_LOYALTY`, `DB_PASSWORD_MEDIA` | Claves de los servicios de premios y de archivos | No arranca |
 | `APP_URL`, `APP_HOST` | Dirección y dominio de la app | Obligatorias en producción |
 | `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Quién envía los códigos | En desarrollo, el buzón de pruebas |
+| `GOOGLE_CLIENT_ID` | Botón "Continuar con Google" | No aparece; se entra con el código |
 | `ACME_EMAIL` | Avisos sobre los certificados, con `--https` | Sin avisos |
 | `TRUSTED_PROXIES` | Redes de los proxies propios, para contar bien a cada persona | Redes privadas de Docker |
 | `MEDIA_QUOTA_MB` | Espacio para archivos de cada negocio | 500 |
@@ -139,6 +159,8 @@ El script ya las escribe. Quien tenga un `.env` anterior debe agregar las dos pr
 | Síntoma | Revisa |
 | --- | --- |
 | No llega el código al correo | `docker logs` de `tenant-auth-service`. Gmail rechaza la contraseña normal: pide la de aplicación |
+| No aparece el botón de Google | Falta `GOOGLE_CLIENT_ID`, o la página se abrió dentro de Instagram o Facebook, donde Google no deja entrar |
+| Google dice que el origen no está permitido | La dirección de la app no está en los orígenes autorizados del cliente |
 | "Demasiadas peticiones" a todos a la vez | El proxy no envía `X-Forwarded-For` |
 | Los pedidos nuevos tardan en aparecer | Al proxy le falta `proxy_buffering off` |
 | Un módulo dice que no está activo | El panel, **Plataforma**, **Módulos** |

@@ -117,6 +117,15 @@ export class Account extends Store {
     this.finishSignIn(true);
   }
 
+  async googleClientId() {
+    return (await this.publicClient().get("/api/public/google")).client_id;
+  }
+
+  async signInWithGoogle(input: { credential: string; name?: string; phone?: string }) {
+    this.customer = save(await this.publicClient().post("/api/auth/customer/google", input));
+    this.finishSignIn(true);
+  }
+
   async updateProfile(name: string, phone: string) {
     this.customer = save(await this.networkClient().put("/api/auth/customer/me", { name, phone }));
     this.emit();

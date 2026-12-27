@@ -74,7 +74,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | Pedidos            | El cliente arma el pedido, el negocio lo confirma y se paga en el local con QR.                         | Pedido   |
 | QR de cobro        | Cada administrador sube el QR de su negocio.                                                            | Pedido   |
 | Cuenta del cliente | Con correo y celular (para WhatsApp). Se pide para compras, servicios o promociones.                    | Pedido   |
-| Acceso del cliente | Código enviado al correo, sin contraseña. La sesión queda abierta en el equipo.                         | Aceptado |
+| Acceso del cliente | Google o un código enviado al correo, sin contraseña. La sesión queda abierta en el equipo.               | Aceptado |
 | Cuenta única       | Una sola cuenta para toda Ruta Lojana. Cada negocio ve solo a sus propios clientes y puede bloquearlos. | Pedido   |
 | Visitantes         | Token anónimo de corta duración, limitado a ese negocio.                                                | Aceptado |
 | Móvil primero      | Todo responsive, incluidos los paneles de administración.                                               | Pedido   |

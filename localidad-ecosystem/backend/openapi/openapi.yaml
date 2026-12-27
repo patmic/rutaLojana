@@ -136,6 +136,17 @@ paths:
           description: Aceptado
           content: { application/json: { schema: { $ref: "#/components/schemas/Accepted" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/google:
+    get:
+      tags: [Cuentas]
+      operationId: getGoogleSettings
+      summary: "Identificador del botón de Google; vacío si está apagado"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/GoogleSettings" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/auth/login:
     post:
       tags: [Cuentas]
@@ -220,6 +231,23 @@ paths:
         required: true
         content:
           application/json: { schema: { $ref: "#/components/schemas/VerifyCodeInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/google:
+    post:
+      tags: [Cuentas]
+      operationId: signInWithGoogle
+      summary: "Entra con Google; responde profile_required si la cuenta es nueva"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalTenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/GoogleSignInInput" } }
       responses:
         "200":
           description: Correcto
@@ -1975,6 +2003,18 @@ components:
       properties:
         email: { type: string }
         code: { type: string }
+        name: { type: string }
+        phone: { type: string }
+    GoogleSettings:
+      type: object
+      required: [client_id]
+      properties:
+        client_id: { type: string }
+    GoogleSignInInput:
+      type: object
+      required: [credential]
+      properties:
+        credential: { type: string }
         name: { type: string }
         phone: { type: string }
     Session:

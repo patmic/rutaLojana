@@ -119,13 +119,19 @@ ofrece. Un código se usa una sola vez.
 flowchart TD
   A[Quiere pedir, reservar o ver un cupón] --> B{¿Sesión abierta<br/>en este navegador?}
   B -- Sí --> Z[Continúa]
-  B -- No --> C[Escribe su correo]
+  B -- No --> G{¿Google o correo?}
+  G -- Google --> E
+  G -- Correo --> C[Escribe su correo]
   C --> D[Recibe un código de 6 números]
   D --> E{¿Primera vez<br/>en Ruta Lojana?}
-  E -- Sí --> F[Escribe nombre y celular]
+  E -- Sí --> F[Escribe nombre y celular;<br/>con Google, el nombre ya está]
   E -- No --> Z
   F --> Z
 ```
+
+Google y el código abren la misma cuenta: las une el correo. Si Google no administra ese correo (no es de Gmail ni de
+una organización de Google), se confirma con el código. El botón no sale dentro de Instagram o Facebook, porque Google
+no deja entrar desde ahí.
 
 La sesión queda abierta y se alarga sola con las visitas, una vez al día. Se pide otro código en un equipo nuevo, al
 cerrar sesión o después de 365 días sin entrar (`CUSTOMER_SESSION_DAYS`).

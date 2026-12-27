@@ -6,7 +6,7 @@ const sections: { title: string; text: string[] }[] = [
     title: "Qué guardamos",
     text: [
       "Tu correo, nombre y celular, tus pedidos, tus reservas y tus estrellas. Nada más.",
-      "No guardamos números de tarjeta ni contraseñas: entras con un código que llega a tu correo.",
+      "No guardamos números de tarjeta ni contraseñas: entras con Google o con un código que llega a tu correo. De Google recibimos solo tu nombre, tu correo y tu foto, y la foto no la guardamos.",
     ],
   },
   {
