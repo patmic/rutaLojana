@@ -1,19 +1,14 @@
-import { money, type Product } from "@localidad/api-sdk";
-import {
-  Badge,
-  Button,
-  Empty,
-  LoadError,
-  Skeleton,
-  Stepper,
-  Tabs,
-  useAsync,
-} from "@localidad/design-system";
+import type { MenuCategory, Product } from "@localidad/api-sdk";
+import { Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
 import { MotionProvider, Reveal } from "@localidad/motion-kit";
-import { useClient, useSession, type MfeProps, type SiteSession } from "@localidad/site-kit";
-import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useClient, useSession, type MfeProps } from "@localidad/site-kit";
+import { Search, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CategoryNav, categoryId } from "./CategoryNav";
+import { OptionsSheet } from "./OptionsSheet";
+import { PhotoCard, Row } from "./ProductCard";
 import "./styles.css";
+import { ThreeSheet } from "./ThreeSheet";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -21,36 +16,51 @@ export default function App({ session }: MfeProps) {
   useSession(session);
   const client = useClient(session, "mfe-catalog");
   const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
-  const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
-  const settings = session.site.modules.find((m) => m.key === "catalog")?.settings as
-    { layout?: string } | undefined;
+  const [choosing, setChoosing] = useState<Product>();
+  const [in3d, setIn3d] = useState<Product>();
+  const words = plain(search.trim());
 
   const visible = useMemo(() => {
-    const q = plain(search.trim());
+    const has = (p: Product) =>
+      words
+        .split(/\s+/)
+        .every((w) =>
+          plain([p.name, p.description, ...p.tags, ...p.ingredients].join(" ")).includes(w),
+        );
     return (menu.data ?? [])
-      .filter((c) => q || category === "all" || c.category_id === category)
-      .map((c) => ({
-        ...c,
-        products: c.products.filter(
-          (p) => !q || plain(`${p.name} ${p.description} ${p.tags.join(" ")}`).includes(q),
-        ),
-      }))
+      .map((c) => ({ ...c, products: words ? c.products.filter(has) : c.products }))
       .filter((c) => c.products.length > 0);
-  }, [menu.data, category, search]);
+  }, [menu.data, words]);
+
+  // Qué se busca en la carta, y sobre todo qué no se encuentra.
+  const found = menu.data && visible.length > 0;
+  useEffect(() => {
+    if (words.length < 3 || found === undefined) return;
+    const timer = setTimeout(() => session.demand(found ? "search" : "search_empty", words), 1500);
+    return () => clearTimeout(timer);
+  }, [session, words, found]);
 
   if (menu.error && !menu.data) return <LoadError error={menu.error} retry={menu.reload} />;
   if (!menu.data)
     return (
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-32" />
+          <Skeleton key={i} className="h-72" />
         ))}
       </div>
     );
   if (menu.data.length === 0)
     return <Empty title="La carta está en preparación">Vuelve pronto.</Empty>;
 
+  const card = {
+    session,
+    onChoose: setChoosing,
+    on3d: (p: Product) => {
+      session.demand("product", p.name);
+      setIn3d(p);
+    },
+  };
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <div className="grid grid-cols-1 gap-5">
@@ -58,94 +68,81 @@ export default function App({ session }: MfeProps) {
           <span className="sr-only">Buscar en la carta</span>
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-3 size-5 text-muted"
+            className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted"
           />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar en la carta"
-            className="min-h-11 w-full rounded-control border border-line bg-surface pl-11 pr-3 text-base"
+            className="min-h-(--rl-control) w-full rounded-full border border-line bg-surface pl-13 pr-12 text-lg placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
           />
+          {search && (
+            <button
+              type="button"
+              aria-label="Borrar búsqueda"
+              onClick={() => setSearch("")}
+              className="absolute right-1 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          )}
         </label>
-        {!search && (
-          <Tabs
-            label="Categorías"
-            value={category}
-            onChange={setCategory}
-            tabs={[
-              { key: "all", label: "Todo" },
-              ...menu.data.map((c) => ({ key: c.category_id, label: c.name })),
-            ]}
-          />
-        )}
+        {!words && visible.length > 1 && <CategoryNav categories={visible} />}
         {visible.length === 0 && (
           <Empty title="No encontramos ese plato">Prueba con otra palabra.</Empty>
         )}
-        {visible.map((c) => (
-          <section key={c.category_id} aria-label={c.name}>
-            <h3 className="mb-3 text-xl font-bold">{c.name}</h3>
-            <ul
-              className={settings?.layout === "list" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"}
-            >
-              {c.products.map((p, i) => (
-                <li key={p.product_id} className="min-w-0">
-                  <Reveal index={i} className="h-full">
-                    <ProductCard product={p} session={session} />
-                  </Reveal>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <div className="grid grid-cols-1 gap-12">
+          {visible.map((c) => (
+            <CategorySection key={c.category_id} category={c} {...card} />
+          ))}
+        </div>
       </div>
+      <OptionsSheet session={session} product={choosing} onClose={() => setChoosing(undefined)} />
+      <ThreeSheet product={in3d} onClose={() => setIn3d(undefined)} />
     </MotionProvider>
   );
 }
 
-function ProductCard({ product, session }: { product: Product; session: SiteSession }) {
-  const quantity = session.cart.find((l) => l.product_id === product.product_id)?.quantity ?? 0;
-  const set = (n: number) => session.setQuantity(product, n);
+function CategorySection({
+  category,
+  ...card
+}: { category: MenuCategory } & Omit<Parameters<typeof PhotoCard>[0], "product">) {
+  const photos = category.products.filter((p) => p.image_url);
+  const rows = category.products.filter((p) => !p.image_url);
   return (
-    <article className="flex h-full gap-4 rounded-card border border-line bg-surface p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h4 className="text-lg font-bold leading-snug">{product.name}</h4>
-        {product.description && <p className="text-muted">{product.description}</p>}
-        {product.tags.length > 0 && (
-          <p className="flex flex-wrap gap-1.5 pt-1">
-            {product.tags.map((t) => (
-              <Badge key={t}>{t}</Badge>
-            ))}
-          </p>
-        )}
-        <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-2 pt-2">
-          <span className="text-lg font-bold tabular-nums">
-            {money(product.price, product.currency)}
-          </span>
-          {session.has("orders") &&
-            (quantity > 0 ? (
-              <Stepper
-                label={`Cantidad de ${product.name}`}
-                value={quantity}
-                min={0}
-                max={99}
-                onChange={set}
-              />
-            ) : (
-              <Button onClick={() => set(1)} aria-label={`Agregar ${product.name} al pedido`}>
-                Agregar
-              </Button>
-            ))}
-        </div>
-      </div>
-      {product.image_url && (
-        <img
-          src={product.image_url}
-          alt=""
-          loading="lazy"
-          className="size-24 shrink-0 rounded-control object-cover"
-        />
+    <section
+      id={categoryId(category)}
+      aria-labelledby={`${categoryId(category)}-t`}
+      className="scroll-mt-[calc(var(--shell-header,0rem)+5rem)]"
+    >
+      <h3
+        id={`${categoryId(category)}-t`}
+        className="text-[clamp(1.75rem,7vw,2.25rem)] font-bold leading-tight"
+      >
+        {category.name}
+      </h3>
+      {category.description && (
+        <p className="mt-1 max-w-prose text-muted">{category.description}</p>
       )}
-    </article>
+      {photos.length > 0 && (
+        <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+          {photos.map((p, i) => (
+            <li key={p.product_id} className="min-w-0">
+              <Reveal index={i} className="h-full">
+                <PhotoCard product={p} {...card} />
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows.length > 0 && (
+        <ul className="mt-3 divide-y divide-line">
+          {rows.map((p) => (
+            <Row key={p.product_id} product={p} {...card} />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
