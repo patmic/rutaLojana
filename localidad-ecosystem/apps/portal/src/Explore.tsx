@@ -290,6 +290,12 @@ function Carousel({
     }
   }, [selected]);
 
+  if (!sites.data && !sites.error)
+    return (
+      <div className="mx-[7vw] mb-3 rounded-card bg-surface p-3 shadow-float">
+        <Skeleton className="h-42" />
+      </div>
+    );
   if (!sites.data || found.length === 0)
     return (
       <div className="mx-4 rounded-card bg-surface p-3 shadow-float">

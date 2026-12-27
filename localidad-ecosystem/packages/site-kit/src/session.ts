@@ -29,6 +29,8 @@ export interface CartLine {
 /** Lo que recibe cada microfrontend, lo cargue el shell o corra por su cuenta. */
 export interface MfeProps {
   session: SiteSession;
+  /** Avisa que ya se sabe si hay algo que mostrar. */
+  onReady?: () => void;
 }
 
 const lineKey = (id: string, options: ChosenOption[], note: string) =>
@@ -206,7 +208,7 @@ function valid(lines: unknown): CartLine[] {
       !options ||
       !isText(l.product_id, 64) ||
       !isText(l.name, 200) ||
-      !isText(l.note, 300) ||
+      !isText(l.note, 200) ||
       typeof l.price !== "number" ||
       !Number.isInteger(l.quantity) ||
       l.quantity! < 1 ||
@@ -256,7 +258,7 @@ function receivedCart(): CartLine[] | null {
 
 function scannedTable(tenantId: string) {
   const key = `rl:mesa:${tenantId}`;
-  const label = new URLSearchParams(location.search).get("mesa")?.trim().slice(0, 40);
+  const label = new URLSearchParams(location.search).get("mesa")?.trim().slice(0, 20);
   if (label) {
     write(key, { label, until: Date.now() + TABLE_HOURS * 3_600_000 }, () => sessionStorage);
     return label;

@@ -1,23 +1,20 @@
-import { money, type ApiClient, type Category, type Product } from "@localidad/api-sdk";
+import { money, smallUrl, type ApiClient, type Category, type Product } from "@localidad/api-sdk";
 import {
-  Badge,
   Button,
-  Card,
   Empty,
   LoadError,
   Notice,
-  SelectField,
   Sheet,
   Skeleton,
   Switch,
-  TextArea,
   TextField,
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { Pencil, Plus } from "lucide-react";
+import { Box, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { orNull, type SectionProps } from "../shared";
+import { ProductForm, productInput } from "../ProductForm";
+import { DeleteButton, Panel, Title, type SectionProps } from "../shared";
 
 type Editing =
   { kind: "category"; item?: Category } | { kind: "product"; item?: Product; category?: string };
@@ -41,16 +38,34 @@ export function Menu({ client }: SectionProps) {
   if (data.error && !data.data) return <LoadError error={data.error} retry={data.reload} />;
   if (!data.data) return <Skeleton className="h-60" />;
   const { categories, products } = data.data;
+  const setAvailable = (p: Product, is_available: boolean) =>
+    void run(async () => {
+      await client.put(
+        "/api/catalog/products/{id}",
+        { ...productInput(p), is_available },
+        { params: { id: p.product_id } },
+      );
+      await data.reload();
+    });
   return (
     <div className="grid grid-cols-1 gap-5">
-      <div className="flex flex-wrap gap-3">
-        <Button disabled={categories.length === 0} onClick={() => setEditing({ kind: "product" })}>
-          <Plus aria-hidden="true" className="size-5" /> Producto
-        </Button>
-        <Button variant="secondary" onClick={() => setEditing({ kind: "category" })}>
-          <Plus aria-hidden="true" className="size-5" /> Categoría
-        </Button>
-      </div>
+      <Title
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setEditing({ kind: "category" })}>
+              <Plus aria-hidden="true" className="size-5" /> Categoría
+            </Button>
+            <Button
+              disabled={categories.length === 0}
+              onClick={() => setEditing({ kind: "product" })}
+            >
+              <Plus aria-hidden="true" className="size-5" /> Producto
+            </Button>
+          </>
+        }
+      >
+        Carta
+      </Title>
       {error && <Notice tone="bad">{error}</Notice>}
       {categories.length === 0 && (
         <Empty title="Tu carta está vacía">
@@ -60,59 +75,78 @@ export function Menu({ client }: SectionProps) {
       {categories.map((c) => {
         const items = products.filter((p) => p.category_id === c.category_id);
         return (
-          <Card key={c.category_id}>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold">{c.name}</h2>
-              {!c.is_active && <Badge>Oculta</Badge>}
+          <Panel
+            key={c.category_id}
+            title={c.name}
+            hint={c.is_active ? c.description || undefined : "Oculta: tus clientes no la ven."}
+            actions={
               <Button
                 variant="ghost"
-                className="ml-auto px-3"
+                size="sm"
                 aria-label={`Editar la categoría ${c.name}`}
                 onClick={() => setEditing({ kind: "category", item: c })}
               >
-                <Pencil aria-hidden="true" className="size-5" />
+                <Pencil aria-hidden="true" className="size-4" /> Editar
               </Button>
-            </div>
-            <ul className="divide-y divide-line">
+            }
+          >
+            <ul className="-my-1 divide-y divide-line">
               {items.map((p) => (
-                <li key={p.product_id} className="flex items-center gap-3 py-2">
+                <li key={p.product_id} className="flex items-center gap-3 py-2.5">
                   <button
                     type="button"
-                    className="min-w-0 flex-1 py-1 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     onClick={() => setEditing({ kind: "product", item: p })}
                   >
-                    <span className="block font-semibold underline decoration-line underline-offset-4">
-                      {p.name}
+                    {p.image_url ? (
+                      <img
+                        src={smallUrl(p.image_url)}
+                        alt=""
+                        loading="lazy"
+                        className="size-14 shrink-0 rounded-control object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="grid size-14 shrink-0 place-items-center rounded-control bg-ink/5 text-center text-xs text-muted"
+                      >
+                        Sin foto
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 font-semibold">
+                        <span className="truncate">{p.name}</span>
+                        {p.model_url && (
+                          <Box aria-label="Tiene modelo 3D" className="size-4 shrink-0" />
+                        )}
+                      </span>
+                      <span className="block truncate text-muted">
+                        <span className="tabular-nums">
+                          {p.price === null ? "Consultar" : money(p.price, p.currency)}
+                        </span>
+                        {p.options.length > 0 &&
+                          `, ${p.options.length === 1 ? "1 opción" : `${p.options.length} opciones`}`}
+                      </span>
                     </span>
-                    <span className="text-muted tabular-nums">{money(p.price, p.currency)}</span>
                   </button>
                   <Switch
-                    label={p.is_available ? "Disponible" : "Agotado"}
+                    label={p.is_available ? "Hay" : "Agotado"}
                     checked={p.is_available}
-                    onChange={(is_available) =>
-                      void run(async () => {
-                        await client.put(
-                          "/api/catalog/products/{id}",
-                          { ...input(p), is_available },
-                          { params: { id: p.product_id } },
-                        );
-                        await data.reload();
-                      })
-                    }
+                    onChange={(on) => setAvailable(p, on)}
                   />
                 </li>
               ))}
               {items.length === 0 && <li className="py-3 text-muted">Sin productos.</li>}
             </ul>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
-              className="mt-1"
+              className="justify-self-start"
               onClick={() => setEditing({ kind: "product", category: c.category_id })}
             >
-              Agregar producto aquí
+              <Plus aria-hidden="true" className="size-4" /> Agregar aquí
             </Button>
-          </Card>
+          </Panel>
         );
       })}
       <Sheet
@@ -133,6 +167,7 @@ export function Menu({ client }: SectionProps) {
         open={editing?.kind === "product"}
         title={editing?.item ? "Editar producto" : "Nuevo producto"}
         onClose={close}
+        wide
       >
         {editing?.kind === "product" && (
           <ProductForm
@@ -146,32 +181,6 @@ export function Menu({ client }: SectionProps) {
         )}
       </Sheet>
     </div>
-  );
-}
-
-const input = ({
-  category_id,
-  name,
-  description,
-  price,
-  image_url,
-  tags,
-  position,
-  is_available,
-}: Product) => ({ category_id, name, description, price, image_url, tags, position, is_available });
-
-/** Borrar pide un segundo toque en el mismo botón. */
-export function DeleteButton({ busy, onDelete }: { busy: boolean; onDelete: () => void }) {
-  const [sure, setSure] = useState(false);
-  return (
-    <Button
-      variant={sure ? "danger" : "ghost"}
-      disabled={busy}
-      onBlur={() => setSure(false)}
-      onClick={() => (sure ? onDelete() : setSure(true))}
-    >
-      {sure ? "Sí, borrar" : "Borrar"}
-    </Button>
   );
 }
 
@@ -244,121 +253,6 @@ function CategoryForm({
               void run(async () => {
                 await client.delete("/api/catalog/categories/{id}", {
                   params: { id: item.category_id },
-                });
-                await onDone();
-              })
-            }
-          />
-        )}
-      </div>
-    </form>
-  );
-}
-
-function ProductForm({
-  client,
-  item,
-  category,
-  categories,
-  next,
-  onDone,
-}: {
-  client: ApiClient;
-  item?: Product;
-  category?: string;
-  categories: Category[];
-  next: number;
-  onDone: () => Promise<void>;
-}) {
-  const [f, setF] = useState({
-    category_id: item?.category_id ?? category ?? categories[0]!.category_id,
-    name: item?.name ?? "",
-    description: item?.description ?? "",
-    price: item ? String(item.price) : "",
-    image_url: item?.image_url ?? "",
-    tags: item?.tags.join(", ") ?? "",
-    position: String(item?.position ?? next),
-    is_available: item?.is_available ?? true,
-  });
-  const { busy, error, run } = useAction();
-  const text = (
-    key: "category_id" | "name" | "description" | "price" | "image_url" | "tags" | "position",
-  ) => ({
-    value: f[key],
-    onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [key]: e.target.value })),
-  });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const body = {
-      ...f,
-      name: f.name.trim(),
-      description: f.description.trim(),
-      price: Number(f.price),
-      image_url: orNull(f.image_url),
-      position: Number(f.position),
-      tags: f.tags
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
-    };
-    void run(async () => {
-      if (item)
-        await client.put("/api/catalog/products/{id}", body, { params: { id: item.product_id } });
-      else await client.post("/api/catalog/products", body);
-      await onDone();
-    });
-  };
-  return (
-    <form onSubmit={submit} className="grid gap-4">
-      <TextField label="Nombre" required maxLength={120} {...text("name")} />
-      <div className="grid grid-cols-2 gap-4">
-        <TextField
-          label="Precio (USD)"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          required
-          {...text("price")}
-        />
-        <SelectField label="Categoría" {...text("category_id")}>
-          {categories.map((c) => (
-            <option key={c.category_id} value={c.category_id}>
-              {c.name}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <TextArea label="Descripción" maxLength={500} {...text("description")} />
-      <TextField
-        label="Dirección de la foto (opcional)"
-        type="url"
-        placeholder="https://"
-        {...text("image_url")}
-      />
-      <TextField
-        label="Etiquetas (opcional)"
-        hint="Separadas por comas: vegetariano, picante"
-        {...text("tags")}
-      />
-      <TextField label="Orden" type="number" min={0} required {...text("position")} />
-      <Switch
-        label="Disponible"
-        checked={f.is_available}
-        onChange={(is_available) => setF((x) => ({ ...x, is_available }))}
-      />
-      {error && <Notice tone="bad">{error}</Notice>}
-      <div className="flex justify-between gap-3">
-        <Button type="submit" busy={busy}>
-          Guardar producto
-        </Button>
-        {item && (
-          <DeleteButton
-            busy={busy}
-            onDelete={() =>
-              void run(async () => {
-                await client.delete("/api/catalog/products/{id}", {
-                  params: { id: item.product_id },
                 });
                 await onDone();
               })

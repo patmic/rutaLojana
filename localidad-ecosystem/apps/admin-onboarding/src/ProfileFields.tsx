@@ -1,6 +1,6 @@
 import type { Tenant } from "@localidad/api-sdk";
 import { TextField } from "@localidad/design-system";
-import { normalizePhone } from "@localidad/site-kit";
+import { localPhone, normalizePhone } from "@localidad/site-kit";
 import { LocationPicker } from "./LocationPicker";
 import { orNull } from "./shared";
 
@@ -19,7 +19,7 @@ export const profileOf = (t: Tenant): Profile => ({
   display_name: t.display_name,
   contact_name: t.contact_name,
   contact_email: t.contact_email,
-  contact_phone: t.contact_phone ?? "",
+  contact_phone: t.contact_phone ? localPhone(t.contact_phone) : "",
   address: t.address,
   latitude: t.latitude,
   longitude: t.longitude,

@@ -59,18 +59,21 @@ export function RemoteModule({
   name,
   session,
   quiet,
+  onReady,
 }: {
   moduleKey: ModuleKey;
   name: string;
   session: SiteSession;
   /** Contenido extra: mientras carga no reserva espacio. */
   quiet?: boolean;
+  onReady?: () => void;
 }) {
   const [App, setApp] = useState(() => lazyRemote(moduleKey, session));
   return (
     <ErrorBoundary
       name={name.toLowerCase()}
       onError={(e) => {
+        onReady?.();
         if (!(e instanceof RemoteLoadError)) session.telemetry.error(e, moduleName(moduleKey));
       }}
       onRetry={() => {
@@ -89,7 +92,7 @@ export function RemoteModule({
         }
       >
         <div data-mfe={moduleName(moduleKey)}>
-          <App session={session} />
+          <App session={session} onReady={onReady} />
         </div>
       </Suspense>
     </ErrorBoundary>

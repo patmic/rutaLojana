@@ -121,7 +121,7 @@ export function Cart({
           <TextField
             label="Número de mesa"
             hint="Si todavía no te sientas, déjalo vacío."
-            maxLength={40}
+            maxLength={20}
             value={typedTable}
             onChange={(e) => setTypedTable(e.target.value)}
           />

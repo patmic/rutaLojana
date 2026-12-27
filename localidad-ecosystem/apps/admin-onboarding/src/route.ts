@@ -5,7 +5,7 @@ const subscribe = (cb: () => void) => {
   return () => removeEventListener("hashchange", cb);
 };
 
-/** Rutas: #/ (lista), #/nuevo, #/n/<negocio>/<sección> */
+/** Rutas: #/ (inicio), #/<página de la agencia>, #/n/<negocio>/<sección> */
 export function useRoute() {
   const parts = useSyncExternalStore(subscribe, () => location.hash).split("/");
   return parts[1] === "n"
