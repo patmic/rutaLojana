@@ -11,7 +11,7 @@ actor "Superadministrador" as super
 package "Ruta Lojana" {
   rectangle "Portal\nmapa y lista de negocios" as portal
   rectangle "Web de cada negocio\ncarta, promos, pedidos y reservas" as web
-  rectangle "Tablet del local\nmesas y pedidos" as tablet <<idea>>
+  rectangle "Panel del equipo\nsalón y cocina" as tablet
   rectangle "Panel del negocio" as panel
   rectangle "Consola del superadministrador\nnegocios y monitoreo" as consola
 }

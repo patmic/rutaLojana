@@ -5,6 +5,10 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-27 | La sesión del cliente queda abierta en su celular: 365 días que se alargan con las visitas. Otro código, solo en un equipo nuevo o al cerrar sesión | P |
+| 2026-12-27 | Un negocio suspendido o de baja no atiende al público. Su administrador entra y solo consulta, su equipo no entra y los datos se conservan | P |
+| 2026-12-27 | El panel tiene un acceso rápido por perfil, solo con datos de demostración y en desarrollo | P |
+| 2026-12-27 | Los documentos y diseños del sistema viven en `design/`. Un cambio en el sistema los actualiza | P |
 | 2026-12-27 | Un solo proyecto con dos vistas: la app Ruta Lojana y la web propia de cada negocio. Las webs viven en `webs/` y conservan sus herramientas | M |
 | 2026-12-27 | Todo lo hecho entra a `main`, y se sigue desde lo que está en la PC de Michael | M |
 | 2026-12-26 | Toda la ruta se abre en una dirección: portal, `/n/negocio`, `/panel` y `/monitoreo`. Así la sesión es una sola | M |
@@ -35,8 +39,6 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Pregunta | Propuesta |
 | --- | --- |
-| Después del primer código, ¿cómo entra el cliente? | La sesión queda abierta en su celular |
-| Al suspender un negocio, ¿qué sigue funcionando? | Se apagan pedidos, reservas y premios; queda una página simple |
 | ¿Qué servicios de Google y con qué presupuesto? | Sin propuesta todavía |
 | ¿Quién administra la cuenta de Google y los dominios? | Sin propuesta todavía |
 

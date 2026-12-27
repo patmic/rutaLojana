@@ -12,10 +12,13 @@ c -> web : abre Reservas
 web -> res : pide turnos y cupos del día
 res --> web : turnos libres
 
-group #FEF3C7 Solo en los bocetos: plano 3D
+group Si el negocio registró sus mesas
   web -> res : pide las mesas del turno
   res --> web : mesas libres, ocupadas y su capacidad
-  c -> web : toca una mesa (por ejemplo, para 4)
+  c -> web : toca una mesa en la foto de 360 o en la lista
+end
+
+group #FEF3C7 Solo en los bocetos
   c -> web : agrega un pedido a la reserva
 end
 

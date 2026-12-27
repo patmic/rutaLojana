@@ -31,8 +31,25 @@ stateDiagram-v2
   cancelled --> [*]
 ```
 
-La base de datos rechaza cualquier otro cambio de estado. El cliente puede cancelar solo antes de la
-confirmación. Los precios los pone el servidor, y el sistema no comprueba el pago con el banco.
+También puede cobrarse en efectivo o con tarjeta, sin mostrar el QR. La base de datos rechaza cualquier
+otro cambio de estado. El cliente puede cancelar solo antes de la confirmación. Los precios los pone el
+servidor, y el sistema no comprueba el pago con el banco.
+
+## Cocina
+
+El cobro y la cocina son caminos separados, porque en un local se puede pagar antes o después de comer.
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: el negocio confirma
+  queued --> preparing: cocina empieza
+  preparing --> ready: listo
+  ready --> delivered: entregado
+  delivered --> [*]
+```
+
+El cliente elige servirse en el local o pasar a retirar. Si escanea el QR de su mesa, el pedido llega con
+el número de mesa.
 
 ## Reserva
 
@@ -46,13 +63,36 @@ stateDiagram-v2
   confirmed --> no_show: no asistió
   confirmed --> cancelled
   seated --> completed
+  seated --> confirmed: corrige un toque
+  no_show --> seated: llegó tarde
 ```
 
-Este es el orden que ofrece el panel; a diferencia de los pedidos, la base no lo impone.
+La base de datos rechaza cualquier otro cambio.
 
 - Los cupos se cuentan por turno, y dos reservas simultáneas no pueden pasarse del límite.
 - La anticipación mínima la elige cada negocio y empieza en 1 hora. Vale solo para clientes.
 - El cliente puede cancelar mientras la hora no haya pasado.
+- Si el negocio registró sus mesas, el cliente elige una en la foto de 360 o en la lista. Una mesa no se
+  da dos veces a la misma hora.
+
+## Premios
+
+```mermaid
+sequenceDiagram
+  actor C as Cliente
+  participant S as Ruta Lojana
+  actor N as Negocio
+  C->>S: Abre Premios y pide su código
+  S-->>C: 6 números que duran 3 minutos
+  C->>N: Los dice en la caja
+  N->>S: Escribe el código en Premios
+  S-->>N: Nombre del cliente y sus sellos
+  N->>S: Suma sellos o entrega el premio
+  S-->>C: Ve el cambio al instante
+```
+
+Cada negocio decide si da un sello por visita o por consumo, cuántos al día como máximo y qué premios
+ofrece. Un código se usa una sola vez.
 
 ## Entrada del cliente
 
@@ -68,14 +108,12 @@ flowchart TD
   F --> Z
 ```
 
-La sesión queda abierta y se alarga sola con cada visita. Se pide otro código en un equipo nuevo, al
+La sesión queda abierta y se alarga sola con las visitas, una vez al día. Se pide otro código en un equipo nuevo, al
 cerrar sesión o después de 365 días sin entrar (`CUSTOMER_SESSION_DAYS`).
 
-Límites que pone el navegador:
-
-- La sesión se guarda por dirección web. En cada negocio se entra una vez, aunque la cuenta sea la
-  misma.
-- Safari puede borrar lo guardado si pasan 7 días de uso del navegador sin visitar el sitio.
+En la dirección única, la sesión sirve en el portal y en todos los negocios. Si cada pieza se abre en su
+propio puerto, el navegador las trata como sitios distintos y pide entrar en cada una. Safari puede
+borrar lo guardado si pasan 7 días de uso sin visitar el sitio.
 
 ## Vida de un negocio
 
@@ -89,7 +127,7 @@ stateDiagram-v2
   closed --> active: reactivar
 ```
 
-| Estado               | Sitio y clientes | Su administrador | Datos        |
-| -------------------- | ---------------- | ---------------- | ------------ |
-| Activo               | Atiende          | Consulta y edita | Se conservan |
-| Suspendido o de baja | No atiende       | Solo consulta    | Se conservan |
+| Estado | Sitio y clientes | Su administrador | Su equipo | Datos |
+| --- | --- | --- | --- | --- |
+| Activo | Atiende | Consulta y edita | Entra | Se conservan |
+| Suspendido o de baja | No atiende | Solo consulta | No entra | Se conservan |

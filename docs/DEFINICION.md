@@ -1,7 +1,8 @@
 # Ruta Lojana: documento de definición del proyecto
 
 Escrito por papá el 26 de diciembre de 2026. Es la foto de ese día: lo que cambie después está en
-[DECISIONES.md](DECISIONES.md) y [ESTADO.md](ESTADO.md).
+[DECISIONES.md](DECISIONES.md) y [ESTADO.md](ESTADO.md). La versión que se mantiene al día es
+[design/01-definicion-del-proyecto.md](../design/01-definicion-del-proyecto.md).
 
 Ruta Lojana es una plataforma para negocios de la ciudad de Loja. Cada negocio tiene su propia página, pensada para el celular, y un portal central los reúne en un mapa. La primera versión está construida y funciona en tu computadora. Aún no está lista para el público.
 

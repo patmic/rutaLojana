@@ -3,6 +3,9 @@
 Ruta Lojana: una plataforma para muchos negocios. Cada negocio tiene su propia landing, armada
 con microfrontends, y un portal los reúne en un mapa de Loja.
 
+La [guía de uso y pruebas](../design/02-guia-de-uso-y-pruebas.md) recorre cada parte, y
+[`design/`](../design/README.md) explica cómo está hecho.
+
 ## Arranque
 
 Hace falta Docker. Para trabajar en los frontends, también Node 22.12 o posterior.
@@ -27,8 +30,8 @@ sirve en toda la ruta. Cada aplicación también responde sola en su puerto:
 | Grafana, Prometheus  | http://localhost:3030, http://localhost:9090 |
 
 Las cuentas salen de `.env`: `SUPERADMIN_EMAIL` con `SUPERADMIN_PASSWORD`, y con datos de
-demostración `admin@tamal-lojano.test` y `admin@el-fogon.test` con `DEMO_ADMIN_PASSWORD`. Para ver
-seis negocios completos, con fotos, 3D y 360, usa `herramientas/importar-negocio.mjs`.
+demostración `admin@tamal-lojano.test` y `admin@el-fogon.test` con `DEMO_ADMIN_PASSWORD`. En
+desarrollo, el panel también deja entrar con un toque (`DEMO_QUICK_LOGIN`). Para ver seis negocios completos, con fotos, 3D y 360, usa `herramientas/importar-negocio.mjs`.
 
 ## Levantar solo una parte
 
@@ -39,7 +42,7 @@ docker compose --profile all up -d --no-deps orders-service # un solo contenedor
 ```
 
 Perfiles: `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, `loyalty`, `media`,
-`frontends`, `admin`, `monitoring` y `all`. `make help` muestra los atajos; en Windows, donde no viene `make`, los
+`edge`, `frontends`, `admin`, `monitoring` y `all`. `make help` muestra los atajos; en Windows, donde no viene `make`, los
 principales existen como `pnpm docker:*`.
 
 ## Desarrollo

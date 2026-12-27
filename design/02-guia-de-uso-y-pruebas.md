@@ -1,15 +1,13 @@
 # Guía para usar y probar Ruta Lojana
 
-Versión web: https://claude.ai/artifact/DcD8N1AypCXPzbykghjYNq
+Todo corre en tu computadora con Docker y trae dos negocios de demostración: Tamal Lojano y El Fogón. El recorrido completo toma unos 40 minutos.
 
-Todo corre en `pat_leno` con Docker y trae dos negocios de demostración: Tamal Lojano (pedidos) y El Fogón (reservas). El recorrido completo de esta guía toma unos 30 minutos.
+## 1. Encender y entrar
 
-## 1. Encender y apagar
-
-Abre Docker Desktop y ejecuta esto en PowerShell:
+Abre Docker Desktop y ejecuta esto en PowerShell, dentro de la carpeta del repositorio:
 
 ```powershell
-cd C:\pat_mic\pat_dev\webAppRutaLojana\localidad-ecosystem
+cd localidad-ecosystem
 docker compose --profile all up --build -d --wait
 ```
 
@@ -19,81 +17,88 @@ Para apagar sin perder datos:
 docker compose --profile all down
 ```
 
-| Pantalla                    | Dirección                          |
-| --------------------------- | ---------------------------------- |
-| Portal con el mapa          | http://localhost:4005              |
-| Landing de Tamal Lojano     | http://tamal-lojano.localhost:4000 |
-| Landing de El Fogón         | http://el-fogon.localhost:4000     |
-| Administración              | http://localhost:4010              |
-| Monitoreo                   | http://localhost:4011              |
-| Correos de prueba (Mailpit) | http://localhost:8025              |
+### Accesos por perfil
 
-| Cuenta                | Correo                     | Contraseña                            |
-| --------------------- | -------------------------- | ------------------------------------- |
-| superAdmin            | superadmin@rutalojana.test | la de `SUPERADMIN_PASSWORD` en `.env` |
-| Admin de Tamal Lojano | admin@tamal-lojano.test    | la de `DEMO_ADMIN_PASSWORD` en `.env` |
-| Admin de El Fogón     | admin@el-fogon.test        | la de `DEMO_ADMIN_PASSWORD` en `.env` |
+| Perfil | Dirección | Cómo entra |
+| --- | --- | --- |
+| Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba |
+| Administrador de un negocio | http://localhost:4100/panel | Acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
+| superAdmin | http://localhost:4100/panel | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env` |
+| superAdmin, monitoreo | http://localhost:4100/monitoreo | La misma cuenta |
+| Salón y cocina | http://localhost:4100/panel | Con la cuenta que crea su administrador en **Equipo** |
 
-En Administración y Monitoreo no hace falta escribirlas: toca un perfil en “Acceso rápido de demostración” y entras. Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl + Shift + M.
+| También | Dirección |
+| --- | --- |
+| Sitio de Tamal Lojano | http://localhost:4100/n/tamal-lojano |
+| Sitio de El Fogón | http://localhost:4100/n/el-fogon |
+| Buzón de prueba (Mailpit) | http://localhost:8025 |
+| Grafana | http://localhost:3030 |
+
+**Usa siempre el puerto 4100.** Ahí la cuenta del cliente sirve en toda la ruta. Cada pieza también abre sola en su puerto (portal 4005, sitios 4000, panel 4010, monitoreo 4011), pero el navegador las trata como sitios distintos y pide entrar en cada una.
+
+Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl + Shift + M. Para usar dos perfiles a la vez, abre uno en una ventana de incógnito.
 
 ## 2. Portal y mapa
 
-1. Abre el portal. Deben verse dos marcadores sobre Loja y la lista de negocios.
-2. Busca “mesa”. Queda solo El Fogón, porque es el que recibe reservas.
-3. Toca **Ver en el mapa** y luego **Cómo llegar**. Google Maps abre la ruta.
-4. Toca **Entrar** para ir a la landing del negocio.
+1. Abre la app. Deben verse dos marcadores sobre Loja.
+2. Escribe un antojo en el buscador o usa los filtros: **Abierto ahora**, **Reservar mesa**, **Con premios** y **Con promos**.
+3. Toca **Ir**: Google Maps abre la ruta. Toca **Entrar** para ver el negocio.
+4. Abajo están **Pedidos**, **Premios** y **Yo**: reúnen lo del cliente en todos los negocios.
 
-Las ubicaciones de los dos negocios son inventadas. Se corrigen en Administración, en **Datos y ubicación**.
+Las ubicaciones son inventadas. Se corrigen en el panel, en **Local y horarios**.
 
-## 3. Pedido con pago por QR
+## 3. Pedido, cocina y cobro
 
-Usa dos ventanas: la landing de Tamal Lojano como cliente, y Administración con la cuenta de Tamal Lojano.
+Usa dos ventanas: Tamal Lojano como cliente, y el panel con su administrador.
 
-1. **Negocio:** en **Pedidos**, abre **QR de cobro** y sube una imagen PNG o JPG de hasta 1 MB.
-2. **Cliente:** en la landing, agrega platos y toca **Ver pedido**. Hasta aquí no se pide cuenta.
-3. **Cliente:** toca **Enviar pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
-4. **Cliente:** abre Mailpit, copia el código de 6 números y escríbelo. La primera vez se piden nombre y celular. Después la sesión queda abierta en ese navegador hasta que toque salir.
-5. **Negocio:** el pedido aparece solo, sin recargar. Toca **Confirmar**.
-6. **Negocio:** cuando el cliente llegue al local, toca **Activar QR**.
-7. **Cliente:** el QR y el total aparecen al instante en su pantalla.
-8. **Negocio:** revisa en tu banco que el dinero llegó y toca **Marcar pagado**.
+1. **Negocio:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
+2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Hasta aquí no se pide cuenta.
+3. **Cliente:** toca **Enviar mi pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
+4. **Cliente:** copia el código del buzón de prueba. La primera vez se piden nombre y celular. Después la sesión queda abierta.
+5. **Negocio:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.
+6. **Cocina:** en **Cocina**, márcalo en preparación y luego listo. El cliente ve cada paso al instante.
+7. **Negocio:** toca **Cobrar** y elige QR, efectivo o tarjeta. Con QR, la imagen y el total aparecen en el celular del cliente.
+8. **Negocio:** revisa en tu banco que el dinero llegó y márcalo como pagado.
 
 El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio.
 
 ## 4. Promociones y cupones
 
-1. Abre la landing de Tamal Lojano sin haber entrado. La promoción **Docena tamalera** muestra **Ver cupón**, no el código.
+1. Abre un negocio sin haber entrado. Las promociones con cupón muestran **Ver cupón**, no el código.
 2. Entra con tu cuenta de cliente. Ahora se ve el código y se puede copiar.
-3. En Administración, abre **Promociones** y crea una con su fecha de inicio y de fin. Aparece en la landing al recargarla.
+3. En el panel, abre **Promociones** y crea una con su fecha de inicio y de fin.
 
-## 5. Reservas
+## 5. Reservas y mesas
 
-1. En la landing de El Fogón, elige un día, el número de personas y una hora. Los lunes está cerrado.
-2. Toca **Reservar** y entra con tu correo.
-3. En Administración, con la cuenta de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
-4. En **Horario y cupos** cambia los días, las horas, las personas por turno o la anticipación mínima. Empieza en 1 hora y vale solo para los clientes.
+1. En El Fogón, toca **Reservar**. Elige día, personas y hora. Los lunes está cerrado.
+2. Elige una mesa en la lista. Si el negocio subió su foto de 360, también se elige dentro de la foto.
+3. En el panel, con la cuenta de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
+4. Ahí mismo se configuran zonas, mesas, cupos y anticipación mínima. **QR para las mesas** imprime un letrero por mesa: al escanearlo, el pedido llega con su número.
 
-## 6. Administrador de un negocio
+## 6. Premios
 
-Cada administrador ve solo su negocio. Prueba con la cuenta de Tamal Lojano:
+1. **Cliente:** abre **Premios** y muestra su código. Dura 3 minutos y sirve una vez.
+2. **Negocio:** en **Premios**, escribe el código. Se ven el nombre y los sellos, y se suman o se entrega el premio.
+3. En **Premios y reglas** se decide si el sello es por visita o por consumo, y qué premios hay.
 
-- **Carta:** crea un producto, cámbiale el precio y márcalo como agotado. Agotado, deja de poder pedirse.
-- **Clientes:** lista de quienes entraron al sitio, con un botón que abre WhatsApp. Bloquear impide a esa persona pedir, reservar y ver cupones solo en ese negocio; lo que ya tenía en curso sigue igual.
-- **Datos y ubicación:** toca el mapa para mover el negocio y revisa el cambio en el portal.
-- **Apariencia:** cambia título, colores, letras y animación. La vista previa responde al momento; el sitio cambia al guardar y recargar.
+## 7. Panel de un negocio
 
-## 7. superAdmin
+Cada administrador ve solo su negocio:
 
-Entra a Administración con la cuenta del superAdmin.
+- **Inicio:** lo pendiente, lo que le falta a la página y los resultados.
+- **Carta:** productos con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
+- **Clientes:** quienes entraron, con un botón que abre WhatsApp. Bloquear impide pedir y reservar solo en ese negocio.
+- **Apariencia:** título, colores, letra y animación, con vista previa.
+- **Local y horarios:** datos, mapa, horario partido y otros locales.
+- **Equipo:** cuentas de salón y de cocina. Ninguna ve las ventas ni cambia la configuración.
 
-1. Toca **Crear negocio**, llena los datos, ubícalo en el mapa y elige una plantilla.
-2. Escribe el correo y la contraseña de su administrador. Con ellos esa persona ya puede entrar.
-3. Abre **Ver sitio**: la landing existe con la apariencia de la plantilla y la carta vacía.
-4. En **Estado y módulos**, apaga un módulo. Su sección desaparece de la landing al recargar.
-5. Toca **Suspender**. En unos segundos el sitio deja de verse. Su administrador todavía entra, pero solo consulta: los botones para cambiar datos desaparecen. **Reactivar** lo devuelve.
-6. **Dar de baja** lo saca de la plataforma y conserva sus datos. Su administrador sigue en modo de consulta.
+### superAdmin
 
-El superAdmin también abre cualquier negocio y hace todo lo de la sección 6.
+1. En **Negocios**, crea uno: datos, ubicación, plantilla, y correo y clave de su administrador.
+2. Abre un negocio. El superAdmin hace todo lo anterior y además ve **Plataforma**: módulos, dominio, estado y cobros.
+3. Apaga un módulo. Su sección desaparece del sitio al recargar.
+4. Toca **Suspender**. En unos segundos el sitio deja de verse. Su administrador todavía entra, pero solo consulta. **Reactivar** lo devuelve.
+5. **Dar de baja** lo saca de la plataforma y conserva sus datos.
 
 ## 8. Monitoreo en vivo
 
@@ -110,7 +115,7 @@ Para ver una falla real, detén el servicio de promociones:
 docker compose stop promos-service
 ```
 
-Abre la landing de El Fogón y toca **Reintentar** en Promociones unas 8 veces. El resto del sitio sigue funcionando, la celda pasa a rojo y se abre una alerta en unos 10 segundos. Para volver a la normalidad:
+Abre la landing de El Fogón y recárgala unas 8 veces. El resto del sitio sigue funcionando, la celda pasa a rojo y se abre una alerta en unos 10 segundos. Para volver a la normalidad:
 
 ```powershell
 docker compose start promos-service
@@ -120,25 +125,23 @@ Con `docker compose stop mfe-promos` pruebas lo mismo, pero con el microfrontend
 
 ## 9. Probar desde tu celular
 
-El celular y la computadora deben estar en la misma red wifi. Busca la IP de tu computadora con `ipconfig` y cambia estas tres líneas de `.env`, con tu IP en lugar de la del ejemplo:
+El celular y la computadora deben estar en la misma red wifi. Busca la IP de tu computadora con `ipconfig`, cambia esta línea de `.env` y vuelve a ejecutar el comando de encendido:
 
 ```text
 BIND_ADDRESS=0.0.0.0
-PUBLIC_HOST=192.168.1.23
-PUBLIC_SITE_URL_TEMPLATE=http://192.168.1.23:4000/n/{tenant}
 ```
 
-Vuelve a ejecutar el comando de encendido y abre en el celular `http://192.168.1.23:4005`. Si no carga, permite Docker en el Firewall de Windows para redes privadas.
+Abre en el celular `http://192.168.1.23:4100`, con tu IP en lugar de la del ejemplo. Si no carga, permite Docker en el Firewall de Windows para redes privadas.
 
-Esto deja los puertos a la vista de toda la red, incluida la base de datos. Con DEMO_QUICK_LOGIN=true, cualquiera en esa red podría entrar como superAdmin; ponlo en false si hay otras personas. Hazlo solo en una red de confianza, con las contraseñas de `.env` ya cambiadas, y regresa a los valores originales al terminar.
+Esto deja los puertos a la vista de toda la red, incluida la base de datos. Con `DEMO_QUICK_LOGIN=true`, cualquiera en esa red podría entrar como superAdmin. Hazlo solo en una red de confianza y regresa a `127.0.0.1` al terminar.
 
 ## 10. Dominio propio de un negocio
 
-1. Apunta el DNS del dominio al servidor donde publiques Ruta Lojana, con HTTPS.
-2. En **Estado y módulos**, el superAdmin escribe el dominio, por ejemplo `mi-negocio.com`.
-3. El portal enlaza a ese dominio y la landing se reconoce por él, sin más cambios.
+1. Apunta el DNS del dominio al servidor donde publiques Ruta Lojana.
+2. En **Plataforma**, el superAdmin escribe el dominio, por ejemplo `mi-negocio.com`.
+3. En ese dominio se mira la carta. Pedir, reservar y ganar premios abre la app.
 
-Lo comprobé con un dominio simulado en esta computadora. Falta probarlo con un dominio real y su certificado.
+Falta probarlo con un dominio real y su certificado.
 
 ## 11. Encender solo una parte
 
@@ -148,7 +151,7 @@ Lo comprobé con un dominio simulado en esta computadora. Falta probarlo con un 
 | El backend básico y el monitoreo | `docker compose --profile core --profile monitoring up -d`    |
 | Un solo contenedor               | `docker compose --profile all up -d --no-deps orders-service` |
 
-Los perfiles son `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, `frontends`, `admin`, `monitoring` y `all`.
+Los perfiles son `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, `loyalty`, `media`, `edge`, `frontends`, `admin`, `monitoring` y `all`.
 
 ## 12. Pruebas automáticas
 
@@ -156,7 +159,7 @@ Los perfiles son `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, 
 node tests/smoke.mjs
 ```
 
-Recorre la API completa en 13 pasos y termina con “Todo correcto”. Deja clientes y pedidos de prueba en la base.
+Recorre la API completa en 19 pasos y termina con “Todo correcto”. Deja clientes, pedidos y dos cuentas de prueba en la base.
 
 ```powershell
 docker compose --profile core run --rm db-migrate /database/tests/run.sh
@@ -172,13 +175,16 @@ docker volume rm localidad_postgres-data
 docker compose --profile all up -d --wait
 ```
 
+## Las webs propias
+
+La web propia de cada negocio está en `webs/` y se enciende aparte. Los pasos están en su [README](../webs/README.md).
+
 ## Antes de abrirlo al público
 
-- [ ] Cambiar todas las contraseñas de `.env` y `JWT_SECRET`. La del superAdmin y la de los administradores demo se fijan en el primer arranque.
-- [ ] Poner `ENVIRONMENT=production, SEED_DEMO_DATA=false y DEMO_QUICK_LOGIN=false`.
-- [ ] Conectar la cuenta de correo de Google. Los pasos están en .env.example; hoy los códigos llegan solo a Mailpit.
-- [ ] Publicar detrás de un proxy con HTTPS.
-- [ ] Tener en cuenta que el mapa usa OpenFreeMap: es gratis y sin clave, pero no garantiza el servicio. Se cambia con PUBLIC_MAP_STYLE_URL.
+- [ ] Publicar con `herramientas/desplegar.sh`: crea claves nuevas, apaga los datos y el acceso de demostración y deja abierta una sola dirección. Ver [DESPLIEGUE.md](../docs/DESPLIEGUE.md).
+- [ ] Conectar la cuenta de correo de Google. Hoy los códigos llegan solo al buzón de prueba.
+- [ ] Programar los respaldos con `herramientas/respaldar.sh`.
+- [ ] Tener en cuenta que el mapa usa OpenFreeMap: es gratis y sin clave, pero no garantiza el servicio.
 
 WhatsApp funciona con enlaces que abren el chat. El sistema no envía mensajes por su cuenta.
 

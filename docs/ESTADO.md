@@ -2,18 +2,19 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-27, Michael.
+**Última actualización:** 2026-12-27, papá.
 
 ## En curso
 
-Nada abierto. Las cinco ramas de la app y las webs de los negocios ya están en `main`.
+Nada abierto. `main` reúne las cinco ramas de la app, las webs de los negocios y lo que papá tenía en su PC:
+acceso rápido de demostración, sesión larga del cliente, negocio suspendido en solo lectura y `design/`.
 
 ## Siguiente
 
 | Qué | Quién | Listo cuando |
 | --- | --- | --- |
 | Poner el repositorio privado | Papá | GitHub lo muestra como privado; entonces entran los datos reales de las webs |
-| Revisar lo que entró a `main` el 2026-12-27 | Papá | Tiene comentarios o el visto bueno |
+| Probar la versión unida con la [guía](../design/02-guia-de-uso-y-pruebas.md) | Papá | Tiene comentarios o el visto bueno |
 | Conectar las webs con la app | Los dos | La web de un negocio usa los datos de la app y la abre para pedir |
 | Cuenta del superAdmin y correo que envía los códigos | Los dos | `desplegar.sh --cuentas` corrido en el servidor; llega un código real |
 | Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
@@ -33,6 +34,8 @@ Nada abierto. Las cinco ramas de la app y las webs de los negocios ya están en 
 - **Servidor.** Una sola dirección, despliegue en un comando y respaldos. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
   Hay una instalación de prueba en línea desde el 2026-12-27, con los seis negocios ficticios. No aparece en
   buscadores, y nadie puede entrar todavía: falta la cuenta del superAdmin y el correo. La dirección la tiene Michael.
+- **Acceso rápido.** En desarrollo, el panel y el monitoreo se abren con un toque por perfil.
+- **Negocio suspendido o de baja.** Su administrador entra y consulta; la API y el panel no lo dejan cambiar nada.
 - **Webs de los negocios.** Están en `webs/`, con su propio panel y su consola. Todavía guardan sus datos aparte y
   piden por WhatsApp: el código está junto, los datos no.
 
@@ -55,5 +58,9 @@ de aplicaciones.
 | Cliente, cocina y caja a la vez, en Chrome a 390 px y 1440 px | Pasa, también sobre las imágenes de producción | PC de Michael, 2026-12-27 |
 | Instalar, actualizar, cambiar cuentas y dominio con `desplegar.sh` | Pasa | PC de Michael y servidor, 2026-12-27 |
 | App en línea con HTTPS: mapa, carta, 3D, mesas en 360 y panel | Abren sin errores en Chrome, a 390 px y 1440 px | Servidor, 2026-12-27 |
+| Versión unida: tipos, unidad, Go, recorrido 19 de 19 y aislamiento en 8 servicios | Pasa | PC de papá, 2026-12-27 |
+| Migrar la base que ya existía, y una recién creada | Pasa, sin perder datos | PC de papá, 2026-12-27 |
+| Pantallas de cliente, administrador, superAdmin, solo lectura y monitoreo, a 375 px y en computadora | Pasa | PC de papá, 2026-12-27 |
+| Webs: 49 pruebas de `plataforma` y compilación de `plataforma` y `centro` | Pasa | PC de papá, 2026-12-27 |
 | Correo real con el código | Sin hacer | |
 | Celulares reales | Sin hacer | |

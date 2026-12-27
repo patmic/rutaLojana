@@ -16,7 +16,7 @@ package "Consola del superadministrador" {
 
 package "Vista del dueño" {
   component "Bitácora del dueño\nqué pasó en su negocio" as bitacora <<idea>>
-  component "Reporte" as reporte <<idea>>
+  component "Ventas, visitas\ny horas fuertes" as reporte
 }
 
 actor "Superadministrador" as super
@@ -29,7 +29,7 @@ db --> matriz
 db --> eventos
 db --> alertas
 db --> bitacora
-bitacora --> reporte
+db --> reporte
 
 matriz --> super
 eventos --> super

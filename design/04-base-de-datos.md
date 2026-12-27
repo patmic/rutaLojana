@@ -4,7 +4,7 @@ Una sola base PostgreSQL 16, con un esquema por servicio. Cada servicio entra co
 usuario y no puede leer los esquemas de los demás.
 
 Este documento muestra las columnas principales. La definición exacta está en las
-[migraciones](../backend/database/migrations/).
+[migraciones](../localidad-ecosystem/backend/database/migrations/).
 
 ## Negocios y cuentas: esquema `tenancy`
 
@@ -14,7 +14,11 @@ erDiagram
   tenants ||--|| tenant_configs : "tema y contenido"
   tenants ||--o{ tenant_modules : activa
   modules ||--o{ tenant_modules : ""
-  tenants ||--o{ users : "administradores"
+  tenants ||--o{ users : "administradores y equipo"
+  tenants ||--o{ locations : "otros locales"
+  tenants ||--o| subscriptions : "lo que paga"
+  tenants ||--o{ subscription_payments : ""
+  tenants ||--o{ featured : "puestos promocionados"
   tenants ||--o{ tenant_status_log : historial
   tenants ||--o{ tenant_customers : ""
   customers ||--o{ tenant_customers : ""
@@ -26,6 +30,7 @@ erDiagram
     float latitude
     float longitude
     text status "active, suspended, closed"
+    jsonb opening_hours
   }
   tenant_configs {
     text tenant_id PK
@@ -36,7 +41,8 @@ erDiagram
     uuid user_id PK
     text tenant_id "vacío en el superAdmin"
     text email
-    text role "superadmin, tenant_admin"
+    text role "superadmin, tenant_admin, tenant_staff"
+    text job "salon o cocina, solo en el equipo"
     bool is_active
   }
   customers {
@@ -62,6 +68,9 @@ intentos.
 erDiagram
   categories ||--o{ products : ""
   orders ||--|{ order_items : ""
+  areas ||--o{ tables : ""
+  tables ||--o{ reservations : "mesa elegida"
+  members ||--o{ movements : "suma y canjea"
 
   categories {
     uuid category_id PK
@@ -72,7 +81,9 @@ erDiagram
   products {
     uuid product_id PK
     text tenant_id
-    numeric price
+    numeric price "opcional"
+    jsonb options "preguntas al cliente"
+    text model_url "3D"
     bool is_available
   }
   promotions {
@@ -89,7 +100,19 @@ erDiagram
     uuid customer_id "vacío si la anotó el negocio"
     int party_size
     timestamptz reserved_for
+    uuid table_id "opcional"
     text status
+  }
+  areas {
+    uuid area_id PK
+    text tenant_id
+    text panorama_url "foto de 360"
+  }
+  tables {
+    uuid table_id PK
+    text tenant_id
+    text label
+    int seats
   }
   settings {
     text tenant_id PK
@@ -103,8 +126,12 @@ erDiagram
     uuid order_id PK
     text tenant_id
     int order_number "propio de cada negocio"
-    uuid customer_id
-    text status
+    uuid customer_id "vacío si lo anotó el negocio"
+    text status "camino del cobro"
+    text kitchen_status "camino de la cocina"
+    text mode "dine_in, pickup"
+    text table_label
+    text payment_method "qr, cash, card"
     numeric total
   }
   order_items {
@@ -114,19 +141,31 @@ erDiagram
     numeric unit_price
     int quantity
   }
+  members {
+    text tenant_id PK
+    uuid customer_id PK
+  }
+  movements {
+    bigint movement_id PK
+    text tenant_id
+    int delta "sellos"
+    text reason "order, visit, redeem, adjust"
+  }
   payment_settings {
     text tenant_id PK
     bytea qr_image
   }
 ```
 
-| Esquema         | Tablas                                      |
-| --------------- | ------------------------------------------- |
-| `catalog`       | `categories`, `products`                    |
-| `promos`        | `promotions`                                |
-| `reservations`  | `reservations`, `settings`                  |
-| `orders`        | `orders`, `order_items`, `payment_settings` |
-| `observability` | `events`, `alerts`                          |
+| Esquema | Tablas |
+| --- | --- |
+| `catalog` | `categories`, `products` |
+| `promos` | `promotions` |
+| `reservations` | `reservations`, `settings`, `areas`, `tables` |
+| `orders` | `orders`, `order_items`, `payment_settings`, `settings` |
+| `loyalty` | `programs`, `rewards`, `members`, `movements`, `codes` |
+| `media` | `files` (los archivos van en un volumen de Docker) |
+| `observability` | `events`, `alerts`, `demand` |
 
 `orders` y `reservations` guardan `customer_id` sin llave foránea, porque la cuenta pertenece a
 otro servicio.
@@ -137,10 +176,13 @@ otro servicio.
   fijado en la transacción. Sin negocio fijado, no se ve ninguna.
 - Solo `tenant-auth-service` y `observability-service` pueden operar como superAdmin sobre varios
   negocios.
-- `app.customer_blocked()` permite a otros servicios preguntar si un cliente está bloqueado, sin
-  leer sus datos.
+- El cliente ve lo suyo en todos los negocios con `app.current_customer_id()`, sin ver lo de otras
+  personas.
+- El bloqueo de un cliente lo aplica el gateway antes de llegar al servicio.
+- La base impide que dos reservas tomen la misma mesa a la misma hora, y los cambios de estado que no
+  existen.
 
-La prueba está en [tests](../backend/database/tests/) y se ejecuta con:
+La prueba está en [tests](../localidad-ecosystem/backend/database/tests/) y se ejecuta con:
 
 ```powershell
 docker compose --profile core run --rm db-migrate /database/tests/run.sh

@@ -9,7 +9,7 @@ state "App del cliente" as app {
   state "Carta con botón +" as carta
   state "Mi pedido" as pedido
   state "Reserva" as reserva
-  state "Plano 3D de las mesas" as plano <<idea>>
+  state "Foto de 360 con las mesas" as plano
   state "Compartir" as compartir <<idea>>
   state "WhatsApp del negocio" as wa
 
@@ -30,7 +30,7 @@ state "Panel del negocio" as neg {
   state "Resumen del negocio" as resumen
   state "Carta, promos y reservas" as gestion
   state "Bandeja de pedidos" as bandeja
-  state "Despacho en cocina" as despacho <<idea>>
+  state "Despacho en cocina" as despacho
 
   [*] --> resumen
   resumen --> gestion
