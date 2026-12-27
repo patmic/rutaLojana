@@ -2,6 +2,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -46,6 +47,7 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/public/resolve", httpx.Handler(a.resolve))
 	r.Method("GET", "/api/public/sites", httpx.Handler(a.publicSites))
 	r.Method("GET", "/api/public/site", httpx.Handler(a.publicSite))
+	r.Method("GET", "/api/public/preview", httpx.Handler(a.preview))
 	r.Method("POST", "/api/auth/login", httpx.Handler(a.login))
 	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
 	r.Method("POST", "/api/auth/customer/code", httpx.Handler(a.sendCode))
@@ -198,7 +200,9 @@ type resolved struct {
 
 // resolve traduce el dominio propio de un negocio a su tenant_id.
 func (a *API) resolve(w http.ResponseWriter, r *http.Request) error {
-	host := strings.TrimPrefix(strings.ToLower(r.URL.Query().Get("host")), "www.")
+	// Caddy pregunta con ?domain= antes de pedir el certificado de un dominio propio.
+	q := r.URL.Query()
+	host := strings.TrimPrefix(strings.ToLower(cmp.Or(q.Get("host"), q.Get("domain"))), "www.")
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (resolved, error) {
 		return db.One[resolved](ctx, tx, `SELECT tenant_id::text FROM tenancy.tenants WHERE domain = $1`, host)
 	})
