@@ -70,7 +70,7 @@ export function SiteCard({
       onMouseEnter={() => (pause.current = setTimeout(() => onPoint?.(), 350))}
       onMouseLeave={() => clearTimeout(pause.current)}
       className={cx(
-        "grid grid-cols-[6.5rem_1fr] gap-x-4 rounded-card bg-surface p-3 transition-shadow duration-200",
+        "grid grid-cols-[5.75rem_1fr] gap-x-3.5 rounded-card bg-surface p-3 transition-shadow duration-200",
         selected ? "shadow-float" : "border border-line",
       )}
     >
@@ -79,7 +79,7 @@ export function SiteCard({
         onClick={open}
         className="col-span-2 grid grid-cols-subgrid items-center"
       >
-        <Cover site={site} className="size-26 rounded-control" />
+        <Cover site={site} className="size-23 rounded-control" />
         <span className="grid min-w-0 gap-1">
           {site.promoted && <span className="text-sm text-muted">Promocionado</span>}
           <strong className="line-clamp-2 font-heading text-xl font-bold leading-tight">

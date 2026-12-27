@@ -1,10 +1,10 @@
 import { openState, sendDemand, type SiteSummary } from "@localidad/api-sdk";
 import { BusinessIcon, cx, Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
 import { RouteMap, toneNow, type MapPin } from "@localidad/map-kit";
+import { useDesktop } from "@localidad/site-kit";
 import { List, Map as MapIcon, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Brand } from "./App";
-import { useDesktop } from "./route";
 import { SiteCard } from "./SiteCard";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -187,7 +187,7 @@ export function Explore({
           <button
             type="button"
             onClick={() => setView(list ? "map" : "list")}
-            className="mx-auto mb-3 flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-background shadow-float transition-transform duration-150 ease-ui active:scale-[0.97]"
+            className="mx-auto mb-3 flex min-h-12 items-center gap-2 rounded-full bg-surface px-5 font-semibold shadow-float transition-transform duration-150 ease-ui active:scale-[0.97]"
           >
             {list ? (
               <MapIcon aria-hidden="true" className="size-5" />

@@ -1,5 +1,5 @@
 import { Button, Card, Notice, TextField, toast, useAction } from "@localidad/design-system";
-import { normalizePhone, type Account } from "@localidad/site-kit";
+import { localPhone, normalizePhone, type Account } from "@localidad/site-kit";
 import { ChevronRight, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Install, useInstall } from "./install";
@@ -59,7 +59,7 @@ export function Me({ account }: { account: Account }) {
 function Profile({ account }: { account: Account }) {
   const customer = account.customer!;
   const [name, setName] = useState(customer.name);
-  const [phone, setPhone] = useState(customer.phone);
+  const [phone, setPhone] = useState(() => localPhone(customer.phone));
   const { busy, error, run } = useAction();
   const changed = name.trim() !== customer.name || normalizePhone(phone) !== customer.phone;
   const submit = (e: FormEvent) => {

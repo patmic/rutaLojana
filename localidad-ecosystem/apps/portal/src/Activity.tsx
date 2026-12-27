@@ -109,11 +109,11 @@ export function Activity({ account, sites }: { account: Account; sites: SiteSumm
         view="reservar"
         badge={<Badge tone={tone}>{text}</Badge>}
       >
-        <span className="first-letter:uppercase">{longDate(r.reserved_for)}</span>,{" "}
+        <span className="inline-block first-letter:uppercase">{longDate(r.reserved_for)}</span>,{" "}
         {time(r.reserved_for)}
         <span className="block">
           {people(r.party_size)}
-          {r.table_label && `, mesa ${r.table_label}`}
+          {r.table_label && `, ${r.table_label}`}
         </span>
       </Row>
     );

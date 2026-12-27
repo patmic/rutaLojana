@@ -22,7 +22,9 @@ self.addEventListener("activate", (e) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k.startsWith("rl-") && !current.includes(k)).map((k) => caches.delete(k)),
+          keys
+            .filter((k) => k.startsWith("rl-") && !current.includes(k))
+            .map((k) => caches.delete(k)),
         ),
       )
       .then(() => self.clients.claim()),
@@ -38,7 +40,9 @@ const fromCache = async (name, request, limit) => {
     await cache.put(request, res.clone());
     if (limit) {
       const keys = await cache.keys();
-      await Promise.all(keys.slice(0, Math.max(0, keys.length - limit)).map((k) => cache.delete(k)));
+      await Promise.all(
+        keys.slice(0, Math.max(0, keys.length - limit)).map((k) => cache.delete(k)),
+      );
     }
   }
   return res;
@@ -62,7 +66,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
   const path = url.pathname;
-  if (/^\/(panel|monitoreo)(\/|$)/.test(path) || /^\/assets\/(panel|monitoreo)\//.test(path)) return;
+  if (/^\/(panel|monitoreo)(\/|$)/.test(path) || /^\/assets\/(panel|monitoreo)\//.test(path))
+    return;
   if (path.startsWith("/api/media/files/")) {
     e.respondWith(fromCache(PHOTOS, request, MAX_PHOTOS));
   } else if (path === "/api/public/sites" || path === "/config.js") {

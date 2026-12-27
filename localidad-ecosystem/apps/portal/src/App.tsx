@@ -30,7 +30,10 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
     [telemetry],
   );
   const sites = useAsync(() => api.get("/api/public/sites"), [api]);
-  useEffect(() => scrollTo({ top: 0 }), [page]);
+  useEffect(() => {
+    // Con llaves: en Chrome reciente scrollTo devuelve una promesa, no una limpieza.
+    void scrollTo({ top: 0 });
+  }, [page]);
 
   const nav = <Tabs current={page} />;
   return (
