@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -28,10 +29,13 @@ import (
 )
 
 type Config struct {
-	TenantAuthURL, CatalogURL, PromosURL, ReservationsURL, OrdersURL, ObservabilityURL string
-	AllowOrigins                                                                       []string
-	AllowOriginRegex                                                                   string
-	RatePerMinute, LoginPerMinute                                                      int
+	TenantAuthURL, CatalogURL, PromosURL, ReservationsURL, OrdersURL string
+	LoyaltyURL, MediaURL, ObservabilityURL                           string
+	AllowOrigins                                                     []string
+	AllowOriginRegex                                                 string
+	RatePerMinute, LoginPerMinute                                    int
+	// Proxies propios delante del gateway. Solo a ellos se les cree la IP del cliente.
+	TrustedProxies []netip.Prefix
 }
 
 type Gateway struct {
@@ -39,46 +43,71 @@ type Gateway struct {
 	tokens  *auth.Tokens
 	cfg     Config
 	access  *accessCache
+	visits  *visitCache
 	domains atomic.Pointer[map[string]bool]
 }
 
 func New(ctx context.Context, t *auth.Tokens, c Config) *Gateway {
-	g := &Gateway{ctx: ctx, tokens: t, cfg: c, access: newAccessCache(c.TenantAuthURL)}
+	g := &Gateway{ctx: ctx, tokens: t, cfg: c, access: newAccessCache(c.TenantAuthURL), visits: newVisitCache(c.TenantAuthURL)}
 	g.domains.Store(&map[string]bool{})
 	go g.refreshDomains()
 	return g
 }
 
 func (g *Gateway) Routes(r chi.Router) {
-	r.Use(g.cors(), limit(g.ctx, g.cfg.RatePerMinute), checkTenantHeader)
+	r.Use(g.cors(), g.limit(g.cfg.RatePerMinute), checkTenantHeader)
 
 	tenantAuth := proxy(g.cfg.TenantAuthURL)
 	observability := proxy(g.cfg.ObservabilityURL)
+	media := proxy(g.cfg.MediaURL)
 
 	// Handle y no Method: la consulta previa de CORS llega con OPTIONS y debe
 	// pasar por el middleware. Cada servicio rechaza los métodos que no usa.
 	r.Handle("/api/public/*", tenantAuth)
 	r.Handle("/api/auth/visitor", tenantAuth)
-	r.With(limit(g.ctx, g.cfg.LoginPerMinute)).Handle("/api/auth/login", tenantAuth)
+	login := g.limit(g.cfg.LoginPerMinute)
+	r.With(login).Handle("/api/auth/login", tenantAuth)
+	r.With(login).Handle("/api/auth/password", tenantAuth)
+	r.Handle("/api/auth/refresh", tenantAuth)
 	// Más holgado: los clientes de un local comparten la IP de su wifi, y cada
 	// código ya admite solo cinco intentos.
-	r.With(limit(g.ctx, 3*g.cfg.LoginPerMinute)).Handle("/api/auth/customer/*", tenantAuth)
+	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/customer/*", tenantAuth)
 	r.With(g.telemetryTenant).Handle("/api/telemetry", observability)
+	r.With(g.telemetryTenant).Handle("/api/demand", observability)
+	r.Handle(httpx.MediaPath+"*", media)
 
 	r.Group(func(r chi.Router) {
 		r.Use(g.tokens.Authenticate, g.activeAccount)
 		r.Handle("/api/templates", tenantAuth)
 		r.Handle("/api/tenants", tenantAuth)
 		r.Handle("/api/tenants/*", tenantAuth)
+		r.Handle("/api/billing", tenantAuth)
+		r.Handle("/api/featured", tenantAuth)
+		r.Handle("/api/featured/*", tenantAuth)
 		r.With(auth.RequireRole(auth.Superadmin)).Handle("/api/monitoring/*", observability)
+		r.With(auth.RequireTenant, auth.RequireManager).Handle("/api/insights", observability)
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireTenant, auth.RequireManager, slowUpload)
+			r.Handle("/api/media", media)
+			r.Handle("/api/media/*", media)
+		})
+
+		// Lo del cliente en toda la ruta: no lleva negocio.
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireRole(auth.Customer))
+			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
+			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
+			r.Handle("/api/me/loyalty", proxy(g.cfg.LoyaltyURL))
+		})
 
 		for _, m := range []struct{ path, key, url string }{
 			{"/api/catalog", "catalog", g.cfg.CatalogURL},
 			{"/api/promos", "promos", g.cfg.PromosURL},
 			{"/api/reservations", "reservations", g.cfg.ReservationsURL},
 			{"/api/orders", "orders", g.cfg.OrdersURL},
+			{"/api/loyalty", "loyalty", g.cfg.LoyaltyURL},
 		} {
-			h := g.module(m.key)(proxy(m.url))
+			h := g.module(m.key)(g.customerGate(proxy(m.url)))
 			r.With(auth.RequireTenant).Handle(m.path, h)
 			r.With(auth.RequireTenant).Handle(m.path+"/*", h)
 		}
@@ -194,8 +223,12 @@ func (g *Gateway) telemetryTenant(next http.Handler) http.Handler {
 func (g *Gateway) activeAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c := auth.From(r.Context())
-		if c.Role != auth.Superadmin {
-			info, err := g.access.get(r.Context(), c.TenantID)
+		id := c.TenantID
+		if c.Role == auth.Customer {
+			id = r.Header.Get(httpx.TenantHeader) // su sesión vale en toda la ruta
+		}
+		if c.Role != auth.Superadmin && id != "" {
+			info, err := g.access.get(r.Context(), id)
 			if err != nil {
 				httpx.WriteError(w, r, err)
 				return
@@ -303,16 +336,126 @@ func (c *accessCache) fetch(ctx context.Context, id string) (info accessInfo, er
 	return info, unavailable
 }
 
+// ---- Clientes bloqueados --------------------------------------------------------
+
+// customerGate revisa cada pedido, reserva o canje de un cliente: anota la visita
+// en el negocio y no lo deja pasar si el negocio lo bloqueó. Mirar sigue abierto.
+func (g *Gateway) customerGate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c := auth.From(r.Context()); c.Role == auth.Customer && r.Method != http.MethodGet && r.Method != http.MethodHead {
+			blocked, err := g.visits.blocked(r.Context(), auth.Tenant(r), c.Subject)
+			if err != nil {
+				httpx.WriteError(w, r, err)
+				return
+			}
+			if blocked {
+				httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "customer_blocked", "Este negocio no recibe pedidos ni reservas de tu cuenta. Comunícate con ellos."))
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type visitEntry struct {
+	blocked bool
+	expires time.Time
+}
+
+type visitCache struct {
+	url     string
+	client  *http.Client
+	mu      sync.Mutex
+	entries map[string]visitEntry
+}
+
+func newVisitCache(url string) *visitCache {
+	return &visitCache{url: url, client: &http.Client{Timeout: 3 * time.Second}, entries: map[string]visitEntry{}}
+}
+
+func (c *visitCache) blocked(ctx context.Context, tenantID, customerID string) (bool, error) {
+	key := tenantID + "/" + customerID
+	c.mu.Lock()
+	e, ok := c.entries[key]
+	c.mu.Unlock()
+	if ok && time.Now().Before(e.expires) {
+		return e.blocked, nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		c.url+"/internal/tenants/"+url.PathEscape(tenantID)+"/customers/"+url.PathEscape(customerID)+"/visit", nil)
+	if err != nil {
+		return false, err
+	}
+	req.Header.Set(httpx.TraceHeader, logging.FromContext(ctx).TraceID)
+	req.Header.Set(httpx.TenantHeader, tenantID)
+	unavailable := httpx.NewError(http.StatusServiceUnavailable, "service_unavailable", "No pudimos revisar tu cuenta. Intenta de nuevo.")
+	res, err := c.client.Do(req)
+	if err != nil {
+		return false, unavailable
+	}
+	defer res.Body.Close()
+	var out struct {
+		Blocked bool `json:"blocked"`
+	}
+	switch {
+	case res.StatusCode == http.StatusNotFound:
+		return false, httpx.NewError(http.StatusUnauthorized, "unauthorized", "Esta cuenta ya no existe.")
+	case res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&out) != nil:
+		return false, unavailable
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.entries) > 10_000 {
+		clear(c.entries)
+	}
+	c.entries[key] = visitEntry{out.Blocked, time.Now().Add(accessTTL)}
+	return out.Blocked, nil
+}
+
+// slowUpload da más tiempo a las fotos y los modelos 3D enviados con datos móviles.
+func slowUpload(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(3 * time.Minute))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // ---- Límite de uso -------------------------------------------------------------
+
+// clientIP devuelve la IP de la conexión. Si viene de un proxy propio, usa la
+// última de X-Forwarded-For que no sea nuestra: las anteriores las pudo escribir
+// cualquiera.
+func (g *Gateway) clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	trusted := func(s string) bool {
+		ip, err := netip.ParseAddr(s)
+		return err == nil && slices.ContainsFunc(g.cfg.TrustedProxies, func(p netip.Prefix) bool { return p.Contains(ip.Unmap()) })
+	}
+	if !trusted(host) {
+		return host
+	}
+	chain := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(chain) - 1; i >= 0; i-- {
+		if ip := strings.TrimSpace(chain[i]); ip != "" && !trusted(ip) {
+			return ip
+		}
+	}
+	return host
+}
 
 type visitor struct {
 	limiter *rate.Limiter
 	seen    time.Time
 }
 
-// limit cuenta por IP de la conexión. Detrás de otro proxy, todos los clientes
-// compartirían la misma: ahí el límite debe aplicarse en ese proxy.
-func limit(ctx context.Context, perMinute int) func(http.Handler) http.Handler {
+// limit cuenta por IP del cliente. Los archivos públicos no cuentan: una carta
+// con fotos gastaría el límite de todos los que comparten el wifi del local.
+func (g *Gateway) limit(perMinute int) func(http.Handler) http.Handler {
 	var mu sync.Mutex
 	visitors := map[string]*visitor{}
 	go func() {
@@ -320,7 +463,7 @@ func limit(ctx context.Context, perMinute int) func(http.Handler) http.Handler {
 		defer t.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-g.ctx.Done():
 				return
 			case <-t.C:
 				mu.Lock()
@@ -335,10 +478,11 @@ func limit(ctx context.Context, perMinute int) func(http.Handler) http.Handler {
 	}()
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip, _, err := net.SplitHostPort(r.RemoteAddr)
-			if err != nil {
-				ip = r.RemoteAddr
+			if strings.HasPrefix(r.URL.Path, httpx.MediaPath) {
+				next.ServeHTTP(w, r)
+				return
 			}
+			ip := g.clientIP(r)
 			mu.Lock()
 			v := visitors[ip]
 			if v == nil {
