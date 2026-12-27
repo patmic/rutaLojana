@@ -608,8 +608,9 @@ step("superAdmin: cobros y puestos promocionados", async () => {
   assert.ok(paid.days_left > 0);
   assert.ok((await ok("GET", path, { token: s.fogon })).payments.length, "el negocio ve sus pagos");
   await ok("POST", `${path}/payments/${p.payment_id}/void`, sup);
+  // Una hora de margen: el reloj de Docker se atrasa cuando la computadora se suspende.
   const range = {
-    starts_at: new Date(Date.now() - 6e4).toISOString(),
+    starts_at: new Date(Date.now() - 36e5).toISOString(),
     ends_at: new Date(Date.now() + 6e5).toISOString(),
   };
   const f = await ok("POST", "/api/featured", { ...sup, body: { tenant_id: F, ...range } }, 201);
