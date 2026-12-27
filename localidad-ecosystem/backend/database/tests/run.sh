@@ -14,6 +14,8 @@ as svc_catalog       "$DB_PASSWORD_CATALOG"       catalog.sql
 as svc_promos        "$DB_PASSWORD_PROMOS"        promos.sql
 as svc_reservations  "$DB_PASSWORD_RESERVATIONS"  reservations.sql
 as svc_orders        "$DB_PASSWORD_ORDERS"        orders.sql
+as svc_loyalty       "$DB_PASSWORD_LOYALTY"       loyalty.sql
+as svc_media         "$DB_PASSWORD_MEDIA"         media.sql
 as svc_tenant_auth   "$DB_PASSWORD_TENANT_AUTH"   tenancy.sql
 as svc_observability "$DB_PASSWORD_OBSERVABILITY" observability.sql
 echo "OK: aislamiento entre negocios verificado"

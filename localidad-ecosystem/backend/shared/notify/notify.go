@@ -13,6 +13,7 @@ import (
 type Change struct {
 	TenantID   string `json:"tenant_id"`
 	CustomerID string `json:"customer_id"`
+	Status     string `json:"status"`
 }
 
 // Listen llama a fn por cada aviso y se reconecta si pierde la conexión.

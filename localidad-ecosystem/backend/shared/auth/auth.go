@@ -19,7 +19,8 @@ type Role string
 const (
 	Superadmin  Role = "superadmin"   // equipo de Ruta Lojana: accede a todos los negocios
 	TenantAdmin Role = "tenant_admin" // administrador de un solo negocio
-	Customer    Role = "customer"     // cliente del negocio con cuenta: puede reservar
+	TenantStaff Role = "tenant_staff" // equipo del negocio: atiende, pero no cambia ajustes
+	Customer    Role = "customer"     // cliente con cuenta: una sola para toda la ruta
 	Visitor     Role = "visitor"      // quien mira el sitio sin iniciar sesión
 )
 
@@ -30,15 +31,21 @@ type Claims struct {
 	Email    string   `json:"email,omitempty"`
 	Name     string   `json:"name,omitempty"`
 	Phone    string   `json:"phone,omitempty"`
+	Job      string   `json:"job,omitempty"` // salon o cocina, solo para el equipo
 	jwt.RegisteredClaims
 }
 
 // CanManage indica si puede administrar negocios (el suyo o cualquiera).
 func (c *Claims) CanManage() bool { return c.Role == Superadmin || c.Role == TenantAdmin }
 
-// CanAccess indica si puede operar sobre ese negocio.
+// CanAccess indica si puede operar sobre ese negocio. La sesión de un cliente
+// vale en toda la ruta: su token no lleva negocio, y cada servicio le muestra
+// solo lo suyo.
 func (c *Claims) CanAccess(tenantID string) bool {
-	return tenantID != "" && (c.Role == Superadmin || c.TenantID == tenantID)
+	if tenantID == "" {
+		return false
+	}
+	return c.Role == Superadmin || c.TenantID == tenantID || (c.Role == Customer && c.TenantID == "")
 }
 
 type Tokens struct {
@@ -128,7 +135,11 @@ func RequireRole(roles ...Role) func(http.Handler) http.Handler {
 	}
 }
 
-var RequireManager = RequireRole(Superadmin, TenantAdmin)
+// RequireManager es para cambiar el negocio; RequireStaff, para atenderlo.
+var (
+	RequireManager = RequireRole(Superadmin, TenantAdmin)
+	RequireStaff   = RequireRole(Superadmin, TenantAdmin, TenantStaff)
+)
 
 func forbidden() error {
 	return httpx.NewError(http.StatusForbidden, "forbidden", "No tienes permiso para esta operación.")

@@ -10,7 +10,8 @@ window.__LOCALIDAD__ = {
     catalog: "${PUBLIC_MFE_CATALOG_URL:-}",
     promos: "${PUBLIC_MFE_PROMOS_URL:-}",
     reservations: "${PUBLIC_MFE_RESERVATIONS_URL:-}",
-    orders: "${PUBLIC_MFE_ORDERS_URL:-}"
+    orders: "${PUBLIC_MFE_ORDERS_URL:-}",
+    loyalty: "${PUBLIC_MFE_LOYALTY_URL:-}"
   }
 };
 EOF

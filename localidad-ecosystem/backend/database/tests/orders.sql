@@ -13,6 +13,24 @@ BEGIN
     RAISE EXCEPTION 'un pedido se pagó sin confirmarse';
   EXCEPTION WHEN check_violation THEN NULL; END;
 
+  -- La cocina no empieza un pedido sin confirmar, y un cobro dice cómo se pagó.
+  BEGIN
+    UPDATE orders.orders SET kitchen_status = 'preparing' WHERE order_id = o;
+    RAISE EXCEPTION 'la cocina empezó un pedido sin confirmar';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  UPDATE orders.orders SET status = 'confirmed' WHERE order_id = o;
+  UPDATE orders.orders SET kitchen_status = 'preparing' WHERE order_id = o;
+  BEGIN
+    UPDATE orders.orders SET status = 'paid' WHERE order_id = o;
+    RAISE EXCEPTION 'un pedido se cobró sin decir cómo';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+
+  -- El cliente ve lo suyo en toda la ruta, y nada más.
+  PERFORM set_config('app.tenant_id', '', true);
+  PERFORM set_config('app.customer_id', (SELECT gen_random_uuid()::text), true);
+  ASSERT (SELECT count(*) FROM orders.orders) = 0, 'otro cliente no debe ver pedidos';
+  PERFORM set_config('app.customer_id', '', true);
+
   PERFORM set_config('app.tenant_id', 'el-fogon', true);
   ASSERT (SELECT count(*) FROM orders.orders WHERE order_id = o) = 0, 'no debe ver pedidos ajenos';
   ASSERT (SELECT count(*) FROM orders.payment_settings WHERE tenant_id = 'tamal-lojano') = 0, 'no debe ver el QR ajeno';

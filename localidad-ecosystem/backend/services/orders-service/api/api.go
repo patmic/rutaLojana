@@ -9,7 +9,10 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
+	"math"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -36,31 +39,53 @@ func New(d *db.DB, t *auth.Tokens, h *sse.Hub, catalogURL string) *API {
 func CustomerTopic(tenantID, customerID string) string { return tenantID + "/" + customerID }
 
 func (a *API) Routes(r chi.Router) {
+	// Solo entre servicios: el gateway no publica /internal.
+	r.Method("GET", "/internal/tenants/{tenant}/customers/{customer}/paid", httpx.Handler(a.paidByCustomer))
+	r.Method("DELETE", "/internal/customers/{customer}", httpx.Handler(a.forgetCustomer))
+
+	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/orders", httpx.Handler(a.network))
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
-		r.With(auth.RequireRole(auth.Customer, auth.TenantAdmin, auth.Superadmin)).Get("/stream", a.stream)
+		people := auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)
+		r.With(people).Get("/stream", a.stream)
+		r.With(people).Method("POST", "/", httpx.Handler(a.create))
+		r.Method("GET", "/settings", httpx.Handler(a.getSettings))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
-			r.Method("POST", "/", httpx.Handler(a.create))
 			r.Method("GET", "/mine", httpx.Handler(a.mine))
 			r.Method("POST", "/mine/{id}/cancel", httpx.Handler(a.cancelMine))
 			r.Method("GET", "/mine/{id}/payment-qr", httpx.Handler(a.customerQR))
 		})
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireManager)
+			r.Use(auth.RequireStaff)
 			r.Method("GET", "/", httpx.Handler(a.list))
 			r.Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
+			r.Method("PUT", "/{id}/kitchen", httpx.Handler(a.setKitchen))
 			r.Method("GET", "/payment-qr", httpx.Handler(a.managerQR))
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireManager)
 			r.Method("PUT", "/payment-qr", httpx.Handler(a.uploadQR))
+			r.Method("PUT", "/settings", httpx.Handler(a.putSettings))
+			r.Method("GET", "/summary", httpx.Handler(a.summary))
 		})
 	})
 }
 
 type Item struct {
-	ProductID string  `json:"product_id"`
-	Name      string  `json:"name"`
-	UnitPrice float64 `json:"unit_price"`
-	Quantity  int     `json:"quantity"`
+	ID        int64    `json:"item_id"`
+	ProductID string   `json:"product_id"`
+	Name      string   `json:"name"`
+	UnitPrice float64  `json:"unit_price"` // con el valor de las opciones
+	Quantity  int      `json:"quantity"`
+	Options   []Chosen `json:"options"`
+	Note      string   `json:"note"`
+}
+
+type Chosen struct {
+	Group  string  `json:"group"`
+	Choice string  `json:"choice"`
+	Price  float64 `json:"price"`
 }
 
 type Order struct {
@@ -74,11 +99,21 @@ type Order struct {
 	Notes         string    `json:"notes" db:"notes"`
 	CreatedAt     time.Time `json:"created_at" db:"created_at"`
 	Items         []Item    `json:"items" db:"items"`
+
+	Mode          string     `json:"mode" db:"mode"`
+	TableLabel    *string    `json:"table_label" db:"table_label"`
+	KitchenStatus string     `json:"kitchen_status" db:"kitchen_status"`
+	PaymentMethod *string    `json:"payment_method" db:"payment_method"`
+	ConfirmedAt   *time.Time `json:"confirmed_at" db:"confirmed_at"`
+	ReadyBy       *time.Time `json:"ready_by" db:"ready_by"`
+	ReadyAt       *time.Time `json:"ready_at" db:"ready_at"`
+	PaidAt        *time.Time `json:"paid_at" db:"paid_at"`
 }
 
 const cols = `order_id::text, order_number, customer_name, customer_phone, status, total::float8 AS total, currency::text,
-	notes, created_at, (SELECT coalesce(jsonb_agg(jsonb_build_object('product_id', i.product_id, 'name', i.name,
-	'unit_price', i.unit_price, 'quantity', i.quantity) ORDER BY i.name), '[]')
+	notes, created_at, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at,
+	(SELECT coalesce(jsonb_agg(jsonb_build_object('item_id', i.item_id, 'product_id', i.product_id, 'name', i.name,
+	'unit_price', i.unit_price, 'quantity', i.quantity, 'options', i.options, 'note', i.note) ORDER BY i.item_id), '[]')
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`
 
 func (a *API) scope(r *http.Request) db.Scope {
@@ -86,10 +121,56 @@ func (a *API) scope(r *http.Request) db.Scope {
 }
 
 type product struct {
-	ID       string  `json:"product_id"`
-	Name     string  `json:"name"`
-	Price    float64 `json:"price"`
-	Currency string  `json:"currency"`
+	ID       string   `json:"product_id"`
+	Name     string   `json:"name"`
+	Price    *float64 `json:"price"`
+	Currency string   `json:"currency"`
+	Options  []option `json:"options"`
+}
+
+type option struct {
+	Name     string `json:"name"`
+	Required bool   `json:"required"`
+	Max      int    `json:"max"`
+	Choices  []struct {
+		Name  string  `json:"name"`
+		Price float64 `json:"price"`
+	} `json:"choices"`
+}
+
+type choice struct {
+	Group  string `json:"group"`
+	Choice string `json:"choice"`
+}
+
+func toCents(v float64) int64 { return int64(math.Round(v * 100)) }
+
+// choose comprueba lo elegido contra la carta y devuelve el precio de una unidad
+// en centavos, para no arrastrar errores de redondeo.
+func (p product) choose(picked []choice) ([]Chosen, int64, error) {
+	if p.Price == nil {
+		return nil, 0, httpx.NewError(http.StatusConflict, "product_unavailable", p.Name+" no tiene precio publicado. Consúltalo con el negocio.")
+	}
+	total, out, used := toCents(*p.Price), []Chosen{}, map[choice]bool{}
+	for _, o := range p.Options {
+		count := 0
+		for _, c := range o.Choices {
+			key := choice{o.Name, c.Name}
+			if slices.Contains(picked, key) {
+				count++
+				used[key] = true
+				total += toCents(c.Price)
+				out = append(out, Chosen{o.Name, c.Name, c.Price})
+			}
+		}
+		if count > max(o.Max, 1) || (o.Required && count == 0) {
+			return nil, 0, httpx.Invalid("Revisa las opciones de " + p.Name + ": " + o.Name + ".")
+		}
+	}
+	if len(used) != len(picked) {
+		return nil, 0, httpx.NewError(http.StatusConflict, "product_unavailable", "Las opciones de "+p.Name+" cambiaron. Elígelas otra vez.")
+	}
+	return out, total, nil
 }
 
 // products consulta la carta con el mismo token y la misma traza del cliente.
@@ -127,10 +208,15 @@ const maxOpenOrders = 3
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Notes string `json:"notes"`
-		Items []struct {
-			ProductID string `json:"product_id"`
-			Quantity  int    `json:"quantity"`
+		Notes        string  `json:"notes"`
+		Mode         string  `json:"mode"`
+		TableLabel   *string `json:"table_label"`
+		CustomerName string  `json:"customer_name"`
+		Items        []struct {
+			ProductID string   `json:"product_id"`
+			Quantity  int      `json:"quantity"`
+			Options   []choice `json:"options"`
+			Note      string   `json:"note"`
 		} `json:"items"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
@@ -139,33 +225,60 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	if len(in.Items) == 0 || len(in.Items) > 50 || len(in.Notes) > 500 {
 		return httpx.Invalid("El pedido debe tener entre 1 y 50 productos, y notas de hasta 500 caracteres.")
 	}
+	if in.Mode == "" {
+		in.Mode = "pickup"
+	}
+	if in.TableLabel != nil {
+		if t := strings.TrimSpace(*in.TableLabel); t == "" || in.Mode != "dine_in" {
+			in.TableLabel = nil
+		} else if in.TableLabel = &t; len(t) > 20 {
+			return httpx.Invalid("El nombre de la mesa admite hasta 20 caracteres.")
+		}
+	}
 	menu, err := a.products(r)
 	if err != nil {
 		return err
 	}
-	// Se suma en centavos para no arrastrar errores de redondeo.
 	var cents int64
-	var ids, names []string
+	var ids, names, options, notes []string
 	var prices []float64
 	var quantities []int32
-	seen := map[string]bool{}
 	currency := "USD"
 	for _, it := range in.Items {
 		p, ok := menu[it.ProductID]
 		if !ok {
 			return httpx.NewError(http.StatusConflict, "product_unavailable", "Un producto de tu pedido ya no está disponible. Revisa la carta.")
 		}
-		if seen[it.ProductID] || it.Quantity < 1 || it.Quantity > 99 {
-			return httpx.Invalid("La cantidad de cada producto debe estar entre 1 y 99.")
+		if it.Quantity < 1 || it.Quantity > 99 || len(it.Note) > 200 {
+			return httpx.Invalid("La cantidad de cada producto debe estar entre 1 y 99, y su nota admite 200 caracteres.")
 		}
-		seen[it.ProductID] = true
-		cents += int64(p.Price*100+0.5) * int64(it.Quantity)
+		chosen, unit, err := p.choose(it.Options)
+		if err != nil {
+			return err
+		}
+		raw, err := json.Marshal(chosen)
+		if err != nil {
+			return err
+		}
+		cents += unit * int64(it.Quantity)
 		ids, names = append(ids, p.ID), append(names, p.Name)
-		prices, quantities = append(prices, p.Price), append(quantities, int32(it.Quantity))
+		options, notes = append(options, string(raw)), append(notes, strings.TrimSpace(it.Note))
+		prices, quantities = append(prices, float64(unit)/100), append(quantities, int32(it.Quantity))
 		currency = p.Currency
 	}
 
 	c := auth.From(r.Context())
+	customerID, name, phone, status := &c.Subject, c.Name, c.Phone, "pending"
+	if c.Role != auth.Customer {
+		// Lo anota el equipo en el local: nace confirmado y pasa a la cocina.
+		customerID, name, phone, status = nil, strings.TrimSpace(in.CustomerName), "", "confirmed"
+		if name == "" {
+			name = "Cliente en el local"
+		}
+		if len(name) > 120 {
+			return httpx.Invalid("El nombre admite hasta 120 caracteres.")
+		}
+	}
 	var out Order
 	err = a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
 		ctx := r.Context()
@@ -173,8 +286,15 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		var open, number int
+		s, err := loadSettings(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if (in.Mode == "dine_in" && !s.DineIn) || (in.Mode == "pickup" && !s.Pickup) {
+			return httpx.NewError(http.StatusConflict, "mode_unavailable", "El negocio no acepta esa forma de pedir por ahora.")
+		}
 		if err := tx.QueryRow(ctx, `SELECT (count(*) FILTER (WHERE customer_id = $1 AND status IN ('pending', 'confirmed', 'payment')))::int,
-			coalesce(max(order_number), 0) + 1 FROM orders.orders`, c.Subject).Scan(&open, &number); err != nil {
+			coalesce(max(order_number), 0) + 1 FROM orders.orders`, customerID).Scan(&open, &number); err != nil {
 			return err
 		}
 		if open >= maxOpenOrders {
@@ -182,17 +302,20 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `INSERT INTO orders.orders
-			(tenant_id, order_number, customer_id, customer_name, customer_phone, total, currency, notes)
-			VALUES ($1, $2, $3, $4, $5, $6::float8, $7, $8) RETURNING order_id::text`,
-			auth.Tenant(r), number, c.Subject, c.Name, c.Phone, float64(cents)/100, currency, in.Notes).Scan(&id); err != nil {
+			(tenant_id, order_number, customer_id, customer_name, customer_phone, total, currency, notes, mode, table_label, status, confirmed_at, ready_by)
+			VALUES ($1, $2, $3, $4, $5, $6::float8, $7, $8, $9, $10, $11,
+				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END)
+			RETURNING order_id::text`,
+			auth.Tenant(r), number, customerID, name, phone, float64(cents)/100, currency, in.Notes,
+			in.Mode, in.TableLabel, status, s.PrepMinutes).Scan(&id); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity)
-			SELECT $1, $2::uuid, p::uuid, n, u, q FROM unnest($3::text[], $4::text[], $5::float8[], $6::int[]) AS t(p, n, u, q)`,
-			auth.Tenant(r), id, ids, names, prices, quantities); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity, options, note)
+			SELECT $1, $2::uuid, p::uuid, n, u, q, o::jsonb, m
+			FROM unnest($3::text[], $4::text[], $5::float8[], $6::int[], $7::text[], $8::text[]) WITH ORDINALITY AS t(p, n, u, q, o, m, i) ORDER BY i`,
+			auth.Tenant(r), id, ids, names, prices, quantities, options, notes); err != nil {
 			return err
 		}
-		var err error
 		out, err = db.One[Order](ctx, tx, `SELECT `+cols+` FROM orders.orders WHERE order_id = $1`, id)
 		return err
 	})
@@ -234,7 +357,8 @@ func (a *API) cancelMine(w http.ResponseWriter, r *http.Request) error {
 
 func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Status string `json:"status"`
+		Status        string  `json:"status"`
+		PaymentMethod *string `json:"payment_method"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -246,7 +370,22 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	return a.update(w, r, `UPDATE orders.orders SET status = $2 WHERE order_id = $1`, chi.URLParam(r, "id"), in.Status)
+	// Cobrado después de mostrar el QR es un pago por QR, salvo que digan otra cosa.
+	return a.update(w, r, `UPDATE orders.orders SET status = $2,
+		payment_method = CASE WHEN $2 = 'paid' THEN coalesce($3, CASE WHEN status = 'payment' THEN 'qr' END) ELSE payment_method END,
+		ready_by = CASE WHEN $2 = 'confirmed' AND status = 'pending' THEN now() + make_interval(mins =>
+			coalesce((SELECT prep_minutes FROM orders.settings), 20)) ELSE ready_by END
+		WHERE order_id = $1`, chi.URLParam(r, "id"), in.Status, in.PaymentMethod)
+}
+
+func (a *API) setKitchen(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		KitchenStatus string `json:"kitchen_status"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	return a.update(w, r, `UPDATE orders.orders SET kitchen_status = $2 WHERE order_id = $1`, chi.URLParam(r, "id"), in.KitchenStatus)
 }
 
 func (a *API) update(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {

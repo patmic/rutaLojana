@@ -19,6 +19,8 @@ scrape_configs:
           - promos-service:8000
           - reservations-service:8000
           - orders-service:8000
+          - loyalty-service:8000
+          - media-service:8000
           - observability-service:8000
     relabel_configs:
       - source_labels: [__address__]

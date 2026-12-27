@@ -2,15 +2,21 @@
 // negocio y el superAdmin. Necesita el ecosistema levantado con los datos semilla.
 // Crea un negocio "prueba-..." y lo deja dado de baja al terminar.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
 
-const env = Object.fromEntries(
-  readFileSync(new URL("../.env", import.meta.url), "utf8")
-    .split(/\r?\n/)
-    .filter((l) => /^[A-Z_]+=/.test(l))
-    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
-);
+// Las variables del entorno mandan sobre .env: así corre también donde no existe
+// ese archivo, como un servidor de pruebas.
+const envFile = new URL("../.env", import.meta.url);
+const env = {
+  ...Object.fromEntries(
+    (process.env.JWT_SECRET || !existsSync(envFile) ? "" : readFileSync(envFile, "utf8"))
+      .split(/\r?\n/)
+      .filter((l) => /^[A-Z_]+=/.test(l))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+  ),
+  ...process.env,
+};
 const API = env.PUBLIC_API_URL.replace(/\$\{(\w+)\}/g, (_, name) => env[name]);
 const MAIL = `http://localhost:${env.MAILPIT_PORT ?? 8025}`;
 const run = Date.now().toString(36);
@@ -44,6 +50,15 @@ async function ok(method, path, opts, status = 200) {
   return r.data;
 }
 const denied = (status, method, path, opts) => ok(method, path, opts, status);
+const visitor = (tenant) => ok("POST", "/api/auth/visitor", { tenant }).then((s) => s.access_token);
+const until = async (check, what) => {
+  for (let i = 0; i < 40; i++) {
+    const found = await check();
+    if (found) return found;
+    await sleep(150);
+  }
+  assert.fail(what);
+};
 const login = (email, password) =>
   ok("POST", "/api/auth/login", { body: { email, password } }).then((s) => s.access_token);
 
@@ -69,7 +84,7 @@ async function customer(tenant, email) {
   return session.access_token;
 }
 
-function png(size) {
+function png(width, height = width) {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const out = Buffer.alloc(8 + data.length + 4);
@@ -79,13 +94,13 @@ function png(size) {
     return out;
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(Buffer.alloc(size * (size + 1), 200))),
+    chunk("IDAT", deflateSync(Buffer.alloc(height * (width + 1)))),
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
@@ -130,7 +145,7 @@ step("sitio público y token de visitante", async () => {
   assert.equal(site.theme.colors.primary, "#B45309");
   assert.deepEqual(
     site.modules.map((m) => m.key),
-    ["catalog", "promos", "orders"],
+    ["catalog", "promos", "reservations", "orders", "loyalty"],
   );
   await denied(404, "GET", "/api/public/site", { tenant: "no-existe" });
   s.visitor = (await ok("POST", "/api/auth/visitor", { tenant: T })).access_token;
@@ -178,14 +193,24 @@ step("traza, CORS y encabezados del gateway", async () => {
 step("permisos del visitante", async () => {
   const v = { token: s.visitor, tenant: T };
   const menu = await ok("GET", "/api/catalog/menu", v);
-  s.product = menu[0].products[0];
+  const products = menu.flatMap((c) => c.products);
+  s.product = products.find((p) => p.price && !p.options.length);
+  s.withOptions = products.find((p) => p.options.length);
+  assert.ok(
+    s.product && s.withOptions?.ingredients.length,
+    "la carta trae opciones e ingredientes",
+  );
+  assert.ok(
+    (await ok("GET", "/api/loyalty/program", v)).rewards.length,
+    "los premios se ven sin cuenta",
+  );
+  await denied(403, "GET", "/api/loyalty/card", v);
   const promos = await ok("GET", "/api/promos/current", v);
   const coupon = promos.find((p) => p.has_coupon);
   assert.equal(coupon.coupon_code, null, "el cupón se oculta sin cuenta");
   await denied(401, "GET", "/api/catalog/menu", { tenant: T });
   await denied(403, "GET", "/api/catalog/menu", { token: s.visitor, tenant: F });
   await denied(403, "GET", "/api/catalog/products", v);
-  await denied(403, "GET", "/api/reservations/availability?date=2030-01-05", v);
   const order = { notes: "", items: [{ product_id: s.product.product_id, quantity: 1 }] };
   await denied(403, "POST", "/api/orders", { ...v, body: order });
 });
@@ -331,6 +356,261 @@ step("reservas: cupos y simultaneidad", async () => {
   }
 });
 
+step("una cuenta para toda la ruta", async () => {
+  // La sesión se abrió en un negocio y pide en otro, sin volver a entrar.
+  const c = { token: s.customer, tenant: F };
+  const menu = await ok("GET", "/api/catalog/menu", c);
+  s.steak = menu.flatMap((x) => x.products).find((p) => p.options.some((o) => o.required));
+  const order = (options) => ({
+    notes: "",
+    mode: "dine_in",
+    table_label: "Mesa 1",
+    items: [{ product_id: s.steak.product_id, quantity: 2, options, note: "Sin sal" }],
+  });
+  await denied(422, "POST", "/api/orders", { ...c, body: order([]) });
+  const picked = [
+    { group: "Término", choice: "Medio" },
+    { group: "Extras", choice: "Queso a la parrilla" },
+  ];
+  const gone = [picked[0], { group: "Extras", choice: "Trufa" }];
+  await denied(409, "POST", "/api/orders", { ...c, body: order(gone) });
+  const o = await ok("POST", "/api/orders", { ...c, body: order(picked) }, 201);
+  assert.equal(o.total, (s.steak.price + 2.5) * 2, "el extra se suma por unidad");
+  assert.equal(o.table_label, "Mesa 1");
+  s.grill = o.order_id;
+  const mine = await ok("GET", "/api/me/orders", { token: s.customer });
+  assert.deepEqual(new Set(mine.map((x) => x.tenant_id)), new Set([T, F]));
+  await denied(403, "GET", "/api/me/orders", { token: s.tamal });
+  await denied(403, "GET", "/api/orders", c);
+  const fresh = await ok("POST", "/api/auth/customer/refresh", { token: s.customer });
+  assert.equal(fresh.email, s.email);
+});
+
+step("equipo: cocina y salón, sin tocar la carta", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const body = {
+    email: `cocina-${run}@prueba.test`,
+    password: `clave-${run}-larga`,
+    name: "Cocina",
+    job: "cocina",
+  };
+  const member = await ok("POST", `/api/tenants/${F}/staff`, { ...a, body }, 201);
+  const k = { token: await login(body.email, body.password), tenant: F };
+  const path = `/api/orders/${s.grill}`;
+  await denied(422, "PUT", `${path}/kitchen`, { ...k, body: { kitchen_status: "preparing" } });
+  const confirmed = await ok("PUT", `${path}/status`, { ...k, body: { status: "confirmed" } });
+  assert.ok(confirmed.ready_by, "al confirmar se sabe para cuándo");
+  for (const kitchen_status of ["preparing", "ready"])
+    await ok("PUT", `${path}/kitchen`, { ...k, body: { kitchen_status } });
+  await denied(422, "PUT", `${path}/status`, { ...k, body: { status: "paid" } });
+  await ok("PUT", `${path}/status`, { ...k, body: { status: "paid", payment_method: "cash" } });
+  await denied(403, "GET", "/api/catalog/products", k);
+  await denied(403, "GET", "/api/orders/summary", k);
+  await denied(403, "GET", "/api/orders", { ...k, tenant: T });
+  // Lo que anota el mesero nace confirmado y sin cuenta de cliente.
+  const walkIn = await ok(
+    "POST",
+    "/api/orders",
+    {
+      ...k,
+      body: {
+        notes: "",
+        mode: "dine_in",
+        customer_name: "Mesa 3",
+        items: [
+          {
+            product_id: s.steak.product_id,
+            quantity: 1,
+            options: [{ group: "Término", choice: "Medio" }],
+          },
+        ],
+      },
+    },
+    201,
+  );
+  assert.equal(walkIn.status, "confirmed");
+  await ok("PUT", `/api/orders/${walkIn.order_id}/status`, { ...k, body: { status: "cancelled" } });
+  const sum = await ok("GET", "/api/orders/summary?days=7", a);
+  assert.ok(sum.sales > 0 && sum.series.length === 7 && sum.products.length);
+  await ok("PUT", `/api/tenants/${F}/staff/${member.user_id}`, {
+    ...a,
+    body: { name: "Cocina", job: "cocina", is_active: false },
+  });
+  await denied(401, "POST", "/api/auth/login", {
+    body: { email: body.email, password: body.password },
+  });
+});
+
+step("mesas: nadie toma una ocupada", async () => {
+  const c = { token: s.customer, tenant: F };
+  const spaces = await ok("GET", "/api/reservations/spaces", {
+    token: await visitor(F),
+    tenant: F,
+  });
+  const table = spaces.flatMap((x) => x.tables).find((t) => t.seats === 4);
+  let slot;
+  for (let d = 30; d < 38 && !slot; d++) {
+    const date = new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+    const day = await ok("GET", `/api/reservations/availability?date=${date}`, c);
+    slot = day.slots.find((x) => x.available >= 8 && !x.taken_tables.includes(table.table_id));
+  }
+  const body = { reserved_for: slot.starts_at, party_size: 4, notes: "", table_id: table.table_id };
+  await denied(422, "POST", "/api/reservations", { ...c, body: { ...body, party_size: 5 } });
+  const both = await Promise.all(
+    [1, 2].map(() => call("POST", "/api/reservations", { ...c, body })),
+  );
+  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(both.find((r) => r.status === 409).data.code, "table_taken");
+  const mine = await ok("GET", "/api/me/reservations", { token: s.customer });
+  const r = mine.find((x) => x.table_label === table.label);
+  const path = `/api/reservations/${r.reservation_id}/status`;
+  const a = { token: s.fogon, tenant: F };
+  await denied(422, "PUT", path, { ...a, body: { status: "completed" } });
+  await ok("PUT", path, { ...a, body: { status: "cancelled" } });
+  const far = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10);
+  assert.equal((await ok("GET", `/api/reservations/availability?date=${far}`, c)).slots.length, 0);
+});
+
+step("premios: sumar, canjear y no repetir", async () => {
+  const c = { token: s.customer, tenant: F };
+  const a = { token: s.fogon, tenant: F };
+  // El pedido pagado suma solo, y una vez.
+  const card = await until(
+    () => ok("GET", "/api/loyalty/card", c).then((x) => x.balance > 0 && x),
+    "el pedido pagado sumó un sello",
+  );
+  assert.equal(card.balance, 1);
+  assert.equal((await ok("GET", "/api/loyalty/card", c)).balance, 1);
+  const code = (reward_id) => ok("POST", "/api/loyalty/code", { ...c, body: { reward_id } }, 201);
+  const reward = card.program.rewards[0];
+  await denied(409, "POST", "/api/loyalty/code", { ...c, body: { reward_id: reward.reward_id } });
+  const visit = await code(null);
+  const read = await ok("GET", `/api/loyalty/codes/${visit.code}`, a);
+  assert.ok(read.already_earned, "avisa que el pedido ya sumó");
+  await denied(404, "GET", `/api/loyalty/codes/${visit.code}`, { token: s.tamal, tenant: T });
+  await denied(403, "POST", `/api/loyalty/codes/${visit.code}/use`, { ...c, body: {} });
+  const used = await Promise.all(
+    [1, 2, 3].map(() => call("POST", `/api/loyalty/codes/${visit.code}/use`, { ...a, body: {} })),
+  );
+  assert.equal(used.filter((r) => r.status === 200).length, 1, "un código sirve una vez");
+  const me = (await ok("GET", "/api/loyalty/members", a)).find((m) => m.balance === 2);
+  const adjust = `/api/loyalty/members/${me.customer_id}/adjust`;
+  await denied(422, "POST", adjust, { ...a, body: { delta: -9, detail: "De más" } });
+  await ok("POST", adjust, { ...a, body: { delta: reward.cost - 2, detail: "Prueba" } });
+  const redeem = await code(reward.reward_id);
+  const phone = await waitEvent("/api/loyalty/stream", c, "changed");
+  const done = await ok("POST", `/api/loyalty/codes/${redeem.code}/use`, { ...a, body: {} });
+  await phone.done;
+  assert.deepEqual([done.balance, done.reward_name], [0, reward.name]);
+  const passport = await ok("GET", "/api/me/loyalty", { token: s.customer });
+  assert.ok(passport.find((x) => x.tenant_id === F)?.goal);
+  assert.equal((await ok("GET", "/api/loyalty/summary", a)).days, 30);
+});
+
+step("fotos y 360 del negocio", async () => {
+  const a = { token: s.tamal, tenant: T };
+  const up = (kind, raw, status = 201) =>
+    ok("POST", `/api/media?kind=${kind}&title=Prueba`, { ...a, raw }, status);
+  await up("photo", "<svg onload=alert(1)>", 422);
+  await up("panorama", png(400, 300), 422);
+  const file = await up("photo", png(900, 600));
+  const again = await up("photo", png(900, 600));
+  assert.equal(again.file_id, file.file_id, "la misma foto ocupa una vez");
+  const got = await call("GET", file.small_url);
+  assert.equal(got.status, 200);
+  assert.match(got.headers.get("cache-control"), /immutable/);
+  const path = `/api/media/${file.file_id}`;
+  await denied(404, "DELETE", path, { token: s.fogon, tenant: F });
+  await denied(403, "POST", "/api/media?kind=photo&title=x", {
+    token: s.customer,
+    tenant: T,
+    raw: png(300),
+  });
+  await ok("DELETE", path, a, 204);
+  await denied(404, "GET", file.url);
+  await denied(404, "GET", "/api/media/files/tamal-lojano/..%2f..%2fetc%2fpasswd");
+});
+
+step("demanda sin nombres y resumen del dueño", async () => {
+  const term = `plato ${run}`;
+  const events = [
+    { kind: "visit", key: "" },
+    { kind: "product", key: s.product.name },
+    { kind: "search", key: term },
+    { kind: "search_empty", key: "alguien@correo.test" },
+  ];
+  await ok(
+    "POST",
+    `/api/demand?tenant=${T}`,
+    {
+      raw: JSON.stringify(events),
+      headers: { "Content-Type": "text/plain" },
+    },
+    202,
+  );
+  const own = await ok("GET", "/api/insights?days=7", { token: s.tamal, tenant: T });
+  assert.ok(own.visits > 0 && own.searches.some((x) => x.term === term));
+  assert.ok(!JSON.stringify(own).includes("@"), "no guarda correos");
+  const other = await ok("GET", "/api/insights?days=7", { token: s.fogon, tenant: F });
+  assert.ok(!other.searches.some((x) => x.term === term), "otro negocio no lo ve");
+  await denied(403, "GET", "/api/monitoring/demand", { token: s.tamal });
+  const all = await ok("GET", "/api/monitoring/demand", { token: s.super });
+  assert.ok(all.businesses.some((b) => b.tenant_id === T));
+});
+
+step("cliente bloqueado y cuenta borrada", async () => {
+  const c = { token: s.customer, tenant: T };
+  const a = { token: s.tamal, tenant: T };
+  const row = (await ok("GET", `/api/tenants/${T}/customers`, a)).find((x) => x.email === s.email);
+  const block = (blocked) =>
+    ok("PUT", `/api/tenants/${T}/customers/${row.customer_id}/block`, {
+      ...a,
+      body: { blocked, reason: "Prueba" },
+    });
+  const order = { notes: "", items: [{ product_id: s.product.product_id, quantity: 1 }] };
+  await block(true);
+  await sleep(5500); // el gateway recuerda la respuesta unos segundos
+  assert.equal(
+    (await call("POST", "/api/orders", { ...c, body: order })).data.code,
+    "customer_blocked",
+  );
+  await block(false);
+  await sleep(5500);
+  const o = await ok("POST", "/api/orders", { ...c, body: order }, 201);
+  await denied(409, "DELETE", "/api/auth/customer/me", { token: s.customer });
+  await ok("PUT", `/api/orders/${o.order_id}/status`, { ...a, body: { status: "cancelled" } });
+  await ok("DELETE", "/api/auth/customer/me", { token: s.customer }, 204);
+  const orders = await ok("GET", "/api/orders", a);
+  const kept = orders.find((x) => x.order_id === o.order_id);
+  assert.equal(kept.customer_phone, "", "el pedido queda sin datos personales");
+});
+
+step("superAdmin: cobros y puestos promocionados", async () => {
+  const sup = { token: s.super };
+  const path = `/api/tenants/${F}/billing`;
+  await denied(403, "PUT", path, { token: s.fogon, body: {} });
+  const today = new Date().toISOString().slice(0, 10);
+  await ok("PUT", path, {
+    ...sup,
+    body: { setup_price: 1, monthly_price: 1, started_on: today, notes: "" },
+  });
+  const pay = { concept: "month", amount: 1, method: "cash", months: 1, reference: run };
+  const paid = await ok("POST", `${path}/payments`, { ...sup, body: pay }, 201);
+  const p = paid.payments.find((x) => x.reference === run);
+  assert.ok(paid.days_left > 0);
+  assert.ok((await ok("GET", path, { token: s.fogon })).payments.length, "el negocio ve sus pagos");
+  await ok("POST", `${path}/payments/${p.payment_id}/void`, sup);
+  const range = {
+    starts_at: new Date(Date.now() - 6e4).toISOString(),
+    ends_at: new Date(Date.now() + 6e5).toISOString(),
+  };
+  const f = await ok("POST", "/api/featured", { ...sup, body: { tenant_id: F, ...range } }, 201);
+  const promoted = async () =>
+    (await ok("GET", "/api/public/sites")).find((x) => x.tenant_id === F).promoted;
+  assert.equal(await promoted(), true);
+  await ok("DELETE", `/api/featured/${f.featured_id}`, sup, 204);
+});
+
 step("superAdmin: alta, módulos, dominio, suspensión y baja", async () => {
   const id = `prueba-${run}`;
   const sup = { token: s.super };
@@ -356,6 +636,12 @@ step("superAdmin: alta, módulos, dominio, suspensión y baja", async () => {
     body: { enabled: true },
   });
   assert.ok(d.modules.includes("promos"));
+  await ok("PUT", `/api/tenants/${id}/modules/reservations`, { ...sup, body: { enabled: false } });
+  await sleep(5500); // el gateway recuerda los módulos durante 5 segundos
+  await denied(403, "GET", "/api/reservations/availability?date=2030-01-05", {
+    token: admin,
+    tenant: id,
+  });
   const domain = `prueba-${run}.example.com`;
   await ok("PUT", `/api/tenants/${id}/domain`, { ...sup, body: { domain: `www.${domain}` } });
   assert.equal((await ok("GET", `/api/public/resolve?host=${domain}`)).tenant_id, id);
