@@ -4,6 +4,8 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 **Última actualización:** 2026-12-27, patmic.
 
+**Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
+
 ## En curso
 
 Nada abierto: todo está en `main`. El trabajo nuevo sale de ahí.

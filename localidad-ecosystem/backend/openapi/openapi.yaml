@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ruta Lojana
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato del API Gateway. Es la referencia del backend y del SDK:
     `backend/openapi/contract_test.go` falla si una ruta falta en alguno de los
