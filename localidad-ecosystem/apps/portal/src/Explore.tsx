@@ -60,8 +60,8 @@ export function Explore({
   const [view, setView] = useState<"map" | "list">("map");
   const [noMap, setNoMap] = useState(false);
   const [tone] = useState(toneNow);
-  // null: la primera ruta. undefined: todos los negocios.
-  const [routeId, setRouteId] = useState<string | undefined | null>(savedRoute);
+  // Sin una elegida, la primera.
+  const [routeId, setRouteId] = useState(savedRoute);
   const map = useRef<RouteMapHandle>(null);
 
   const walks = useMemo(
@@ -70,11 +70,7 @@ export function Explore({
   );
   const words = plain(search.trim());
   // Quien busca, busca en toda la ciudad.
-  const walk = words
-    ? undefined
-    : routeId === undefined
-      ? undefined
-      : (walks.find((w) => w.id === routeId) ?? walks[0]);
+  const walk = words ? undefined : (walks.find((w) => w.id === routeId) ?? walks[0]);
   const found = useMemo((): Stop[] => {
     const all: Stop[] =
       walk?.stops ?? (sites.data ?? []).map((site) => ({ site, number: 0, meters: 0 }));
@@ -83,12 +79,12 @@ export function Explore({
   const pins = useMemo(() => toPins(walk, found), [walk, found]);
   useCountSearch(words, sites.data && found.length);
 
-  const chooseRoute = (id: string | undefined) => {
+  const chooseRoute = (id: string) => {
     setRouteId(id);
     setSelected(undefined);
     setSearch("");
     try {
-      localStorage.setItem(ROUTE_KEY, id ?? "");
+      localStorage.setItem(ROUTE_KEY, id);
     } catch {
       // Sin almacenamiento: la próxima vez empieza en la primera.
     }
@@ -285,10 +281,9 @@ export function Explore({
 }
 
 const ROUTE_KEY = "rl:ruta";
-function savedRoute(): string | undefined | null {
+function savedRoute(): string | null {
   try {
-    const saved = localStorage.getItem(ROUTE_KEY);
-    return saved === "" ? undefined : saved;
+    return localStorage.getItem(ROUTE_KEY);
   } catch {
     return null;
   }

@@ -11,6 +11,7 @@ import {
   Empty,
   LoadError,
   Photo,
+  Sheet,
   Skeleton,
   toast,
   useAsync,
@@ -24,10 +25,9 @@ import {
   useSession,
   type MfeProps,
 } from "@localidad/site-kit";
-import { Gift } from "lucide-react";
+import { ChevronDown, Gift } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CodeSheet } from "./CodeSheet";
-import { LevelGauge } from "./LevelGauge";
 import { StampCard } from "./StampCard";
 import "./styles.css";
 
@@ -42,6 +42,8 @@ export default function App({ session }: MfeProps) {
   useLive(client, "/api/loyalty/stream", () => void card.reload(), !!customer);
   /** Qué se pide en la caja: sumar una estrella (null) o entregar un premio. */
   const [asking, setAsking] = useState<Reward | null>();
+
+  const [showLevels, setShowLevels] = useState(false);
 
   // La estrella llega mientras el código sigue en pantalla: se cierra y se celebra.
   const last = useRef<number>(undefined);
@@ -92,22 +94,16 @@ export default function App({ session }: MfeProps) {
     <MotionProvider motion={site.theme.motion}>
       <div className="grid grid-cols-1 gap-10">
         <div className="grid gap-4">
-          {p.levels.length > 0 ? (
-            <LevelGauge
-              levels={p.levels}
-              balance={card.data?.balance ?? 0}
-              earned={card.data?.lifetime ?? 0}
-              message={message(p, card.data)}
-            />
-          ) : (
-            <StampCard
-              name={site.display_name}
-              icon={p.icon}
-              balance={card.data?.balance ?? 0}
-              goal={card.data?.goal ?? firstGoal(p)}
-              message={message(p, card.data)}
-            />
-          )}
+          <StampCard
+            name={site.display_name}
+            icon={p.icon}
+            balance={card.data?.balance ?? 0}
+            goal={card.data?.goal ?? firstGoal(p)}
+            message={message(p, card.data)}
+            levels={p.levels}
+            earned={customer ? card.data?.lifetime : undefined}
+            onLevels={() => setShowLevels(true)}
+          />
           {card.error && !card.data && <LoadError error={card.error} retry={card.reload} />}
           {customer ? (
             <Button className="min-h-16 text-lg" onClick={() => setAsking(null)}>
@@ -121,45 +117,37 @@ export default function App({ session }: MfeProps) {
           <p className="text-center text-muted">{howToEarn(p)}</p>
         </div>
 
-        {p.levels.length > 0 && (
-          <Benefits levels={p.levels} earned={customer ? card.data?.lifetime : undefined} />
-        )}
         <Rewards rewards={p.rewards} balance={card.data?.balance} onRedeem={(r) => setAsking(r)} />
         {card.data && card.data.history.length > 0 && <History card={card.data} />}
       </div>
+      <Sheet open={showLevels} title="Niveles" onClose={() => setShowLevels(false)}>
+        <Levels levels={p.levels} earned={customer ? card.data?.lifetime : undefined} />
+      </Sheet>
       <CodeSheet client={client} reward={asking} onClose={() => setAsking(undefined)} />
     </MotionProvider>
   );
 }
 
-/** Lo que da cada nivel. El propio va primero en los ojos: lleva el color del negocio. */
-function Benefits({ levels, earned }: { levels: LoyaltyLevel[]; earned: number | undefined }) {
+/** Lo que da cada nivel, a un toque desde la tarjeta. */
+function Levels({ levels, earned }: { levels: LoyaltyLevel[]; earned: number | undefined }) {
   const mine = earned === undefined ? -1 : levelOf(levels, earned).index;
   return (
-    <section aria-labelledby="beneficios" className="min-w-0">
-      <h3 id="beneficios" className="mb-3 text-2xl font-bold">
-        Beneficios
-      </h3>
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+    <>
+      <ol className="divide-y divide-line">
         {levels.map((l, i) => (
-          <li
-            key={l.name}
-            className={cx(
-              "flex w-[70%] max-w-72 shrink-0 snap-start scroll-ml-4 flex-col gap-2 rounded-[1.4rem] p-5",
-              i === mine ? "bg-primary text-on-primary" : "border border-line bg-surface",
-            )}
-          >
+          <li key={l.name} className="py-4">
             <p className="flex items-baseline justify-between gap-3">
               <strong className="font-heading text-2xl font-bold leading-tight">{l.name}</strong>
-              <span className="text-sm opacity-80">
-                {i === mine ? "Tu nivel" : l.from === 0 ? "Al empezar" : stamps(l.from)}
+              <span className={cx(i === mine ? "font-semibold text-primary" : "text-muted")}>
+                {i === mine ? "Tu nivel" : l.from === 0 ? "Al empezar" : `Desde ${stamps(l.from)}`}
               </span>
             </p>
-            <p className="text-lg leading-snug">{l.benefit}</p>
+            <p className="mt-1 text-lg leading-snug">{l.benefit}</p>
           </li>
         ))}
-      </ul>
-    </section>
+      </ol>
+      <p className="pb-2 text-muted">Canjear un premio no te baja de nivel.</p>
+    </>
   );
 }
 
@@ -245,10 +233,14 @@ const reasons = {
 
 function History({ card }: { card: LoyaltyCard }) {
   return (
-    <section aria-labelledby="movimientos">
-      <h3 id="movimientos" className="mb-1 text-xl font-bold">
+    <details className="group border-t border-line">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between text-lg font-semibold [&::-webkit-details-marker]:hidden">
         Tus movimientos
-      </h3>
+        <ChevronDown
+          aria-hidden="true"
+          className="text-muted transition-transform duration-200 ease-ui group-open:rotate-180"
+        />
+      </summary>
       <ul className="divide-y divide-line">
         {card.history.slice(0, 10).map((m, i) => (
           <li key={i} className="flex items-baseline justify-between gap-4 py-3">
@@ -265,6 +257,6 @@ function History({ card }: { card: LoyaltyCard }) {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

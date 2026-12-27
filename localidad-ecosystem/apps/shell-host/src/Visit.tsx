@@ -2,14 +2,13 @@ import {
   directionsUrl,
   hoursByDay,
   openState,
-  whatsappUrl,
   type Location,
   type OpeningHours,
   type SocialLinks,
 } from "@localidad/api-sdk";
 import { buttonClass, cx } from "@localidad/design-system";
 import type { SiteSession } from "@localidad/site-kit";
-import { MessageCircle, Navigation, Phone } from "lucide-react";
+import { Navigation, Phone } from "lucide-react";
 
 type Place = Pick<Location, "name" | "address" | "phone" | "latitude" | "longitude"> & {
   hours: OpeningHours;
@@ -48,13 +47,7 @@ export function Visit({ session }: { session: SiteSession }) {
       {about && <p className="mt-3 max-w-prose text-lg">{about}</p>}
       <div className="mt-6 grid gap-x-12 gap-y-10 sm:grid-cols-[repeat(auto-fit,minmax(19rem,1fr))]">
         {places.map((p, i) => (
-          <PlaceInfo
-            key={i}
-            place={p}
-            name={site.display_name}
-            onDirections={() => session.demand("directions")}
-            onWrite={() => session.demand("whatsapp")}
-          />
+          <PlaceInfo key={i} place={p} onDirections={() => session.demand("directions")} />
         ))}
       </div>
       {(links.length > 0 || site.website_url) && (
@@ -86,17 +79,7 @@ export function Visit({ session }: { session: SiteSession }) {
   );
 }
 
-function PlaceInfo({
-  place,
-  name,
-  onDirections,
-  onWrite,
-}: {
-  place: Place;
-  name: string;
-  onDirections: () => void;
-  onWrite: () => void;
-}) {
+function PlaceInfo({ place, onDirections }: { place: Place; onDirections: () => void }) {
   const state = openState(place.hours);
   return (
     <div className="max-w-md">
@@ -115,33 +98,22 @@ function PlaceInfo({
           </dl>
         </>
       )}
-      <div className="mt-4 flex flex-wrap gap-2.5">
+      <div className="mt-4 flex gap-2.5">
         {place.latitude !== null && place.longitude !== null && (
           <a
             href={directionsUrl({ latitude: place.latitude, longitude: place.longitude })}
             target="_blank"
             rel="noreferrer"
             onClick={onDirections}
-            className={buttonClass("secondary")}
+            className={buttonClass("secondary", "md", "flex-1 whitespace-nowrap !px-3")}
           >
             <Navigation aria-hidden="true" className="size-5" /> Cómo llegar
           </a>
         )}
         {place.phone && (
           <a
-            href={whatsappUrl(place.phone, `Hola, vi ${name} en Ruta Lojana.`)}
-            target="_blank"
-            rel="noreferrer"
-            onClick={onWrite}
-            className={buttonClass("secondary")}
-          >
-            <MessageCircle aria-hidden="true" className="size-5" /> WhatsApp
-          </a>
-        )}
-        {place.phone && (
-          <a
             href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}
-            className={buttonClass("secondary")}
+            className={buttonClass("secondary", "md", "flex-1 whitespace-nowrap !px-3")}
           >
             <Phone aria-hidden="true" className="size-5" /> Llamar
           </a>

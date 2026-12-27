@@ -56,7 +56,7 @@ export function PhotoCard({ product: p, session, onChoose, on3d }: Props) {
             {p.description && <p className="text-muted">{p.description}</p>}
             <Tags tags={p.tags} />
             <div className="mt-auto flex min-h-12 flex-wrap items-center justify-between gap-3 pt-3">
-              <Price product={p} />
+              <Price product={p} session={session} />
               <Buy product={p} session={session} onChoose={onChoose} />
             </div>
           </div>
@@ -97,7 +97,7 @@ export function Row({ product: p, session, onChoose, on3d }: Props) {
         )}
         <Tags tags={p.tags} />
       </div>
-      <Price product={p} />
+      <Price product={p} session={session} />
       <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 sm:col-span-1">
         {p.model_url && (
           <Button variant="secondary" onClick={() => on3d(p)}>
@@ -115,9 +115,11 @@ function Tags({ tags }: { tags: string[] }) {
   return <p className="text-sm font-semibold first-letter:uppercase">{tags.join(", ")}</p>;
 }
 
-function Price({ product: p }: { product: Product }) {
+/** Sin precio publicado basta el botón para preguntarlo. */
+function Price({ product: p, session }: { product: Product; session: SiteSession }) {
+  if (p.price === null && session.site.contact_phone) return null;
   return p.price === null ? (
-    <span className="font-semibold text-muted">Consultar precio</span>
+    <span className="font-semibold text-muted">Precio en el local</span>
   ) : (
     <span className="text-xl font-bold tabular-nums">{money(p.price, p.currency)}</span>
   );
@@ -133,9 +135,9 @@ function Buy({ product: p, session, onChoose }: Omit<Props, "on3d">) {
           target="_blank"
           rel="noreferrer"
           onClick={() => session.demand("whatsapp")}
-          className={buttonClass("secondary")}
+          className={buttonClass("secondary", "md", "flex-1")}
         >
-          <MessageCircle aria-hidden="true" className="size-5" /> Preguntar
+          <MessageCircle aria-hidden="true" className="size-5" /> Preguntar precio
         </a>
       )
     );

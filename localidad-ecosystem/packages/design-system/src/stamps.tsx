@@ -48,3 +48,7 @@ export const stampNames: Record<LoyaltyIcon, string> = {
   copa: "Copa",
   estrella: "Estrella",
 };
+
+/** Filas parejas: 8 estrellas van de 4 en 4 y 10, de 5 en 5. */
+export const stampColumns = (goal: number) =>
+  goal <= 5 ? Math.max(goal, 4) : ([5, 4, 3].find((n) => goal % n === 0 && goal / n <= 4) ?? 5);

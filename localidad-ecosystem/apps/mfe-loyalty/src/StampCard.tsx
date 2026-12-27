@@ -1,13 +1,11 @@
-import type { LoyaltyIcon } from "@localidad/api-sdk";
-import { StampIcon } from "@localidad/design-system";
+import type { LoyaltyIcon, LoyaltyLevel } from "@localidad/api-sdk";
+import { stampColumns, StampIcon } from "@localidad/design-system";
+import { levelOf } from "@localidad/site-kit";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, type CSSProperties } from "react";
 
 /** Con metas muy largas, los dibujos no caben: se muestra una barra. */
 const MAX_DRAWN = 20;
-
-/** Filas parejas: 8 estrellas van de 4 en 4 y 10, de 5 en 5. */
-const columns = (goal: number) =>
-  goal <= 5 ? Math.max(goal, 4) : ([5, 4, 3].find((n) => goal % n === 0 && goal / n <= 4) ?? 5);
 
 /** Tarjeta de estrellas. Cada estrella nueva se llena de abajo hacia arriba. */
 export function StampCard({
@@ -16,12 +14,19 @@ export function StampCard({
   balance,
   goal,
   message,
+  levels,
+  earned,
+  onLevels,
 }: {
   name: string;
   icon: LoyaltyIcon;
   balance: number;
   goal: number | null;
   message: string;
+  levels: LoyaltyLevel[];
+  /** Estrellas ganadas en total. Sin valor: todavía no entra con su cuenta. */
+  earned: number | undefined;
+  onLevels: () => void;
 }) {
   // Desde qué estrella se anima: al abrir, todos; después, solo los nuevos.
   const from = useRef(0);
@@ -29,6 +34,7 @@ export function StampCard({
   useEffect(() => {
     from.current = balance;
   }, [balance]);
+  const { level, next } = levelOf(levels, earned ?? 0);
   const filled = goal === null ? balance : Math.min(balance, goal);
 
   return (
@@ -47,7 +53,7 @@ export function StampCard({
         <ul
           aria-label={`${balance} de ${goal} estrellas`}
           className="grid max-w-md gap-3"
-          style={{ gridTemplateColumns: `repeat(${columns(goal)}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${stampColumns(goal)}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: goal }, (_, i) => (
             <li key={i} aria-hidden="true" className="relative aspect-square max-w-20">
@@ -75,6 +81,21 @@ export function StampCard({
       <p aria-live="polite" className="text-lg font-semibold">
         {message}
       </p>
+      {level && (
+        <button
+          type="button"
+          onClick={onLevels}
+          className="-mb-3 -mt-1 flex min-h-14 items-center justify-between gap-4 border-t border-on-primary/25 pt-2 text-left"
+        >
+          <span>
+            Nivel <strong>{level.name}</strong>
+          </span>
+          <span className="flex items-center gap-1 opacity-85">
+            {next ? `${next.name} en ${next.from - (earned ?? 0)}` : "El más alto"}
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </span>
+        </button>
+      )}
     </div>
   );
 }

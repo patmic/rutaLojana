@@ -5,19 +5,20 @@ import {
   ArrowLeft,
   CalendarDays,
   Gift,
-  House,
   LayoutGrid,
   UserRound,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Home } from "./Home";
+import { Hero } from "./Hero";
 import { OrderBar } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
+import { Stars } from "./Stars";
 import { useView, type View } from "./view";
+import { Visit } from "./Visit";
 
-const viewModule: Record<Exclude<View, "inicio">, ModuleKey> = {
+const viewModule: Record<View, ModuleKey> = {
   carta: "catalog",
   reservar: "reservations",
   premios: "loyalty",
@@ -25,7 +26,6 @@ const viewModule: Record<Exclude<View, "inicio">, ModuleKey> = {
 };
 
 const tabs: { key: Exclude<View, "pedido">; label: string; icon: LucideIcon }[] = [
-  { key: "inicio", label: "Inicio", icon: House },
   { key: "carta", label: "Carta", icon: UtensilsCrossed },
   { key: "reservar", label: "Reservar", icon: CalendarDays },
   { key: "premios", label: "Premios", icon: Gift },
@@ -39,7 +39,7 @@ export function SitePage({ session }: { session: SiteSession }) {
   // Quien no recibe pedidos muestra lo que ofrece. Lo demás es igual en todos.
   const menu = orders ? "Carta" : "Catálogo";
   const shown = tabs
-    .filter((t) => t.key === "inicio" || session.has(viewModule[t.key]))
+    .filter((t) => session.has(viewModule[t.key]))
     .map((t) => (t.key === "carta" && !orders ? { ...t, label: menu, icon: LayoutGrid } : t));
   const view = useView([...shown.map((t) => t.key), ...(orders ? (["pedido"] as const) : [])]);
   const visited = useVisited(view);
@@ -49,15 +49,14 @@ export function SitePage({ session }: { session: SiteSession }) {
 
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
-  const home = view === "inicio";
-  const cards = view === "carta" || split;
-  const names: Record<Exclude<View, "inicio">, string> = {
+  const home = view === "carta" || split;
+  const names: Record<View, string> = {
     carta: menu,
     reservar: orders ? "Reserva tu mesa" : "Reserva tu visita",
     premios: "Tus premios",
     pedido: "Tu pedido",
   };
-  const remote = (v: Exclude<View, "inicio">) => (
+  const remote = (v: View) => (
     <RemoteModule moduleKey={viewModule[v]} name={names[v]} session={session} />
   );
 
@@ -68,18 +67,29 @@ export function SitePage({ session }: { session: SiteSession }) {
       </Header>
 
       <main>
-        {home && <Home session={session} menu={menu} />}
+        {home && (
+          <>
+            <Hero session={session} menu={menu} />
+            <Stars session={session} />
+          </>
+        )}
         <div
           className={cx(
-            home ? "hidden" : "mx-auto w-full px-4 pt-6 lg:pt-10",
+            "mx-auto w-full px-4",
+            home ? "pt-12" : "pt-6 lg:pt-10",
             split
               ? "grid max-w-7xl grid-cols-[minmax(0,1fr)_25rem] items-start gap-10"
               : "max-w-3xl",
           )}
         >
-          {(cards || visited.has("carta")) && session.has("catalog") && (
-            <Section hidden={!cards} title={names.carta}>
-              {remote("carta")}
+          {(home || visited.has("carta")) && session.has("catalog") && (
+            <Section hidden={!home} title={menu} titleHidden>
+              {session.has("promos") && (
+                <RemoteModule moduleKey="promos" name="las promociones" session={session} quiet />
+              )}
+              <div id="lo-nuestro" className="scroll-mt-[calc(var(--shell-header)+1rem)]">
+                {remote("carta")}
+              </div>
             </Section>
           )}
           {orders && (split || visited.has("pedido")) && (
@@ -105,6 +115,7 @@ export function SitePage({ session }: { session: SiteSession }) {
             </Section>
           )}
         </div>
+        {home && <Visit session={session} />}
       </main>
 
       <footer className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center text-muted">
@@ -119,7 +130,7 @@ export function SitePage({ session }: { session: SiteSession }) {
       </footer>
 
       <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        {(home || view === "carta") && orders && <OrderBar session={session} />}
+        {home && orders && <OrderBar session={session} />}
         <div className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
           <Tabs tabs={shown} view={view} session={session} />
         </div>
@@ -198,9 +209,9 @@ function Header({
             </a>
           )}
           <a
-            href="#inicio"
+            href="#carta"
             className={cx(
-              "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.1] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
+              "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.2] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
               !solid && "pointer-events-none opacity-0",
             )}
             tabIndex={solid ? undefined : -1}

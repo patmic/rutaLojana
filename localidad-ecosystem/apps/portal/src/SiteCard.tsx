@@ -60,7 +60,7 @@ export function SiteCard({
       href={openHref(site)}
       onClick={(e) => prepareOpening(site, e.currentTarget)}
       className={cx(
-        "group relative grid grid-cols-[8.5rem_1fr] overflow-hidden rounded-[1.4rem] bg-surface transition-[transform,box-shadow] duration-200 ease-ui active:scale-[0.985]",
+        "group relative grid grid-cols-[7.25rem_1fr] overflow-hidden rounded-[1.4rem] bg-surface transition-[transform,box-shadow] duration-200 ease-ui active:scale-[0.985]",
         selected ? "shadow-float" : "border border-line",
       )}
     >

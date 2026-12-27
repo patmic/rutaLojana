@@ -5,6 +5,7 @@ import {
   Empty,
   LoadError,
   Skeleton,
+  stampColumns,
   StampIcon,
   useAsync,
 } from "@localidad/design-system";
@@ -98,12 +99,16 @@ function StampCard({ card, site }: { card: NetworkCard; site: SiteSummary }) {
         </span>
       </span>
       {goal > 0 && goal <= 20 && (
-        <span aria-hidden="true" className="flex flex-wrap gap-2">
+        <span
+          aria-hidden="true"
+          className="grid justify-start gap-x-4 gap-y-3"
+          style={{ gridTemplateColumns: `repeat(${stampColumns(goal)}, 2.75rem)` }}
+        >
           {Array.from({ length: goal }, (_, i) => (
             <StampIcon
               key={i}
               icon={card.icon}
-              className={cx("size-9", i >= card.balance && "opacity-25")}
+              className={cx("size-11", i >= card.balance && "opacity-25")}
             />
           ))}
         </span>

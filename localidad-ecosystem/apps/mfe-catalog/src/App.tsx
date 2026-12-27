@@ -10,6 +10,7 @@ import { PhotoCard, Row } from "./ProductCard";
 import "./styles.css";
 import { ThreeSheet } from "./ThreeSheet";
 
+const MANY = 12;
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export default function App({ session }: MfeProps) {
@@ -54,6 +55,8 @@ export default function App({ session }: MfeProps) {
   if (menu.data.length === 0)
     return <Empty title="Todavía estamos preparando esto">Vuelve pronto.</Empty>;
 
+  // Con pocos productos se ven todos de una pasada: no hace falta buscar.
+  const many = menu.data.reduce((n, c) => n + c.products.length, 0) >= MANY;
   const card = {
     session,
     onChoose: setChoosing,
@@ -65,30 +68,32 @@ export default function App({ session }: MfeProps) {
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <div className="grid grid-cols-1 gap-5">
-        <label className="relative">
-          <span className="sr-only">{searchLabel}</span>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={searchLabel}
-            className="min-h-(--rl-control) w-full rounded-full border border-line bg-surface pl-13 pr-12 text-lg placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
-          />
-          {search && (
-            <button
-              type="button"
-              aria-label="Borrar búsqueda"
-              onClick={() => setSearch("")}
-              className="absolute right-1 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full"
-            >
-              <X aria-hidden="true" className="size-5" />
-            </button>
-          )}
-        </label>
+        {many && (
+          <label className="relative">
+            <span className="sr-only">{searchLabel}</span>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={searchLabel}
+              className="min-h-(--rl-control) w-full rounded-full border border-line bg-surface pl-13 pr-12 text-lg placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+            />
+            {search && (
+              <button
+                type="button"
+                aria-label="Borrar búsqueda"
+                onClick={() => setSearch("")}
+                className="absolute right-1 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full"
+              >
+                <X aria-hidden="true" className="size-5" />
+              </button>
+            )}
+          </label>
+        )}
         {!words && visible.length > 1 && <CategoryNav categories={visible} />}
         {visible.length === 0 && <Empty title="No encontramos eso">Prueba con otra palabra.</Empty>}
         <div className="grid grid-cols-1 gap-12">

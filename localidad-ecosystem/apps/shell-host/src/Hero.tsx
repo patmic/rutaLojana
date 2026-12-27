@@ -8,6 +8,8 @@ import { isDark } from "@localidad/theme-templates";
 import { QrCode } from "lucide-react";
 import { useRef } from "react";
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Portada a toda pantalla. Dos acciones: pedir y mostrar el código. */
 export function Hero({ session, menu }: { session: SiteSession; menu: string }) {
   const { site } = session;
@@ -69,9 +71,17 @@ export function Hero({ session, menu }: { session: SiteSession; menu: string }) 
           </p>
         )}
         <div className="mt-6 flex gap-2.5">
-          <a href="#carta" className={cx(action, "bg-white text-neutral-900")}>
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById("lo-nuestro")
+                ?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" })
+            }
+            className={cx(action, "bg-white text-neutral-900")}
+          >
             {session.has("orders") ? "Ordenar" : `Ver ${menu.toLowerCase()}`}
-          </a>
+          </button>
           {session.has("loyalty") && (
             <button
               type="button"

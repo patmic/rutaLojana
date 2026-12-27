@@ -9,46 +9,42 @@ export function RouteBar({
   onChange,
 }: {
   walks: Walk[];
-  /** Sin valor: todos los negocios a la vez. */
+  /** Sin valor: se está buscando en toda la ciudad. */
   current?: string;
-  onChange: (id: string | undefined) => void;
+  onChange: (id: string) => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = row.current?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (el) row.current!.scrollTo({ left: el.offsetLeft - 24, behavior: "smooth" });
   }, [current]);
-  const options = [
-    ...walks.map((w) => ({
-      id: w.id as string | undefined,
-      name: w.name,
-      detail: `${w.stops.length} paradas, ${metersText(w.meters)}`,
-    })),
-    { id: undefined, name: "Todas", detail: "Todos los negocios" },
-  ];
   return (
     <div
       ref={row}
       role="group"
       aria-label="Rutas"
-      className="relative flex gap-1 overflow-x-auto rounded-2xl bg-[#0f1d1a] p-1.5 text-white shadow-float [scrollbar-width:none]"
+      className="relative flex overflow-x-auto sm:gap-1 rounded-2xl bg-[#0f1d1a] p-1.5 text-white shadow-float [scrollbar-width:none]"
     >
-      {options.map((o) => {
-        const active = o.id === current;
+      {walks.map((w) => {
+        const active = w.id === current;
         return (
           <button
-            key={o.id ?? "todas"}
+            key={w.id}
             type="button"
             aria-pressed={active}
-            aria-label={`${o.name}: ${o.detail}`}
-            onClick={() => onChange(o.id)}
+            aria-label={`${w.name}: ${w.stops.length} paradas, ${metersText(w.meters)} a pie`}
+            onClick={() => onChange(w.id)}
             className={cx(
-              "grid min-h-14 shrink-0 grow content-center rounded-xl px-3.5 text-left transition-[transform,background-color,box-shadow] duration-150 ease-ui active:scale-[0.97]",
+              "grid min-h-14 shrink-0 grow content-center justify-items-center rounded-xl px-2.5 sm:px-4 transition-[transform,background-color,box-shadow] duration-150 ease-ui active:scale-[0.97]",
               active ? "bg-white/15 ring-2 ring-inset ring-[#ff5b3d]" : "hover:bg-white/8",
             )}
           >
-            <span className="font-heading text-lg font-bold leading-tight">{o.name}</span>
-            {active && <span className="whitespace-nowrap text-sm leading-tight">{o.detail}</span>}
+            <span className="font-heading font-bold sm:text-lg leading-tight">{w.name}</span>
+            {active && (
+              <span className="whitespace-nowrap text-sm leading-tight">
+                {w.stops.length} paradas
+              </span>
+            )}
           </button>
         );
       })}
