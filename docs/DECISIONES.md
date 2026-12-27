@@ -5,6 +5,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-27 | Un solo proyecto con dos vistas: la app Ruta Lojana y la web propia de cada negocio. Las webs viven en `webs/` y conservan sus herramientas | M |
+| 2026-12-27 | Todo lo hecho entra a `main`, y se sigue desde lo que está en la PC de Michael | M |
 | 2026-12-26 | Toda la ruta se abre en una dirección: portal, `/n/negocio`, `/panel` y `/monitoreo`. Así la sesión es una sola | M |
 | 2026-12-26 | En el dominio propio de un negocio se mira la carta; pedir, reservar y ganar premios abre la app | M |
 | 2026-12-26 | El mapa usa MapLibre con OpenFreeMap: sin clave ni costo. Reemplaza a Leaflet con los servidores de OpenStreetMap | M |

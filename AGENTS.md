@@ -1,6 +1,12 @@
 # Ruta Lojana: reglas comunes
 
-Una app para los negocios de Loja. El código está en [`localidad-ecosystem/`](localidad-ecosystem/README.md).
+Un solo proyecto con dos vistas:
+
+| Vista | Qué es | Dónde está |
+| --- | --- | --- |
+| Ruta Lojana | Una app que reúne a todos los negocios: mapa, carta, pedidos, reservas y premios | [`localidad-ecosystem/`](localidad-ecosystem/README.md) |
+| Webs | Una web propia para cada negocio, con su diseño | [`webs/`](webs/README.md) |
+
 La desarrollan dos personas en dos computadoras, cada una con su IA. Ninguna IA ve los chats de la otra:
 **lo que no está en este repositorio no existe.**
 
@@ -16,6 +22,8 @@ En Claude Code, `/empezar` y `/cerrar` hacen esos pasos.
 
 `main` define la arquitectura. Una función nueva se adapta a ella; no se reescribe ni se rodea.
 
+Esta tabla es de la app:
+
 | Pieza | Se mantiene |
 | --- | --- |
 | Backend | Microservicios en Go con Chi y pgx, detrás de `api-gateway` |
@@ -30,6 +38,7 @@ En Claude Code, `/empezar` y `/cerrar` hacen esos pasos.
 - Un módulo nuevo sigue la receta de [`docs/NUEVO-MODULO.md`](docs/NUEVO-MODULO.md).
 - Una migración aplicada no se edita: se crea la siguiente.
 - El precio y el total de un pedido los calcula el servidor, nunca el navegador.
+- `webs/` conserva sus herramientas: Astro y `npm`. No comparte paquetes con la app ni entra en su Docker Compose.
 
 ## Quién toca qué
 
@@ -37,6 +46,7 @@ En Claude Code, `/empezar` y `/cerrar` hacen esos pasos.
 | --- | --- |
 | `backend/`, `docker/`, `docker-compose.yml` | Papá |
 | `apps/`, `packages/` | Michael |
+| `webs/` | Michael |
 | `backend/openapi/openapi.yaml` | Los dos: primero se acuerda, después se programa |
 
 Se puede tocar la zona del otro. Avísalo en `ESTADO.md` y en el pull request.
@@ -64,15 +74,15 @@ node tests/smoke.mjs
 
 La segunda necesita el entorno levantado. Si cambiaste Go, corre también las pruebas de Go; si cambiaste
 SQL, las de aislamiento. Los comandos están en el [README](localidad-ecosystem/README.md#pruebas).
+Si cambiaste las webs, corre las de [`webs/`](webs/README.md#pruebas).
 Si algo no se pudo probar, dilo en el pull request.
 
 ## Nunca
 
 - Claves, contraseñas o `.env` en el repositorio.
 - Mientras el repositorio sea público: precios, teléfonos, fotos de negocios reales, datos del servidor o
-  conversaciones.
+  conversaciones. Las webs ya traen el contacto que cada negocio publica; no agregues nada más.
 - Reseñas, premios, cifras o precios inventados.
-- Unir la rama `webs-loja-publica` a `main`: borra `localidad-ecosystem/`. De ahí solo se copian piezas.
 
 ## Estilo
 
