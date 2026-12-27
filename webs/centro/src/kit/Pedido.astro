@@ -1,0 +1,158 @@
+---
+/**
+ * A list the visitor builds and sends by WhatsApp. Nothing is stored on a server.
+ * Any button with data-pide="Name" adds a line; data-precio (optional) lets the sheet show a total.
+ */
+import type { Negocio } from './tipos';
+import Icono from './Icono.astro';
+interface Props {
+  n: Negocio;
+  titulo?: string;
+  saludo?: string;
+  entrega?: string[];
+  nota?: string;
+}
+const {
+  n,
+  titulo = 'Tu pedido',
+  saludo = 'Hola, quisiera pedir:',
+  entrega = [],
+  nota = 'Los precios y la disponibilidad se confirman por WhatsApp.',
+} = Astro.props;
+const num = (n.sedes.find((s) => s.wa)?.wa ?? '').replace(/\D/g, '');
+---
+
+<div class="pedido" data-slug={n.slug} data-num={num} data-saludo={saludo}>
+  <button type="button" class="pedido__barra" hidden>
+    <Icono n="bolsa" />
+    <span class="pedido__cuenta"></span>
+    <b>Ver lista</b>
+  </button>
+  <dialog class="pedido__hoja" aria-label={titulo}>
+    <form method="dialog" class="pedido__cab">
+      <h2>{titulo}</h2>
+      <button aria-label="Cerrar">
+        <Icono n="x" />
+      </button>
+    </form>
+    <ul class="pedido__lista"></ul>
+    {entrega.length > 0 && (
+      <fieldset class="pedido__modo">
+        <legend>¿Cómo lo quieres?</legend>
+        {entrega.map((e, i) => (
+          <label>
+            <input type="radio" name="modo" value={e} checked={i === 0} />
+            {e}
+          </label>
+        ))}
+      </fieldset>
+    )}
+    <label class="pedido__campo">
+      Tu nombre
+      <input name="nombre" autocomplete="given-name" maxlength="60" />
+    </label>
+    <label class="pedido__campo">
+      Algo más que debamos saber
+      <input name="nota" maxlength="160" />
+    </label>
+    <p class="pedido__total" hidden></p>
+    <a class="pedido__enviar" target="_blank" rel="noopener">
+      <Icono n="wa" />
+      Enviar por WhatsApp
+    </a>
+    <p class="pedido__nota">{nota}</p>
+  </dialog>
+</div>
+<script>
+  type Linea = { n: string; p: number; c: number };
+  document.querySelectorAll<HTMLElement>('.pedido').forEach((raiz) => {
+    const llave = `pedido:${raiz.dataset.slug}`;
+    const barra = raiz.querySelector<HTMLButtonElement>('.pedido__barra')!;
+    const hoja = raiz.querySelector<HTMLDialogElement>('dialog')!;
+    const ul = raiz.querySelector<HTMLUListElement>('.pedido__lista')!;
+    const total = raiz.querySelector<HTMLElement>('.pedido__total')!;
+    const enviar = raiz.querySelector<HTMLAnchorElement>('.pedido__enviar')!;
+    let lineas: Linea[] = [];
+    try {
+      lineas = JSON.parse(localStorage.getItem(llave) ?? '[]');
+    } catch {
+      /* private mode */
+    }
+    const dinero = (v: number) => `$${v.toFixed(2)}`;
+
+    const armarEnlace = () => {
+      const v = (s: string) => hoja.querySelector<HTMLInputElement>(s)?.value.trim();
+      const texto = [
+        raiz.dataset.saludo,
+        ...lineas.map((l) => `• ${l.c} × ${l.n}`),
+        v('[name=modo]:checked') && `Entrega: ${v('[name=modo]:checked')}`,
+        v('[name=nombre]') && `Nombre: ${v('[name=nombre]')}`,
+        v('[name=nota]') && `Nota: ${v('[name=nota]')}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      enviar.href = `https://wa.me/${raiz.dataset.num}?text=${encodeURIComponent(texto)}`;
+    };
+    const pintar = () => {
+      try {
+        localStorage.setItem(llave, JSON.stringify(lineas));
+      } catch {
+        /* private mode */
+      }
+      const c = lineas.reduce((s, l) => s + l.c, 0);
+      barra.hidden = c === 0;
+      document.body.classList.toggle('con-pedido', c > 0);
+      raiz.querySelector('.pedido__cuenta')!.textContent = c === 1 ? '1 en tu lista' : `${c} en tu lista`;
+      ul.replaceChildren(
+        ...lineas.map((l, i) => {
+          const li = document.createElement('li');
+          const nombre = Object.assign(document.createElement('span'), { textContent: l.n });
+          const menos = Object.assign(document.createElement('button'), {
+            type: 'button',
+            textContent: '−',
+            ariaLabel: `Quitar uno de ${l.n}`,
+          });
+          const cant = Object.assign(document.createElement('b'), { textContent: String(l.c) });
+          const mas = Object.assign(document.createElement('button'), {
+            type: 'button',
+            textContent: '+',
+            ariaLabel: `Agregar otro de ${l.n}`,
+          });
+          menos.onclick = () => {
+            l.c -= 1;
+            if (l.c < 1) lineas.splice(i, 1);
+            pintar();
+          };
+          mas.onclick = () => {
+            l.c += 1;
+            pintar();
+          };
+          li.append(nombre, menos, cant, mas);
+          return li;
+        }),
+      );
+      const suma = lineas.every((l) => l.p > 0) ? lineas.reduce((s, l) => s + l.p * l.c, 0) : 0;
+      total.hidden = suma === 0;
+      total.textContent = `Total aproximado: ${dinero(suma)}`;
+      if (c === 0 && hoja.open) hoja.close();
+      armarEnlace();
+    };
+    document.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-pide]');
+      if (!b) return;
+      const nombre = b.dataset.pide!;
+      const ya = lineas.find((l) => l.n === nombre);
+      if (ya) ya.c += 1;
+      else lineas.push({ n: nombre, p: Number(b.dataset.precio ?? 0), c: 1 });
+      b.classList.add('puesto');
+      setTimeout(() => b.classList.remove('puesto'), 900);
+      pintar();
+    });
+    barra.addEventListener('click', () => hoja.showModal());
+    hoja.addEventListener('click', (e) => {
+      if (e.target === hoja) hoja.close();
+    });
+    hoja.addEventListener('input', armarEnlace);
+    pintar();
+  });
+</script>

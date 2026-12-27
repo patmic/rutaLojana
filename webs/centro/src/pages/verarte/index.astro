@@ -1,0 +1,531 @@
+---
+/** VerArte: choose flowers and the bouquet is arranged in front of you. */
+import '@fontsource/rufina/400.css';
+import '@fontsource/rufina/700.css';
+import '@fontsource-variable/figtree';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('verarte');
+const [s] = n.sedes;
+const flores = [
+  ['Rosas', '#d81e4a'],
+  ['Girasoles', '#ffb400'],
+  ['Tulipanes', '#ff6f3c'],
+  ['Margaritas', '#ffffff'],
+  ['Claveles', '#ff8fb3'],
+];
+const motivos = ['Un cumpleaños', 'Un aniversario', 'Pedir perdón', 'Porque sí'];
+---
+
+<Sitio n={n} tours={['floral_tent']}>
+  <header class="hero" data-p="sale">
+    <Foto id="verarte/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo hero__f--alta" foco="50% 45%" />
+    <div class="petalos" aria-hidden="true">
+      {[...Array(16)].map((_, i) => (
+        <i
+          style={`--x:${(i * 41 + 5) % 100};--t:${9 + ((i * 5) % 8)}s;--d:${-((i * 23) % 17)}s;--s:${0.6 + ((i * 7) % 9) / 10};background:${['#ff9db6', '#ffd2dc', '#e8396a', '#fff'][i % 4]}`}
+        ></i>
+      ))}
+    </div>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>VerArte</h1>
+      <p data-entra style="--i:1">
+        Flores y detalles para sorprender en Loja, aunque estés lejos.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn rosa" href="#ramo">
+          Armar un ramo
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="ramo" id="ramo">
+      <h2>Arma el ramo</h2>
+      <div class="ramo__d">
+        <svg viewBox="0 0 400 440" role="img" aria-label="Dibujo de tu ramo">
+          <g id="flores"></g>
+          <path d="M118 236q82 40 164 0l-50 176q-32 14-64 0z" fill="#fff" />
+          <path d="M118 236q82 40 164 0l-14 48q-68 26-136 0z" fill="#ffd9e2" />
+          <path d="M156 330q44 18 88 0l-5 20q-39 16-78 0z" fill="#d81e4a" />
+        </svg>
+      </div>
+      <div class="ramo__o">
+        <ul>
+          {flores.map(([t, c], i) => (
+            <li>
+              <i style={`background:${c}`}></i>
+              <b>{t}</b>
+              <button type="button" data-q={-1} data-i={i} aria-label={`Quitar ${t.toLowerCase()}`}>
+                <Icono n="menos" />
+              </button>
+              <output data-n={t}>{[3, 1, 0, 2, 0][i]}</output>
+              <button type="button" data-q={1} data-i={i} aria-label={`Agregar ${t.toLowerCase()}`}>
+                <Icono n="mas" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div class="motivo" role="group" aria-label="Motivo">
+          {motivos.map((m, i) => (
+            <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>
+              {m}
+            </button>
+          ))}
+        </div>
+        <a class="btn rosa" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir este ramo
+        </a>
+        <p>Las flores dependen de la temporada. Te enviamos una foto antes de entregarlo.</p>
+      </div>
+    </section>
+
+    <section class="campo">
+      <Foto id="verarte/peonias" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <Foto id="verarte/ranunculos" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+    </section>
+
+    <section class="lejos">
+      <h2>¿Estás fuera de Loja?</h2>
+      <ol>
+        <li>Nos escribes con la fecha y para quién es.</li>
+        <li>Escoges flores, globos o un detalle.</li>
+        <li>Lo preparamos y llega a su puerta.</li>
+      </ol>
+      <a
+        class="btn blanco"
+        href={wa(n, 'Hola VerArte, estoy fuera de Loja y quisiera enviar una sorpresa. Fecha y dirección: ')}
+        target="_blank"
+        rel="noopener"
+      >
+        <Icono n="wa" />
+        Enviar una sorpresa
+      </a>
+    </section>
+
+    <section class="boda">
+      <Foto id="verarte/novia" sizes="(min-width:900px) 45vw, 100vw" ampliar />
+      <div>
+        <h2>Y para el sí, acepto</h2>
+        <p>Ramo de novia, arreglos para la iglesia y centros de mesa.</p>
+        <a class="btn rosa" href={wa(n, 'Hola VerArte, quisiera flores para una boda. Fecha: ')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Hablar de mi boda
+        </a>
+      </div>
+    </section>
+
+    <section class="recorre">
+      <h2>Entra entre las flores</h2>
+      <Recorrido escenas={[{ nombre: 'La floristería', id: 'floral_tent', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre
+    slot="cierre"
+    n={n}
+    titulo="Bernardo Valdivieso y Riofrío"
+    nota="En la esquina, junto a la capilla. También abrimos el domingo en la mañana."
+    mapa="antes"
+  />
+</Sitio>
+
+<script>
+  import { elegido, elige, pon, todos, uno } from '../../kit/cliente';
+  const MAXIMO = 24;
+  const capa = uno<SVGGElement>('#flores');
+  const marcadores = todos<HTMLOutputElement>('.ramo output');
+  const motivos = uno('.motivo');
+  const cuantas = marcadores.map((o) => Number(o.textContent));
+  const SINGULAR: Record<string, string> = {
+    Rosas: 'rosa',
+    Girasoles: 'girasol',
+    Tulipanes: 'tulipán',
+    Margaritas: 'margarita',
+    Claveles: 'clavel',
+  };
+
+  /** Repeats a piece k times around the centre. */
+  const corona = (k: number, pieza: (angulo: number) => string) =>
+    Array.from({ length: k }, (_, i) => pieza((i * 2 * Math.PI) / k)).join('');
+  const petalo = (r: number, rx: number, ry: number, resto: string) => (a: number) => {
+    const x = r * Math.cos(a),
+      y = r * Math.sin(a);
+    return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${(a * 180) / Math.PI} ${x} ${y})" ${resto}/>`;
+  };
+  /** One drawing per flower, in the order of the list and centred on 0,0. */
+  const DIBUJOS = [
+    `<circle r="27" fill="#a90f35"/>${corona(5, petalo(12, 16, 16, 'fill="#d81e4a" stroke="#a90f35" stroke-width="1.5"'))}<circle r="12" fill="#f03e66"/><path d="M-6 0a6 6 0 1 1 7 6a10 10 0 0 1-11-8" fill="none" stroke="#a90f35" stroke-width="2.5"/>`,
+    `${corona(16, petalo(26, 14, 6.5, 'fill="#ffb400"'))}<circle r="17" fill="#5a2c12"/><circle r="10" fill="#7a4120"/>`,
+    '<path d="M-21-20q8 6 10 11q5-14 11-20q6 6 11 20q2-5 10-11q7 48-21 49q-28-1-21-49z" fill="#ff6f3c"/><path d="M0-29q12 24 0 58q-12-34 0-58z" fill="#ff955f"/>',
+    `${corona(12, petalo(19, 12, 5.5, 'fill="#fff" stroke="#e7dfe3" stroke-width="0.8"'))}<circle r="9" fill="#ffc53a"/>`,
+    [
+      [11, 20, '#ff8fb3'],
+      [9, 13, '#ffa9c4'],
+      [7, 6, '#ffc3d6'],
+    ]
+      .map(([k, r, c]) => corona(Number(k), petalo(Number(r), 8, 8, `fill="${c}"`)))
+      .join(''),
+  ];
+
+  /** The kinds are taken in turns, so the bouquet looks mixed. */
+  function mezcla() {
+    const quedan = [...cuantas];
+    const ramo: number[] = [];
+    while (quedan.some(Boolean))
+      quedan.forEach((x, i) => {
+        if (x) {
+          ramo.push(i);
+          quedan[i]--;
+        }
+      });
+    return ramo;
+  }
+
+  function pinta(nueva = -1) {
+    const ramo = mezcla();
+    const junto = ramo.length > 12 ? 0.92 : 1.12;
+    // A sunflower spiral spreads any number of flowers evenly.
+    const sitios = ramo.map((_, k) => {
+      const r = 24 * Math.sqrt(k) * junto,
+        a = k * 2.39996;
+      return [200 + r * Math.cos(a) * 1.18, 158 + r * Math.sin(a) * 0.92];
+    });
+    const recien = nueva < 0 ? -1 : ramo.lastIndexOf(nueva);
+    const tallos = sitios.map(
+      ([x, y]) => `<path d="M${x} ${y}Q${(x + 200) / 2} 230 200 300" stroke="#2f7d46" stroke-width="5" fill="none"/>`,
+    );
+    const hojas = sitios.map(
+      ([x, y], k) =>
+        `<ellipse cx="${x + 24 * Math.cos(k * 2.4)}" cy="${y + 20 * Math.sin(k * 2.4)}" rx="26" ry="9" fill="${k % 2 ? '#2f7d46' : '#4f9d5c'}" transform="rotate(${k * 137} ${x} ${y})"/>`,
+    );
+    const flores = sitios
+      .map(
+        ([x, y], k) =>
+          `<g transform="translate(${x} ${y}) rotate(${((k * 47) % 60) - 30})"><g class="${k === recien ? 'nace' : ''}">${DIBUJOS[ramo[k]]}</g></g>`,
+      )
+      .reverse();
+    capa.innerHTML = [...tallos, ...hojas, ...flores].join('');
+    marcadores.forEach((o, i) => {
+      o.textContent = String(cuantas[i]);
+    });
+    const lista = marcadores.flatMap((o, i) =>
+      cuantas[i] ? `• ${cuantas[i]} ${cuantas[i] === 1 ? SINGULAR[o.dataset.n!] : o.dataset.n!.toLowerCase()}` : [],
+    );
+    pon(
+      uno('.ramo [data-wa]'),
+      `Hola VerArte, quisiera un ramo con:\n${lista.join('\n') || '• Lo que me recomienden'}\nMotivo: ${elegido(motivos).textContent!.toLowerCase()}. ¿Qué precio tiene?`,
+    );
+  }
+
+  todos<HTMLButtonElement>('[data-q]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const i = Number(b.dataset.i),
+        cambio = Number(b.dataset.q);
+      const total = cuantas.reduce((a, x) => a + x, 0) + cambio;
+      if (cuantas[i] + cambio < 0 || total > MAXIMO) return;
+      cuantas[i] += cambio;
+      pinta(cambio > 0 ? i : -1);
+    }),
+  );
+  elige(motivos, () => pinta());
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --rosa: #d81e4a;
+    --tierno: #ffc9d6;
+    --hoja: #17452a;
+    --tinta: #2c0713;
+    --foco: var(--rosa);
+    --boton: var(--rosa);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --legal: #0e2f1c;
+    --legal-tinta: #cfe3d3;
+    --velo: #0c1613;
+    --cierre: var(--hoja);
+    --cierre-tinta: #fff;
+    --pin: var(--tierno);
+    --pin-tinta: var(--tinta);
+  }
+  body {
+    font-family: 'Figtree Variable', sans-serif;
+    background: #fff;
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-family: Rufina, serif;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+  }
+  .btn {
+    border-radius: 999px;
+    font-weight: 650;
+  }
+  .rosa {
+    background: var(--rosa);
+    color: #fff;
+  }
+  .blanco,
+  .ir {
+    background: #fff;
+    color: var(--hoja);
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .hero {
+    background: #0c1613;
+    color: #fff;
+  }
+  .hero h1 {
+    font-size: min(23.2vw, 15svh);
+    line-height: 0.82;
+    margin-left: -0.05em;
+    color: #ffd2dc;
+  }
+  /* Petals coming down in front of the flowers; the mouse is the wind. */
+  .petalos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    perspective: 700px;
+  }
+  .petalos i {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: -40px;
+    width: calc(var(--s) * 24px);
+    height: calc(var(--s) * 17px);
+    border-radius: 82% 6% 70% 12%;
+    opacity: 0;
+  }
+  .mueve .petalos {
+    translate: calc(var(--mx, 0) * 46px) 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .petalos i {
+      animation: cae var(--t) var(--d) linear infinite;
+    }
+  }
+  @keyframes cae {
+    0% {
+      opacity: 0;
+      transform: rotate3d(1, 0.4, 0.2, 0deg);
+    }
+    6% {
+      opacity: 0.95;
+    }
+    30% {
+      transform: translate(7vw, 32svh) rotate3d(1, 0.4, 0.2, 260deg);
+    }
+    62% {
+      transform: translate(-5vw, 68svh) rotate3d(0.6, 1, 0.3, 520deg);
+    }
+    92% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(4vw, 108svh) rotate3d(0.4, 1, 0.6, 860deg);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(20.6vw, 40svh);
+    }
+  }
+
+  .ramo {
+    background: var(--tierno);
+    padding: 78px var(--lado);
+  }
+  .ramo h2,
+  .lejos h2,
+  .boda h2,
+  .recorre h2 {
+    font-size: clamp(3.1rem, 14.4vw, 7.4rem);
+    line-height: 0.88;
+  }
+  .ramo__d svg {
+    width: 100%;
+    max-height: 62svh;
+    margin: 12px 0 6px;
+    overflow: visible;
+  }
+  .nace {
+    animation: nace 0.55s cubic-bezier(0.34, 1.6, 0.64, 1);
+  }
+  @keyframes nace {
+    from {
+      transform: scale(0) rotate(-90deg);
+    }
+  }
+  .ramo ul {
+    display: grid;
+  }
+  .ramo li {
+    display: grid;
+    grid-template-columns: 26px 1fr 48px 34px 48px;
+    align-items: center;
+    min-height: 60px;
+    border-bottom: 1.5px solid rgb(44 7 19 / 0.25);
+  }
+  .ramo li i {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+  }
+  .ramo li b {
+    font-size: 1.16rem;
+    font-weight: 600;
+  }
+  .ramo li button {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    transition: transform 0.15s;
+  }
+  .ramo li button:active {
+    transform: scale(0.9);
+  }
+  .ramo output {
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .motivo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 24px 0;
+  }
+  .motivo button {
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 99px;
+    background: #fff;
+    font-weight: 550;
+  }
+  .motivo [aria-pressed='true'] {
+    background: var(--tinta);
+    color: #fff;
+  }
+  .ramo .btn {
+    width: 100%;
+  }
+  .ramo__o > p {
+    margin-top: 14px;
+  }
+
+  .campo .marco {
+    height: 78vw;
+  }
+  .lejos {
+    background: var(--hoja);
+    color: #fff;
+    padding: 78px var(--lado);
+  }
+  .lejos ol {
+    margin: 28px 0;
+    display: grid;
+    gap: 0;
+    list-style: none;
+    padding: 0;
+  }
+  .lejos li {
+    font-size: 1.24rem;
+    line-height: 1.35;
+    padding: 18px 0;
+    border-top: 1px solid rgb(255 255 255 / 0.35);
+  }
+  .boda {
+    background: #fff;
+  }
+  .boda .marco {
+    height: 116vw;
+  }
+  .boda > div {
+    padding: 44px 20px 70px;
+  }
+  .boda p {
+    margin: 18px 0 24px;
+    font-size: 1.18rem;
+  }
+  .recorre {
+    background: #ffe9ee;
+  }
+
+  @media (min-width: 900px) {
+    .ramo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      padding: 110px var(--lado);
+      align-items: center;
+    }
+    .ramo h2 {
+      grid-column: 2;
+    }
+    .ramo__d {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+    .ramo__d svg {
+      max-height: 760px;
+    }
+    .ramo .btn {
+      width: auto;
+    }
+    .campo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .campo .marco {
+      height: 42vw;
+    }
+    .lejos {
+      padding: 120px var(--lado);
+    }
+    .lejos ol {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      margin: 60px 0 44px;
+    }
+    .lejos li {
+      font-size: 1.5rem;
+      padding-top: 24px;
+    }
+    .boda {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      align-items: center;
+    }
+    .boda .marco {
+      height: 90vh;
+    }
+    .boda > div {
+      padding: 60px max(32px, 6vw);
+    }
+  }
+</style>

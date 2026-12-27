@@ -1,0 +1,461 @@
+---
+/** Casa Caoba: a furniture catalogue by room, with a list you build and send. */
+import '@fontsource/libre-caslon-display';
+import '@fontsource/libre-caslon-text/400.css';
+import '@fontsource-variable/hanken-grotesk';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Pedido from '../../kit/Pedido.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('casa-caoba');
+const [s] = n.sedes;
+const muebles = [
+  { n: 'Comedor de madera', f: 'hero', c: 'comedor' },
+  { n: 'Sofá azul', f: 'sala', c: 'sala' },
+  { n: 'Mesas de centro', f: 'mesas', c: 'sala' },
+  { n: 'Silla moderna', f: 'silla', c: 'estudio' },
+  { n: 'Sillas de madera y metal', f: 'sillas', c: 'comedor' },
+  { n: 'Mesa auxiliar y lámpara', f: 'lampara', c: 'dormitorio' },
+  { n: 'Plantas y repisas', f: 'planta', c: 'sala' },
+];
+---
+
+<Sitio n={n} tours={['decor_shop']}>
+  <header class="hero" data-p="sale">
+    <Foto id="casa-caoba/sala-ladrillo" prioridad sizes="100vw" class="hero__f" foco="50% 70%" />
+    <div class="cotas" aria-hidden="true">
+      <i></i>
+      <i></i>
+    </div>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>Casa Caoba</h1>
+      <p data-entra style="--i:1">
+        Muebles y decoración en el centro de Loja. Ven con las medidas; salimos con la sala resuelta.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn claro" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir asesoría
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="cat" id="catalogo">
+      <h2>¿Qué espacio quieres cambiar?</h2>
+      <div class="filtro" data-filtro=".cat__l" role="group" aria-label="Filtrar por espacio">
+        {[
+          ['todo', 'Toda la casa'],
+          ['sala', 'Sala'],
+          ['comedor', 'Comedor'],
+          ['dormitorio', 'Dormitorio'],
+          ['estudio', 'Estudio'],
+        ].map(([v, t], i) => (
+          <button type="button" data-f={v} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <ul class="cat__l">
+        {muebles.map((m) => (
+          <li data-cat={m.c}>
+            <Foto id={`casa-caoba/${m.f}`} sizes="(min-width:900px) 45vw, 100vw" ampliar />
+            <div>
+              <h3>{m.n}</h3>
+              <button type="button" class="btn linea" data-pide={m.n}>
+                Me interesa
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p>Medidas, colores y precios: consultar.</p>
+    </section>
+
+    <section class="mide">
+      <h2>¿Entra o no entra?</h2>
+      <p>Pon el ancho de tu pared y el del mueble. Lo dibujamos a escala.</p>
+      <div class="pared" aria-hidden="true">
+        <i></i>
+        <span></span>
+      </div>
+      <label for="pw">
+        Tu pared: <b></b>
+      </label>
+      <input id="pw" type="range" min="150" max="600" step="5" value="320" />
+      <label for="mw">
+        El mueble: <b></b>
+      </label>
+      <input id="mw" type="range" min="40" max="350" step="5" value="210" />
+      <p class="mide__r" aria-live="polite"></p>
+      <a class="btn claro" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Enviar mis medidas
+      </a>
+    </section>
+
+    <section class="recorre">
+      <h2>Recorre la tienda</h2>
+      <Recorrido escenas={[{ nombre: 'La tienda', id: 'decor_shop', yaw: 0 }]} />
+    </section>
+  </main>
+  <Pedido
+    n={n}
+    titulo="Mi lista"
+    saludo="Hola Casa Caoba, me interesan estos muebles:"
+    entrega={['Quiero verlos en la tienda', 'Quiero saber si entregan']}
+    nota="Te respondemos con medidas, colores y precio."
+  />
+  <Cierre slot="cierre" n={n} titulo="Siéntate en todo" nota={`${s.direccion}, Loja.`} />
+</Sitio>
+
+<script>
+  import { pon, uno } from '../../kit/cliente';
+  const campoPared = uno<HTMLInputElement>('#pw');
+  const campoMueble = uno<HTMLInputElement>('#mw');
+  const dibujo = uno<HTMLElement>('.pared');
+  const metros = (cm: number) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+
+  function pinta() {
+    const pared = Number(campoPared.value);
+    const mueble = Number(campoMueble.value);
+    const libre = pared - mueble;
+    uno('label[for=pw] b').textContent = metros(pared);
+    uno('label[for=mw] b').textContent = metros(mueble);
+    dibujo.style.setProperty('--w', `${Math.min(100, (mueble / pared) * 100)}%`);
+    dibujo.classList.toggle('no', libre < 0);
+    let respuesta = `Entra, y sobran ${metros(libre)} para una lámpara o una planta.`;
+    if (libre < 40) respuesta = `Entra justo. Quedan ${metros(libre)} libres.`;
+    if (libre < 0) respuesta = `No entra: le faltan ${metros(-libre)}.`;
+    uno('.mide__r').textContent = respuesta;
+    pon(
+      uno('.mide [data-wa]'),
+      `Hola Casa Caoba, mi pared mide ${metros(pared)}. Busco un mueble de hasta ${metros(Math.min(mueble, pared))}. ¿Qué tienen?`,
+    );
+  }
+
+  [campoPared, campoMueble].forEach((campo) => campo.addEventListener('input', pinta));
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --caoba: #5b1a12;
+    --hoja: #f2ece6;
+    --nogal: #2a0f0a;
+    --salvia: #a9b8a0;
+    --boton: var(--caoba);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --radio-boton: 0;
+    --hoja-tinta: var(--nogal);
+    --legal: var(--nogal);
+    --legal-tinta: #dcc3b8;
+    --cierre: var(--hoja);
+    --cierre-tinta: var(--nogal);
+    --pin: var(--caoba);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Hanken Grotesk Variable', sans-serif;
+    background: #fff;
+    color: var(--nogal);
+  }
+  h1,
+  h2 {
+    font-family: 'Libre Caslon Display', serif;
+    font-weight: 400;
+    letter-spacing: -0.045em;
+  }
+  h3 {
+    font-family: 'Libre Caslon Text', serif;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .btn {
+    border-radius: 0;
+  }
+  .ir {
+    background: var(--caoba);
+    color: #fff;
+  }
+  .claro {
+    background: #fff;
+    color: var(--caoba);
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .hero {
+    background: var(--caoba);
+    color: #fff;
+  }
+  .hero__f {
+    filter: brightness(0.82);
+  }
+  .hero__t {
+    padding-top: 0;
+  }
+  .hero h1 {
+    font-size: min(22.4vw, 17svh);
+    line-height: 0.74;
+    margin: -0.36em 0 0 -0.03em;
+    white-space: nowrap;
+  }
+  .hero p {
+    margin-top: clamp(18px, 3.4svh, 30px);
+  }
+
+  /* The room is measured before it is furnished: two dimension lines drawn over the photo. */
+  .cotas {
+    grid-area: 1 / 1;
+    position: relative;
+    pointer-events: none;
+  }
+  .cotas i {
+    position: absolute;
+    color: #fff;
+    transform-origin: 0 0;
+  }
+  .cotas i:nth-child(1) {
+    inset: clamp(20px, 5svh, 48px) var(--lado) auto calc(var(--lado) + 34px);
+    height: 17px;
+    border-inline: 1.5px solid;
+    background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+  }
+  .cotas i:nth-child(2) {
+    inset: calc(clamp(20px, 5svh, 48px) + 34px) auto clamp(90px, 17svh, 190px) var(--lado);
+    width: 17px;
+    border-block: 1.5px solid;
+    background: linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+  }
+  .mueve .cotas i:nth-child(1) {
+    transform: scaleX(calc(1 - var(--p, 0)));
+  }
+  .mueve .cotas i:nth-child(2) {
+    transform: scaleY(calc(1 - var(--p, 0)));
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(19vw, 40svh);
+      margin-top: -0.5em;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cotas i {
+      animation: mide 1.6s 0.5s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+    }
+    .cotas i + i {
+      animation-delay: 1s;
+    }
+  }
+  @keyframes mide {
+    from {
+      transform: scale(0, 1);
+    }
+  }
+  .cotas i + i {
+    animation-name: baja;
+  }
+  @keyframes baja {
+    from {
+      transform: scale(1, 0);
+    }
+  }
+
+  .cat {
+    padding: 78px 0 70px;
+  }
+  .cat h2,
+  .mide h2,
+  .recorre h2 {
+    font-size: clamp(3.1rem, 14vw, 7rem);
+    line-height: 0.88;
+  }
+  .cat h2,
+  .cat > p {
+    padding: 0 20px;
+  }
+  .filtro {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px;
+    padding: 26px 20px;
+  }
+  .filtro button {
+    flex: none;
+    min-height: 48px;
+    padding: 0 18px;
+    box-shadow: inset 0 0 0 1px var(--nogal);
+    font-weight: 550;
+  }
+  .filtro [aria-pressed='true'] {
+    background: var(--nogal);
+    color: #fff;
+  }
+  .cat__l {
+    display: grid;
+    gap: 36px;
+    margin-bottom: 34px;
+  }
+  .cat__l .marco {
+    height: 100vw;
+  }
+  .cat__l div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px 0;
+  }
+  .cat h3 {
+    font-size: 1.42rem;
+    line-height: 1.15;
+  }
+  .cat__l .btn {
+    flex: none;
+    min-height: 48px;
+    padding: 0 16px;
+  }
+  .cat__l .puesto {
+    background: var(--caoba);
+    color: #fff;
+  }
+
+  .mide {
+    background: var(--salvia);
+    padding: 76px var(--lado);
+  }
+  .mide > p {
+    margin-top: 16px;
+    font-size: 1.16rem;
+  }
+  .pared {
+    height: 210px;
+    background: #f7f8f4;
+    margin: 28px 0 24px;
+    border-bottom: 14px solid #8a5a3c;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .pared i {
+    width: var(--w);
+    height: 82px;
+    background: var(--caoba);
+    border-radius: 16px 16px 4px 4px;
+    position: relative;
+    transition: width 0.15s;
+    box-shadow:
+      inset 0 -30px 0 #7c2a1f,
+      inset 16px 0 0 #6d2117,
+      inset -16px 0 0 #6d2117;
+  }
+  .pared.no i {
+    background: #b3261e;
+    box-shadow: none;
+  }
+  .mide label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.12rem;
+  }
+  .mide input {
+    width: 100%;
+    height: 48px;
+    accent-color: var(--caoba);
+  }
+  .mide .mide__r {
+    font:
+      400 1.75rem / 1.15 'Libre Caslon Text',
+      serif;
+    letter-spacing: -0.03em;
+    min-height: 2.4em;
+    margin: 10px 0 20px;
+  }
+  .mide .btn {
+    width: 100%;
+  }
+
+  @media (min-width: 900px) {
+    .cat {
+      padding: 130px var(--lado) 110px;
+    }
+    .cat h2,
+    .cat > p {
+      padding: 0;
+    }
+    .filtro {
+      padding: 34px 0;
+    }
+    .cat__l {
+      grid-template-columns: repeat(12, 1fr);
+      gap: 56px 24px;
+    }
+    .cat__l li {
+      grid-column: span 4;
+    }
+    .cat__l li:nth-child(-n + 2),
+    .cat__l li:nth-child(n + 6) {
+      grid-column: span 6;
+    }
+    .cat__l .marco {
+      height: 30vw;
+    }
+    .cat__l li:nth-child(-n + 2) .marco {
+      height: 40vw;
+    }
+    .cat__l div {
+      padding: 16px 0 0;
+    }
+    .cat h3 {
+      font-size: 1.8rem;
+    }
+    .mide {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      column-gap: 6vw;
+      padding: 120px var(--lado);
+    }
+    .mide > * {
+      grid-column: 1;
+    }
+    .pared {
+      grid-column: 2;
+      grid-row: 1 / 9;
+      height: 100%;
+      min-height: 460px;
+      margin: 0;
+    }
+    .pared i {
+      height: 190px;
+    }
+    .mide p {
+      margin-bottom: 26px;
+    }
+    .mide .btn {
+      width: auto;
+      justify-self: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cat__l .btn:hover {
+      background: var(--caoba);
+      color: #fff;
+    }
+  }
+</style>

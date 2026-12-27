@@ -1,0 +1,7 @@
+---
+/** The savoury window. The sweet one is the hero photo itself; together they are the name of the place. */
+import type { Tenant } from '../../lib/schema';
+interface Props { tenant: Tenant; }
+const sal = Astro.props.tenant.catalog.categories.flatMap((c) => c.items).find((i) => i.featured && i.photo)?.photo;
+---
+{sal && <figure class="ri-sal"><img src={sal.src} alt="" fetchpriority="high" decoding="async" /></figure>}

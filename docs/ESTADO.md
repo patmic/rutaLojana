@@ -6,27 +6,21 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-| Qué | Quién | Rama |
-| --- | --- | --- |
-| Reglas comunes para las dos IA | Michael | `docs/reglas-comunes` |
-| Backend para negocios reales, premios y archivos | Michael, para revisión de papá | `feat/base-negocios` |
-| App del cliente y negocios de demostración | Michael, para revisión de papá | `feat/app-cliente` |
-| Panel del negocio, panel de la agencia y monitoreo | Michael, para revisión de papá | `feat/paneles` |
-| Dirección única, despliegue y guías | Michael, para revisión de papá | `feat/despliegue` |
-
-Se unen en ese orden: cada rama parte de la anterior. El panel compila desde `feat/paneles`.
+Nada abierto. Las cinco ramas de la app y las webs de los negocios ya están en `main`.
 
 ## Siguiente
 
 | Qué | Quién | Listo cuando |
 | --- | --- | --- |
-| Revisar las cinco ramas y decidir si entran | Papá | Están en `main` o tienen comentarios |
+| Poner el repositorio privado | Papá | GitHub lo muestra como privado; entonces entran los datos reales de las webs |
+| Revisar lo que entró a `main` el 2026-12-27 | Papá | Tiene comentarios o el visto bueno |
+| Conectar las webs con la app | Los dos | La web de un negocio usa los datos de la app y la abre para pedir |
 | Cuenta del superAdmin y correo que envía los códigos | Los dos | `desplegar.sh --cuentas` corrido en el servidor; llega un código real |
 | Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
 | Probar en celulares reales | Michael | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
 
-## Hecho, falta unir
+## Hecho
 
 - **Cuenta única.** El cliente entra una vez y sirve en toda la ruta. Puede corregir sus datos o borrar su cuenta.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
@@ -39,6 +33,8 @@ Se unen en ese orden: cada rama parte de la anterior. El panel compila desde `fe
 - **Servidor.** Una sola dirección, despliegue en un comando y respaldos. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
   Hay una instalación de prueba en línea desde el 2026-12-27, con los seis negocios ficticios. No aparece en
   buscadores, y nadie puede entrar todavía: falta la cuenta del superAdmin y el correo. La dirección la tiene Michael.
+- **Webs de los negocios.** Están en `webs/`, con su propio panel y su consola. Todavía guardan sus datos aparte y
+  piden por WhatsApp: el código está junto, los datos no.
 
 Los cuatro pendientes que se encontraron en la base quedaron resueltos: sesión única, conteo detrás de un proxy,
 estados de las reservas, y bloqueo con anticipación mínima.

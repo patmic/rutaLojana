@@ -1,0 +1,276 @@
+---
+/**
+ * Order list (module catalog.ordering). The visitor adds items, with their options, to a list kept
+ * on their own phone. "Enviar pedido" saves it as a shared order sheet on the server and opens
+ * WhatsApp with the customer's name and the sheet's link. Opening the site from a sheet's
+ * "Agregar más" (?pedido=<id>) makes the next send add a new part to that same sheet.
+ */
+import type { Tenant } from '../lib/schema';
+import { whatsappHref } from '../lib/links';
+import { orderWays } from '../lib/ordering';
+import OpenNow from './OpenNow.astro';
+import Icon from './Icon.astro';
+
+interface Props { tenant: Tenant; }
+const { tenant: t } = Astro.props;
+// The message is completed in the browser; this is only the base link with the business number.
+const ways = orderWays(t);
+const base = whatsappHref(t.locations[0], '');
+// Each branch answers its own WhatsApp.
+const byPlace = Object.fromEntries(ways.places.map((p, i) => [p, whatsappHref(t.locations[i], '')]));
+const MODE = { retirar: 'Retirar', servirse: 'Servirme ahí', domicilio: 'A domicilio' } as const;
+---
+<div class="order" data-slug={t.slug} data-wa={base} data-places={JSON.stringify(byPlace)}>
+  <button type="button" class="order__open" hidden>
+    <span>Mi pedido</span><span class="order__count">0</span>
+  </button>
+  <dialog class="order__sheet" aria-labelledby="order-title">
+    <form method="dialog" class="order__inner">
+      <div class="order__head">
+        <h2 id="order-title">Mi pedido</h2>
+        <button type="submit" class="lb__btn order__x" aria-label="Cerrar" formnovalidate>×</button>
+      </div>
+      <ul class="order__list"></ul>
+      <p class="order__empty">Todavía no agregas nada.</p>
+      <label class="order__field order__who">Tu nombre
+        <input name="name" autocomplete="given-name" placeholder="Para saber de quién es el pedido" required />
+      </label>
+      <fieldset class="order__modes order__who">
+        <legend>¿Cómo lo quieres?</legend>
+        {ways.modes.map((m, i) => <label><input type="radio" name="mode" value={m} checked={i === 0} /><span>{MODE[m]}</span></label>)}
+      </fieldset>
+      {ways.places.length > 0 && (
+        <label class="order__field order__who">¿En qué local?
+          <select name="place">{ways.places.map((p, i) => <option value={p}>{p} · {t.locations[i].address}</option>)}</select>
+        </label>
+      )}
+      {ways.modes.includes('domicilio') && (
+        <label class="order__field order__address" hidden>Dirección
+          <input name="address" autocomplete="street-address" maxlength="160" placeholder="Calles y una referencia" required />
+        </label>
+      )}
+      <label class="order__field order__who">¿A qué hora? <small>Vacío = lo antes posible</small>
+        <input name="time" type="time" />
+      </label>
+      {t.locations.map((l, i) => <div data-branch={ways.places[i] ?? ''} hidden={i > 0}><OpenNow locations={[l]} /></div>)}
+      <label class="order__field order__who">Nota (opcional)
+        <input name="note" placeholder="Ej.: sin cebolla" />
+      </label>
+      <p class="order__privacy order__who">Tus datos se usan solo para este pedido, los ve quien tenga el enlace y se borran a los 30 días.</p>
+      <p class="order__error" role="alert" hidden></p>
+      <button type="button" class="btn btn--wa order__send"><Icon name="whatsapp" /><span class="order__send-label">Enviar pedido por WhatsApp</span></button>
+      <a class="order__mine" hidden>Ver mi pedido enviado</a>
+      <button type="button" class="order__clear">Vaciar la lista</button>
+    </form>
+  </dialog>
+  <dialog class="order__sheet order__find" aria-labelledby="find-title">
+    <form class="order__inner" novalidate>
+      <div class="order__head">
+        <h2 id="find-title">Busca tu pedido</h2>
+        <button type="button" class="lb__btn order__x" data-close-find aria-label="Cerrar">×</button>
+      </div>
+      <label class="order__field">Código de 4 letras y números
+        <input name="code" class="order__code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="K7P4" />
+      </label>
+      <p class="order__privacy">Está en el mensaje que enviaste por WhatsApp. Sirve mientras el pedido siga abierto, hasta 12 horas.</p>
+      <p class="order__error" data-find-error role="alert" hidden></p>
+      <button class="btn">Ver mi pedido</button>
+    </form>
+  </dialog>
+</div>
+
+<script>
+  // A line keeps the option choices in the order of the item's options; the server rebuilds the text.
+  import { describeDelivery, type Delivery } from '../server/orders/rules';
+  type Line = { name: string; choices: string[]; labels: string[]; qty: number };
+  const root = document.querySelector<HTMLElement>('.order');
+  if (root) {
+    const slug = root.dataset.slug!;
+    const key = `pedido:${slug}`;
+    const openKey = `pedido-abierto:${slug}`; // the sheet that new parts go to
+    const sheet = root.querySelector<HTMLDialogElement>('.order__sheet')!;
+    const openBtn = root.querySelector<HTMLButtonElement>('.order__open')!;
+    const count = root.querySelector<HTMLElement>('.order__count')!;
+    const list = root.querySelector<HTMLUListElement>('.order__list')!;
+    const empty = root.querySelector<HTMLElement>('.order__empty')!;
+    const form = root.querySelector<HTMLFormElement>('form')!;
+    const err = root.querySelector<HTMLElement>('.order__error')!; // the first one, in the order form
+    const sendBtn = root.querySelector<HTMLButtonElement>('.order__send')!;
+    const sendLabel = root.querySelector<HTMLElement>('.order__send-label')!;
+    const mine = root.querySelector<HTMLAnchorElement>('.order__mine')!;
+
+    const fromLink = new URLSearchParams(location.search).get('pedido');
+    // The phone remembers the sent sheet for as long as the sheet stays open (12 h).
+    const stored = (): { id?: string; place?: string; code?: string } => { try { return JSON.parse(localStorage.getItem(openKey) ?? '{}') ?? {}; } catch { return {}; } };
+    const remember = (id: string, place = stored().id === id ? stored().place : '', code = stored().id === id ? stored().code : '') =>
+      localStorage.setItem(openKey, JSON.stringify({ id, place, code, until: Date.now() + 12 * 3600_000 }));
+    if (fromLink && /^[A-Za-z0-9_-]{22}$/.test(fromLink)) remember(fromLink);
+    const openId = (): string | null => {
+      try {
+        const v = JSON.parse(localStorage.getItem(openKey) ?? 'null');
+        if (v && typeof v.id === 'string' && v.until > Date.now()) return v.id;
+      } catch { /* ignore */ }
+      localStorage.removeItem(openKey);
+      return null;
+    };
+
+    const read = (): Line[] => {
+      try {
+        const v = JSON.parse(localStorage.getItem(key) ?? '[]');
+        return Array.isArray(v) ? v.filter((l) => Array.isArray(l?.choices)) : [];
+      } catch { return []; }
+    };
+    const write = (lines: Line[]) => { localStorage.setItem(key, JSON.stringify(lines)); render(); };
+    const choiceText = (l: Line) => l.labels.map((lab, i) => `${lab}: ${l.choices[i]}`).join(', ');
+
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
+    const mode = () => new FormData(form).get('mode') as Delivery['mode'];
+    function showAddress() {
+      const box = root!.querySelector<HTMLElement>('.order__address');
+      if (box) box.hidden = !!openId() || mode() !== 'domicilio';
+      const place = field('place')?.value ?? '';
+      root!.querySelectorAll<HTMLElement>('[data-branch]').forEach((b) => (b.hidden = b.dataset.branch !== place));
+    }
+    form.addEventListener('change', showAddress);
+
+    function render() {
+      const lines = read();
+      const total = lines.reduce((n, l) => n + l.qty, 0);
+      count.textContent = String(total);
+      openBtn.hidden = total === 0 && !openId();
+      empty.hidden = lines.length > 0;
+      sendLabel.textContent = openId() ? 'Agregar a mi pedido enviado' : 'Enviar pedido por WhatsApp';
+      const id = openId();
+      mine.hidden = !id;
+      // Adding to a sheet already sent: it already has the name and note.
+      root!.querySelectorAll<HTMLElement>('.order__who').forEach((el) => (el.hidden = !!id));
+      showAddress();
+      if (id) mine.href = `/${slug}/pedido/${id}/`;
+      mine.textContent = stored().code ? `Ver mi pedido enviado: ${stored().code}` : 'Ver mi pedido enviado';
+      list.replaceChildren(...lines.map((l, i) => {
+        const li = document.createElement('li');
+        li.className = 'order__line';
+        const text = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = l.name;
+        text.append(strong);
+        if (l.choices.length) {
+          const small = document.createElement('small');
+          small.textContent = choiceText(l);
+          text.append(small);
+        }
+        const qty = document.createElement('div');
+        qty.className = 'order__qty';
+        const step = (d: number, label: string, sign: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = sign;
+          b.setAttribute('aria-label', `${label} ${l.name}`);
+          b.addEventListener('click', () => {
+            const all = read();
+            all[i].qty = Math.min(20, all[i].qty + d);
+            write(all.filter((x) => x.qty > 0));
+          });
+          return b;
+        };
+        const n = document.createElement('span');
+        n.textContent = String(l.qty);
+        qty.append(step(-1, 'Quitar uno de', '−'), n, step(1, 'Agregar uno de', '+'));
+        li.append(text, qty);
+        return li;
+      }));
+    }
+
+    function add(name: string, choices: string[], labels: string[]) {
+      const lines = read();
+      const same = lines.find((l) => l.name === name && l.choices.join('|') === choices.join('|'));
+      if (same) same.qty = Math.min(20, same.qty + 1); else lines.push({ name, choices, labels, qty: 1 });
+      write(lines);
+      openBtn.classList.remove('is-bump');
+      void openBtn.offsetWidth;
+      openBtn.classList.add('is-bump');
+    }
+
+    // Any [data-add] button adds its item; options come from the selects of its form, if any.
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-add]');
+      if (!btn) return;
+      const selects = [...(btn.closest('form')?.querySelectorAll<HTMLSelectElement>('select') ?? [])];
+      add(btn.dataset.add!, selects.map((s) => s.value), selects.map((s) => s.dataset.label!));
+      const done = btn.querySelector('.add__label');
+      if (done) {
+        done.textContent = 'Agregado ✓';
+        btn.classList.add('is-done');
+        setTimeout(() => { done.textContent = 'Agregar a mi pedido'; btn.classList.remove('is-done'); }, 1400);
+      }
+    });
+
+    openBtn.addEventListener('click', () => sheet.showModal());
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+    root.querySelector('.order__clear')!.addEventListener('click', () => write([]));
+
+    const post = (url: string, body: unknown) =>
+      fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+    sendBtn.addEventListener('click', async () => {
+      const lines = read();
+      const nameInput = form.elements.namedItem('name') as HTMLInputElement;
+      const note = (form.elements.namedItem('note') as HTMLInputElement).value;
+      err.hidden = true;
+      if (!lines.length) return;
+      const adding = openId();
+      if (!adding && !nameInput.value.trim()) { nameInput.reportValidity(); return; }
+      const delivery: Delivery = { mode: mode(), time: field('time')!.value, address: field('address')?.value.trim() ?? '', place: field('place')?.value ?? '' };
+      if (!adding && delivery.mode === 'domicilio' && !delivery.address) { field('address')!.value = ''; field('address')!.reportValidity(); return; }
+      const payload = lines.map(({ name, choices, qty }) => ({ name, choices, qty }));
+      // Open the WhatsApp tab now, while the tap still counts, and point it at the message later.
+      const tab = window.open('', '_blank');
+      sendBtn.disabled = true;
+      try {
+        const res = adding
+          ? await post(`/api/${slug}/pedidos/${adding}/`, { action: 'add', lines: payload })
+          : await post(`/api/${slug}/pedidos/`, { customer: nameInput.value, note, delivery, lines: payload });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          // The sheet that new parts went to is closed or marked: start a fresh one next time.
+          if (adding && (res.status === 404 || res.status === 409)) localStorage.removeItem(openKey);
+          throw new Error(data.error ?? 'No se pudo enviar el pedido.');
+        }
+        const id = adding ?? data.id;
+        remember(id, adding ? undefined : delivery.place, adding ? undefined : data.code);
+        const code = stored().code;
+        const link = `${location.origin}/${slug}/pedido/${id}/`;
+        const text = adding
+          ? `Hola, agregué más cosas a mi pedido${code ? ` ${code}` : ''}:\n${link}`
+          : `Hola, soy ${nameInput.value.trim()}. Les hago un pedido ${describeDelivery(delivery)}:\n${link}\nCódigo: ${code}`;
+        const places = JSON.parse(root.dataset.places!) as Record<string, string>;
+        const wa = `${places[stored().place ?? ''] ?? root.dataset.wa}${encodeURIComponent(text)}`;
+        write([]);
+        if (tab) tab.location.href = wa; else location.href = wa;
+      } catch (e) {
+        tab?.close();
+        err.textContent = e instanceof Error && e.message !== 'Failed to fetch' ? e.message : 'Sin conexión. Intenta de nuevo.';
+        err.hidden = false;
+        render();
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+    render();
+
+    // Finding an order again by its code, from any phone.
+    const find = root.querySelector<HTMLDialogElement>('.order__find')!;
+    const findError = find.querySelector<HTMLElement>('[data-find-error]')!;
+    document.querySelector('[data-find-order]')?.addEventListener('click', () => { findError.hidden = true; find.showModal(); });
+    find.addEventListener('click', (e) => { if (e.target === find || (e.target as HTMLElement).closest('[data-close-find]')) find.close(); });
+    find.querySelector('form')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = (find.querySelector('[name=code]') as HTMLInputElement).value;
+      const res = await post(`/api/${slug}/buscar/`, { code }).catch(() => undefined);
+      const data = await res?.json().catch(() => ({}));
+      if (res?.ok) { location.href = data.path; return; }
+      findError.textContent = data?.error ?? 'Sin conexión. Intenta de nuevo.';
+      findError.hidden = false;
+    });
+  }
+</script>

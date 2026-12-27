@@ -1,0 +1,15 @@
+---
+/** The chakana, the Andean stepped cross, drawn in a single gold line while the sentence is read. */
+import Split from '../../components/Split.astro';
+const step = 'M4 0H8V2H10V4H12V8H10V10H8V12H4V10H2V8H0V4H2V2H4Z';
+const rings = [1, 0.8, 0.6, 0.4];
+---
+<section class="moment ar-moment">
+  <div class="moment__art" aria-hidden="true">
+    <svg class="ar-chakana" viewBox="-6.2 -6.2 12.4 12.4" fill="none">
+      {rings.map((k, i) => <path class="scrub" style={`--k:${i}`} transform={`scale(${k}) translate(-6 -6)`} d={step} pathLength="1" />)}
+      <circle class="scrub" r="1.05" pathLength="1" style="--k:4" />
+    </svg>
+  </div>
+  <div class="wrap"><p class="moment__text"><Split text="Una mesa pensada con calma: <em>cocina peruana</em>, cócteles y buen vino." /></p></div>
+</section>

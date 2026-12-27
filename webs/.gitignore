@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.astro/
+.taste-skill/
+shots/
+*.xlsx
+.atl/
+
+# Order sheets database (server data, never in git)
+/plataforma/data/
+
+# Order backups downloaded from the server
+/respaldos/
+
+# Playwright
+/plataforma/test-results/
+
+# Private local notes
+/docs/reunion/

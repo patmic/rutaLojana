@@ -1,0 +1,17 @@
+---
+/** A tape measure for a scroll bar: 150 cm from the top of the page to the bottom. */
+---
+<div class="ch-tape" data-progress aria-hidden="true"><span class="ch-tape__cloth"></span><b>0</b></div>
+<script>
+  const tape = document.querySelector<HTMLElement>('.ch-tape');
+  const mark = tape?.querySelector('b');
+  let hide = 0;
+  tape?.addEventListener('progress', (e) => {
+    const p = (e as unknown as CustomEvent<number>).detail;
+    mark!.textContent = String(Math.round(p * 150));
+    // The number shows while the page moves and gets out of the way when it stops.
+    tape.classList.toggle('is-on', p > 0.01);
+    clearTimeout(hide);
+    hide = window.setTimeout(() => tape.classList.remove('is-on'), 900);
+  });
+</script>

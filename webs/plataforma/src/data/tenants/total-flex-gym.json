@@ -1,0 +1,208 @@
+{
+  "slug": "total-flex-gym",
+  "name": "Total Flex Gym",
+  "rubro": "gimnasio",
+  "theme": "totalflex",
+  "tagline": "Kickboxing y box para sacar la fuerza que llevas dentro.",
+  "intro": "Entrena kickboxing y box en Loja, o súmate a las clases online si hoy no puedes venir. Escríbenos y te contamos cómo empezar.",
+  "locations": [
+    {
+      "address": "18 de Noviembre",
+      "mapsQuery": "Total Flex Gym, 18 de Noviembre, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=14483395693566683388",
+      "lat": -4.0096543,
+      "lng": -79.202652,
+      "phone": "+593983013507",
+      "phoneDisplay": "098 301 3507",
+      "whatsappConfirmed": true,
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "intro": "Consulta valores y horarios al escribirnos.",
+    "categories": [
+      {
+        "name": "Combate",
+        "items": [
+          {
+            "name": "Kickboxing",
+            "description": "Técnica, resistencia y mucha energía.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/total-flex-gym/kickboxing.webp",
+              "alt": "Dos peleadores de kickboxing con casco en el ring",
+              "credit": "Pegah hadad, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Hamid_Amni_the_Captain_of_the_Iran_Kickboxing_National_team_at_the_Asian_Indoor_and_Martial_Arts_Games_2017..jpg"
+            },
+            "details": {
+              "story": [
+                "Combina golpes de puño y patadas en un entrenamiento muy completo. Es para quien quiere mejorar su resistencia, coordinación y confianza, aun sin haber peleado nunca."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas si ya has entrenado antes.",
+                "Calientas: cuerda, movilidad y desplazamientos.",
+                "Aprendes guardia, golpes y patadas.",
+                "Practicas en saco o en parejas.",
+                "Terminas con acondicionamiento y estiramiento."
+              ],
+              "includes": [
+                "Calentamiento",
+                "Técnica de puños y patadas",
+                "Trabajo físico"
+              ],
+              "excludes": [
+                "Equipo personal como vendas, guantes o protector bucal: pregunta qué traer"
+              ]
+            }
+          },
+          {
+            "name": "Box",
+            "description": "Guardia, golpeo y condición física.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/total-flex-gym/box.webp",
+              "alt": "Guantes de boxeo amarillos y negros colgados de las cuerdas del ring",
+              "credit": "Danielaarceo123, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Lace_Up_Boxing_Gloves.jpg"
+            },
+            "details": {
+              "story": [
+                "El deporte de los puños: técnica, piernas y mucho aire. Sirve tanto para ponerte en forma como para aprender a moverte y defenderte con orden."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas tu experiencia.",
+                "Calientas con cuerda y sombra.",
+                "Practicas guardia, desplazamientos y golpes.",
+                "Trabajas en saco o en parejas.",
+                "Cierras con abdomen y estiramiento."
+              ],
+              "includes": [
+                "Calentamiento",
+                "Técnica de golpeo y guardia",
+                "Condición física"
+              ],
+              "excludes": [
+                "Equipo personal como vendas, guantes o protector bucal: pregunta qué traer"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Planes",
+        "items": [
+          {
+            "name": "Plan mensual",
+            "description": "Consulta el valor y los horarios.",
+            "details": {
+              "story": [
+                "Es la forma más práctica de entrenar con constancia: pagas por un mes y organizas tus días como mejor te quede. Va bien si quieres convertir el ejercicio en costumbre."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué objetivo tienes.",
+                "Te contamos el valor y los horarios vigentes.",
+                "Te inscribes y conoces el espacio.",
+                "Empiezas a entrenar y renuevas cuando quieras seguir."
+              ],
+              "includes": [
+                "Entrenamiento durante el mes",
+                "Orientación para empezar"
+              ],
+              "excludes": [
+                "Suplementos, bebidas y ropa deportiva"
+              ]
+            },
+            "photo": {
+              "src": "/photos/total-flex-gym/saco.webp",
+              "alt": "Saco de boxeo colgado de una cadena en un galpón",
+              "credit": "Roxe, CC BY-SA 3.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Accroches_sac.JPG"
+            }
+          },
+          {
+            "name": "Clases online",
+            "description": "Entrena desde casa con nuestro equipo.",
+            "details": {
+              "story": [
+                "Entrena desde casa cuando no puedes llegar al gimnasio. Solo necesitas un espacio libre, internet y ganas."
+              ],
+              "steps": [
+                "Nos escribes para preguntar horarios y cómo conectarte.",
+                "Recibes las indicaciones para entrar a la clase.",
+                "Preparas tu espacio, agua y ropa cómoda.",
+                "Sigues la clase en vivo o como te indiquen."
+              ],
+              "includes": [
+                "Rutina guiada a distancia"
+              ],
+              "excludes": [
+                "Internet, dispositivo y materiales de casa"
+              ]
+            },
+            "photo": {
+              "src": "/photos/total-flex-gym/online.webp",
+              "alt": "Persona haciendo plancha en casa frente a una laptop",
+              "credit": "Shixart1985, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Woman_exercises_on_mat_while_using_laptop_at_home.jpg"
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true
+  },
+  "features": [
+    "Clases online",
+    "Kickboxing",
+    "Box"
+  ],
+  "whatsappMessage": "Hola, Total Flex Gym. Quisiera información de kickboxing, box y planes.",
+  "photos": {
+    "hero": {
+      "src": "/photos/total-flex-gym/hero.webp",
+      "alt": "Silueta de una persona golpeando un saco de boxeo frente a los ventanales",
+      "credit": "Tulane Public Relations, CC BY 2.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/Tulane_University_Reily_Center_Boxer.jpg",
+      "focus": "60% 50%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/total-flex-gym/ring.webp",
+        "alt": "Ring de combate iluminado con luces de colores",
+        "credit": "Seeuws, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Glory_kickboxing.jpg"
+      },
+      {
+        "src": "/photos/total-flex-gym/saco.webp",
+        "alt": "Saco de boxeo colgado de una cadena en un galpón",
+        "credit": "Roxe, CC BY-SA 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Accroches_sac.JPG"
+      },
+      {
+        "src": "/photos/total-flex-gym/saco-azul.webp",
+        "alt": "Saco de boxeo azul colgado de una cadena",
+        "credit": "Kritzolina, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Boxsack_02.jpg"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Mira la sala antes de tu primera clase",
+    "text": "Gira la vista y date una vuelta desde el celular.",
+    "scenes": [
+      {
+        "name": "Sala de máquinas",
+        "src": "/tours/gimnasio/sala.webp",
+        "credit": "Sergej Majboroda (Poly Haven), CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Gym_01_16k_%E2%80%93_Panorama_(Sergej_Majboroda_via_Poly_Haven).jpg",
+        "yaw": 0
+      }
+    ]
+  }
+}

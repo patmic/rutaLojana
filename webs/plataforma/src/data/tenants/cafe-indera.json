@@ -1,0 +1,131 @@
+{
+  "slug": "cafe-indera",
+  "name": "Café Indera",
+  "rubro": "cafeteria",
+  "theme": "indera",
+  "tagline": "Café, miel y productos locales para llevar lo mejor de Loja a casa.",
+  "intro": "Un lugar para tomar un buen café y llevarte miel y productos de la tierra. Escríbenos por WhatsApp para consultar horarios y lo que hay hoy.",
+  "cuisine": [
+    "Café",
+    "Productos locales"
+  ],
+  "locations": [
+    {
+      "address": "18 de Noviembre / 10 de Agosto y J. A. Eguiguren",
+      "mapsQuery": "Café Indera, 18 de Noviembre / 10 de Agosto y J. A. Eguiguren, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=8201373172858784428",
+      "lat": -3.9970075,
+      "lng": -79.2040043,
+      "phone": "+593998561780",
+      "phoneDisplay": "099 856 1780",
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "title": "Lo que encuentras",
+    "intro": "Pregunta por precios y disponibilidad por WhatsApp.",
+    "categories": [
+      {
+        "name": "Café",
+        "items": [
+          {
+            "name": "Café",
+            "description": "Para tomar aquí o llevar.",
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/cafe-indera/cafe.webp",
+              "alt": "Granos de café verdes y tostados con una cuchara",
+              "credit": "Jameswasswa, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:A_look_at_roasted_and_fresh_coffee_beans.jpg",
+              "focus": "50% 50%"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Miel",
+        "items": [
+          {
+            "name": "Miel",
+            "description": "Miel para endulzar tus mañanas.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/cafe-indera/miel.webp",
+              "alt": "Frascos de miel de distintos colores alineados",
+              "credit": "Marcobeltrametti, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Honey_miele.jpg",
+              "focus": "50% 50%"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Productos locales",
+        "items": [
+          {
+            "name": "Productos locales",
+            "description": "Pregunta qué productos de la zona hay hoy."
+          }
+        ]
+      }
+    ]
+  },
+  "features": [
+    "Café",
+    "Miel",
+    "Productos locales"
+  ],
+  "whatsappMessage": "Hola, Café Indera. Quisiera consultar horarios y productos.",
+  "photos": {
+    "hero": {
+      "src": "/photos/cafe-indera/hero.webp",
+      "alt": "Granos de café recién tostados",
+      "credit": "Jameswasswa, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Fresh_hot_roasted_coffee_beans.jpg",
+      "focus": "50% 50%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/cafe-indera/tostadora.webp",
+        "alt": "Granos de café saliendo de la tostadora",
+        "credit": "Jameswasswa, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Motion_view_of_coffee_beans_being_let_out_from_the_roastery.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/cafe-indera/cafe-verde.webp",
+        "alt": "Granos de café verde en un plato y en la mano",
+        "credit": "Isai Symens, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Coffee_beans_unroasted.jpg",
+        "focus": "50% 50%"
+      },
+      {
+        "src": "/photos/cafe-indera/latte.webp",
+        "alt": "Café con leche y arte en la espuma",
+        "credit": "FASTILY, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Latte_art_3_2019-04-16.jpg",
+        "focus": "50% 45%"
+      },
+      {
+        "src": "/photos/cafe-indera/miel-cuchara.webp",
+        "alt": "Frasco de miel con cuchara dosificadora",
+        "credit": "Scott Bauer, USDA ARS, Public domain, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Runny_hunny.jpg",
+        "focus": "50% 50%"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "Tus productos, en 3D",
+    "text": "Gira el frasco de miel o el paquete de café y míralo por todos lados antes de comprarlo."
+  }
+}

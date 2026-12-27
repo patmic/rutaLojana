@@ -1,0 +1,76 @@
+@import '@fontsource/dela-gothic-one/latin.css';
+@import '@fontsource/dela-gothic-one/latin-ext.css';
+@import '@fontsource-variable/dm-sans';
+
+/* Fogón: a street poster for a hungry family. Flame red, mustard, charcoal; diagonal cuts and sparks. */
+[data-theme='fogon'] {
+  --bg: #ffc72c; --surface: #ffd75f; --ink: #26110b; --muted: #5d3a14;
+  --accent: #b9240c; --accent-ink: #fff4dc; --accent-2: #26110b;
+  --font-display: 'Dela Gothic One', Impact, sans-serif; --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --display-weight: 400; --display-tracking: -0.025em; --display-case: uppercase; --radius: 0px; --radius-sm: 0px; --h2: clamp(34px, 6vw, 104px);
+  --statement-bg: #26110b; --statement-ink: #fff4dc; --statement-accent: #ffc72c;
+  --ph-bg: #26110b; --hero-bg: #c62d12; --hero-ink: #fff4dc; --stage-bg: repeating-conic-gradient(from 0deg at 50% 55%, #c62d12 0 9deg, #d63c1b 9deg 18deg);
+}
+[data-theme='fogon'] h1, [data-theme='fogon'] h2, [data-theme='fogon'] h3 { line-height: 0.98; }
+[data-theme='fogon'] .btn { border-radius: 0; text-transform: uppercase; font-weight: 800; font-size: 15px; }
+[data-theme='fogon'] .btn--wa { --btn-bg: #ffc72c; --btn-ink: #26110b; }
+[data-theme='fogon'] .chips a, [data-theme='fogon'] .price--ask, [data-theme='fogon'] .loc-tabs label { border-radius: 0; }
+[data-theme='fogon'] .dish .frame { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5vw), 0 100%); }
+/* Phone: wider cards and a tighter button, so the long name and the button both fit in the card. */
+@media (max-width: 719px) {
+  [data-theme='fogon'] .featured { grid-auto-columns: 82%; }
+  [data-theme='fogon'] .featured .dish h3 { font-size: min(20px, 4.9vw); }
+  [data-theme='fogon'] .featured .price--ask { padding-inline: 12px; font-size: 13px; }
+  [data-theme='fogon'] .item__body h1 { font-size: min(40px, 9.6vw); }
+}
+[data-theme='fogon'] .hero--split { background: var(--hero-bg); color: var(--hero-ink); }
+[data-theme='fogon'] .hero--split .hero__actions .btn--ghost { --btn-ink: var(--hero-ink); border-color: var(--hero-ink); }
+[data-theme='fogon'] body:has(.hero--split) .topbar:not(.is-solid), [data-theme='fogon'] body:has(.hero--split) .topbar:not(.is-solid) .topbar__name { color: #fff4dc; text-shadow: 0 1px 10px rgb(0 0 0 / 0.6); }
+[data-theme='fogon'] .hero__kicker { display: none; }
+[data-theme='fogon'] .hero__art { z-index: 1; }
+[data-theme='fogon'] .hero__content { position: relative; z-index: 2; }
+/* The name, stacked like a painted sign: small lead, then two words that fill the width. */
+[data-theme='fogon'] .hero.hero--split h1 { font-size: min(6.6vw, 4.2svh); line-height: 0.94; color: #ffc72c; letter-spacing: -0.02em; }
+[data-theme='fogon'] .hero h1 .w:nth-child(-n + 2) { color: #fff4dc; }
+[data-theme='fogon'] .hero h1 .w:nth-child(n + 3) { font-size: 2.95em; letter-spacing: -0.05em; }
+[data-theme='fogon'] .hero h1 .w:nth-child(3) .w__in, [data-theme='fogon'] .hero h1 .w:nth-child(4) .w__in { animation-name: fo-slam; animation-duration: 0.8s; }
+@keyframes fo-slam { from { transform: translateX(-110%) skewX(-14deg); } }
+@media (max-width: 899px) {
+  [data-theme='fogon'] .hero--split .hero__media { height: 40svh; clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%); }
+  [data-theme='fogon'] .hero--split .hero__content { padding-block: 0 22px; gap: 15px; margin-top: -26px; }
+}
+@media (min-width: 900px) {
+  [data-theme='fogon'] .hero--split { grid-template-columns: 1fr; }
+  [data-theme='fogon'] .hero--split .hero__media { position: absolute; inset: 0 0 0 auto; width: 60vw; clip-path: polygon(6% 0, 100% 0, 100% 100%, 30% 100%); }
+  [data-theme='fogon'] .hero--split .hero__content { max-width: none; margin: 0; justify-self: start; width: 66vw; align-self: center; padding: 90px 0 40px var(--gutter); }
+  [data-theme='fogon'] .hero.hero--split h1 { font-size: min(3.95vw, 7svh); }
+}
+
+/* Two rolls of tape cross the screen and never stop, like the kitchen on a Sunday. */
+[data-theme='fogon'] .fo-moment { align-items: center; }
+.fo-tape { transform-origin: 56vw 50%; position: absolute; left: -6vw; width: max-content; display: flex; padding: 0.5em 0; background: #ffc72c; color: #26110b; font: 400 clamp(24px, 3.6vw, 60px)/1 var(--font-display); text-transform: uppercase; white-space: nowrap; }
+.fo-tape span { flex: none; animation: fo-roll 38s linear infinite; padding-right: 0.5em; }
+.fo-tape i { font-style: normal; color: #c62d12; padding-inline: 0.45em; }
+.fo-tape--1 { top: 17svh; rotate: -5deg; }
+.fo-tape--2 { bottom: 13svh; rotate: 4deg; background: #c62d12; color: #fff4dc; }
+.fo-tape--2 i { color: #ffc72c; }
+.fo-tape--2 span { animation-direction: reverse; animation-duration: 46s; }
+@keyframes fo-roll { to { transform: translateX(-100%); } }
+[data-theme='fogon'] .fo-moment .moment__text { font-size: clamp(33px, 6vw, 104px); }
+
+[data-theme='fogon'] #ambiente { --bg: #c62d12; --ink: #fff4dc; --muted: #ffe0bf; --accent: #ffc72c; background: var(--bg); color: var(--ink); }
+[data-theme='fogon'] .perks { gap: 0; }
+[data-theme='fogon'] .perks li { flex: 1 1 40%; min-height: 17svh; border: 0; border-radius: 0; background: #ffc72c; color: #26110b; font-family: var(--font-display); font-weight: 400; font-size: clamp(19px, 3vw, 52px); line-height: 1; text-transform: uppercase; align-items: end; padding: clamp(14px, 2vw, 32px); }
+[data-theme='fogon'] .perks svg { display: none; }
+[data-theme='fogon'] .perks li:nth-child(2) { background: #26110b; color: #ffc72c; }
+[data-theme='fogon'] .perks li:nth-child(3) { background: #26110b; color: #fff4dc; }
+[data-theme='fogon'] .perks li:nth-child(4) { background: #fff4dc; }
+@media (min-width: 860px) { [data-theme='fogon'] .perks li { min-height: 22svh; } }
+[data-theme='fogon'] #galeria { background: #26110b; }
+[data-theme='fogon'] #ver-3d { --bg: #fff4dc; background: var(--bg); }
+[data-theme='fogon'] #visitanos, [data-theme='fogon'] .footer { --bg: #fff4dc; background: #fff4dc; }
+[data-theme='fogon'] .tag { background: #26110b; color: #ffc72c; }
+@media (max-width: 859px) and (max-height: 790px) { [data-theme='fogon'] .hero--split .hero__media { height: 32svh; } }
+/* Dark air under the menu links, which sit on the photo. */
+@media (min-width: 900px) { [data-theme='fogon'] .hero--split .hero__media::after { content: ""; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgb(20 10 4 / 0.78), transparent); } }
+@media (max-width: 859px) { [data-theme='fogon'] .perks { display: grid; grid-template-columns: 1fr 1fr; } [data-theme='fogon'] .perks li { min-width: 0; font-size: min(4.7vw, 3svh); } [data-theme='fogon'] .footer strong { font-size: 15px; } }

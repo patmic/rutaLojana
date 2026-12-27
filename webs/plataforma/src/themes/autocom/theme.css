@@ -1,0 +1,60 @@
+@import '@fontsource-variable/saira/standard.css';
+
+/* Autocom: the shutter goes up and the workshop is open. Steel, black oil, safety yellow. */
+[data-theme='autocom'] {
+  --bg: #e6e8ea; --surface: #f7f8f8; --ink: #14171a; --muted: #4a5157;
+  --accent: #14171a; --accent-ink: #f7c60a; --accent-2: #14171a;
+  --font-display: 'Saira Variable', 'Arial Narrow', sans-serif; --font-body: 'Saira Variable', system-ui, sans-serif;
+  --display-weight: 900; --display-tracking: -0.045em; --display-case: uppercase; --radius: 0px; --radius-sm: 0px; --h2: clamp(38px, 6.6vw, 118px);
+  --statement-bg: #14171a; --statement-ink: #ffffff; --statement-accent: #f7c60a;
+  --ph-bg: #2a2d30; --map-filter: grayscale(1) contrast(1.1);
+  --hero-scrim: linear-gradient(180deg, rgb(16 18 20 / 0.6) 0%, rgb(16 18 20 / 0.05) 30%, rgb(16 18 20 / 0.94) 92%);
+  --hazard: repeating-linear-gradient(-45deg, #f7c60a 0 22px, #14171a 22px 44px);
+}
+[data-theme='autocom'] h1, [data-theme='autocom'] h2, [data-theme='autocom'] h3, [data-theme='autocom'] .moment__text { font-stretch: 118%; line-height: 0.92; }
+[data-theme='autocom'] .topbar__name { font-stretch: 118%; letter-spacing: -0.02em; }
+[data-theme='autocom'] .btn { border-radius: 0; font-weight: 700; font-stretch: 105%; }
+[data-theme='autocom'] .btn--wa { --btn-bg: #f7c60a; --btn-ink: #14171a; }
+[data-theme='autocom'] .chips a, [data-theme='autocom'] .price--ask { border-radius: 0; }
+[data-theme='autocom'] .hero__kicker { display: none; }
+[data-theme='autocom'] .hero h1 { font-size: min(6.6vw, 4.4svh); --intro: 0.75s; }
+[data-theme='autocom'] .hero h1 .w:nth-child(2) { display: block; width: max-content; font-size: 2.62em; line-height: 0.86; color: #f7c60a; }
+[data-theme='autocom'] .hero h1 .w:nth-child(1) { display: block; width: max-content; }
+[data-theme='autocom'] .hero__content { --intro: 0.7s; padding-bottom: 58px; }
+[data-theme='autocom'] .hero::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: var(--hazard); background-size: 200% 100%; animation: au-belt 2.4s linear infinite; }
+@keyframes au-belt { to { background-position: 62.2px 0; } }
+@media (min-width: 860px) { [data-theme='autocom'] .hero h1 { font-size: min(6vw, 11svh); } [data-theme='autocom'] .hero__content { padding-bottom: 72px; } }
+/* Roller shutter: closed for a blink, then up. */
+.au-door { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 12%, transparent 88%, rgb(0 0 0 / 0.35)), repeating-linear-gradient(180deg, #8d959b 0 3px, #c3c9cd 3px 9px, #a9b0b5 9px 26px, #6e767c 26px 30px); transform: translateY(-101%); animation: au-up 1.25s 0.15s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.au-door::after { content: ''; position: absolute; inset: auto 0 0; height: 30px; background: var(--hazard); border-top: 4px solid #14171a; }
+@keyframes au-up { from { transform: none; } to { transform: translateY(-101%); } }
+
+/* A rev counter that follows the page. */
+.au-rev { position: fixed; z-index: 45; pointer-events: none; right: var(--gutter); top: 6px; width: 52px; height: 52px; opacity: 0; transition: opacity 0.3s; }
+.topbar.is-solid ~ .au-rev, body:has(.topbar.is-solid) .au-rev { opacity: 1; }
+.au-needle { transform-origin: 50px 50px; transform: rotate(calc(-120deg + var(--p, 0) * 240deg)); }
+@media (min-width: 860px) { .au-rev { right: calc((var(--gutter) - 52px) / 2); } }
+
+/* One pass of the spray gun: from primer grey to full colour. */
+.au-paint { position: absolute; inset: 0; background: 52% 60% / cover url('/photos/taller-autocom/pintura.webp'); }
+.au-paint--grey { filter: grayscale(1) contrast(0.85) brightness(0.62); }
+.au-paint--colour { filter: brightness(0.78) saturate(1.35); -webkit-mask: linear-gradient(100deg, #000 36%, rgb(0 0 0 / 0.5) 44%, transparent 56%) 100% 0 / 300% 100%; mask: linear-gradient(100deg, #000 36%, rgb(0 0 0 / 0.5) 44%, transparent 56%) 100% 0 / 300% 100%; animation: au-spray linear both; animation-timeline: --m; animation-range: contain 2% contain 88%; }
+@keyframes au-spray { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+.au-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(16 18 20 / 0.72), rgb(16 18 20 / 0.05) 62%); }
+[data-theme='autocom'] .au-moment .wrap { align-self: start; padding-top: 14svh; }
+[data-theme='autocom'] .au-moment .moment__text { font-size: min(9.8vw, 7.6svh); }
+@media (min-width: 860px) { [data-theme='autocom'] .au-moment .moment__text { font-size: min(6.4vw, 12svh); max-width: 15ch; } }
+
+[data-theme='autocom'] #ambiente { --bg: #f7c60a; --muted: #3d3714; background: var(--bg); }
+[data-theme='autocom'] .perks { --big: min(12.4vw, 21svh); }
+[data-theme='autocom'] #galeria { background: #14171a; }
+[data-theme='autocom'] #visitanos, [data-theme='autocom'] .footer { --bg: #14171a; --surface: #23282c; --ink: #f7f8f8; --muted: #b1b8bd; --accent: #f7c60a; --accent-ink: #14171a; background: var(--bg); color: var(--ink); }
+[data-theme='autocom'] .footer { color: var(--muted); }
+[data-theme='autocom'] .tag { background: #f7c60a; }
+[data-theme='autocom'] .dish .price { color: #14171a; background: #f7c60a; border-color: #f7c60a; }
+/* Phone: the tape of the shutter, laid across the block, over the highlight. */
+@media (max-width: 859px) {
+  [data-theme='autocom'] .perks { --big: min(14.6vw, 8.4svh); }
+  [data-theme='autocom'] #ambiente { overflow: clip; }
+  [data-theme='autocom'] .perks::before { content: ''; align-self: center; height: 11svh; margin-inline: -12vw; rotate: -7deg; background: var(--hazard); }
+}

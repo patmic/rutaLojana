@@ -1,0 +1,101 @@
+---
+/**
+ * Full-screen photo viewer for every image marked data-zoom. Pinch, wheel, double tap or the
+ * +/− buttons zoom; drag pans; tapping outside the photo, the × button or Esc closes it and the
+ * visitor stays where they were on the page.
+ */
+---
+<dialog class="lb lb--photo" aria-label="Foto ampliada">
+  <div class="lb__stage"><img class="lb__img" alt="" /></div>
+  <div class="lb__bar">
+    <button type="button" class="lb__btn" data-zoom-step="-1" aria-label="Alejar">−</button>
+    <button type="button" class="lb__btn" data-zoom-step="1" aria-label="Acercar">+</button>
+    <button type="button" class="lb__btn" data-close aria-label="Cerrar">×</button>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.lb--photo')!;
+  const stage = dialog.querySelector<HTMLElement>('.lb__stage')!;
+  const img = dialog.querySelector<HTMLImageElement>('.lb__img')!;
+  const MIN = 1;
+  const MAX = 5;
+  let scale = 1, x = 0, y = 0;
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinchStart = 0, scaleStart = 1, lastTap = 0, moved = false;
+
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  function apply() {
+    if (scale <= MIN) { scale = MIN; x = 0; y = 0; }
+    // Keep the zoomed photo from being dragged off screen (offset sizes ignore the transform).
+    const mx = Math.max(0, (img.offsetWidth * scale - innerWidth) / 2);
+    const my = Math.max(0, (img.offsetHeight * scale - innerHeight) / 2);
+    x = clamp(x, -mx, mx);
+    y = clamp(y, -my, my);
+    img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    dialog.classList.toggle('is-zoomed', scale > MIN);
+  }
+  const zoomTo = (next: number) => { scale = clamp(next, MIN, MAX); apply(); };
+
+  function open(src: string, alt: string) {
+    scale = 1; x = 0; y = 0;
+    img.style.transform = '';
+    img.src = src;
+    img.alt = alt;
+    dialog.showModal();
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement).closest<HTMLImageElement>('img[data-zoom]');
+    if (!target) return;
+    e.preventDefault();
+    open(target.currentSrc || target.src, target.alt);
+  });
+
+  dialog.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const step = t.closest<HTMLElement>('[data-zoom-step]');
+    if (step) return zoomTo(scale + Number(step.dataset.zoomStep));
+    if (t.closest('[data-close]')) return dialog.close();
+    // A tap on the dark area (not on the photo) closes, unless it ended a drag.
+    if (t !== img && !moved) dialog.close();
+  });
+  dialog.addEventListener('close', () => { img.removeAttribute('src'); pointers.clear(); });
+
+  stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomTo(scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
+
+  const dist = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    moved = false;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    stage.setPointerCapture(e.pointerId);
+    if (pointers.size === 2) { pinchStart = dist(); scaleStart = scale; }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const now = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, now);
+    if (pointers.size === 2) {
+      moved = true;
+      zoomTo(scaleStart * (dist() / pinchStart));
+    } else if (scale > MIN) {
+      const dx = now.x - prev.x, dy = now.y - prev.y;
+      if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+      x += dx; y += dy;
+      apply();
+    }
+  });
+  const release = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (e.type !== 'pointerup' || e.target !== img || moved) return;
+    // Double tap on the photo toggles a 2.5× zoom.
+    const t = performance.now();
+    if (t - lastTap < 300) { zoomTo(scale > MIN ? MIN : 2.5); lastTap = 0; } else lastTap = t;
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+</script>

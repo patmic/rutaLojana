@@ -1,0 +1,20 @@
+---
+/** Two corn husks, with their fibres, that open like a curtain. */
+import Particles from '../../components/Particles.astro';
+const fibres = Array.from({ length: 26 }, (_, i) => {
+  const x = 12 + i * 15;
+  return { d: `M${x} -10C${x + 34 - i * 1.4} 260 ${x + 46 - i * 2} 640 ${x - 8 + i * 0.4} 1010`, o: 0.16 + (i % 4) * 0.09 };
+});
+const edge = 'M-10 -10H330C430 170 300 330 388 520S318 830 402 1010H-10Z';
+---
+<Particles kind="steam" count={26} colors={['#ffffff']} />
+{['l', 'r'].map((side) => (
+  <svg class={`ta-husk ta-husk--${side}`} viewBox="0 0 420 1000" preserveAspectRatio="none">
+    <g transform={side === 'r' ? 'translate(420 0) scale(-1 1)' : undefined}>
+      <path d={edge} fill="#8a6412" transform="translate(16 0)" />
+      <path d={edge} fill="#dcae3d" />
+      {fibres.map((f) => <path d={f.d} fill="none" stroke="#8a6412" stroke-opacity={f.o} stroke-width="3" />)}
+      <path d={edge} fill="none" stroke="#f6d885" stroke-width="5" />
+    </g>
+  </svg>
+))}

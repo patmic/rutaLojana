@@ -1,0 +1,329 @@
+---
+/** Costa Norte: the tide goes up and down between sections, and the day goes from the sea to the table. */
+import '@fontsource/bagel-fat-one';
+import '@fontsource-variable/figtree';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Pedido from '../../kit/Pedido.astro';
+import { negocio } from '../../data/negocios';
+import { ruta, wa } from '../../kit/enlaces';
+const n = negocio('costa-norte');
+const [s] = n.sedes;
+const ola = 'M0 60C150 10 260 10 400 50S690 100 840 56 1080 4 1200 40 1430 96 1600 60V200H0Z';
+const platos = [
+  { n: 'Arroz marinero', d: 'Arroz con todo lo que trajo el mar.', f: 'arroz' },
+  { n: 'Camarones', d: 'Al ajillo, apanados o como te gusten.', f: 'camarones' },
+  { n: 'Conchas y almejas', d: 'Directo de la olla.', f: 'conchas' },
+];
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <Foto id="costa-norte/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" foco="50% 60%" />
+    <div class="hero__t">
+      <h1 data-entra>Costa Norte</h1>
+      <p data-entra style="--i:1">
+        La marisquería que te lleva a la playa sin salir de la calle Sucre.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn coral" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir por WhatsApp
+        </a>
+        <a class="btn arena" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <div class="marea" aria-hidden="true">
+      <svg viewBox="0 0 1600 200" preserveAspectRatio="none">
+        <path d={ola} />
+      </svg>
+      <svg viewBox="0 0 1600 200" preserveAspectRatio="none">
+        <path d={ola} />
+      </svg>
+      <svg viewBox="0 0 1600 200" preserveAspectRatio="none">
+        <path d={ola} />
+      </svg>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="carta">
+      <h2>Del mar al plato</h2>
+      {platos.map((p) => (
+        <article>
+          <Foto id={`costa-norte/${p.f}`} sizes="(min-width:900px) 55vw, 100vw" ampliar />
+          <div>
+            <h3>{p.n}</h3>
+            <p>{p.d}</p>
+            <p class="pr">Precio: consultar</p>
+            <button type="button" class="btn" data-pide={p.n}>
+              <Icono n="mas" />
+              Agregar
+            </button>
+          </div>
+        </article>
+      ))}
+    </section>
+
+    <section class="hora">
+      <svg viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
+        <path d={ola} />
+      </svg>
+      <h2>El marisco es de mediodía</h2>
+      <p>Abrimos a las nueve y cerramos a las cinco. Si vienes tarde, escríbenos antes y te decimos qué queda.</p>
+      <a class="btn arena" href={wa(n, 'Hola, ¿qué mariscos tienen hoy?')} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        ¿Qué hay hoy?
+      </a>
+    </section>
+  </main>
+  <Pedido n={n} saludo="Hola, quisiera pedir en Costa Norte:" entrega={['Paso a retirar', 'Para comer ahí']} />
+  <Cierre slot="cierre" n={n} titulo="Calle Sucre" nota="Entre José Félix de Valdivieso y Juan de Salinas, Loja." />
+</Sitio>
+
+<style is:global>
+  :root {
+    --mar: #0a6c8a;
+    --hondo: #073f56;
+    --agua: #8fdbe0;
+    --coral: #ff6b4a;
+    --arena: #fdf0d9;
+    --tinta: #06303f;
+    --boton: var(--hondo);
+    --boton-tinta: #fff;
+    --hoja: var(--arena);
+    --hoja-tinta: var(--tinta);
+    --legal: var(--hondo);
+    --legal-tinta: #c5e3e8;
+    --velo: var(--hondo);
+    --cierre: var(--arena);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--coral);
+    --pin-tinta: #2d0b02;
+  }
+  body {
+    font-family: 'Figtree Variable', sans-serif;
+    background: var(--arena);
+    color: var(--tinta);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Bagel Fat One', sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+  .btn {
+    border-radius: 999px;
+  }
+  .coral,
+  .ir {
+    background: var(--coral);
+    color: #2d0b02;
+  }
+  .arena {
+    background: var(--arena);
+    color: var(--tinta);
+  }
+  .borde {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .carta {
+    padding: 44px 0 70px;
+  }
+  .carta h2,
+  .hora h2 {
+    font-size: clamp(3rem, 13.6vw, 7.6rem);
+    line-height: 0.92;
+    padding: 0 var(--lado);
+  }
+  .carta article {
+    margin-top: 34px;
+  }
+  .carta article .marco {
+    width: calc(100% - 20px);
+    height: 82vw;
+    border-radius: 0 180px 180px 0;
+  }
+  .carta article:nth-of-type(2) .marco {
+    margin-left: 20px;
+    border-radius: 180px 0 0 180px;
+  }
+  .carta article div {
+    padding: 20px 20px 0;
+  }
+  .carta h3 {
+    font-size: 2.3rem;
+    line-height: 1;
+  }
+  .carta article p {
+    font-size: 1.1rem;
+    margin-top: 8px;
+  }
+  .carta .pr {
+    font-weight: 650;
+    color: #a8361b;
+  }
+  .carta .btn {
+    margin-top: 14px;
+    background: var(--mar);
+    color: #fff;
+  }
+  .carta .btn.puesto {
+    background: var(--coral);
+    color: #2d0b02;
+  }
+
+  .hero {
+    --ola: clamp(54px, 11svh, 150px);
+    color: #fff;
+  }
+  .hero__t {
+    padding-bottom: calc(clamp(12px, 2svh, 24px) + var(--ola));
+  }
+  .hero h1 {
+    font-size: min(25vw, 15.5svh);
+    line-height: 0.82;
+  }
+
+  /* The tide: it breathes at the foot of the first screen and rises over it as the page goes down. */
+  .marea {
+    position: absolute;
+    inset: auto 0 -2px;
+    height: var(--ola);
+    pointer-events: none;
+  }
+  .mueve .marea {
+    transform: translateY(calc(var(--p, 0) * -34svh));
+  }
+  .marea::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 40svh;
+    background: var(--arena);
+  }
+  .marea svg {
+    position: absolute;
+    left: -5%;
+    bottom: -8px;
+    width: 110%;
+    max-width: none;
+    height: 100%;
+    animation: marea 7s ease-in-out infinite alternate;
+  }
+  .marea svg:nth-child(1) {
+    height: 128%;
+    fill: var(--mar);
+  }
+  .marea svg:nth-child(2) {
+    fill: var(--agua);
+    animation-duration: 5.5s;
+    animation-delay: -2s;
+  }
+  .marea svg:nth-child(3) {
+    height: 70%;
+    fill: var(--arena);
+    animation-duration: 6.4s;
+    animation-delay: -4s;
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(15.5vw, 32svh);
+      white-space: nowrap;
+    }
+  }
+  @keyframes marea {
+    from {
+      transform: translate(-3%, 6px);
+    }
+    to {
+      transform: translate(3%, -5px);
+    }
+  }
+
+  .hora {
+    position: relative;
+    background: var(--mar);
+    color: #fff;
+    padding: 60px 0 84px;
+    margin-top: 60px;
+  }
+  .hora > svg {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% - 1px);
+    width: 100%;
+    height: 62px;
+    fill: var(--mar);
+  }
+  .hora p {
+    padding: 0 var(--lado);
+    margin: 20px 0 26px;
+    font-size: 1.2rem;
+    max-width: 30em;
+  }
+  .hora .btn {
+    margin: 0 20px;
+  }
+
+  @media (min-width: 900px) {
+    .carta h2,
+    .hora h2 {
+      padding: 0 var(--lado);
+    }
+    .carta {
+      padding: 70px 0 120px;
+    }
+    .carta article {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      align-items: center;
+      gap: 5vw;
+      margin-top: 56px;
+    }
+    .carta article .marco {
+      height: 36vw;
+      max-height: 600px;
+      border-radius: 0 999px 999px 0;
+    }
+    .carta article:nth-of-type(2) {
+      grid-template-columns: 5fr 7fr;
+    }
+    .carta article:nth-of-type(2) .marco {
+      order: 2;
+      margin: 0;
+      border-radius: 999px 0 0 999px;
+    }
+    .carta article:nth-of-type(2) div {
+      padding-left: var(--lado);
+    }
+    .carta article div {
+      padding: 0 20px 0 0;
+    }
+    .carta h3 {
+      font-size: clamp(3rem, 4.6vw, 5rem);
+    }
+    .hora {
+      padding: 70px 0 120px;
+    }
+    .hora > svg {
+      height: 130px;
+    }
+    .hora p {
+      padding: 0 var(--lado);
+      font-size: 1.4rem;
+      max-width: 34em;
+    }
+    .hora .btn {
+      margin-left: var(--lado);
+    }
+  }
+</style>

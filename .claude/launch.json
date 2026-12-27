@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "webs-demos", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "webs/plataforma", "run", "dev", "--", "--port", "4321"], "port": 4321 },
+    { "name": "webs-centro", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "webs/centro", "run", "dev", "--", "--port", "4330"], "port": 4330 }
+  ]
+}

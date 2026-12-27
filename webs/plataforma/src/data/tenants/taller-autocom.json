@@ -1,0 +1,187 @@
+{
+  "slug": "taller-autocom",
+  "name": "Taller Autocom Loja",
+  "rubro": "taller",
+  "theme": "autocom",
+  "tagline": "Mecánica, pintura y enderezada para tu carro, en un solo taller.",
+  "intro": "Taller en Loja para dejar tu vehículo en buenas manos. Escríbenos y te cotizamos.",
+  "locations": [
+    {
+      "address": "Av. Gobernación de Mainas y Eduardo Kingman",
+      "mapsQuery": "Taller Autocom Loja, Av. Gobernación de Mainas y Eduardo Kingman, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=16329863421496561466",
+      "lat": -4.0136316,
+      "lng": -79.2008989,
+      "phone": "+593999760666",
+      "phoneDisplay": "099 976 0666",
+      "whatsappConfirmed": true,
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "intro": "Cuéntanos qué necesita tu carro y te cotizamos.",
+    "categories": [
+      {
+        "name": "Servicios",
+        "items": [
+          {
+            "name": "Mecánica",
+            "description": "Revisión y reparación de tu vehículo.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/taller-autocom/mecanica.webp",
+              "alt": "Carro rojo con el capó abierto durante una revisión de motor",
+              "credit": "Nenad Stojkovic, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Peugeot_205_cabrio_with_open_hood_in_auto_repair_shop.jpg"
+            },
+            "details": {
+              "story": [
+                "Revisión y arreglo de lo que hace andar al carro: motor, frenos, suspensión y demás. Sirve tanto para un ruido raro como para el mantenimiento."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas la marca, el año y qué notas.",
+                "Traes el carro para revisarlo.",
+                "Se diagnostica la falla.",
+                "Te explicamos el arreglo y te cotizamos.",
+                "Se repara con tu aprobación y se prueba antes de entregar."
+              ],
+              "includes": [
+                "Revisión",
+                "Diagnóstico",
+                "Cotización antes de reparar"
+              ],
+              "excludes": [
+                "Repuestos y trabajos que no estén en la cotización aprobada"
+              ]
+            }
+          },
+          {
+            "name": "Pintura",
+            "description": "Para devolverle el acabado a tu carro.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/taller-autocom/pintura.webp",
+              "alt": "Cabina de pintura con un carro dentro",
+              "credit": "Michael Mroczek mroczekm, CC0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Rebirth_(Unsplash).jpg"
+            },
+            "details": {
+              "story": [
+                "Para rayones, piezas opacas o un cambio completo de acabado. Una buena preparación de la superficie es la mitad del trabajo."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué parte quieres pintar; ayudan las fotos.",
+                "Se revisa el daño y el color.",
+                "Te cotizamos.",
+                "Se prepara la superficie: lijado, masilla y fondo.",
+                "Se pinta, se deja secar y se da el acabado."
+              ],
+              "includes": [
+                "Preparación de la superficie",
+                "Aplicación de pintura y acabado"
+              ],
+              "excludes": [
+                "Reparación de golpes grandes, que corresponde a enderezada"
+              ]
+            }
+          },
+          {
+            "name": "Enderezada",
+            "description": "Corrección de golpes y carrocería.",
+            "details": {
+              "story": [
+                "Devuelve su forma a la carrocería después de un golpe o choque. Suele ir de la mano con la pintura."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué pasó; envía fotos del golpe.",
+                "Se revisa el daño, también por dentro.",
+                "Te cotizamos reparar o cambiar piezas.",
+                "Se endereza y se ajusta.",
+                "Se deja lista para pintar."
+              ],
+              "includes": [
+                "Revisión del golpe",
+                "Trabajo de carrocería"
+              ],
+              "excludes": [
+                "Pintura y repuestos, salvo que consten en la cotización"
+              ]
+            },
+            "photo": {
+              "src": "/photos/taller-autocom/carroceria.webp",
+              "alt": "Carro con la carrocería trasera en reparación dentro del taller",
+              "credit": "Scientificranking, CC BY 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Rear_End_Tesla_Model_X_Collision_Damage_Repair.jpg"
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true
+  },
+  "features": [
+    "Mecánica, pintura y enderezada"
+  ],
+  "whatsappMessage": "Hola, Taller Autocom. Quisiera una cotización para mi vehículo.",
+  "photos": {
+    "hero": {
+      "src": "/photos/taller-autocom/hero.webp",
+      "alt": "Taller mecánico con un carro clásico con el capó abierto y un motor en el elevador",
+      "credit": "Martin Vorel, CC BY-SA 4.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/Car_repair_shop.jpg",
+      "focus": "50% 55%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/taller-autocom/motor.webp",
+        "alt": "Mecánico con guantes revisando la batería del carro",
+        "credit": "Shixart1985, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Auto_mechanic_checking_old_car_battery_voltage.jpg"
+      },
+      {
+        "src": "/photos/taller-autocom/detalle.webp",
+        "alt": "Detalle del cuerpo de aceleración dentro del motor",
+        "credit": "Shixart1985, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Car_engine_part_shows_details_of_throttle_body_and_surrounding_components_during_a_repair_in_a_garage.jpg"
+      },
+      {
+        "src": "/photos/taller-autocom/carroceria.webp",
+        "alt": "Carro con la carrocería trasera en reparación dentro del taller",
+        "credit": "Scientificranking, CC BY 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Rear_End_Tesla_Model_X_Collision_Damage_Repair.jpg"
+      },
+      {
+        "src": "/photos/taller-autocom/frenos.webp",
+        "alt": "Manos de un mecánico trabajando en el sistema de frenos",
+        "credit": "Azorbli, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Auto_mechanic_02.jpg"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Date una vuelta por el taller",
+    "text": "Gira la vista y mira cómo es un espacio de trabajo.",
+    "scenes": [
+      {
+        "name": "Elevadores",
+        "src": "/tours/taller/taller-1.webp",
+        "yaw": -140,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/autoshop_01"
+      },
+      {
+        "name": "Taller",
+        "src": "/tours/taller/taller-2.webp",
+        "yaw": -60,
+        "credit": "Poly Haven, CC0",
+        "source": "https://polyhaven.com/a/auto_service"
+      }
+    ]
+  }
+}

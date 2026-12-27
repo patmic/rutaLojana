@@ -1,0 +1,419 @@
+---
+/** La Buona Pasta: one single thread of spaghetti runs through the whole page as you scroll. */
+import '@fontsource/gloock';
+import '@fontsource-variable/instrument-sans';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('la-buona-pasta');
+const [s] = n.sedes;
+const pastas = ['Fetuccini', 'Canelones', 'Carbonara', 'Pesto'];
+const resto = [
+  ['Risotto', 'Cremoso, servido al momento.'],
+  ['Ensaladas', 'Para abrir la mesa.'],
+  ['Horchata', 'El toque lojano de la casa italiana.'],
+];
+---
+
+<Sitio n={n} tours={['bush_restaurant']}>
+  <header class="hero" data-p="sale">
+    <Foto id="la-buona-pasta/hero" prioridad sizes="(min-width:900px) 50vw, 100vw" class="hero__f" />
+    <svg class="hilo hilo--entra" data-largo="1000" aria-hidden="true">
+      <path pathLength="1" d="M1040 110C820 40 640 120 700 270S960 380 860 210 420 150 330 360 560 640 470 700 180 560-40 800" />
+    </svg>
+    <div class="hero__t">
+      <h1 data-entra>La Buona Pasta</h1>
+      <p data-entra style="--i:1">
+        Cocina italiana en el centro de Loja, de mediodía a diez de la noche.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn toma" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Reservar mesa
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="carta" data-p="pasa">
+      <svg class="hilo" data-largo="1500" aria-hidden="true">
+        <path
+          pathLength="1"
+          d="M-20 90C260 10 420 210 300 330S40 400 120 270s420-60 560 70 330 40 300-90-220-90-210 60 260 230 120 380-470 50-590 170-240 260-60 320 330-60 300-160-180-60-150 70 270 190 470 140 330-60 300 60-150 150-60 230"
+        />
+      </svg>
+      <h2>Las pastas</h2>
+      <ul class="pastas">
+        {pastas.map((p) => (
+          <li>{p}</li>
+        ))}
+      </ul>
+      <div class="carta__f">
+        <Foto id="la-buona-pasta/manos" sizes="(min-width:900px) 40vw, 86vw" ampliar />
+      </div>
+      <dl class="resto">
+        {resto.map(([a, b]) => (
+          <div>
+            <dt>{a}</dt>
+            <dd>{b}</dd>
+          </div>
+        ))}
+      </dl>
+      <a class="btn toma carta__b" href={wa(n, 'Hola, ¿me comparten la carta de hoy con precios?')} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Pedir la carta con precios
+      </a>
+    </section>
+
+    <section class="banda">
+      <Foto id="la-buona-pasta/salsa" sizes="(min-width:900px) 60vw, 100vw" ampliar />
+      <Foto id="la-buona-pasta/tomates" sizes="(min-width:900px) 40vw, 100vw" ampliar />
+    </section>
+
+    <section class="mesa">
+      <h2>Una mesa para…</h2>
+      <div class="mesa__o" role="group" aria-label="Número de personas">
+        {['2', '4', '6', '8 o más'].map((x, i) => (
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <div class="mesa__o" role="group" aria-label="Hora">
+        {['Almuerzo', 'Cena'].map((x, i) => (
+          <button type="button" aria-pressed={i === 1 ? 'true' : 'false'}>
+            {x}
+          </button>
+        ))}
+      </div>
+      <a
+        class="btn mesa__b"
+        data-wa={num(s)}
+        href={wa(n, 'Hola, quisiera reservar una mesa para 2 personas, para la cena.')}
+        target="_blank"
+        rel="noopener"
+      >
+        <Icono n="wa" />
+        <span>Reservar para 2, cena</span>
+      </a>
+    </section>
+
+    <section class="recorre">
+      <h2>Entra antes de llegar</h2>
+      <Recorrido escenas={[{ nombre: 'El salón', id: 'bush_restaurant', yaw: 10 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="José Antonio Eguiguren y Juan José Peña" mapa="antes" />
+</Sitio>
+
+<script>
+  import { elegido, elige, pon, todos, uno } from '../../kit/cliente';
+  const grupos = todos('.mesa__o');
+  const pinta = () => {
+    const [personas, hora] = grupos.map((g) => elegido(g).textContent!.toLowerCase());
+    uno('.mesa__b span').textContent = `Reservar para ${personas}, ${hora}`;
+    pon(
+      uno('.mesa__b'),
+      `Hola, quisiera reservar una mesa para ${personas} personas, para ${hora === 'cena' ? 'la cena' : 'el almuerzo'}.`,
+    );
+  };
+  grupos.forEach((g) => elige(g, pinta));
+
+  /* The threads are drawn on a sheet 1000 wide: every pair of numbers is stretched to the size of the section. */
+  todos<SVGElement>('.hilo').forEach((svg) => {
+    const trazo = uno<SVGPathElement>('path', svg);
+    const patron = trazo.getAttribute('d')!;
+    new ResizeObserver(
+      ([
+        {
+          contentRect: { width, height },
+        },
+      ]) => {
+        let i = 0;
+        trazo.setAttribute(
+          'd',
+          patron.replace(/-?\d+/g, (v) =>
+            (Number(v) * (i++ % 2 ? height / Number(svg.dataset.largo) : width / 1000)).toFixed(1).replace(/^(?!-)/, ' '),
+          ),
+        );
+      },
+    ).observe(svg);
+  });
+</script>
+
+<style is:global>
+  :root {
+    --alba: #1e4d2b;
+    --toma: #d1351f;
+    --pasta: #f2c14e;
+    --harina: #faf7ef;
+    --tinta: #17261b;
+    --foco: var(--toma);
+    --boton: var(--harina);
+    --boton-tinta: var(--tinta);
+    --radio-boton: 4px;
+    --legal: #12301b;
+    --legal-tinta: #cfdccf;
+    --cierre: var(--alba);
+    --cierre-tinta: #fff;
+    --pin: var(--pasta);
+    --pin-tinta: var(--tinta);
+  }
+  body {
+    font-family: 'Instrument Sans Variable', sans-serif;
+    background: var(--harina);
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-family: Gloock, serif;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+  }
+  .btn {
+    border-radius: 4px;
+  }
+  .toma,
+  .ir {
+    background: var(--toma);
+    color: #fff;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .hero {
+    background: var(--alba);
+    color: #fff;
+  }
+  .hero h1 {
+    font-size: min(18.4vw, 10.4svh);
+    line-height: 0.88;
+    margin-left: -0.02em;
+  }
+  .hero__b {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero__b .btn {
+    padding-inline: 8px;
+    font-size: min(1em, 4.2vw);
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: minmax(0, 1fr) / 1fr 1fr;
+    }
+    .hero > .hero__t {
+      grid-area: 1 / 1;
+      align-self: end;
+      z-index: 1;
+      padding-right: 0;
+    }
+    .hero > :is(.hero__f, .hilo--entra) {
+      grid-area: 1 / 2;
+    }
+    .hero h1 {
+      font-size: min(13.2vw, 27svh);
+      margin-right: -9vw;
+    }
+    .hero p {
+      max-width: 22em;
+    }
+    .hero__b .btn {
+      padding-inline: 26px;
+      font-size: 1em;
+    }
+  }
+
+  .carta {
+    position: relative;
+    padding: 78px var(--lado) 80px;
+    overflow: clip;
+  }
+  /* One spaghetti: it crosses the first photo by itself and then follows the scroll through the menu. */
+  .hilo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hilo path {
+    fill: none;
+    stroke: var(--pasta);
+    stroke-width: clamp(11px, 1.25vw, 20px);
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - clamp(0, var(--p, 1) * 1.3 - 0.12, 1));
+  }
+  .hilo--entra {
+    position: relative;
+    z-index: 0;
+    grid-area: 1 / 1;
+    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.35));
+  }
+  .hilo--entra path {
+    stroke-dashoffset: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hilo--entra path {
+      animation: hila 2.8s 0.5s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+    }
+  }
+  @keyframes hila {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .carta > :not(.hilo) {
+    position: relative;
+  }
+  .carta h2 {
+    font-size: 1.7rem;
+  }
+  .pastas {
+    margin: 14px 0 40px;
+    font:
+      400 clamp(3.6rem, 17.5vw, 9.4rem) / 0.98 Gloock,
+      serif;
+    letter-spacing: -0.035em;
+    color: var(--alba);
+  }
+  .carta__f {
+    width: 84%;
+    margin-left: auto;
+    margin-right: -20px;
+  }
+  .carta__f .marco {
+    aspect-ratio: 4 / 5;
+  }
+  .resto {
+    margin: 44px 0 34px;
+    display: grid;
+    gap: 24px;
+  }
+  .resto dt {
+    font:
+      400 2.1rem / 1.1 Gloock,
+      serif;
+  }
+  .resto dd {
+    margin-top: 4px;
+    font-size: 1.08rem;
+  }
+  .carta__b {
+    width: 100%;
+  }
+
+  .banda {
+    display: grid;
+  }
+  .banda .marco {
+    height: 70vw;
+  }
+
+  .mesa {
+    background: var(--toma);
+    color: #fff;
+    padding: 74px var(--lado) 80px;
+  }
+  .mesa h2,
+  .recorre h2 {
+    font-size: clamp(2.7rem, 12vw, 5.6rem);
+    line-height: 0.98;
+  }
+  .mesa__o {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .mesa__o button {
+    min-height: 60px;
+    padding: 0 24px;
+    font:
+      400 1.7rem Gloock,
+      serif;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.65);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .mesa__o [aria-pressed='true'] {
+    background: #fff;
+    color: var(--toma);
+  }
+  .mesa__b {
+    background: var(--tinta);
+    color: #fff;
+    margin-top: 34px;
+    width: 100%;
+  }
+
+  @media (min-width: 900px) {
+    .carta {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      column-gap: 4vw;
+      padding: 120px var(--lado) 130px;
+      align-items: start;
+    }
+    .carta h2 {
+      grid-column: 1 / -1;
+      font-size: 2rem;
+    }
+    .carta__f {
+      width: 100%;
+      margin: 0;
+      grid-row: 2 / 5;
+      grid-column: 2;
+    }
+    .pastas {
+      font-size: clamp(6rem, 10vw, 11rem);
+    }
+    .resto {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+    .carta__b {
+      justify-self: start;
+      width: auto;
+    }
+    .hilo path {
+      stroke-width: 18;
+    }
+    .banda {
+      grid-template-columns: 3fr 2fr;
+    }
+    .banda .marco {
+      height: 46vw;
+      max-height: 720px;
+    }
+    .mesa {
+      padding: 110px var(--lado);
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 26px 40px;
+      align-items: center;
+    }
+    .mesa__o {
+      margin: 0;
+    }
+    .mesa__b {
+      width: auto;
+      margin: 0;
+      grid-column: 1;
+      justify-self: start;
+    }
+  }
+</style>

@@ -1,0 +1,29 @@
+---
+/** Six real signal flags (P I R A T A) on a line, over a sea that never stops. */
+// A wave that repeats every 300 units, long enough to loop by half its width.
+const wave = (amp: number, mid: number, n = 8) => `M0 ${mid}` + Array.from({ length: n }, () => `q75 ${-amp} 150 0t150 0`).join('') + 'V200H0Z';
+// Same idea on its side, for the vertical shore on a desktop.
+const shore = (amp: number, mid: number) => `M0 0H${mid}` + Array.from({ length: 12 }, () => `q${amp} 75 0 150t0 150`).join('') + 'H0Z';
+const flags = [
+  // Papa: white square on blue
+  '<rect width="92" height="92" fill="#1450a3"/><rect x="30" y="30" width="32" height="32" fill="#fff"/>',
+  // India: black disc on yellow
+  '<rect width="92" height="92" fill="#ffc928"/><circle cx="46" cy="46" r="21" fill="#12161c"/>',
+  // Romeo: yellow cross on red
+  '<rect width="92" height="92" fill="#cf2a1e"/><path d="M36 0h20v36h36v20H56v36H36V56H0V36h36z" fill="#ffc928"/>',
+  // Alfa: white and blue swallowtail
+  '<path d="M0 0h46v92H0z" fill="#fff"/><path d="M46 0h46L70 46l22 46H46z" fill="#1450a3"/>',
+  // Tango: red, white, blue
+  '<rect width="31" height="92" fill="#cf2a1e"/><rect x="31" width="30" height="92" fill="#fff"/><rect x="61" width="31" height="92" fill="#1450a3"/>',
+  '<path d="M0 0h46v92H0z" fill="#fff"/><path d="M46 0h46L70 46l22 46H46z" fill="#1450a3"/>',
+];
+const sag = (x: number) => 26 + 44 * Math.sin((Math.PI * x) / 800);
+---
+<svg class="pi-flags" viewBox="0 0 800 170"><g class="pi-line">
+  <path d={`M-20 24 Q400 114 820 24`} fill="none" stroke="#fff" stroke-width="2.4" />
+  {flags.map((f, i) => { const x = 62 + i * 117; return <g transform={`translate(${x} ${sag(x + 46).toFixed(1)})`}><g class="pi-flag" style={`--k:${i}`} set:html={f} /></g>; })}
+</g></svg>
+<svg class="pi-sea pi-sea--2" viewBox="0 0 2400 200" preserveAspectRatio="none"><path d={wave(52, 90)} fill="#2f8fc4" /></svg>
+<svg class="pi-sea" viewBox="0 0 2400 200" preserveAspectRatio="none"><path d={wave(44, 130)} fill="#0a2745" /></svg>
+<svg class="pi-side" viewBox="0 0 160 3000" preserveAspectRatio="none"><path d={shore(66, 74)} fill="#2f8fc4" /><path d={shore(52, 40)} fill="#0a2745" /></svg>
+<div class="pi-deep"></div>

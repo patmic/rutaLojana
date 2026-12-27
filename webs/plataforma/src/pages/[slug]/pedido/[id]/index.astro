@@ -1,0 +1,119 @@
+---
+/**
+ * The shared order sheet. Whoever has the link sees the order and marks it as a whole: listo,
+ * entregado or cancelado. Every change keeps its date and time in a folded log. Rendered on the
+ * server on every visit, and it refreshes itself while it is open.
+ */
+import Site from '../../../../layouts/Site.astro';
+import { openTenant } from '../../../../server/saas/live';
+import { THEMES } from '../../../../themes/registry';
+import { findOrder } from '../../../../server/orders/store.ts';
+import { ORDER_STATES, describeDelivery, isLocked } from '../../../../server/orders/rules.ts';
+
+export const prerender = false;
+
+const open = openTenant(Astro.params.slug);
+const tenant = open?.catalog.ordering ? open : undefined;
+const order = tenant && Astro.params.id ? findOrder(tenant.slug, Astro.params.id) : undefined;
+if (!tenant || !order) return new Response('No encontramos este pedido.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex');
+
+const theme = THEMES[tenant.theme];
+const now = Date.now();
+const locked = isLocked(order, now);
+const canAdd = !locked && !order.status;
+const zone = { timeZone: 'America/Guayaquil' } as const;
+const time = (ms: number) => new Intl.DateTimeFormat('es-EC', { ...zone, hour: '2-digit', minute: '2-digit' }).format(ms);
+const dateTime = (ms: number) => new Intl.DateTimeFormat('es-EC', { ...zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
+const LABEL = { listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado' } as const;
+const EVENT = { creado: 'Pedido enviado', agregado: 'Se agregó', listo: 'Marcado listo', entregado: 'Marcado entregado', cancelado: 'Marcado cancelado' } as const;
+const total = order.rounds.flatMap((r) => r.lines).reduce((n, l) => n + l.qty, 0);
+---
+<Site tenant={tenant} themeColor={theme.themeColor} title={`Pedido de ${order.customer} · ${tenant.shortName ?? tenant.name}`} description="Hoja de pedido">
+  <header class="topbar is-solid">
+    <a class="topbar__back" href={`/${tenant.slug}/#menu`}><span aria-hidden="true">←</span> Menú</a>
+    <span class="topbar__name">{tenant.shortName ?? tenant.name}</span>
+  </header>
+
+  <main id="menu" class="sheet wrap" data-order={order.id} data-slug={tenant.slug} data-events={order.events.length} data-locked={locked ? '1' : ''}>
+    <div class="sheet__head">
+      <span class="eyebrow">Hoja de pedido · {total} {total === 1 ? 'cosa' : 'cosas'}</span>
+      <h1>Pedido de {order.customer}</h1>
+      {order.code && <p class="sheet__code">Código <strong>{order.code}</strong></p>}
+      <p class="sheet__sub">Enviado a las {time(order.createdAt)}{order.status && <> · <strong class={`state state--${order.status}`}>{LABEL[order.status]}</strong></>}</p>
+    </div>
+
+    <div class="sheet__states" role="group" aria-label="Estado de todo el pedido">
+      {ORDER_STATES.map((s) => (
+        <button type="button" class={`state-btn state-btn--${s}`} data-status={s} aria-pressed={order.status === s ? 'true' : 'false'} disabled={locked}>
+          {LABEL[s]}
+        </button>
+      ))}
+    </div>
+    <p class="sheet__msg" role="status" hidden></p>
+
+    {order.delivery && (
+      <p class="sheet__delivery">
+        <strong>{describeDelivery(order.delivery).replace(/^./, (c) => c.toUpperCase())}</strong>
+        {order.delivery.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${order.delivery.address}, Loja, Ecuador`)}`} target="_blank" rel="noopener">{order.delivery.address}</a>}
+      </p>
+    )}
+
+    {order.rounds.map((r) => (
+      <section class="sheet__round">
+        <h2>Parte {r.n} <span>· {time(r.at)}</span></h2>
+        <ul>
+          {r.lines.map((l) => (
+            <li><strong>{l.qty} ×</strong> {l.name}{l.choice && <small>{l.choice}</small>}</li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    {order.note && <p class="sheet__note"><strong>Nota:</strong> {order.note}</p>}
+
+    {canAdd && <a class="btn btn--ghost sheet__more" href={`/${tenant.slug}/?pedido=${order.id}#menu`}>Agregar más a este pedido</a>}
+    {locked && <p class="sheet__locked">Este pedido se cerró el {dateTime(order.expiresAt).replace(/\.$/, '')}. Ya no se puede cambiar.</p>}
+    {!locked && order.status && <p class="sheet__locked">Para pedir algo más, haz un pedido nuevo.</p>}
+
+    <details class="sheet__log">
+      <summary>Registro con fecha y hora</summary>
+      <ol>{[...order.events].reverse().map((e) => <li><span>{dateTime(e.at)}</span> {EVENT[e.kind]}{e.detail && ` (${e.detail})`}</li>)}</ol>
+    </details>
+
+    <p class="sheet__hint">Cualquier persona con este enlace puede ver y marcar el pedido. Se cierra solo 12 horas después de enviarlo.</p>
+  </main>
+</Site>
+
+<script>
+  const sheet = document.querySelector<HTMLElement>('.sheet');
+  if (sheet) {
+    const api = `/api/${sheet.dataset.slug}/pedidos/${sheet.dataset.order}/`;
+    const msg = sheet.querySelector<HTMLElement>('.sheet__msg')!;
+    sheet.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        sheet.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((x) => (x.disabled = true));
+        const res = await fetch(api, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'status', status: b.dataset.status }),
+        }).catch(() => undefined);
+        if (res?.ok) return location.reload();
+        msg.hidden = false;
+        msg.textContent = res ? ((await res.json().catch(() => ({}))).error ?? 'No se pudo guardar.') : 'Sin conexión. Intenta de nuevo.';
+        sheet.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((x) => (x.disabled = false));
+      }),
+    );
+    // While the sheet is open, pick up changes made from another phone.
+    if (!sheet.dataset.locked) {
+      setInterval(async () => {
+        if (document.hidden) return;
+        const res = await fetch(api, { cache: 'no-store' }).catch(() => undefined);
+        const order = res?.ok ? await res.json() : undefined;
+        if (order && order.events.length !== Number(sheet.dataset.events)) location.reload();
+      }, 15_000);
+    }
+  }
+</script>

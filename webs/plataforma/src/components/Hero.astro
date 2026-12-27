@@ -1,0 +1,51 @@
+---
+import type { Tenant } from '../lib/schema';
+import { directionsHref, whatsappHref } from '../lib/links';
+import { RUBRO_CONFIG } from '../rubros';
+import Icon from './Icon.astro';
+import OpenNow from './OpenNow.astro';
+import Split from './Split.astro';
+import { HERO_ART } from '../themes/registry';
+
+interface Props { tenant: Tenant; variant: 'photo' | 'split' | 'type'; kicker: string; }
+const { tenant: t, variant, kicker } = Astro.props;
+const main = t.locations[0];
+const cfg = RUBRO_CONFIG[t.rubro];
+// Show the first open row in the hero, never a "Cerrado" day.
+const firstHours = main.hours.find((h) => !/cerrado/i.test(h.time)) ?? main.hours[0];
+const photo = t.photos.hero;
+const Art = HERO_ART[t.theme];
+// The longest word decides the h1 size, so long names never overflow on a phone.
+// Capitals are wider than lower case, so they count 1.3 characters.
+const wordWidth = (w: string) => [...w].reduce((n, ch) => n + (ch !== ch.toLowerCase() ? 1.3 : 1), 0);
+const longestWord = Math.max(...t.name.split(/\s+/).map(wordWidth)).toFixed(1);
+---
+<section class={`hero hero--${variant}`} aria-labelledby="hero-title" style={`--chars:${longestWord}`}>
+  <div class="hero__media">
+    {photo ? (
+      <img src={photo.src} alt={photo.alt} style={`object-position:${photo.focus}`} fetchpriority="high" decoding="async" />
+    ) : (
+      <div class="ph" aria-hidden="true"></div>
+    )}
+  </div>
+  {Art && <div class="hero__art" aria-hidden="true"><Art tenant={t} /></div>}
+  <div class="wrap hero__content" data-enter>
+    <p class="hero__kicker">{kicker}</p>
+    <h1 id="hero-title"><Split text={t.name} letters /></h1>
+    <p class="hero__tagline">{t.tagline}</p>
+    <div class="hero__actions">
+      <a class="btn btn--wa" href={whatsappHref(main, t.whatsappMessage)} target="_blank" rel="noopener">
+        <Icon name="whatsapp" />{cfg.primaryCta}
+      </a>
+      <a class="btn btn--ghost" href={directionsHref(main)} target="_blank" rel="noopener">
+        <Icon name="pin" />Cómo llegar
+      </a>
+    </div>
+    <p class="hero__facts">
+      <OpenNow locations={t.locations} />
+      <span>{firstHours.days} · {firstHours.time}</span>
+      {t.priceRange && <span>{t.priceRange} por persona</span>}
+      {t.locations.length > 1 && <span>{t.locations.length} locales en Loja</span>}
+    </p>
+  </div>
+</section>

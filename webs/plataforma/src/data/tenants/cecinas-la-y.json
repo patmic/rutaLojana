@@ -1,0 +1,826 @@
+{
+  "slug": "cecinas-la-y",
+  "name": "Cecinas la Y",
+  "rubro": "restaurante",
+  "theme": "lay",
+  "tagline": "La cecina de Loja, a la brasa, en dos locales de la ciudad.",
+  "intro": "Comida típica lojana y parrilla para venir en familia, con amigos o con quien visita Loja por primera vez.",
+  "priceRange": "$10–15",
+  "cuisine": [
+    "Comida típica lojana",
+    "Parrilla"
+  ],
+  "locations": [
+    {
+      "name": "La Y",
+      "address": "Pasaje Santiago y Daniel Álvarez Burneo",
+      "mapsQuery": "Cecinas la Y, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=1202645134925174789",
+      "lat": -3.9910537,
+      "lng": -79.1997886,
+      "phone": "+59372574660",
+      "phoneDisplay": "07 257 4660",
+      "whatsapp": "+593982853537",
+      "whatsappConfirmed": false,
+      "hours": [
+        {
+          "days": "Todos los días",
+          "time": "10:00 – 22:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Su 10:00-22:00"
+      ]
+    },
+    {
+      "name": "Pío Jaramillo",
+      "address": "Av. Pío Jaramillo Alvarado 27-27",
+      "mapsQuery": "La Y - Cecinas, Fuego & Experiencia, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=17918273173849611813",
+      "lat": -4.0217536,
+      "lng": -79.203579,
+      "phone": "+593982853537",
+      "phoneDisplay": "098 285 3537",
+      "whatsapp": "+593982853537",
+      "whatsappConfirmed": false,
+      "hours": [
+        {
+          "days": "Lunes a sábado",
+          "time": "12:00 – 22:00"
+        },
+        {
+          "days": "Domingo",
+          "time": "12:00 – 18:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Sa 12:00-22:00",
+        "Su 12:00-18:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "title": "Carta",
+    "intro": "Precios de referencia tomados de su ficha pública: se confirman con el local.",
+    "detailPages": true,
+    "ordering": true,
+    "showPrices": true,
+    "categories": [
+      {
+        "name": "Tradicionales",
+        "items": [
+          {
+            "name": "Cecina típica lojana",
+            "description": "De cerdo, adobada con ajo y sal, a la parrilla. Con yuca y ensaladas.",
+            "price": 6.0,
+            "featured": true,
+            "tags": [
+              "estrella"
+            ],
+            "photo": {
+              "src": "/photos/cecinas-la-y/cecina.webp",
+              "alt": "Carne asada con mote, tomate, cebolla y lechuga",
+              "credit": "Agencia de Noticias ANDES, CC BY-SA 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"
+            },
+            "details": {
+              "story": [
+                "La cecina es el plato que identifica a Loja: carne de cerdo cortada en láminas muy finas, adobada con ajo y sal, oreada y pasada por la brasa.",
+                "Al ser tan delgada se asa en minutos y queda dorada en los bordes. Su compañera de siempre es la yuca."
+              ],
+              "steps": [
+                "Se corta la carne en láminas finas.",
+                "Se adoba con ajo y sal y se deja orear.",
+                "Se asa sobre la brasa, vuelta y vuelta.",
+                "Se sirve con yuca y ensalada."
+              ],
+              "includes": [
+                "Cecina de cerdo",
+                "Yuca cocinada",
+                "Ensalada rusa",
+                "Ensalada mixta"
+              ]
+            }
+          },
+          {
+            "name": "Lomo fino de res",
+            "description": "A la parrilla con chimichurri, papas fritas, arroz y ensalada.",
+            "price": 12.5,
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "A punto",
+                  "Medio",
+                  "Tres cuartos",
+                  "Bien cocida"
+                ]
+              }
+            ],
+            "photo": {
+              "src": "/photos/cecinas-la-y/lomo.webp",
+              "alt": "Corte de res asado con papas y verduras",
+              "credit": "jeffreyw, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Mmm..._Grilled_steak_for_the_win_-_Flickr_-_jeffreyw.jpg"
+            },
+            "details": {
+              "story": [
+                "El lomo fino es el corte más tierno de la res. Tiene poca grasa, por eso se asa a fuego vivo y con cuidado del término."
+              ],
+              "steps": [
+                "La carne se corta y se adoba.",
+                "Va a la parrilla sobre brasa pareja.",
+                "Se sirve caliente, con su acompañado."
+              ],
+              "includes": [
+                "Lomo fino",
+                "Papas fritas",
+                "Arroz",
+                "Ensalada fresca"
+              ]
+            }
+          },
+          {
+            "name": "Costilla de cerdo BBQ",
+            "description": "400 g a la parrilla en salsa BBQ, con papas fritas y ensalada.",
+            "price": 12.0,
+            "featured": true,
+            "photo": {
+              "src": "/photos/cecinas-la-y/costilla.webp",
+              "alt": "Costilla de cerdo con salsa, arroz y ensalada en un plato",
+              "credit": "N509FZ, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:BBQ_pork_half_ribs_at_New_Yorker_Steak_and_Salad,_Beijing_Xitieying_(20210920190149).jpg"
+            },
+            "details": {
+              "story": [
+                "La costilla necesita calma: calor suave para que la carne se suelte del hueso y salsa al final para que brille."
+              ],
+              "steps": [
+                "La carne se corta y se adoba.",
+                "Va a la parrilla sobre brasa pareja.",
+                "Se sirve caliente, con su acompañado."
+              ],
+              "includes": [
+                "400 g de costilla",
+                "Papas fritas",
+                "Ensalada fresca"
+              ]
+            }
+          },
+          {
+            "name": "Filete de pollo",
+            "description": "Pechuga a la parrilla con yuca, ensalada rusa y aguacate.",
+            "price": 6.0,
+            "details": {
+              "story": [
+                "La opción ligera de la parrilla: pechuga adobada y asada lo justo para que siga jugosa."
+              ],
+              "steps": [
+                "La carne se corta y se adoba.",
+                "Va a la parrilla sobre brasa pareja.",
+                "Se sirve caliente, con su acompañado."
+              ],
+              "includes": [
+                "Pechuga de pollo",
+                "Yuca",
+                "Ensalada rusa",
+                "Tomate, aguacate y cebolla"
+              ]
+            }
+          },
+          {
+            "name": "Chorizo parrillero",
+            "description": "Artesanal, a la parrilla, con yuca, ensalada rusa y aguacate.",
+            "price": 7.0,
+            "photo": {
+              "src": "/photos/cecinas-la-y/chorizo.webp",
+              "alt": "Chorizos y carnes dorándose a la brasa",
+              "credit": "Horacio Cambeiro, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Chorizos_en_galeto_estilo_misionero_(con_pollo,_cerdo,_cebollas_y_tomates).jpg"
+            },
+            "details": {
+              "story": [
+                "El chorizo se asa despacio para que suelte su grasa y quede crujiente por fuera."
+              ],
+              "steps": [
+                "La carne se corta y se adoba.",
+                "Va a la parrilla sobre brasa pareja.",
+                "Se sirve caliente, con su acompañado."
+              ],
+              "includes": [
+                "Chorizo artesanal",
+                "Yuca",
+                "Ensalada rusa",
+                "Tomate, aguacate y cebolla"
+              ]
+            }
+          },
+          {
+            "name": "Alitas de pollo",
+            "description": "A la parrilla en BBQ o broaster, con papas fritas.",
+            "price": 7.5,
+            "options": [
+              {
+                "label": "Preparación",
+                "choices": [
+                  "BBQ a la parrilla",
+                  "Broaster"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "Para comer con la mano y sin apuro: doradas a la parrilla con su salsa, o crocantes al estilo broaster."
+              ],
+              "includes": [
+                "Alitas",
+                "Papas fritas",
+                "Apio y zanahoria"
+              ]
+            }
+          },
+          {
+            "name": "Churrasco",
+            "description": "Lomo fino, huevos fritos, papas, plátano, arroz y ensalada.",
+            "price": 12.0,
+            "options": [
+              {
+                "label": "Preparación",
+                "choices": [
+                  "A la parrilla",
+                  "Al jugo"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "El churrasco ecuatoriano es un plato completo: carne, huevo frito encima y todo lo demás alrededor."
+              ],
+              "includes": [
+                "Lomo fino",
+                "Huevos fritos",
+                "Papas fritas y plátano",
+                "Arroz y ensalada"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Sopas típicas",
+        "items": [
+          {
+            "name": "Arveja con guineo",
+            "description": "La sopa lojana de siempre, espesa y calientita.",
+            "price": 2.5,
+            "tags": [
+              "típico"
+            ],
+            "details": {
+              "story": [
+                "Arveja seca y guineo verde, cocidos hasta que espesan. Una sopa sencilla, muy de casa lojana, que suele abrir el almuerzo antes de la cecina."
+              ],
+              "steps": [
+                "Se cocina la arveja hasta que esté suave.",
+                "Se añade el guineo verde.",
+                "Se termina con queso o quesillo y culantro."
+              ],
+              "includes": [
+                "Arveja",
+                "Guineo verde"
+              ]
+            }
+          },
+          {
+            "name": "Repe lojano",
+            "description": "Crema de guineo verde, otro clásico de Loja.",
+            "price": 2.5,
+            "tags": [
+              "típico"
+            ],
+            "details": {
+              "story": [
+                "El repe es una sopa blanca y cremosa de guineo verde con leche y quesillo. Es de las recetas más queridas de Loja."
+              ],
+              "steps": [
+                "Se cocina el guineo verde.",
+                "Se aplasta un poco para que espese.",
+                "Se agrega leche, quesillo y culantro."
+              ],
+              "includes": [
+                "Guineo verde",
+                "Leche",
+                "Quesillo"
+              ]
+            }
+          },
+          {
+            "name": "Aguado de gallina",
+            "description": "Solo sábados y domingos.",
+            "price": 5.5,
+            "tags": [
+              "fin de semana"
+            ],
+            "details": {
+              "story": [
+                "Entre sopa y arroz: gallina, arroz y verduras en un caldo que levanta a cualquiera."
+              ],
+              "includes": [
+                "Gallina",
+                "Arroz",
+                "Verduras"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Parrilladas",
+        "items": [
+          {
+            "name": "Plato parrillero tradicional",
+            "description": "Surtido de la parrilla con yuca.",
+            "price": 13.5,
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "A punto",
+                  "Medio",
+                  "Tres cuartos",
+                  "Bien cocida"
+                ]
+              }
+            ],
+            "featured": true,
+            "photo": {
+              "src": "/photos/cecinas-la-y/parrillada.webp",
+              "alt": "Tabla de chorizos y carnes a la parrilla",
+              "credit": "Horacio Cambeiro, CC BY 3.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Chorizos_argentinos_y_cortes_de_costilla_a_la_parrilla.jpg"
+            },
+            "details": {
+              "story": [
+                "Para probar de todo un poco en un solo plato."
+              ],
+              "includes": [
+                "Surtido de carnes",
+                "Yuca"
+              ]
+            }
+          },
+          {
+            "name": "Plato parrillero familiar",
+            "description": "La tabla grande, para compartir en la mesa.",
+            "details": {
+              "story": [
+                "La parrillada nació para comer en grupo: todo al centro y cada quien se sirve."
+              ],
+              "includes": [
+                "Surtido de carnes para compartir"
+              ]
+            }
+          },
+          {
+            "name": "Parrillada mixta",
+            "description": "Varias carnes a la brasa.",
+            "photo": {
+              "src": "/photos/cecinas-la-y/tabla.webp",
+              "alt": "Chorizos y costilla sobre una tabla de madera",
+              "credit": "Horacio Cambeiro, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Corte_de_asado_de_costilla_y_chorizo_argentino.jpg"
+            },
+            "details": {
+              "story": [
+                "Res, cerdo y pollo suelen encontrarse en una parrillada mixta."
+              ],
+              "includes": [
+                "Varias carnes a la brasa"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Mixtos",
+        "note": "Dos carnes en un plato.",
+        "items": [
+          {
+            "name": "Cecina + lomo fino",
+            "description": "Lo lojano y lo clásico juntos.",
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "A punto",
+                  "Medio",
+                  "Tres cuartos",
+                  "Bien cocida"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "Para quien no quiere elegir entre la cecina y el lomo."
+              ],
+              "includes": [
+                "Cecina de cerdo",
+                "Lomo fino"
+              ]
+            }
+          },
+          {
+            "name": "Cecina + filete de pollo",
+            "description": "Cerdo y pollo a la parrilla.",
+            "details": {
+              "story": [
+                "La cecina con un filete de pollo al lado."
+              ],
+              "includes": [
+                "Cecina de cerdo",
+                "Filete de pollo"
+              ]
+            }
+          },
+          {
+            "name": "Lomo fino + filete de pollo",
+            "description": "Res y pollo a la parrilla.",
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "A punto",
+                  "Medio",
+                  "Tres cuartos",
+                  "Bien cocida"
+                ]
+              }
+            ],
+            "details": {
+              "story": [
+                "Dos cortes suaves, a la misma brasa."
+              ],
+              "includes": [
+                "Lomo fino",
+                "Filete de pollo"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Para empezar",
+        "items": [
+          {
+            "name": "Habas con queso",
+            "description": "Un clásico de la sierra.",
+            "price": 4.0,
+            "details": {
+              "story": [
+                "Habas tiernas cocidas con queso fresco: sencillo y muy serrano."
+              ],
+              "includes": [
+                "Habas",
+                "Queso"
+              ]
+            }
+          },
+          {
+            "name": "Chorizos y morcillas",
+            "description": "Para picar en la mesa.",
+            "price": 8.0,
+            "details": {
+              "story": [
+                "Una entrada de parrilla para compartir mientras llega lo demás."
+              ],
+              "includes": [
+                "Chorizos",
+                "Morcillas"
+              ]
+            }
+          },
+          {
+            "name": "Ensalada César",
+            "description": "Pollo, lechuga, maíz dulce y crutones.",
+            "price": 6.0,
+            "details": {
+              "story": [
+                "Una versión de la ensalada César con pollo y maíz dulce."
+              ],
+              "includes": [
+                "Pollo",
+                "Lechuga",
+                "Maíz dulce",
+                "Crutones"
+              ]
+            }
+          },
+          {
+            "name": "Choripán",
+            "description": "En pan de masa madre, con papas y chimichurri.",
+            "price": 6.0,
+            "details": {
+              "story": [
+                "Chorizo recién salido de la brasa dentro de un pan suave, con chimichurri."
+              ],
+              "includes": [
+                "Chorizo parrillero",
+                "Pan de masa madre",
+                "Papas fritas",
+                "Chimichurri"
+              ]
+            }
+          },
+          {
+            "name": "Nachos",
+            "description": "Con carne, queso, fréjol, guacamole y pico de gallo.",
+            "price": 6.5,
+            "details": {
+              "story": [
+                "Totopos de maíz con todo encima, para el centro de la mesa."
+              ],
+              "includes": [
+                "Totopos",
+                "Carne molida",
+                "Queso mozzarella",
+                "Guacamole"
+              ]
+            }
+          },
+          {
+            "name": "Mexican fries",
+            "description": "Papas fritas con carne, queso, fréjol y guacamole.",
+            "price": 6.5,
+            "details": {
+              "story": [
+                "La versión con papas fritas de los nachos."
+              ],
+              "includes": [
+                "Papas fritas",
+                "Carne molida",
+                "Queso mozzarella",
+                "Guacamole"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Mote y guarniciones",
+        "items": [
+          {
+            "name": "Mote sucio",
+            "description": "Salteado con el sabor de la fritura.",
+            "tags": [
+              "típico"
+            ],
+            "details": {
+              "story": [
+                "El mote es maíz pelado y cocido, base de la cocina de la sierra. Cada versión cambia según con qué se saltea."
+              ],
+              "includes": [
+                "Mote",
+                "Refrito de cerdo"
+              ]
+            }
+          },
+          {
+            "name": "Mote pillo",
+            "description": "Revuelto con huevo.",
+            "details": {
+              "story": [
+                "El mote es maíz pelado y cocido, base de la cocina de la sierra. Cada versión cambia según con qué se saltea."
+              ],
+              "includes": [
+                "Mote",
+                "Huevo"
+              ]
+            }
+          },
+          {
+            "name": "Mote revuelto",
+            "description": "El acompañado de siempre.",
+            "details": {
+              "story": [
+                "El mote es maíz pelado y cocido, base de la cocina de la sierra. Cada versión cambia según con qué se saltea."
+              ],
+              "includes": [
+                "Mote"
+              ]
+            }
+          },
+          {
+            "name": "Mote revolcado",
+            "description": "Con chicharrón.",
+            "details": {
+              "story": [
+                "El mote es maíz pelado y cocido, base de la cocina de la sierra. Cada versión cambia según con qué se saltea."
+              ],
+              "includes": [
+                "Mote",
+                "Chicharrón"
+              ]
+            }
+          },
+          {
+            "name": "Porción de chorizo parrillero",
+            "description": "Una unidad extra.",
+            "price": 2.5,
+            "details": {
+              "story": [
+                "Para sumarle al plato."
+              ],
+              "includes": [
+                "Chorizo"
+              ]
+            }
+          },
+          {
+            "name": "Porción de morcilla",
+            "description": "Una unidad extra.",
+            "price": 2.5,
+            "details": {
+              "story": [
+                "Para sumarle al plato."
+              ],
+              "includes": [
+                "Morcilla"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Bebidas y postre",
+        "items": [
+          {
+            "name": "Horchata",
+            "description": "La infusión lojana de hierbas y flores.",
+            "price": 1.5,
+            "options": [
+              {
+                "label": "Tamaño",
+                "choices": [
+                  "Vaso",
+                  "Jarra"
+                ]
+              }
+            ],
+            "tags": [
+              "típico"
+            ],
+            "details": {
+              "story": [
+                "La horchata lojana no lleva arroz: es una infusión de hierbas y flores de color rosado, que se toma fría o caliente."
+              ],
+              "includes": [
+                "Hierbas aromáticas",
+                "Flores"
+              ]
+            }
+          },
+          {
+            "name": "Refresco de coco",
+            "description": "Bien frío.",
+            "price": 1.5,
+            "details": {
+              "story": [
+                "Para acompañar la parrilla."
+              ],
+              "includes": [
+                "Coco"
+              ]
+            }
+          },
+          {
+            "name": "Refresco de maracuyá",
+            "description": "Bien frío.",
+            "price": 1.5,
+            "details": {
+              "story": [
+                "Ácido y dulce, va muy bien con la carne."
+              ],
+              "includes": [
+                "Maracuyá"
+              ]
+            }
+          },
+          {
+            "name": "Cerveza artesanal",
+            "description": "Pregunta cuál hay hoy.",
+            "photo": {
+              "src": "/photos/cecinas-la-y/cerveza.webp",
+              "alt": "Dos vasos de cerveza sobre una barra",
+              "credit": "Nemracc, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Beer_glass_microbrewery_Heimatliebe_in_Duderstadt,_Lower_Saxony,_Germany.jpg"
+            },
+            "details": {
+              "story": [
+                "La compañera natural de la parrilla."
+              ],
+              "includes": [
+                "Cerveza"
+              ]
+            }
+          },
+          {
+            "name": "Quesillo con miel",
+            "description": "El dulce lojano para cerrar.",
+            "tags": [
+              "típico"
+            ],
+            "details": {
+              "story": [
+                "Quesillo fresco bañado en miel de panela. Es el postre tradicional después de una cecina."
+              ],
+              "steps": [
+                "Se corta el quesillo fresco.",
+                "Se baña con miel de panela."
+              ],
+              "includes": [
+                "Quesillo",
+                "Miel de panela"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "features": [
+    "Delivery",
+    "Para llevar",
+    "Parqueadero gratis",
+    "Mesas al aire libre",
+    "Ideal para ir con niños",
+    "Aceptamos reservas",
+    "Pago con tarjeta",
+    "Acceso para silla de ruedas"
+  ],
+  "whatsappMessage": "Hola, Cecinas la Y. Quisiera hacer un pedido o una reserva.",
+  "photos": {
+    "hero": {
+      "src": "/photos/cecinas-la-y/hero.webp",
+      "alt": "Carnes asándose sobre la parrilla de brasa",
+      "credit": "Autor desconocido, CC BY-SA 2.5, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Argentinean_asado.jpg",
+      "focus": "50% 60%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/cecinas-la-y/cecina.webp",
+        "alt": "Carne asada con mote, tomate, cebolla y lechuga",
+        "credit": "Agencia de Noticias ANDES, CC BY-SA 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"
+      },
+      {
+        "src": "/photos/cecinas-la-y/parrillada.webp",
+        "alt": "Tabla de chorizos y carnes a la parrilla",
+        "credit": "Horacio Cambeiro, CC BY 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Chorizos_argentinos_y_cortes_de_costilla_a_la_parrilla.jpg"
+      },
+      {
+        "src": "/photos/cecinas-la-y/costilla.webp",
+        "alt": "Costilla de cerdo con salsa, arroz y ensalada en un plato",
+        "credit": "N509FZ, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:BBQ_pork_half_ribs_at_New_Yorker_Steak_and_Salad,_Beijing_Xitieying_(20210920190149).jpg"
+      },
+      {
+        "src": "/photos/cecinas-la-y/loja.webp",
+        "alt": "Vista de la ciudad de Loja",
+        "credit": "TriiipleThreat, CC BY-SA 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Loja,_Ecuador.jpg"
+      },
+      {
+        "src": "/photos/cecinas-la-y/chorizo.webp",
+        "alt": "Chorizos y carnes dorándose a la brasa",
+        "credit": "Horacio Cambeiro, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Chorizos_en_galeto_estilo_misionero_(con_pollo,_cerdo,_cebollas_y_tomates).jpg"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Conoce el local antes de venir",
+    "text": "Mira las mesas y el ambiente antes de elegir dónde sentarte.",
+    "scenes": [
+      {
+        "name": "Terraza",
+        "src": "/tours/carbonero-mirador/terraza.webp",
+        "credit": "Kaitu, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Photosphere_in_Arcumeggia,_Piazza_Minoia.jpg",
+        "yaw": 150
+      },
+      {
+        "name": "Entrada",
+        "src": "/tours/carbonero-mirador/entrada.webp",
+        "credit": "Cmglee, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Wikimania2016_Esino_Lario_Rosa_delle_Alpi_photosphere.jpg",
+        "yaw": 25
+      }
+    ]
+  },
+  "model3d": {
+    "title": "La cecina, desde todos los ángulos",
+    "text": "Gírala en 3D y mírala tal como llega a tu mesa."
+  }
+}

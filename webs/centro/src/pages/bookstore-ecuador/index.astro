@@ -1,0 +1,437 @@
+---
+/** Bookstore Ecuador: the genres are spines on a shelf. Pull one out to ask for it. */
+import '@fontsource-variable/literata';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('bookstore-ecuador');
+const [s] = n.sedes;
+const lomos = [
+  { n: 'Novela juvenil', c: '#e4572e', t: '#fff', h: 96, w: 66, d: 'Romance, fantasía y las que todo el mundo está leyendo.' },
+  { n: 'Sagas completas', c: '#14213d', t: '#f7e7b4', h: 88, w: 78, d: 'Si empezaste el primero, te conseguimos los que siguen.' },
+  { n: 'Infantiles', c: '#ffc53a', t: '#14213d', h: 74, w: 58, d: 'Para leerles y para que lean solos.' },
+  { n: 'Clásicos', c: '#7a1f2b', t: '#fbe9d0', h: 92, w: 54, d: 'Los que siempre vuelven a pedir en el colegio y en la vida.' },
+  { n: 'Misterio', c: '#2b6f6b', t: '#fff', h: 84, w: 62, d: 'Para no dormir hasta el último capítulo.' },
+  { n: 'Desarrollo personal', c: '#fff', t: '#14213d', h: 98, w: 56, d: 'Hábitos, finanzas y cabeza tranquila.' },
+];
+---
+
+<Sitio n={n} tours={['reading_room']}>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="hero__t">
+      <h1 data-entra>Bookstore Ecuador</h1>
+      <p data-entra style="--i:1">
+        Librería a media cuadra de la catedral de Loja.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn tinta" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir un libro
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <div class="libro">
+      <Foto id="bookstore-ecuador/hero" prioridad sizes="(orientation: landscape) 42vw, 100vw" class="hero__f" />
+      <div class="paginas" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="estante">
+      <h2>Saca uno</h2>
+      <div class="repisa" role="group" aria-label="Géneros" data-cascada>
+        {lomos.map((l, i) => (
+          <button
+            type="button"
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            data-n={l.n}
+            data-d={l.d}
+            style={`--c:${l.c};--t:${l.t};--h:${l.h}%;--w:${l.w}`}
+          >
+            <span>{l.n}</span>
+          </button>
+        ))}
+      </div>
+      <div class="ficha" aria-live="polite">
+        <h3></h3>
+        <p></p>
+        <a class="btn tinta" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          <span>Pedir recomendación</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="busca">
+      <h2>¿No lo encuentras en ningún lado?</h2>
+      <p>Escribe el título. Te decimos si lo tenemos o si podemos traerlo.</p>
+      <label for="tit">Título o autor</label>
+      <input id="tit" type="text" autocomplete="off" maxlength="90" />
+      <a class="btn blanco" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Buscar este libro
+      </a>
+    </section>
+
+    <section class="fotos">
+      <Foto id="bookstore-ecuador/leer" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <Foto id="bookstore-ecuador/infantil" sizes="(min-width:900px) 25vw, 50vw" ampliar />
+      <Foto id="bookstore-ecuador/pila" sizes="(min-width:900px) 25vw, 50vw" ampliar />
+    </section>
+
+    <section class="recorre">
+      <h2>Entra sin hacer ruido</h2>
+      <Recorrido escenas={[{ nombre: 'La librería', id: 'reading_room', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Bernardo Valdivieso 197-30" nota="Entre Colón y José Antonio Eguiguren." />
+</Sitio>
+
+<script>
+  import { elegido, elige, pon, uno } from '../../kit/cliente';
+  const repisa = uno('.repisa');
+  function abre({ dataset: { n, d } }: HTMLButtonElement) {
+    uno('.ficha h3').textContent = n!;
+    uno('.ficha p').textContent = d!;
+    pon(uno('.ficha [data-wa]'), `Hola Bookstore, busco un libro de ${n!.toLowerCase()}. ¿Qué me recomiendan?`);
+  }
+  elige(repisa, abre);
+  abre(elegido(repisa));
+
+  const campo = uno<HTMLInputElement>('#tit');
+  function busca() {
+    const titulo = campo.value.trim();
+    pon(uno('.busca [data-wa]'), titulo ? `Hola Bookstore, ¿tienen "${titulo}"?` : 'Hola Bookstore, busco un libro: ');
+  }
+  campo.addEventListener('input', busca);
+  busca();
+</script>
+
+<style is:global>
+  :root {
+    --marino: #14213d;
+    --cielo: #bcd7ee;
+    --boton: var(--marino);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --legal: var(--marino);
+    --legal-tinta: #c3d0e6;
+    --cierre: #fff;
+    --cierre-tinta: var(--marino);
+    --pin: #ffc53a;
+    --pin-tinta: var(--marino);
+  }
+  body {
+    font-family: 'Literata Variable', serif;
+    background: var(--cielo);
+    color: var(--marino);
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.055em;
+  }
+  .btn {
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .tinta,
+  .ir {
+    background: var(--marino);
+    color: #fff;
+  }
+  .blanco {
+    background: #fff;
+    color: var(--marino);
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .hero h1 {
+    font-size: min(19.6vw, 13.5svh);
+    line-height: 0.82;
+    margin-left: -0.04em;
+  }
+  .hero__t {
+    padding-top: clamp(22px, 4.4svh, 60px);
+  }
+
+  /* The photo is inside a book: three pages turn before it shows, and the last one comes back as the page leaves. */
+  .libro {
+    display: grid;
+    min-height: 0;
+    perspective: 1500px;
+  }
+  .libro > * {
+    grid-area: 1 / 1;
+    min-height: 0;
+  }
+  .paginas {
+    display: grid;
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+  .paginas i {
+    grid-area: 1 / 1;
+    transform-origin: 0 50%;
+    transform: rotateY(-180deg);
+    backface-visibility: hidden;
+    background:
+      linear-gradient(90deg, rgb(20 33 61 / 0.3), transparent 14%),
+      repeating-linear-gradient(#fbf7ec 0 22px, #d9d3c2 22px 23px) 50% 40px / 78% 78% no-repeat,
+      #fbf7ec;
+  }
+  .mueve .paginas i:last-child {
+    transform: rotateY(calc(-180deg + var(--p, 0) * 180deg));
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 5fr);
+    }
+    .hero__t {
+      align-self: end;
+    }
+    .hero h1 {
+      font-size: min(11.2vw, 25svh);
+    }
+    .hero p {
+      margin-top: clamp(14px, 4.4svh, 44px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .paginas i {
+      animation: vuelve 1.5s calc(0.25s + var(--k, 0) * 0.28s) cubic-bezier(0.65, 0, 0.35, 1) backwards;
+    }
+    .paginas i:nth-child(2) {
+      --k: 1;
+      z-index: -1;
+    }
+    .paginas i:nth-child(1) {
+      --k: 2;
+      z-index: -2;
+    }
+  }
+  @keyframes vuelve {
+    from {
+      transform: none;
+    }
+  }
+
+  .estante {
+    padding: 78px 0 70px;
+    background: #fff;
+  }
+  .estante h2,
+  .busca h2,
+  .recorre h2 {
+    font-size: clamp(2.8rem, 12.8vw, 6.8rem);
+    line-height: 0.9;
+  }
+  .estante h2 {
+    padding: 0 var(--lado);
+  }
+  .repisa {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 350px;
+    overflow: clip;
+    overflow-clip-margin: 0;
+    padding: 0 14px;
+    margin-top: 34px;
+    border-bottom: 16px solid #a8713f;
+  }
+  .repisa button {
+    flex: var(--w) 1 0;
+    min-width: 0;
+    height: var(--h);
+    background: var(--c);
+    color: var(--t);
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    transition: transform 0.45s var(--suave);
+    box-shadow:
+      inset 0 0 0 1px rgb(20 33 61 / 0.25),
+      inset 5px 0 0 rgb(255 255 255 / 0.16);
+  }
+  .repisa button::before,
+  .repisa button::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: currentColor;
+    opacity: 0.55;
+    top: 22px;
+  }
+  .repisa button::after {
+    top: auto;
+    bottom: 22px;
+  }
+  .repisa span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    position: absolute;
+    inset: 34px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.16rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .mueve .repisa:not(.visto) > * {
+    opacity: 1;
+    transform: translateY(110%);
+  }
+  .repisa [aria-pressed='true'] {
+    transform: translateY(-22px);
+  }
+  .ficha {
+    padding: 26px var(--lado) 0;
+  }
+  .ficha h3 {
+    font-size: 2.1rem;
+    line-height: 1;
+  }
+  .ficha p {
+    margin: 10px 0 20px;
+    font-size: 1.14rem;
+    line-height: 1.45;
+    min-height: 2.9em;
+  }
+  .ficha .btn {
+    width: 100%;
+  }
+
+  .busca {
+    background: var(--marino);
+    color: #fff;
+    padding: 78px var(--lado);
+    --foco: #ffc53a;
+  }
+  .busca p {
+    margin: 20px 0 30px;
+    font-size: 1.16rem;
+    line-height: 1.5;
+  }
+  .busca label {
+    font-weight: 600;
+  }
+  .busca input {
+    width: 100%;
+    height: 60px;
+    border: 0;
+    border-bottom: 2px solid #fff;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 1.45rem;
+    border-radius: 0;
+    margin-bottom: 24px;
+  }
+  .busca .btn {
+    width: 100%;
+  }
+
+  .fotos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .fotos .marco {
+    height: 58vw;
+  }
+  .fotos .marco:first-child {
+    grid-column: 1 / -1;
+    height: 70vw;
+  }
+
+  @media (min-width: 900px) {
+    .estante {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      padding: 120px 0;
+      column-gap: 4vw;
+    }
+    .estante h2 {
+      grid-column: 2;
+      padding: 0 var(--lado) 0 0;
+    }
+    .repisa {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      height: 620px;
+      margin: 0;
+      padding: 0 30px 0 var(--lado);
+      gap: 5px;
+      border-width: 22px;
+    }
+    .repisa span {
+      font-size: 1.9rem;
+    }
+    .ficha {
+      align-self: end;
+      padding: 0 var(--lado) 20px 0;
+    }
+    .ficha h3 {
+      font-size: 3rem;
+    }
+    .ficha .btn {
+      width: auto;
+    }
+    .busca {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      padding: 120px var(--lado);
+    }
+    .busca > * {
+      grid-column: 2;
+    }
+    .busca h2 {
+      grid-column: 1;
+      grid-row: 1 / 5;
+    }
+    .busca .btn {
+      width: auto;
+      justify-self: start;
+    }
+    .fotos {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+    .fotos .marco,
+    .fotos .marco:first-child {
+      grid-column: auto;
+      height: 38vw;
+      max-height: 640px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .repisa button:hover {
+      transform: translateY(-12px);
+    }
+    .repisa [aria-pressed='true'],
+    .repisa [aria-pressed='true']:hover {
+      transform: translateY(-34px);
+    }
+  }
+</style>

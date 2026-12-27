@@ -1,0 +1,466 @@
+---
+/** Cumandá Special Coffee: a brew guide that times your coffee while the server fills. */
+import '@fontsource-variable/bricolage-grotesque';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('cumanda-coffee');
+const [s] = n.sedes;
+/** Standard home ratios, roughly 1 g of coffee to 16 ml of water. */
+const metodos = [
+  { n: 'V60', cafe: 15, agua: 250, t: 180, m: 'Media fina', p: 'Moja el café, espera medio minuto y vierte en círculos.' },
+  { n: 'Prensa', cafe: 16, agua: 250, t: 240, m: 'Gruesa', p: 'Echa toda el agua, espera cuatro minutos y baja el émbolo sin prisa.' },
+  { n: 'Chemex', cafe: 30, agua: 480, t: 270, m: 'Media gruesa', p: 'Para dos. Vierte en tres tandas y deja que filtre.' },
+];
+---
+
+<Sitio n={n} tours={['comfy_cafe']}>
+  <header class="hero" data-p="sale">
+    <Foto id="cumanda-coffee/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" foco="60% 50%" />
+    <div class="hero__t hero__t--fila">
+      <h1 class="llena">
+        <span>Cumandá</span>
+        <span aria-hidden="true">Cumandá</span>
+      </h1>
+      <p data-entra style="--i:1">
+        Café de especialidad, de la finca lojana a la Bernardo Valdivieso.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn grano" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Escribir por WhatsApp
+        </a>
+        <a class="btn claro" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="origen">
+      <Foto id="cumanda-coffee/manos" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <div>
+        <h2>Loja se bebe despacio</h2>
+        <p>
+          Granos lojanos, tostados para que se note de dónde vienen. Pregunta en la barra qué origen hay hoy y te lo preparamos como más te
+          guste.
+        </p>
+      </div>
+    </section>
+
+    <section class="guia">
+      <h2>Prepáralo en casa</h2>
+      <div class="guia__m" role="group" aria-label="Método">
+        {metodos.map((m, i) => (
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-m={JSON.stringify(m)}>
+            {m.n}
+          </button>
+        ))}
+      </div>
+      <div class="jarra">
+        <svg viewBox="0 0 240 280" aria-hidden="true">
+          <defs>
+            <clipPath id="vaso">
+              <path d="M58 60h124l-14 34c30 24 46 58 46 96 0 48-34 72-94 72s-94-24-94-72c0-38 16-72 46-96z" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#vaso)">
+            <rect width="240" height="280" fill="#fff" opacity=".14" />
+            <g class="nivel">
+              <path class="onda" d="M-240 0q30-9 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0v300h-480z" fill="#e0452f" />
+            </g>
+          </g>
+          <path
+            d="M58 60h124l-14 34c30 24 46 58 46 96 0 48-34 72-94 72s-94-24-94-72c0-38 16-72 46-96z"
+            fill="none"
+            stroke="#fff"
+            stroke-width="4"
+          />
+          <path class="chorro" d="M120 0v62" stroke="#e0452f" stroke-width="5" stroke-linecap="round" />
+        </svg>
+        <p class="reloj" role="timer">
+          3:00
+        </p>
+      </div>
+      <div class="guia__t">
+        <dl>
+          <div>
+            <dt>Café</dt>
+            <dd data-k="cafe"></dd>
+          </div>
+          <div>
+            <dt>Agua</dt>
+            <dd data-k="agua"></dd>
+          </div>
+          <div>
+            <dt>Molienda</dt>
+            <dd data-k="m"></dd>
+          </div>
+        </dl>
+        <p data-k="p"></p>
+        <button type="button" class="btn claro arranca">
+          Empezar
+        </button>
+        <a class="btn linea" data-wa={num(s)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          <span>Pedir café para V60</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="barra">
+      <Foto id="cumanda-coffee/taza" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <Foto id="cumanda-coffee/mesa" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <h2>O que lo haga el barista</h2>
+      <p>Espresso, capuchino, filtrados y algo dulce para acompañar.</p>
+    </section>
+
+    <section class="recorre">
+      <h2>Pasa y siéntate</h2>
+      <Recorrido escenas={[{ nombre: 'La cafetería', id: 'comfy_cafe', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre
+    slot="cierre"
+    n={n}
+    titulo="Bernardo Valdivieso 209-33"
+    nota="Entre Mercadillo y Azuay. Al mediodía cerramos un rato."
+    mapa="antes"
+  />
+</Sitio>
+
+<script>
+  import { elegido, elige, pon, uno } from '../../kit/cliente';
+  /** One way of brewing; `t` is the time in seconds, `m` the grind and `p` the advice. */
+  type Metodo = { n: string; cafe: number; agua: number; t: number; m: string; p: string };
+  const guia = uno('.guia');
+  const metodos = uno('.guia__m');
+  const liquido = uno<SVGGElement>('.nivel');
+  const reloj = uno('.reloj');
+  const boton = uno<HTMLButtonElement>('.arranca');
+  const pedido = uno<HTMLAnchorElement>('.guia [data-wa]');
+  /** How full the jar rests while nobody is brewing. */
+  const REPOSO = 0.42;
+  let metodo: Metodo;
+  let cuenta = 0;
+
+  const minutos = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const llena = (parte: number) => liquido.setAttribute('transform', `translate(0 ${262 - 176 * parte})`);
+
+  function para() {
+    clearInterval(cuenta);
+    cuenta = 0;
+    guia.classList.remove('va');
+    boton.textContent = 'Empezar';
+  }
+  function reposa() {
+    para();
+    reloj.textContent = minutos(metodo.t);
+    llena(REPOSO);
+  }
+  function empieza() {
+    const inicio = Date.now();
+    guia.classList.add('va');
+    boton.textContent = 'Detener';
+    llena(0);
+    cuenta = window.setInterval(() => {
+      const van = Math.min(metodo.t, (Date.now() - inicio) / 1000);
+      llena(van / metodo.t);
+      reloj.textContent = minutos(Math.ceil(metodo.t - van));
+      if (van < metodo.t) return;
+      para();
+      reloj.textContent = 'Listo';
+    }, 200);
+  }
+  function carga(b: HTMLButtonElement) {
+    metodo = JSON.parse(b.dataset.m!);
+    reposa();
+    uno('[data-k="cafe"]').textContent = `${metodo.cafe} g`;
+    uno('[data-k="agua"]').textContent = `${metodo.agua} ml`;
+    uno('[data-k="m"]').textContent = metodo.m;
+    uno('[data-k="p"]').textContent = metodo.p;
+    uno('span', pedido).textContent = `Pedir café para ${metodo.n}`;
+    pon(pedido, `Hola, quisiera café molido para ${metodo.n} (molienda ${metodo.m.toLowerCase()}).`);
+  }
+
+  boton.addEventListener('click', () => (cuenta ? reposa() : empieza()));
+  elige(metodos, carga);
+  carga(elegido(metodos));
+</script>
+
+<style is:global>
+  :root {
+    --cereza: #a4161a;
+    --hondo: #4d0a10;
+    --hoja: #234b2f;
+    --flor: #fdeeee;
+    --tinta: #2a0a0b;
+    --boton: var(--cereza);
+    --boton-tinta: #fff;
+    --radio: 0;
+    --legal: var(--hondo);
+    --legal-tinta: #f0cccc;
+    --velo: #2a0a0b;
+    --cierre: #fff;
+    --cierre-tinta: var(--tinta);
+    --pin: var(--cereza);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Bricolage Grotesque Variable', sans-serif;
+    font-size: 18px;
+    background: var(--flor);
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-weight: 750;
+    letter-spacing: -0.055em;
+  }
+  .btn {
+    border-radius: 14px;
+  }
+  .grano,
+  .ir {
+    background: var(--cereza);
+    color: #fff;
+  }
+  .claro {
+    background: #fff;
+    color: var(--cereza);
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.8);
+  }
+
+  .hero {
+    color: #fff;
+  }
+  .hero h1 {
+    font-size: min(20.8vw, 16svh);
+    line-height: 0.86;
+    margin-left: -0.05em;
+  }
+
+  /* The name is the jug: empty at first, it fills to the brim and keeps a small swell on the surface. */
+  .llena {
+    position: relative;
+    width: max-content;
+  }
+  .llena span:first-child {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.75);
+  }
+  .llena span + span {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(var(--borde), 110% 130%, -10% 130%);
+    --borde: -10% -20%, 25% -20%, 60% -20%, 110% -20%;
+  }
+  .mueve .llena span + span {
+    clip-path: inset(calc(-20% + var(--p, 0) * 190%) -10% -30%);
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(20.6vw, 42svh);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero .llena span + span {
+      animation: llena 2.6s 0.5s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+    }
+  }
+  @keyframes llena {
+    from {
+      clip-path: polygon(-10% 112%, 25% 112%, 60% 112%, 110% 112%, 110% 130%, -10% 130%);
+    }
+    30% {
+      clip-path: polygon(-10% 70%, 25% 86%, 60% 66%, 110% 82%, 110% 130%, -10% 130%);
+    }
+    60% {
+      clip-path: polygon(-10% 44%, 25% 28%, 60% 46%, 110% 30%, 110% 130%, -10% 130%);
+    }
+    85% {
+      clip-path: polygon(-10% 0%, 25% 10%, 60% -2%, 110% 8%, 110% 130%, -10% 130%);
+    }
+    to {
+      clip-path: polygon(-10% -20%, 25% -20%, 60% -20%, 110% -20%, 110% 130%, -10% 130%);
+    }
+  }
+
+  .origen .marco {
+    height: 92vw;
+  }
+  .origen > div {
+    padding: 44px 20px 72px;
+  }
+  .origen h2,
+  .guia h2,
+  .barra h2,
+  .recorre h2 {
+    font-size: clamp(3rem, 13.8vw, 7rem);
+    line-height: 0.88;
+  }
+  .origen p {
+    margin-top: 20px;
+    font-size: 1.18rem;
+    line-height: 1.5;
+  }
+
+  .guia {
+    background: var(--cereza);
+    color: #fff;
+    padding: 70px var(--lado) 74px;
+  }
+  .guia__m {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 26px;
+  }
+  .guia__m button {
+    min-height: 58px;
+    font-weight: 650;
+    font-size: 1.12rem;
+    border-bottom: 3px solid rgb(255 255 255 / 0.35);
+  }
+  .guia__m [aria-pressed='true'] {
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.12);
+  }
+  .jarra {
+    display: grid;
+    justify-items: center;
+    margin: 24px 0 8px;
+  }
+  .jarra > * {
+    grid-area: 1 / 1;
+  }
+  .jarra svg {
+    width: min(74vw, 330px);
+  }
+  .chorro {
+    opacity: 0;
+  }
+  .va .chorro {
+    opacity: 1;
+  }
+  .onda {
+    animation: onda 3s linear infinite;
+  }
+  @keyframes onda {
+    to {
+      transform: translateX(120px);
+    }
+  }
+  .reloj {
+    align-self: end;
+    margin-bottom: 21%;
+    font-weight: 750;
+    font-size: 3.4rem;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .guia dl {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: min(22px, 4.4vw);
+  }
+  .guia dd {
+    font-size: min(1.7rem, 7.2vw);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .guia__t > p {
+    margin: 18px 0 22px;
+    font-size: 1.14rem;
+    min-height: 3em;
+  }
+  .guia .btn {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .barra {
+    display: grid;
+  }
+  .barra .marco {
+    height: 76vw;
+  }
+  .barra h2 {
+    padding: 44px var(--lado) 0;
+  }
+  .barra p {
+    padding: 18px var(--lado) 20px;
+    font-size: 1.18rem;
+  }
+
+  @media (min-width: 900px) {
+    .origen {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+    .origen .marco {
+      height: 86vh;
+      min-height: 600px;
+    }
+    .origen > div {
+      padding: 60px max(32px, 5vw);
+    }
+    .guia {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      padding: 110px var(--lado);
+    }
+    .guia h2,
+    .guia__m {
+      grid-column: 1;
+    }
+    .guia__m {
+      align-self: start;
+      margin-top: 40px;
+    }
+    .jarra {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      margin: 0;
+      align-self: center;
+    }
+    .jarra svg {
+      width: min(38vw, 540px);
+    }
+    .reloj {
+      font-size: 5.6rem;
+    }
+    .guia__t {
+      padding-top: 34px;
+    }
+    .guia .btn {
+      width: auto;
+      margin-right: 10px;
+    }
+    .barra {
+      grid-template-columns: 1fr 1fr;
+    }
+    .barra .marco {
+      height: 40vw;
+    }
+    .barra h2 {
+      padding: 70px 0 60px var(--lado);
+    }
+    .barra p {
+      padding: 76px var(--lado);
+      font-size: 1.35rem;
+    }
+  }
+</style>

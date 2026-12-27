@@ -1,0 +1,488 @@
+/*
+ * The two screens that have to be perfect on any device: the first one and the last one.
+ * Each is one small viewport tall (svh, what is left while the browser shows its bars). The text keeps its size
+ * and the photo or the map takes the room that remains. Pages size their titles with vw and svh together,
+ * so a low screen shrinks them as much as a narrow one.
+ */
+:root {
+  --lado: 20px;
+  --suave: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 900px) {
+  :root {
+    --lado: max(32px, 4vw);
+  }
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 100svh;
+  overflow: clip;
+}
+.hero--baja {
+  grid-template-rows: auto minmax(0, 1fr);
+} /* words above, photo below */
+.hero__f {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+.hero--baja > .hero__f {
+  grid-row: 2;
+}
+.hero__t {
+  position: relative;
+  z-index: 1;
+  grid-row: 2;
+  min-width: 0;
+  padding: clamp(12px, 2.8svh, 30px) var(--lado) clamp(16px, 3.8svh, 50px);
+}
+.hero--baja > .hero__t {
+  grid-row: 1;
+}
+.hero p {
+  margin: clamp(8px, 1.9svh, 26px) 0 clamp(12px, 2.3svh, 26px);
+  font-size: clamp(1.02rem, 0.96rem + 0.42vw, 1.5rem);
+  line-height: 1.38;
+}
+.hero .abierto {
+  margin-top: clamp(8px, 1.7svh, 16px);
+}
+.hero__b {
+  display: grid;
+  gap: 10px;
+}
+.hero__b .btn {
+  white-space: nowrap;
+}
+@media (orientation: portrait) and (max-height: 620px) {
+  .hero__b {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .hero__b .btn {
+    padding-inline: 10px;
+    font-size: 0.94em;
+    white-space: normal;
+  }
+}
+@media (orientation: landscape) {
+  .hero__b {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  /* Two ways of setting the words of a wide first screen: --fila has the title across and the rest in a row below, --lado has the rest in a column beside the title. */
+  .hero__t--fila,
+  .hero__t--lado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 4vw;
+    align-items: end;
+  }
+  .hero__t--fila h1 {
+    grid-column: 1 / -1;
+  }
+  .hero__t--fila p {
+    max-width: 27em;
+    margin-bottom: 0;
+  }
+  .hero__t--fila .hero__b {
+    max-width: 56vw;
+    justify-content: end;
+  }
+  .hero__t--lado {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 24vw);
+    align-items: center;
+  }
+  .hero__t--lado h1 {
+    grid-row: 1 / 4;
+  }
+  .hero__t--lado p {
+    margin-top: 0;
+  }
+  .hero__t--lado .hero__b {
+    display: grid;
+  }
+}
+/* A phone on its side. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .btn {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+  .hero__t {
+    padding-block: 10px 12px;
+  }
+  .hero p {
+    margin: 6px 0 10px;
+    font-size: 1rem;
+  }
+  .hero .abierto {
+    margin-top: 6px;
+    font-size: 0.94rem;
+    white-space: nowrap;
+  }
+}
+
+/* A photo is a frame with a picture inside: the frame has the size, the picture moves within it. */
+.marco {
+  display: block;
+  position: relative;
+  overflow: clip;
+}
+.marco img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The photo behind the words, under a veil of the colour of the page (--velo). */
+.hero__f--fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.hero__f--fondo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--velo) 5%, color-mix(in oklab, var(--velo) 64%, transparent) 42%, transparent 78%);
+}
+/* On an upright screen this photo ends behind the title, so what it shows stays above the words. */
+@media (orientation: portrait) {
+  .hero:has(.hero__f--alta) {
+    background: var(--velo);
+  }
+  .hero__f--alta {
+    bottom: var(--foto-sube, 28svh);
+  }
+  .hero__f--alta::after {
+    background: linear-gradient(to top, var(--velo), color-mix(in oklab, var(--velo) 55%, transparent) 20%, transparent 48%);
+  }
+}
+
+.cierre {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 100svh;
+}
+.visita {
+  --mapa: minmax(clamp(84px, calc(30svh - 110px), 150px), 1fr);
+  display: grid;
+  grid-template: auto var(--mapa) / minmax(0, 1fr);
+  background: var(--cierre);
+  color: var(--cierre-tinta);
+}
+.visita--mapa {
+  grid-template-rows: var(--mapa) auto;
+}
+.visita--mapa .mapa {
+  order: -1;
+}
+.visita__t {
+  display: grid;
+  align-content: space-between;
+  gap: clamp(8px, calc(4svh - 12px), 26px);
+  padding: clamp(14px, calc(9svh - 32px), 84px) var(--lado) clamp(8px, calc(7svh - 30px), 84px);
+}
+.visita h2 {
+  font-size: min(11vw, calc(6.4svh - 10px), 5.4rem);
+  line-height: 1;
+}
+.visita__t > div > p {
+  margin-top: clamp(5px, 1.6svh, 18px);
+}
+.visita .horario :is(th, td) {
+  padding-block: clamp(3px, calc(2svh - 6px), 12px);
+}
+.visita__b {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: clamp(8px, calc(4svh - 13px), 28px);
+}
+.visita__b .btn {
+  padding-inline: 8px;
+  font-size: min(1em, 4.2vw);
+  white-space: nowrap;
+}
+.visita__b .btn:only-child {
+  grid-column: 1 / -1;
+}
+.visita .tel {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.visita__l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin-top: 4px;
+}
+.visita__l a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+/* On a low screen the two shifts of a day share one line; on the lowest the map leaves its place to the words. */
+@media (max-height: 720px) {
+  .visita .btn {
+    min-height: 48px;
+  }
+  .visita .horario {
+    font-size: min(1em, 4.1vw);
+  }
+  .visita .horario td span {
+    display: inline-block;
+  }
+  .visita .horario td span + span::before {
+    content: '·';
+    margin-inline: 0.35em;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .visita,
+  .visita--mapa {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .visita .mapa {
+    display: none;
+  }
+}
+@media (orientation: landscape) {
+  .visita,
+  .visita--mapa {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .visita h2 {
+    font-size: min(5.4vw, 11svh, 6.4rem);
+  }
+  .visita__b {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .visita__b .btn {
+    padding-inline: 24px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .visita,
+  .visita--mapa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visita .mapa {
+    display: none;
+  }
+  .visita__t {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-content: center;
+    column-gap: 6vw;
+  }
+  .visita .horario {
+    font-size: min(1em, 2.2vw);
+  }
+  .visita h2 {
+    font-size: min(4.6vw, 11svh);
+  }
+  .visita__b {
+    flex-wrap: nowrap;
+  }
+  .visita__b .btn {
+    flex: 1;
+    padding-inline: 10px;
+    font-size: 0.94em;
+  }
+}
+
+.recorre {
+  padding: clamp(64px, 11svh, 130px) var(--lado);
+}
+.recorre h2 {
+  margin-bottom: 26px;
+}
+
+.legal {
+  padding: 12px var(--lado) calc(6px + env(safe-area-inset-bottom));
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--legal, #111);
+  color: var(--legal-tinta, #cfcfcf);
+}
+.legal summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal li a {
+  display: inline-block;
+  padding: 5px 0;
+}
+.con-pedido .legal {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .legal {
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 40px;
+  }
+}
+
+/* The map, in the colours of the page: land, streets and names are mixes of the ground, the ink and the pin. */
+.mapa {
+  --tierra: color-mix(in oklab, var(--cierre), var(--cierre-tinta) 9%);
+  --calle: color-mix(in oklab, var(--cierre), white 22%);
+  --verde: color-mix(in oklab, var(--tierra), var(--pin) 16%);
+  --agua: color-mix(in oklab, var(--tierra), var(--cierre-tinta) 16%);
+  position: relative;
+  overflow: clip;
+  container-type: inline-size;
+  background: var(--tierra);
+}
+.mapa__calles {
+  position: absolute;
+  inset: 0;
+}
+.mapa__calles svg {
+  width: 100%;
+  height: 100%;
+  transition: transform 1.6s var(--suave);
+}
+.mapa path {
+  fill: none;
+  stroke: var(--calle);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mapa .m-green {
+  fill: var(--verde);
+  stroke: none;
+}
+.mapa .m-water {
+  fill: var(--agua);
+  stroke: none;
+}
+.mapa .m-river {
+  stroke: var(--agua);
+  stroke-width: 20;
+}
+.mapa .m-foot {
+  stroke-width: 4;
+  stroke-dasharray: 1 9;
+}
+.mapa .m-minor {
+  stroke-width: 15;
+}
+.mapa .m-mid {
+  stroke-width: 22;
+}
+.mapa .m-borde {
+  stroke: var(--tierra);
+  stroke-width: 34;
+}
+.mapa .m-major {
+  stroke: color-mix(in oklab, var(--cierre), var(--pin) 36%);
+  stroke-width: 26;
+}
+.mapa text {
+  font-size: 27px;
+  font-weight: 600;
+  fill: var(--cierre-tinta);
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: var(--tierra);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+@container (min-width: 520px) {
+  .mapa text {
+    font-size: 21px;
+    stroke-width: 6px;
+  }
+}
+.mapa__pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.mapa__pin i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border-radius: 50%;
+  background: var(--pin);
+  border: 4px solid var(--cierre);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
+}
+.mapa__pin i::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--pin);
+  animation: aqui 2.6s var(--suave) infinite;
+}
+.mapa__pin b {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  translate: -50%;
+  width: max-content;
+  max-width: 210px;
+  padding: 8px 12px;
+  border-radius: var(--radio-boton, 10px);
+  background: var(--pin);
+  color: var(--pin-tinta);
+  font-size: 14px;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+}
+@keyframes aqui {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+.mapa__abre {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radio-boton, 10px);
+  background: var(--cierre);
+  color: var(--cierre-tinta);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.mapa__credito {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 14px 10px 8px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--cierre-tinta);
+  text-shadow:
+    0 0 3px var(--tierra),
+    0 0 3px var(--tierra);
+}

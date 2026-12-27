@@ -1,0 +1,28 @@
+---
+/** A photo, or a typographic stand-in in the theme colours until the real photo is taken. */
+interface Props {
+  photo?: { src: string; alt: string; focus?: string };
+  label: string;
+  eager?: boolean;
+  class?: string;
+  reveal?: number; // order of arrival inside its group; absent => it is simply there
+  vt?: string; // shared name, so the photo travels from its card to its page
+  zoom?: boolean; // false when the photo sits inside a link
+}
+const { photo, label, eager = false, class: cls = '', zoom = true, reveal, vt } = Astro.props;
+---
+<div class={`frame ${cls}`} data-r={reveal !== undefined ? 'frame' : undefined} style={[reveal ? `--n:${reveal}` : '', vt ? `view-transition-name:${vt}` : ''].filter(Boolean).join(';') || undefined}>
+  {photo ? (
+    <img
+      src={photo.src}
+      alt={photo.alt}
+      style={`object-position:${photo.focus ?? '50% 50%'}`}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      decoding="async"
+      data-zoom={zoom ? '' : undefined}
+    />
+  ) : (
+    <div class="ph" role="img" aria-label={label}><span>{label}</span></div>
+  )}
+</div>
