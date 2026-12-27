@@ -15,7 +15,8 @@ package "Cliente" {
   usecase "Entrar con Gmail\no con el celular" as c4 <<idea>>
   usecase "Hacer un pedido" as c5
   usecase "Reservar un turno" as c6
-  usecase "Elegir la mesa\nen el plano 3D" as c7 <<idea>>
+  usecase "Elegir la mesa\nen la foto de 360" as c7
+  usecase "Juntar sellos\ny canjear premios" as c9
   usecase "Calificar la atención" as c8 <<idea>>
 }
 
@@ -25,7 +26,7 @@ package "Negocio" {
   usecase "Confirmar reservas" as n3
   usecase "Ver la bitácora\ny los reportes" as n4 <<idea>>
   usecase "Ver las mesas ocupadas\nen la tablet" as n5 <<idea>>
-  usecase "Despachar los pedidos\nen cocina" as n6 <<idea>>
+  usecase "Despachar los pedidos\nen cocina" as n6
 }
 
 package "Plataforma" {
@@ -33,7 +34,7 @@ package "Plataforma" {
   usecase "Activar o quitar\nmódulos" as s2
   usecase "Suspender\nun negocio" as s3
   usecase "Vigilar errores\ny tiempos" as s4
-  usecase "Controlar planes\ny cobros" as s5 <<idea>>
+  usecase "Controlar planes\ny cobros" as s5
 }
 
 cliente --> c1
@@ -41,8 +42,10 @@ cliente --> c2
 cliente --> c5
 cliente --> c6
 cliente --> c8
+cliente --> c9
 c5 ..> c3 : <<include>>
 c6 ..> c3 : <<include>>
+c9 ..> c3 : <<include>>
 c4 ..> c3 : <<extend>>
 c7 ..> c6 : <<extend>>
 

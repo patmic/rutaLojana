@@ -66,7 +66,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
   const path = url.pathname;
-  if (/^\/(panel|monitoreo)(\/|$)/.test(path) || /^\/assets\/(panel|monitoreo)\//.test(path))
+  if (/^\/(admin|panel|monitoreo)(\/|$)/.test(path) || /^\/assets\/(panel|monitoreo)\//.test(path))
     return;
   if (path.startsWith("/api/media/files/")) {
     e.respondWith(fromCache(PHOTOS, request, MAX_PHOTOS));

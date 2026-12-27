@@ -7,6 +7,7 @@ import {
   TextField,
   toast,
   useAction,
+  useReadOnly,
 } from "@localidad/design-system";
 import { fontOptions, loadFonts, templates } from "@localidad/theme-templates";
 import { useEffect, useState, type FormEvent } from "react";
@@ -39,6 +40,7 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
   const [theme, setTheme] = useState<Theme>(tenant.theme);
   const [hero, setHero] = useState(tenant.content.hero);
   const { busy, error, run } = useAction();
+  const readOnly = useReadOnly();
   useEffect(() => loadFonts(theme), [theme]);
 
   const change = (next: Partial<Theme>) => setTheme((t) => ({ ...t, ...next }));
@@ -110,6 +112,7 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
                     key={t.template_id}
                     type="button"
                     aria-pressed={on}
+                    disabled={readOnly}
                     onClick={() => change(s)}
                     className={cx(
                       "overflow-hidden rounded-control border-2 text-left transition-transform duration-150 ease-ui active:scale-[0.97]",
@@ -138,6 +141,7 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
                   {colorLabels[key]}
                   <input
                     type="color"
+                    disabled={readOnly}
                     value={c[key]}
                     onChange={(e) => setColor(key, e.target.value.toUpperCase())}
                     className="h-11 w-full cursor-pointer rounded-control border border-line bg-surface p-1"

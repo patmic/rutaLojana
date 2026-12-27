@@ -6,16 +6,17 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-`feat/rutas-y-negocio`: las rutas a pie en el mapa, los niveles de premios y la portada nueva de cada negocio.
+`feat/rutas-y-negocio`: las rutas de la bitácora en el mapa, los 46 negocios y la página nueva de cada uno. Ya une
+el acceso rápido, los perfiles y el negocio suspendido en solo lectura que papá subió a `main`.
 
 ## Siguiente
 
 | Qué | Quién | Listo cuando |
 | --- | --- | --- |
 | Poner el repositorio privado | Papá | GitHub lo muestra como privado; entonces entran los datos reales de las webs |
-| Revisar lo que entró a `main` el 2026-12-27 | Papá | Tiene comentarios o el visto bueno |
+| Probar la versión unida con la [guía](../design/02-guia-de-uso-y-pruebas.md) | Papá | Tiene comentarios o el visto bueno |
 | Conectar las webs con la app | Los dos | La web de un negocio usa los datos de la app y la abre para pedir |
-| Cuenta del superAdmin y correo que envía los códigos | Los dos | `desplegar.sh --cuentas` corrido en el servidor; llega un código real |
+| Comprobar el correo que envía los códigos | Michael | Llega un código real desde el servidor |
 | Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
 | Probar en celulares reales | Michael | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
@@ -25,8 +26,8 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 - **Cuenta única.** El cliente entra una vez y sirve en toda la ruta. Puede corregir sus datos o borrar su cuenta.
 - **Rutas.** El mapa dibuja la ruta elegida, con sus paradas en orden, y la camina al pasar las fichas. Son datos:
   el superAdmin las cambia con `PUT /api/routes`, y un negocio suspendido sale solo de su ruta.
-- **Página del negocio.** Cuatro secciones iguales en todos: Inicio, Carta, Reservar y Premios. Cambian colores,
-  letra, fotos y dibujos.
+- **Página del negocio.** Tres secciones iguales en todos: Carta, Reservar y Premios. La portada lleva directo a la
+  carta, y el código del cliente sale con un toque. Cambian colores, letra, fotos y dibujos.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
@@ -35,8 +36,13 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
   clientes con bloqueo y resultados.
 - **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra.
 - **Servidor.** Una sola dirección, despliegue en un comando y respaldos. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
-  Hay una instalación de prueba en línea desde el 2026-12-27, con los seis negocios ficticios. No aparece en
-  buscadores, y nadie puede entrar todavía: falta la cuenta del superAdmin y el correo. La dirección la tiene Michael.
+  Hay una instalación de prueba en línea desde el 2026-12-27, con los 46 negocios de la bitácora como demostración:
+  sus premios, niveles y mesas son de ejemplo. No aparece en buscadores. La cuenta del superAdmin ya existe; falta
+  comprobar que lleguen los códigos por correo. La dirección la tiene Michael.
+- **Acceso rápido.** En desarrollo, el panel y el monitoreo se abren con un toque por perfil.
+- **Ingreso `admin` por perfiles.** Despachos lleva el pedido de principio a fin; Gerente personaliza el negocio. Al
+  superAdmin no se le mira el perfil. La dirección es `/admin`, y `/panel` lleva ahí.
+- **Negocio suspendido o de baja.** Su gerente entra y consulta; la API y el panel no lo dejan cambiar nada.
 - **Webs de los negocios.** Están en `webs/`, con su propio panel y su consola. Todavía guardan sus datos aparte y
   piden por WhatsApp: el código está junto, los datos no.
 
@@ -59,5 +65,10 @@ de aplicaciones.
 | Cliente, cocina y caja a la vez, en Chrome a 390 px y 1440 px | Pasa, también sobre las imágenes de producción | PC de Michael, 2026-12-27 |
 | Instalar, actualizar, cambiar cuentas y dominio con `desplegar.sh` | Pasa | PC de Michael y servidor, 2026-12-27 |
 | App en línea con HTTPS: mapa, carta, 3D, mesas en 360 y panel | Abren sin errores en Chrome, a 390 px y 1440 px | Servidor, 2026-12-27 |
+| Versión unida: tipos, unidad, Go, recorrido 19 de 19 y aislamiento en 8 servicios | Pasa | PC de papá, 2026-12-27 |
+| Migrar la base que ya existía, y una recién creada | Pasa, sin perder datos | PC de papá, 2026-12-27 |
+| Pantallas de cliente, administrador, superAdmin, solo lectura y monitoreo, a 375 px y en computadora | Pasa | PC de papá, 2026-12-27 |
+| Perfiles Despachos y Gerente: recorrido 20 de 20, aislamiento, y pantallas a 375 px y en computadora | Pasa | PC de papá, 2026-12-27 |
+| Webs: 49 pruebas de `plataforma` y compilación de `plataforma` y `centro` | Pasa | PC de papá, 2026-12-27 |
 | Correo real con el código | Sin hacer | |
 | Celulares reales | Sin hacer | |

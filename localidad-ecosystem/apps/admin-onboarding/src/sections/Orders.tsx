@@ -3,6 +3,7 @@ import {
   money,
   whatsappUrl,
   type ApiClient,
+  type KitchenStatus,
   type Order,
   type OrderSettings,
   type OrderStatus,
@@ -23,6 +24,7 @@ import {
   toast,
   useAction,
   useAsync,
+  useReadOnly,
 } from "@localidad/design-system";
 import { Banknote, CreditCard, MessageCircle, Plus, QrCode, Settings2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -64,6 +66,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
     }
   }, [client]);
   const [tab, setTab] = useState<"open" | "done">("open");
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState<"new" | "settings">();
   const manager = ctx.user.role !== "tenant_staff";
 
@@ -71,6 +74,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
   if (!orders.data) return <Skeleton className="h-60" />;
   const current = orders.data.filter(isOpen);
   const done = orders.data.filter((o) => !isOpen(o));
+  const dispatch = ctx.user.job === "despacho";
   const card = (o: Order) => (
     <OrderCard
       key={o.order_id}
@@ -78,6 +82,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
       client={client}
       business={tenant.display_name}
       hasQr={!!qr.data}
+      cooks={dispatch}
       onChange={orders.reload}
     />
   );
@@ -87,7 +92,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
         actions={
           <>
             {manager && (
-              <Button variant="secondary" onClick={() => setOpen("settings")}>
+              <Button safe variant="secondary" onClick={() => setOpen("settings")}>
                 <Settings2 aria-hidden="true" className="size-5" /> Cobro y opciones
               </Button>
             )}
@@ -99,7 +104,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
       >
         Pedidos
       </Title>
-      {qr.data === null && manager && (
+      {qr.data === null && manager && !readOnly && (
         <Notice tone="warn">
           Falta tu QR de cobro. Mientras tanto puedes cobrar en efectivo o tarjeta.{" "}
           <button
@@ -185,12 +190,15 @@ function OrderCard({
   client,
   business,
   hasQr,
+  cooks,
   onChange,
 }: {
   order: Order;
   client: ApiClient;
   business: string;
   hasQr: boolean;
+  /** Quien despacha también marca los pasos de la cocina desde el pedido. */
+  cooks: boolean;
   onChange: () => Promise<void>;
 }) {
   const { busy, error, run } = useAction();
@@ -204,9 +212,9 @@ function OrderCard({
       setCancelling(false);
       await onChange();
     });
-  const deliver = () =>
+  const cook = (kitchen_status: KitchenStatus) =>
     void run(async () => {
-      await client.put("/api/orders/{id}/kitchen", { kitchen_status: "delivered" }, { params });
+      await client.put("/api/orders/{id}/kitchen", { kitchen_status }, { params });
       await onChange();
     });
   const paid = o.status === "paid";
@@ -273,8 +281,18 @@ function OrderCard({
               Confirmar y enviar a cocina
             </Button>
           )}
+          {cooks && o.status !== "pending" && o.kitchen_status === "queued" && (
+            <Button busy={busy} onClick={() => cook("preparing")}>
+              Empezar a preparar
+            </Button>
+          )}
+          {cooks && o.kitchen_status === "preparing" && (
+            <Button busy={busy} onClick={() => cook("ready")}>
+              Está listo
+            </Button>
+          )}
           {o.kitchen_status === "ready" && (
-            <Button busy={busy} onClick={deliver}>
+            <Button busy={busy} onClick={() => cook("delivered")}>
               Entregado
             </Button>
           )}
@@ -447,6 +465,7 @@ function PaymentQr({
   current: Blob | null;
   onChange: () => Promise<void>;
 }) {
+  const readOnly = useReadOnly();
   const [url, setUrl] = useState<string>();
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
@@ -477,26 +496,30 @@ function PaymentQr({
         />
       )}
       {error && <Notice tone="bad">{error}</Notice>}
-      <label
-        className={buttonClass(
-          "primary",
-          "md",
-          "cursor-pointer justify-self-start has-focus-visible:outline-3",
-        )}
-      >
-        {busy ? "Subiendo…" : current ? "Cambiar QR" : "Subir QR"}
-        <input
-          type="file"
-          accept="image/png,image/jpeg"
-          className="sr-only"
-          disabled={busy}
-          onChange={(e) => {
-            upload(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-      </label>
-      <p className="text-sm text-muted">PNG o JPG, hasta 1 MB.</p>
+      {!readOnly && (
+        <>
+          <label
+            className={buttonClass(
+              "primary",
+              "md",
+              "cursor-pointer justify-self-start has-focus-visible:outline-3",
+            )}
+          >
+            {busy ? "Subiendo…" : current ? "Cambiar QR" : "Subir QR"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                upload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <p className="text-sm text-muted">PNG o JPG, hasta 1 MB.</p>
+        </>
+      )}
     </Panel>
   );
 }

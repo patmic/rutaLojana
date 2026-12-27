@@ -149,8 +149,26 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Entrada del superAdmin y de los administradores de negocio */
+    /** Entrada del superAdmin, del gerente y del equipo de un negocio */
     post: operations["login"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/demo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Perfiles de acceso rápido; vacío fuera del modo de demostración */
+    get: operations["demoProfiles"];
+    put?: never;
+    /** Entrada sin contraseña a un perfil de demostración */
+    post: operations["demoLogin"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1814,6 +1832,16 @@ export interface components {
     LoginInput: {
       email: string;
       password: string;
+      /** @description Perfil elegido al entrar. Un gerente puede entrar como despacho; el equipo no puede entrar como gerente */
+      profile?: components["schemas"]["AccessProfile"];
+    };
+    /** @enum {string} */
+    AccessProfile: "despacho" | "gerente";
+    DemoProfile: {
+      email: string;
+      /** @enum {string} */
+      role: "superadmin" | "tenant_admin" | "tenant_staff";
+      business: string;
     };
     EmailInput: {
       email: string;
@@ -2250,7 +2278,7 @@ export interface components {
       | "directions"
       | "whatsapp";
     /** @enum {string} */
-    StaffJob: "salon" | "cocina";
+    StaffJob: "despacho" | "salon" | "cocina";
     /** @enum {string} */
     BillingState: "sin_plan" | "al_dia" | "por_vencer" | "vencida";
     /** @enum {string} */
@@ -2918,6 +2946,52 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["LoginInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  demoProfiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DemoProfile"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  demoLogin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmailInput"];
       };
     };
     responses: {

@@ -10,11 +10,12 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"localidad/backend/shared/auth"
 	"localidad/backend/shared/db"
 	"localidad/backend/shared/httpx"
 )
 
-// staffMember atiende el negocio desde el salón o la cocina. Lo administra el
+// staffMember atiende el negocio desde despacho, salón o cocina. Lo administra el
 // dueño, sin pasar por el superAdmin.
 type staffMember struct {
 	UserID    string    `json:"user_id" db:"user_id"`
@@ -32,8 +33,8 @@ func validStaff(name *string, job string) error {
 	if *name == "" || len(*name) > 80 {
 		return httpx.Invalid("Escribe el nombre de la persona.")
 	}
-	if !slices.Contains([]string{"salon", "cocina"}, job) {
-		return httpx.Invalid("El puesto debe ser salón o cocina.")
+	if !slices.Contains([]string{auth.Dispatch, auth.Floor, auth.Kitchen}, job) {
+		return httpx.Invalid("El puesto debe ser despacho, salón o cocina.")
 	}
 	return nil
 }

@@ -6,8 +6,8 @@ type Saved = Session & { expires: number };
 
 const KEY = "rl:cliente";
 const DAY = 24 * 60 * 60 * 1000;
-/** Con menos de esto por delante, la sesión se renueva sola mientras se usa. */
-const RENEW_BEFORE = 15 * DAY;
+/** Cada visita, una vez al día, vuelve a contar el plazo desde cero. */
+const RENEW_AFTER = DAY;
 
 const save = (s: Session): Saved => {
   const saved = { ...s, expires: Date.now() + (s.expires_in - 60) * 1000 };
@@ -75,7 +75,8 @@ export class Account extends Store {
       this.signOut();
       return null;
     }
-    if (this.customer.expires - Date.now() < RENEW_BEFORE) void this.renew();
+    if (this.customer.expires - Date.now() < this.customer.expires_in * 1000 - RENEW_AFTER)
+      void this.renew();
     return this.customer.access_token;
   }
 

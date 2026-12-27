@@ -11,9 +11,12 @@ export interface Point {
 /** Marca un punto tocando el mapa o arrastrando el marcador. */
 export function PointPicker({
   value,
+  disabled = false,
   onChange,
 }: {
   value: Point | null;
+  /** Muestra el punto sin dejar moverlo. */
+  disabled?: boolean;
   onChange: (point: Point) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -22,6 +25,8 @@ export function PointPicker({
   const [failed, setFailed] = useState(false);
   const change = useRef(onChange);
   change.current = onChange;
+  const locked = useRef(disabled);
+  locked.current = disabled;
 
   useEffect(() => {
     let m: MapInstance;
@@ -37,13 +42,14 @@ export function PointPicker({
       new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }),
       "top-right",
     );
-    const pin = new maplibregl.Marker({ color: "#c2410c", draggable: true });
+    const pin = new maplibregl.Marker({ color: "#c2410c", draggable: !disabled });
     const send = () => {
       const { lng, lat } = pin.getLngLat();
       change.current({ latitude: round(lat), longitude: round(lng) });
     };
     pin.on("dragend", send);
     m.on("click", (e) => {
+      if (locked.current) return;
       pin.setLngLat(e.lngLat);
       send();
     });
@@ -53,6 +59,10 @@ export function PointPicker({
       m.remove();
     };
   }, []);
+
+  useEffect(() => {
+    marker.current?.setDraggable(!disabled);
+  }, [disabled]);
 
   const lat = value?.latitude;
   const lng = value?.longitude;

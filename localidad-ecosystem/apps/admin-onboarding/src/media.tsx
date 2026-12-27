@@ -17,6 +17,7 @@ import {
   Spinner,
   useAction,
   useAsync,
+  useReadOnly,
 } from "@localidad/design-system";
 import { Box, ImagePlus, Rotate3d } from "lucide-react";
 import { useState } from "react";
@@ -75,6 +76,7 @@ export function MediaField({
   const [picking, setPicking] = useState(false);
   const { busy, error, run } = useAction();
   const { accept, add, help } = kinds[kind];
+  const readOnly = useReadOnly();
   const upload = (file?: File) => {
     if (!file) return;
     void run(async () => {
@@ -90,26 +92,28 @@ export function MediaField({
       <div className="flex flex-wrap items-center gap-3">
         <Preview url={value} kind={kind} />
         <div className="flex flex-wrap gap-2">
-          <label
-            className={buttonClass(
-              "secondary",
-              "sm",
-              "cursor-pointer has-focus-visible:outline-3 has-disabled:opacity-60",
-            )}
-          >
-            {busy ? <Spinner /> : <ImagePlus aria-hidden="true" className="size-5" />}
-            {busy ? "Subiendo…" : value ? "Cambiar" : add}
-            <input
-              type="file"
-              accept={accept}
-              className="sr-only"
-              disabled={busy}
-              onChange={(e) => {
-                upload(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          {!readOnly && (
+            <label
+              className={buttonClass(
+                "secondary",
+                "sm",
+                "cursor-pointer has-focus-visible:outline-3 has-disabled:opacity-60",
+              )}
+            >
+              {busy ? <Spinner /> : <ImagePlus aria-hidden="true" className="size-5" />}
+              {busy ? "Subiendo…" : value ? "Cambiar" : add}
+              <input
+                type="file"
+                accept={accept}
+                className="sr-only"
+                disabled={busy}
+                onChange={(e) => {
+                  upload(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => setPicking(true)}>
             Ya subidas
           </Button>

@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useId,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -17,7 +19,15 @@ const variants = {
   danger: "bg-red-700 text-white hover:bg-red-800",
 };
 
+const ReadOnlyContext = createContext(false);
+
+/** Dentro, los campos se ven pero no se editan y los botones de acción no aparecen. */
+export const ReadOnly = ReadOnlyContext.Provider;
+export const useReadOnly = () => useContext(ReadOnlyContext);
+
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** No cambia datos: se muestra también en modo de solo lectura. */
+  safe?: boolean;
   variant?: keyof typeof variants;
   size?: "md" | "sm";
   busy?: boolean;
@@ -38,6 +48,7 @@ export function buttonClass(
 }
 
 export function Button({
+  safe,
   variant,
   size,
   busy,
@@ -47,6 +58,7 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps) {
+  if (useReadOnly() && !safe) return null;
   return (
     <button
       type={type}
@@ -110,10 +122,17 @@ export function TextField({
   className,
   ...rest
 }: Labeled & InputHTMLAttributes<HTMLInputElement>) {
+  const readOnly = useReadOnly();
   return (
     <Field label={label} hint={hint} className={fieldClass}>
       {(id, hintId) => (
-        <input id={id} aria-describedby={hintId} className={cx(control, className)} {...rest} />
+        <input
+          id={id}
+          aria-describedby={hintId}
+          className={cx(control, className)}
+          {...rest}
+          disabled={(readOnly && rest.type !== "search") || rest.disabled}
+        />
       )}
     </Field>
   );
@@ -126,6 +145,7 @@ export function TextArea({
   className,
   ...rest
 }: Labeled & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const readOnly = useReadOnly();
   return (
     <Field label={label} hint={hint} className={fieldClass}>
       {(id, hintId) => (
@@ -135,6 +155,7 @@ export function TextArea({
           rows={3}
           className={cx(control, className)}
           {...rest}
+          disabled={readOnly || rest.disabled}
         />
       )}
     </Field>
@@ -149,10 +170,17 @@ export function SelectField({
   children,
   ...rest
 }: Labeled & SelectHTMLAttributes<HTMLSelectElement>) {
+  const readOnly = useReadOnly();
   return (
     <Field label={label} hint={hint} className={fieldClass}>
       {(id, hintId) => (
-        <select id={id} aria-describedby={hintId} className={cx(control, className)} {...rest}>
+        <select
+          id={id}
+          aria-describedby={hintId}
+          className={cx(control, className)}
+          {...rest}
+          disabled={readOnly || rest.disabled}
+        >
           {children}
         </select>
       )}
@@ -171,6 +199,7 @@ export function Switch({
   onChange: (v: boolean) => void;
   disabled?: boolean;
 }) {
+  const readOnly = useReadOnly();
   return (
     <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
       <span className="font-medium">{label}</span>
@@ -179,7 +208,7 @@ export function Switch({
         role="switch"
         className="peer sr-only"
         checked={checked}
-        disabled={disabled}
+        disabled={readOnly || disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
       <span

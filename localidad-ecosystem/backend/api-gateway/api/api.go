@@ -67,6 +67,7 @@ func (g *Gateway) Routes(r chi.Router) {
 	r.Handle("/api/auth/visitor", tenantAuth)
 	login := g.limit(g.cfg.LoginPerMinute)
 	r.With(login).Handle("/api/auth/login", tenantAuth)
+	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/demo", tenantAuth)
 	r.With(login).Handle("/api/auth/password", tenantAuth)
 	r.Handle("/api/auth/refresh", tenantAuth)
 	// Más holgado: los clientes de un local comparten la IP de su wifi, y cada
@@ -220,7 +221,8 @@ func (g *Gateway) telemetryTenant(next http.Handler) http.Handler {
 }
 
 // activeAccount corta de inmediato el acceso a un negocio suspendido o dado de
-// baja, aunque el token todavía no haya vencido.
+// baja, aunque el token todavía no haya vencido. Su administrador puede consultar,
+// pero no cambiar nada.
 func (g *Gateway) activeAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c := auth.From(r.Context())
@@ -234,7 +236,12 @@ func (g *Gateway) activeAccount(next http.Handler) http.Handler {
 				httpx.WriteError(w, r, err)
 				return
 			}
-			if info.Status != "active" {
+			if info.Status != "active" && c.Role == auth.TenantAdmin {
+				if r.Method != http.MethodGet && r.Method != http.MethodHead {
+					httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "tenant_read_only", "Tu negocio no está activo. Puedes consultar, pero no hacer cambios."))
+					return
+				}
+			} else if info.Status != "active" {
 				httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "tenant_unavailable", "Este negocio no está disponible por ahora."))
 				return
 			}

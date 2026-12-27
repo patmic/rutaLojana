@@ -1,7 +1,7 @@
 # Diagramas de Ruta Lojana
 
 Salen de 7 páginas de bocetos a mano. Están agrupados por tema, porque cada tema aparece repartido
-en varias páginas. **Verde:** ya existe en el código de `rutaLojana` (revisado el 2026-12-26).
+en varias páginas. **Verde:** ya existe en el código de `rutaLojana` (revisado el 2026-12-27).
 **Amarillo:** solo está en los bocetos.
 
 | Diagrama | Qué muestra | Bocetos |
@@ -18,17 +18,18 @@ en varias páginas. **Verde:** ya existe en el código de `rutaLojana` (revisado
 
 `_estilo.iuml` guarda los colores y la leyenda. Para verlos en VS Code: extensión PlantUML, `Alt+D`.
 
-## Qué cubre cada proyecto
+## Qué cubre cada vista
 
-| Idea del boceto | `rutaLojana` | Webs (esta rama) |
+| Idea del boceto | App (`localidad-ecosystem/`) | Webs (`webs/`) |
 | --- | --- | --- |
 | Portal con mapa de todos los negocios | Sí | No |
-| Pedidos | Con cuenta y cobro por QR | Sin cuenta, por WhatsApp |
-| Reservas | Por turnos y cupos | Solo por WhatsApp |
-| Pantalla de pedidos para el personal | Dentro del panel | Página para meseros |
-| Platos en 3D y recorrido 360° | No | Sí |
-| Planes y cobros de la suscripción | No | Sí, en la consola de agencia |
-| Plano 3D de mesas, pantalla de cocina, app instalable | No | No |
+| Pedidos | Con cuenta, cocina y cobro por QR | Sin cuenta, por WhatsApp |
+| Reservas | Por turnos y cupos, con mesa | Solo por WhatsApp |
+| Pantalla de pedidos para el personal | Dentro del panel, por puesto | Página para meseros |
+| Platos en 3D y recorrido 360° | Sí | Sí |
+| Planes y cobros de la suscripción | Sí, en el panel del superAdmin | Sí, en la consola de agencia |
+| App instalable | Sí | No |
+| Calificar la atención, bitácora del dueño | No | No |
 
 ## Por confirmar
 

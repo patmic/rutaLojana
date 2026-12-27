@@ -22,6 +22,7 @@ import {
   toast,
   useAction,
   useAsync,
+  useReadOnly,
 } from "@localidad/design-system";
 import { CircleCheck, Plus } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
@@ -32,7 +33,8 @@ import { dateTime, DeleteButton, Panel, Title } from "../shared";
 const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`);
 
 export function Loyalty({ client, ctx }: LiveProps) {
-  const [tab, setTab] = useState<"code" | "rules" | "members">("code");
+  const readOnly = useReadOnly();
+  const [tab, setTab] = useState<"code" | "rules" | "members">(readOnly ? "members" : "code");
   const manager = ctx.user.role !== "tenant_staff";
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -42,7 +44,7 @@ export function Loyalty({ client, ctx }: LiveProps) {
         value={tab}
         onChange={setTab}
         tabs={[
-          { key: "code", label: "Leer código" },
+          ...(readOnly ? [] : ([{ key: "code", label: "Leer código" }] as const)),
           { key: "members", label: "Clientes" },
           ...(manager ? ([{ key: "rules", label: "Premios y reglas" }] as const) : []),
         ]}
@@ -365,6 +367,7 @@ function Rules({ client }: { client: ApiClient }) {
 function RulesForm({ client, value }: { client: ApiClient; value: LoyaltySettings }) {
   const [f, setF] = useState(value);
   const { busy, error, run } = useAction();
+  const readOnly = useReadOnly();
   const byAmount = f.earn_rule === "amount";
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -437,6 +440,7 @@ function RulesForm({ client, value }: { client: ApiClient; value: LoyaltySetting
                 <input
                   type="radio"
                   name="icono"
+                  disabled={readOnly}
                   className="sr-only"
                   checked={f.icon === icon}
                   onChange={() => setF({ ...f, icon })}

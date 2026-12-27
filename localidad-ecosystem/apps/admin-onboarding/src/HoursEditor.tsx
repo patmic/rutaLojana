@@ -1,5 +1,5 @@
 import { dayNames, type OpeningHours } from "@localidad/api-sdk";
-import { Button, Switch } from "@localidad/design-system";
+import { Button, Switch, useReadOnly } from "@localidad/design-system";
 import { Plus, X } from "lucide-react";
 
 /** Horario por día, con uno o varios tramos para quien cierra al mediodía. */
@@ -10,6 +10,7 @@ export function HoursEditor({
   value: OpeningHours;
   onChange: (hours: OpeningHours) => void;
 }) {
+  const readOnly = useReadOnly();
   const set = (day: string, ranges: string[][]) => {
     const { [day]: _, ...rest } = value;
     onChange(ranges.length ? { ...rest, [day]: ranges } : rest);
@@ -42,6 +43,7 @@ export function HoursEditor({
                       <input
                         type="time"
                         required
+                        disabled={readOnly}
                         aria-label={`${name}, abre`}
                         value={r[0]}
                         onChange={(e) => change(n, 0, e.target.value)}
@@ -51,12 +53,13 @@ export function HoursEditor({
                       <input
                         type="time"
                         required
+                        disabled={readOnly}
                         aria-label={`${name}, cierra`}
                         value={r[1]}
                         onChange={(e) => change(n, 1, e.target.value)}
                         className={box}
                       />
-                      {ranges.length > 1 && (
+                      {ranges.length > 1 && !readOnly && (
                         <button
                           type="button"
                           aria-label={`Quitar el tramo de ${r[0]} a ${r[1]} del ${name.toLowerCase()}`}

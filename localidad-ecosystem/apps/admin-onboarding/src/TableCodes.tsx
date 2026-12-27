@@ -42,7 +42,7 @@ export function TableCodes({
         Al escanear el de una mesa, el pedido llega con su número. Imprime la hoja, recorta y
         pégalos.
       </p>
-      <Button className="justify-self-start" onClick={() => print()}>
+      <Button safe className="justify-self-start" onClick={() => print()}>
         <Printer aria-hidden="true" className="size-5" /> Imprimir {cards.length} letreros
       </Button>
       {sheet}

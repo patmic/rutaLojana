@@ -1,5 +1,5 @@
 import { cx, Sheet } from "@localidad/design-system";
-import type { AdminContext } from "@localidad/site-kit/admin";
+import { profileName, type AdminContext } from "@localidad/site-kit/admin";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -59,6 +59,7 @@ export function Layout({
         </nav>
         <div className="mt-auto grid gap-1 pt-4">
           <p className="truncate px-3 text-sm text-muted" title={ctx.user.email}>
+            <strong className="block text-ink">{profileName(ctx.user)}</strong>
             {ctx.user.name || ctx.user.email}
           </p>
           <SignOut ctx={ctx} />
@@ -67,7 +68,12 @@ export function Layout({
 
       <div className="min-w-0">
         <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 lg:hidden">
-          <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold">{title}</p>
+          <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold leading-tight">
+            {title}
+            <span className="block font-sans text-sm font-normal text-muted">
+              {profileName(ctx.user)}
+            </span>
+          </p>
           {top}
         </header>
         <main className="mx-auto max-w-6xl p-4 pb-28 lg:px-8 lg:py-8">{children}</main>

@@ -69,7 +69,7 @@ export function Spaces({
           <Plus aria-hidden="true" className="size-5" /> Agregar zona
         </Button>
         {list.some((a) => a.tables.length > 0) && (
-          <Button variant="secondary" onClick={() => setEditing({ kind: "codes" })}>
+          <Button safe variant="secondary" onClick={() => setEditing({ kind: "codes" })}>
             <QrCode aria-hidden="true" className="size-5" /> QR para las mesas
           </Button>
         )}

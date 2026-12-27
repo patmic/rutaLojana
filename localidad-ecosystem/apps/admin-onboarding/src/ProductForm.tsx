@@ -8,6 +8,7 @@ import {
   TextField,
   toast,
   useAction,
+  useReadOnly,
 } from "@localidad/design-system";
 import { Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -206,6 +207,7 @@ function OptionsEditor({
 }) {
   const set = (i: number, o: Partial<ProductOption>) =>
     onChange(value.map((x, k) => (k === i ? { ...x, ...o } : x)));
+  const readOnly = useReadOnly();
   const remove = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/5";
   return (
     <fieldset className="grid gap-3">
@@ -226,6 +228,7 @@ function OptionsEditor({
               type="button"
               aria-label={`Quitar la pregunta ${o.name}`}
               className={remove}
+              disabled={readOnly}
               onClick={() => onChange(value.filter((_, k) => k !== i))}
             >
               <X aria-hidden="true" className="size-5" />
@@ -261,7 +264,7 @@ function OptionsEditor({
                   type="button"
                   aria-label={`Quitar la respuesta ${c.name}`}
                   className={remove}
-                  disabled={o.choices.length === 1}
+                  disabled={readOnly || o.choices.length === 1}
                   onClick={() => set(i, { choices: o.choices.filter((_, k) => k !== j) })}
                 >
                   <X aria-hidden="true" className="size-5" />

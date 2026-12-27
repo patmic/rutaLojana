@@ -123,7 +123,7 @@ const accountCols = `customer_id::text, email, name, phone, created_at`
 func (a *API) customerSession(c customerAccount) (tokenResponse, error) {
 	claims := auth.Claims{Role: auth.Customer, Email: c.Email, Name: c.Name, Phone: c.Phone}
 	claims.Subject = c.ID
-	return a.issue(claims, time.Duration(config.Int("CUSTOMER_SESSION_DAYS", 30))*24*time.Hour)
+	return a.issue(claims, time.Duration(config.Int("CUSTOMER_SESSION_DAYS", 365))*24*time.Hour)
 }
 
 func validPerson(name, phone string) bool {

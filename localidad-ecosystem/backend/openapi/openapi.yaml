@@ -140,12 +140,39 @@ paths:
     post:
       tags: [Cuentas]
       operationId: login
-      summary: "Entrada del superAdmin y de los administradores de negocio"
+      summary: "Entrada del superAdmin, del gerente y del equipo de un negocio"
       security: []
       requestBody:
         required: true
         content:
           application/json: { schema: { $ref: "#/components/schemas/LoginInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/demo:
+    get:
+      tags: [Cuentas]
+      operationId: demoProfiles
+      summary: "Perfiles de acceso rápido; vacío fuera del modo de demostración"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/DemoProfile" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Cuentas]
+      operationId: demoLogin
+      summary: "Entrada sin contraseña a un perfil de demostración"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/EmailInput" } }
       responses:
         "200":
           description: Correcto
@@ -1903,6 +1930,17 @@ components:
       properties:
         email: { type: string }
         password: { type: string }
+        profile:
+          description: "Perfil elegido al entrar. Un gerente puede entrar como despacho; el equipo no puede entrar como gerente"
+          $ref: "#/components/schemas/AccessProfile"
+    AccessProfile: { type: string, enum: [despacho, gerente] }
+    DemoProfile:
+      type: object
+      required: [email, role, business]
+      properties:
+        email: { type: string }
+        role: { type: string, enum: [superadmin, tenant_admin, tenant_staff] }
+        business: { type: string }
     EmailInput:
       type: object
       required: [email]
@@ -2368,7 +2406,7 @@ components:
         vitals: { type: array, items: { $ref: "#/components/schemas/MonitoringVital" } }
         events: { type: array, items: { $ref: "#/components/schemas/MonitoringEvent" } }
     DemandKind: { type: string, enum: [visit, product, cart, search, search_empty, reserve, loyalty, directions, whatsapp] }
-    StaffJob: { type: string, enum: [salon, cocina] }
+    StaffJob: { type: string, enum: [despacho, salon, cocina] }
     BillingState: { type: string, enum: [sin_plan, al_dia, por_vencer, vencida] }
     PaymentConcept: { type: string, enum: [setup, month] }
     SubscriptionMethod: { type: string, enum: [cash, transfer, qr, other] }

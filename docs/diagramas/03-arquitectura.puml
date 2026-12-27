@@ -10,6 +10,7 @@ package "Frontend" {
     component "Promos\n(mfe-promos)" as mpro
     component "Reservas\n(mfe-reservations)" as mres
     component "Pedidos\n(mfe-orders)" as mped
+    component "Premios\n(mfe-loyalty)" as mloy
   }
   component "Administración\n(admin-onboarding)" as adm
   component "Monitoreo\n(admin-monitoring)" as mon
@@ -23,6 +24,8 @@ package "Backend: servicios del núcleo" {
   component "Promos\n(promos)" as spro
   component "Reservas\n(reservations)" as sres
   component "Pedidos\n(orders)" as sped
+  component "Premios\n(loyalty)" as sloy
+  component "Fotos, 3D y 360\n(media)" as smed
   component "Observabilidad\n(observability)" as sobs
 }
 
@@ -32,6 +35,7 @@ shell --> mcat
 shell --> mpro
 shell --> mres
 shell --> mped
+shell --> mloy
 
 portal --> api
 shell --> api
@@ -39,6 +43,7 @@ mcat --> api
 mpro --> api
 mres --> api
 mped --> api
+mloy --> api
 adm --> api
 mon --> api
 
@@ -47,6 +52,8 @@ api --> scat
 api --> spro
 api --> sres
 api --> sped
+api --> sloy
+api --> smed
 api --> sobs
 
 sten --> db
@@ -54,6 +61,8 @@ scat --> db
 spro --> db
 sres --> db
 sped --> db
+sloy --> db
+smed --> db
 sobs --> db
 
 note right of shell

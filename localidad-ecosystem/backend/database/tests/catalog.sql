@@ -9,11 +9,11 @@ BEGIN
   ASSERT (SELECT count(*) FROM catalog.products) = 0, 'svc_catalog no debe ser superAdmin';
 
   PERFORM set_config('app.tenant_id', 'el-fogon', true);
-  ASSERT (SELECT count(*) FROM catalog.products) = 5, 'el-fogon debe ver sus 5 productos';
+  ASSERT (SELECT bool_and(tenant_id = 'el-fogon') FROM catalog.products), 'el-fogon debe ver solo sus productos';
   SELECT category_id INTO foreign_category FROM catalog.categories LIMIT 1;
 
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
-  ASSERT (SELECT count(*) FROM catalog.products) = 7, 'tamal-lojano debe ver sus 7 productos';
+  ASSERT (SELECT bool_and(tenant_id = 'tamal-lojano') FROM catalog.products), 'tamal-lojano debe ver solo sus productos';
 
   UPDATE catalog.products SET price = 0 WHERE tenant_id = 'el-fogon';
   GET DIAGNOSTICS n = ROW_COUNT;

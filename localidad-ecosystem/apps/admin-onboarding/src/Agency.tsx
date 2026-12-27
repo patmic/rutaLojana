@@ -20,7 +20,7 @@ const pages: Omit<NavItem, "group">[] = [
 /** Panel de Ruta Lojana: todos los negocios, sus cobros y lo que busca la gente. */
 export function Agency({ ctx, page }: { ctx: AdminContext; page?: string }) {
   useEffect(() => {
-    document.title = "Ruta Lojana | Panel";
+    document.title = "Ruta Lojana | admin";
   }, []);
   const nav: NavItem[] = [
     ...pages.map((p) => ({ ...p, group: "" })),

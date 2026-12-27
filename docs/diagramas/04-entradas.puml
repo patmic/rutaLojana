@@ -7,8 +7,8 @@ actor "Cliente" as cliente
 
 rectangle "Portal Ruta Lojana\n(www.rutalojana…)" as portal
 rectangle "Dominio propio del negocio\n(boceto: www.TL…)" as dominio
-rectangle "Código QR en el local\nleído con la cámara" as qr <<idea>>
-rectangle "Ícono en el teléfono\n(app instalable, PWA)" as icono <<idea>>
+rectangle "Código QR en el local\nleído con la cámara" as qr
+rectangle "Ícono en el teléfono\n(app instalable, PWA)" as icono
 
 rectangle "Resolver el negocio\nsegún la dirección" as resolver
 rectangle "Web del negocio" as web

@@ -52,6 +52,8 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/public/site", httpx.Handler(a.publicSite))
 	r.Method("GET", "/api/public/preview", httpx.Handler(a.preview))
 	r.Method("POST", "/api/auth/login", httpx.Handler(a.login))
+	r.Method("GET", "/api/auth/demo", httpx.Handler(a.demoProfiles))
+	r.Method("POST", "/api/auth/demo", httpx.Handler(a.demoLogin))
 	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
 	r.Method("POST", "/api/auth/customer/code", httpx.Handler(a.sendCode))
 	r.Method("POST", "/api/auth/customer/verify", httpx.Handler(a.verifyCode))
@@ -335,6 +337,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Profile  string `json:"profile"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -352,6 +355,9 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 		if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Password)) != nil {
 			return tokenResponse{}, wrong
 		}
+		if err := applyProfile(&u, in.Profile); err != nil {
+			return tokenResponse{}, err
+		}
 		return a.panelSession(ctx, tx, u)
 	})
 }
@@ -363,8 +369,12 @@ func (a *API) panelSession(ctx context.Context, tx pgx.Tx, u account) (tokenResp
 		c.Job = *u.Job
 	}
 	if u.TenantID != nil {
-		if err := requireActive(ctx, tx, *u.TenantID); err != nil {
-			return tokenResponse{}, err
+		// El administrador también entra si el negocio está suspendido o de baja: el
+		// gateway lo limita entonces a consultar. Su equipo no entra.
+		if c.Role != auth.TenantAdmin {
+			if err := requireActive(ctx, tx, *u.TenantID); err != nil {
+				return tokenResponse{}, err
+			}
 		}
 		info, err := loadAccess(ctx, tx, *u.TenantID)
 		if err != nil {
@@ -389,6 +399,9 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) error {
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
 		u, err := a.ownUser(ctx, tx, r)
 		if err != nil {
+			return tokenResponse{}, err
+		}
+		if err := applyProfile(&u, currentProfile(auth.From(r.Context()))); err != nil {
 			return tokenResponse{}, err
 		}
 		return a.panelSession(ctx, tx, u)
@@ -767,30 +780,38 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
 }
 
 // Bootstrap crea la cuenta del superAdmin y, en modo demostración, un
-// administrador por negocio semilla. No toca cuentas que ya existen.
+// gerente y una cuenta de despacho por negocio semilla. No toca cuentas que ya existen.
 func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPassword string) error {
-	create := func(tx pgx.Tx, tenantID *string, email, password, role string) error {
+	create := func(tx pgx.Tx, tenantID *string, email, password, role string, job *string) error {
 		hash, err := hashPassword(password)
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role)
-			SELECT $1::text, $2, $3, $4 WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM tenancy.tenants WHERE tenant_id = $1::text)
-			ON CONFLICT DO NOTHING`, tenantID, email, hash, role)
+		name := ""
+		if job != nil {
+			name = "Despacho"
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, job, name)
+			SELECT $1::text, $2, $3, $4, $5, $6 WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM tenancy.tenants WHERE tenant_id = $1::text)
+			ON CONFLICT DO NOTHING`, tenantID, email, hash, role, job, name)
 		if err == nil && tag.RowsAffected() > 0 {
 			slog.Info("cuenta creada", "role", role)
 		}
 		return err
 	}
 	return a.db.Tx(ctx, asSuper, func(tx pgx.Tx) error {
-		if err := create(tx, nil, superEmail, superPassword, "superadmin"); err != nil {
+		if err := create(tx, nil, superEmail, superPassword, "superadmin", nil); err != nil {
 			return err
 		}
 		if demoPassword == "" {
 			return nil
 		}
-		for _, id := range []string{"tamal-lojano", "el-fogon"} {
-			if err := create(tx, &id, "admin@"+id+".test", demoPassword, "tenant_admin"); err != nil {
+		dispatch := auth.Dispatch
+		for _, id := range demoTenants {
+			if err := create(tx, &id, demoAdmin(id), demoPassword, "tenant_admin", nil); err != nil {
+				return err
+			}
+			if err := create(tx, &id, demoDispatch(id), demoPassword, "tenant_staff", &dispatch); err != nil {
 				return err
 			}
 		}

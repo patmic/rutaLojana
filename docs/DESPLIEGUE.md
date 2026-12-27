@@ -1,7 +1,7 @@
 # Poner Ruta Lojana en un servidor
 
 Todo entra por una sola dirección. El cliente abre la app en `/`, cada negocio en `/n/su-nombre`, el panel en
-`/panel` y el monitoreo en `/monitoreo`.
+`/admin` y el monitoreo en `/monitoreo`.
 
 ```text
 Internet ─ HTTPS ─ proxy del servidor ─ edge (127.0.0.1:4100) ─ portal, negocios, panel, api-gateway ─ servicios ─ PostgreSQL
@@ -129,7 +129,8 @@ El script ya las escribe. Quien tenga un `.env` anterior debe agregar las dos pr
 | `ACME_EMAIL` | Avisos sobre los certificados, con `--https` | Sin avisos |
 | `TRUSTED_PROXIES` | Redes de los proxies propios, para contar bien a cada persona | Redes privadas de Docker |
 | `MEDIA_QUOTA_MB` | Espacio para archivos de cada negocio | 500 |
-| `CUSTOMER_SESSION_DAYS` | Cuánto dura la sesión del cliente | 30 |
+| `CUSTOMER_SESSION_DAYS` | Cuánto dura la sesión del cliente. Se alarga con cada visita | 365 |
+| `DEMO_QUICK_LOGIN` | Entrar con un toque a las cuentas de demostración. En producción no funciona aunque valga `true` | `false` |
 | `EDGE_PORT` | Puerto de la dirección única | 4100 |
 | `PROXY_NETWORK` | Red de Docker del proxy, si es un contenedor | `edge` queda solo en su red |
 

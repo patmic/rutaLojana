@@ -14,11 +14,12 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { ChefHat, Plus, Utensils } from "lucide-react";
+import { ChefHat, PackageCheck, Plus, Utensils } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Title, type SectionProps } from "../shared";
 
 const jobs: Record<StaffJob, { label: string; hint: string }> = {
+  despacho: { label: "Despacho", hint: "El pedido completo: confirmar, cocina, entrega y cobro" },
   salon: { label: "Salón", hint: "Pedidos, reservas y premios" },
   cocina: { label: "Cocina", hint: "Solo la pantalla de cocina" },
 };
@@ -103,7 +104,7 @@ function StaffForm({
   const [name, setName] = useState(item?.name ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [job, setJob] = useState<StaffJob>(item?.job ?? "salon");
+  const [job, setJob] = useState<StaffJob>(item?.job ?? "despacho");
   const [active, setActive] = useState(item?.is_active ?? true);
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
@@ -139,7 +140,13 @@ function StaffForm({
           label="Qué hace"
           value={job}
           onChange={setJob}
+          columns={1}
           options={[
+            {
+              key: "despacho",
+              ...jobs.despacho,
+              icon: <PackageCheck aria-hidden="true" className="size-6 shrink-0" />,
+            },
             {
               key: "salon",
               ...jobs.salon,

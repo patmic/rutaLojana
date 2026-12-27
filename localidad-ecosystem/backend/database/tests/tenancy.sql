@@ -12,12 +12,12 @@ BEGIN
   -- La cuenta de cliente es única, pero cada negocio ve solo a los suyos.
   PERFORM set_config('app.role', 'superadmin', true);
   WITH c AS (INSERT INTO tenancy.customers (email, name, phone) VALUES
-      ('uno@prueba.test', 'Uno', '+593990000201'), ('dos@prueba.test', 'Dos', '+593990000202') RETURNING customer_id, email)
+      ('uno@rls.test', 'Uno', '+593990000201'), ('dos@rls.test', 'Dos', '+593990000202') RETURNING customer_id, email)
   INSERT INTO tenancy.tenant_customers (tenant_id, customer_id)
-    SELECT CASE email WHEN 'uno@prueba.test' THEN 'tamal-lojano' ELSE 'el-fogon' END, customer_id FROM c;
-  INSERT INTO tenancy.login_codes (email, code_hash, expires_at) VALUES ('uno@prueba.test', 'x', now());
+    SELECT CASE email WHEN 'uno@rls.test' THEN 'tamal-lojano' ELSE 'el-fogon' END, customer_id FROM c;
+  INSERT INTO tenancy.login_codes (email, code_hash, expires_at) VALUES ('uno@rls.test', 'x', now());
   PERFORM set_config('app.role', '', true);
-  ASSERT (SELECT array_agg(name) FROM tenancy.customers WHERE email IN ('uno@prueba.test', 'dos@prueba.test')) = ARRAY['Uno'], 'solo debe ver a sus clientes';
+  ASSERT (SELECT array_agg(name) FROM tenancy.customers WHERE email IN ('uno@rls.test', 'dos@rls.test')) = ARRAY['Uno'], 'solo debe ver a sus clientes';
   ASSERT (SELECT count(*) FROM tenancy.login_codes) = 0, 'un negocio no debe ver códigos';
 
   -- El administrador de un negocio no crea negocios ni cambia el estado del suyo.
