@@ -11,7 +11,7 @@ set -euo pipefail
 HOST=${WEBS_HOST:?set WEBS_HOST=user@server}; KEY=${WEBS_KEY:?set WEBS_KEY=path to the ssh key}
 S=(ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "$HOST")
 G='sudo python3 -I /opt/webs-guardia/guardia.py'
-cd "$(git rev-parse --show-toplevel)"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 case ${1:-} in
   publicar)
     npm --prefix centro run build

@@ -4,8 +4,10 @@
 set -euo pipefail
 KEY=${1:?ssh key}; HOST=${2:?user@host}
 SSH=(ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "$HOST")
-cd "$(git rev-parse --show-toplevel)"
-git archive --format=tar.gz HEAD:plataforma | "${SSH[@]}" '
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# git archive only takes a tree from the top folder, so the tree is resolved here first.
+TREE=$(git rev-parse HEAD:./)
+git -C "$(git rev-parse --show-toplevel)" archive --format=tar.gz "$TREE" | "${SSH[@]}" '
   set -eu
   sudo mkdir -p /opt/webs/next /opt/webs/deploy
   sudo find /opt/webs/next -mindepth 1 -delete
