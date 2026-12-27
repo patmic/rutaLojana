@@ -4,6 +4,7 @@ import {
   buttonClass,
   LoadError,
   Notice,
+  ReadOnly,
   Skeleton,
   Tabs,
   useAsync,
@@ -91,7 +92,10 @@ export function Business({
         )}
       </div>
       {tenant.status !== "active" && (
-        <Notice tone="warn">El sitio no está visible para los clientes.</Notice>
+        <Notice tone="warn">
+          El sitio no está visible para los clientes.
+          {!superadmin && " Puedes consultar tus datos, pero no hacer cambios."}
+        </Notice>
       )}
       <Tabs
         label="Secciones"
@@ -101,7 +105,9 @@ export function Business({
           location.hash = businessHref(tenantId, k);
         }}
       />
-      <current.View ctx={ctx} client={client} tenant={tenant} onTenant={setSaved} />
+      <ReadOnly value={tenant.status !== "active" && !superadmin}>
+        <current.View ctx={ctx} client={client} tenant={tenant} onTenant={setSaved} />
+      </ReadOnly>
     </div>
   );
 }

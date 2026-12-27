@@ -40,9 +40,12 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/public/sites", httpx.Handler(a.publicSites))
 	r.Method("GET", "/api/public/site", httpx.Handler(a.publicSite))
 	r.Method("POST", "/api/auth/login", httpx.Handler(a.login))
+	r.Method("GET", "/api/auth/demo", httpx.Handler(a.demoProfiles))
+	r.Method("POST", "/api/auth/demo", httpx.Handler(a.demoLogin))
 	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
 	r.Method("POST", "/api/auth/customer/code", httpx.Handler(a.sendCode))
 	r.Method("POST", "/api/auth/customer/verify", httpx.Handler(a.verifyCode))
+	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("POST", "/api/auth/customer/renew", httpx.Handler(a.renewCustomer))
 
 	r.Group(func(r chi.Router) {
 		r.Use(a.tokens.Authenticate)
@@ -267,6 +270,9 @@ type account struct {
 // tarde lo mismo y no revele qué cuentas hay.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("no-existe"), bcrypt.DefaultCost)
 
+const accountQuery = `SELECT user_id::text, tenant_id::text, email, password_hash, role
+	FROM tenancy.users WHERE lower(email) = lower($1) AND is_active`
+
 func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Email    string `json:"email"`
@@ -277,8 +283,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 	}
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
 		wrong := httpx.NewError(http.StatusUnauthorized, "invalid_credentials", "El correo o la contraseña no son correctos.")
-		u, err := db.One[account](ctx, tx, `SELECT user_id::text, tenant_id::text, email, password_hash, role
-			FROM tenancy.users WHERE lower(email) = lower($1) AND is_active`, strings.TrimSpace(in.Email))
+		u, err := db.One[account](ctx, tx, accountQuery, strings.TrimSpace(in.Email))
 		if errors.Is(err, pgx.ErrNoRows) {
 			_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(in.Password))
 			return tokenResponse{}, wrong
@@ -289,20 +294,24 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 		if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Password)) != nil {
 			return tokenResponse{}, wrong
 		}
-		c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email}
-		c.Subject = u.ID
-		if u.TenantID != nil {
-			if err := requireActive(ctx, tx, *u.TenantID); err != nil {
-				return tokenResponse{}, err
-			}
-			info, err := loadAccess(ctx, tx, *u.TenantID)
-			if err != nil {
-				return tokenResponse{}, err
-			}
-			c.TenantID, c.Modules = *u.TenantID, info.Modules
-		}
-		return a.issue(c, a.ttl)
+		return a.session(ctx, tx, u)
 	})
+}
+
+// session emite el token de una cuenta ya identificada.
+func (a *API) session(ctx context.Context, tx pgx.Tx, u account) (tokenResponse, error) {
+	c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email}
+	c.Subject = u.ID
+	if u.TenantID != nil {
+		// También entra si el negocio está suspendido o de baja: el gateway lo
+		// limita entonces a consultar.
+		info, err := loadAccess(ctx, tx, *u.TenantID)
+		if err != nil {
+			return tokenResponse{}, err
+		}
+		c.TenantID, c.Modules = *u.TenantID, info.Modules
+	}
+	return a.issue(c, a.ttl)
 }
 
 func hashPassword(p string) (string, error) {
@@ -651,8 +660,8 @@ func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPass
 		if demoPassword == "" {
 			return nil
 		}
-		for _, id := range []string{"tamal-lojano", "el-fogon"} {
-			if err := create(tx, &id, "admin@"+id+".test", demoPassword, "tenant_admin"); err != nil {
+		for _, id := range demoTenants {
+			if err := create(tx, &id, demoAdmin(id), demoPassword, "tenant_admin"); err != nil {
 				return err
 			}
 		}

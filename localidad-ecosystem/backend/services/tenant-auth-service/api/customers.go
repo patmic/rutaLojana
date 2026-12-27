@@ -170,13 +170,39 @@ func (a *API) verifyCode(w http.ResponseWriter, r *http.Request) error {
 			ON CONFLICT (tenant_id, customer_id) DO UPDATE SET last_seen = now()`, tenantID, c.ID); err != nil {
 			return tokenResponse{}, err
 		}
-		info, err := loadAccess(ctx, tx, tenantID)
+		return a.customerSession(ctx, tx, tenantID, c)
+	})
+}
+
+func (a *API) customerSession(ctx context.Context, tx pgx.Tx, tenantID string, c customerAccount) (tokenResponse, error) {
+	info, err := loadAccess(ctx, tx, tenantID)
+	if err != nil {
+		return tokenResponse{}, err
+	}
+	claims := auth.Claims{Role: auth.Customer, TenantID: tenantID, Modules: info.Modules, Email: c.Email, Name: c.Name, Phone: c.Phone}
+	claims.Subject = c.ID
+	return a.issue(claims, time.Duration(config.Int("CUSTOMER_SESSION_DAYS", 365))*24*time.Hour)
+}
+
+// renewCustomer cambia un token vigente por uno nuevo. El sitio la llama en cada
+// visita, así que solo se pide otro código en otro equipo, al cerrar sesión o tras
+// CUSTOMER_SESSION_DAYS sin entrar.
+func (a *API) renewCustomer(w http.ResponseWriter, r *http.Request) error {
+	me := auth.From(r.Context())
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		if err := requireActive(ctx, tx, me.TenantID); err != nil {
+			return tokenResponse{}, err
+		}
+		c, err := db.One[customerAccount](ctx, tx, `UPDATE tenancy.tenant_customers tc SET last_seen = now()
+			FROM tenancy.customers c WHERE c.customer_id = tc.customer_id AND tc.tenant_id = $1 AND tc.customer_id = $2
+			RETURNING c.customer_id::text, c.email, c.name, c.phone`, me.TenantID, me.Subject)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return tokenResponse{}, httpx.NewError(http.StatusUnauthorized, "unauthorized", "Esta cuenta ya no existe. Entra de nuevo.")
+		}
 		if err != nil {
 			return tokenResponse{}, err
 		}
-		claims := auth.Claims{Role: auth.Customer, TenantID: tenantID, Modules: info.Modules, Email: c.Email, Name: c.Name, Phone: c.Phone}
-		claims.Subject = c.ID
-		return a.issue(claims, time.Duration(config.Int("CUSTOMER_SESSION_DAYS", 30))*24*time.Hour)
+		return a.customerSession(ctx, tx, me.TenantID, c)
 	})
 }
 

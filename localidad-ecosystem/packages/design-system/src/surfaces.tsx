@@ -64,7 +64,7 @@ export function LoadError({ error, retry }: { error: Error; retry: () => void })
       className="grid justify-items-start gap-3 rounded-card border border-line bg-surface p-4"
     >
       <p>{error.message}</p>
-      <Button variant="secondary" onClick={retry}>
+      <Button safe variant="secondary" onClick={retry}>
         Reintentar
       </Button>
     </div>

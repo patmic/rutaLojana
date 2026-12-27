@@ -1,4 +1,4 @@
-import { Button } from "@localidad/design-system";
+import { Button, useReadOnly } from "@localidad/design-system";
 import { createMap, L, LOJA } from "@localidad/map-kit";
 import { useEffect, useRef } from "react";
 
@@ -22,8 +22,9 @@ export function LocationPicker({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
+  const readOnly = useReadOnly();
   const change = useRef(onChange);
-  change.current = onChange;
+  change.current = readOnly ? () => {} : onChange;
   const start = useRef<L.LatLngTuple>(
     latitude !== null && longitude !== null ? [latitude, longitude] : LOJA,
   );
@@ -46,7 +47,7 @@ export function LocationPicker({
     if (latitude === null || longitude === null) return;
     const marker = L.marker([latitude, longitude], {
       icon,
-      draggable: true,
+      draggable: !readOnly,
       title: "Ubicación del negocio",
     }).addTo(map.current!);
     marker.on("dragend", () => {
@@ -56,7 +57,7 @@ export function LocationPicker({
     return () => {
       marker.remove();
     };
-  }, [latitude, longitude]);
+  }, [latitude, longitude, readOnly]);
 
   const here = () =>
     navigator.geolocation?.getCurrentPosition(({ coords }) => {
@@ -83,7 +84,11 @@ export function LocationPicker({
           </Button>
         )}
         <span className="text-sm text-muted">
-          {latitude === null ? "Toca el mapa para ubicar el negocio." : `${latitude}, ${longitude}`}
+          {latitude === null
+            ? readOnly
+              ? "Sin ubicación."
+              : "Toca el mapa para ubicar el negocio."
+            : `${latitude}, ${longitude}`}
         </span>
       </div>
     </div>

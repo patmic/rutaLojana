@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
       >
         <p className="font-semibold">No pudimos mostrar {this.props.name}.</p>
         <p className="text-muted">El resto del sitio sigue disponible.</p>
-        <Button variant="secondary" onClick={this.retry}>
+        <Button safe variant="secondary" onClick={this.retry}>
           Reintentar
         </Button>
       </div>

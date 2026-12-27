@@ -127,7 +127,7 @@ services:
       SERVICE_NAME: tenant-auth-service
       DATABASE_URL: postgresql://svc_tenant_auth:${DB_PASSWORD_TENANT_AUTH}@postgres:5432/${POSTGRES_DB:-localidad}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
-      CUSTOMER_SESSION_DAYS: ${CUSTOMER_SESSION_DAYS:-30}
+      CUSTOMER_SESSION_DAYS: ${CUSTOMER_SESSION_DAYS:-365}
       SMTP_ADDR: ${SMTP_ADDR:-mailpit:1025}
       SMTP_FROM: ${SMTP_FROM:-Ruta Lojana <no-responder@rutalojana.test>}
       SMTP_USER: ${SMTP_USER:-}
@@ -136,6 +136,7 @@ services:
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?Falta en .env}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-}
+      DEMO_QUICK_LOGIN: ${DEMO_QUICK_LOGIN:-false}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${TENANT_AUTH_PORT:-8001}:8000"
     healthcheck: *backend-healthcheck

@@ -197,6 +197,14 @@ step("cuentas de administración", async () => {
   s.super = await login(env.SUPERADMIN_EMAIL, env.SUPERADMIN_PASSWORD);
   s.tamal = await login("admin@tamal-lojano.test", env.DEMO_ADMIN_PASSWORD);
   s.fogon = await login("admin@el-fogon.test", env.DEMO_ADMIN_PASSWORD);
+  const profiles = await ok("GET", "/api/auth/demo");
+  if (profiles.length) {
+    const quick = await ok("POST", "/api/auth/demo", { body: { email: profiles.at(-1).email } });
+    assert.equal(quick.role, "tenant_admin");
+    await denied(403, "POST", "/api/auth/demo", { body: { email: "otra@prueba.test" } });
+  } else {
+    await denied(404, "POST", "/api/auth/demo", { body: { email: env.SUPERADMIN_EMAIL } });
+  }
   await denied(403, "GET", "/api/tenants", { token: s.tamal });
   await denied(403, "GET", `/api/tenants/${F}`, { token: s.tamal });
   await denied(403, "PUT", `/api/tenants/${T}/status`, {
@@ -260,6 +268,11 @@ step("promociones con vigencia", async () => {
 step("cliente: código por correo y cuenta única", async () => {
   s.email = `cliente-${run}@prueba.test`;
   s.customer = await customer(T, s.email);
+  const renewed = await ok("POST", "/api/auth/customer/renew", { token: s.customer });
+  assert.equal(renewed.email, s.email);
+  await ok("GET", "/api/orders/mine", { token: renewed.access_token, tenant: T });
+  await denied(403, "POST", "/api/auth/customer/renew", { token: s.visitor });
+  await denied(401, "POST", "/api/auth/customer/renew");
   const mine = await ok("GET", `/api/tenants/${T}/customers`, { token: s.tamal });
   assert.ok(mine.some((c) => c.email === s.email));
   const other = await ok("GET", `/api/tenants/${F}/customers`, { token: s.fogon });
@@ -424,9 +437,18 @@ step("superAdmin: alta, módulos, dominio, suspensión y baja", async () => {
   await ok("PUT", `/api/tenants/${id}/status`, { ...sup, body: { status: "suspended" } });
   await sleep(5500); // el gateway recuerda el estado durante 5 segundos
   await denied(403, "GET", "/api/catalog/menu", { token: visitor, tenant: id });
-  await denied(403, "GET", `/api/tenants/${id}`, { token: admin });
   await denied(403, "GET", "/api/public/site", { tenant: id });
   await ok("PUT", `/api/tenants/${id}/status`, { ...sup, body: { status: "closed" } });
+  // Su administrador todavía entra, consulta sus datos y no puede cambiarlos.
+  const reader = { token: await login(body.admin_email, body.admin_password), tenant: id };
+  await ok("GET", `/api/tenants/${id}`, reader);
+  await ok("GET", "/api/catalog/products", reader);
+  const category = { name: "No", description: "", is_active: true, position: 0 };
+  await denied(403, "POST", "/api/catalog/categories", { ...reader, body: category });
+  await denied(403, "PUT", `/api/tenants/${id}/config`, {
+    token: admin,
+    body: { theme: d.theme, content: d.content },
+  });
 });
 
 step("telemetría, trazas y monitoreo en vivo", async () => {

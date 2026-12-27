@@ -27,8 +27,9 @@ export function Platform(props: SectionProps) {
 
 const statusHelp: Record<TenantStatus, string> = {
   active: "El sitio está visible y su administrador puede trabajar.",
-  suspended: "El sitio está oculto y su administrador no puede entrar. Puedes reactivarlo.",
-  closed: "El negocio salió de la plataforma. Sus datos se conservan.",
+  suspended: "El sitio está oculto y su administrador solo puede consultar. Puedes reactivarlo.",
+  closed:
+    "El negocio salió de la plataforma. Su administrador solo puede consultar y los datos se conservan.",
 };
 
 function Status({ client, tenant, onTenant }: SectionProps) {

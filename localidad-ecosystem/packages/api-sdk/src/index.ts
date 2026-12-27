@@ -11,6 +11,7 @@ export type SiteSummary = S["SiteSummary"];
 export type SiteModule = S["SiteModule"];
 export type ModuleKey = S["ModuleKey"];
 export type Session = S["Session"];
+export type DemoProfile = S["DemoProfile"];
 export type Template = S["Template"];
 export type Tenant = S["Tenant"];
 export type TenantDetail = S["TenantDetail"];

@@ -21,17 +21,18 @@ export default function App({ session }: MfeProps) {
   if (!promos.data) return <Skeleton className="h-44" />;
   if (promos.data.list.length === 0)
     return <Empty title="No hay promociones por ahora">Vuelve pronto.</Empty>;
+  const { list, signedIn } = promos.data;
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:px-0">
-        {promos.data.list.map((p, i) => (
+        {list.map((p, i) => (
           <li key={p.promotion_id} className="w-[86%] shrink-0 snap-center md:w-auto">
             <Banner
               animation={(p.banner.animation as BannerAnimation | undefined) ?? "fade"}
               index={i}
               className="h-full"
             >
-              <PromoCard promo={p} session={session} signedIn={promos.data.signedIn} />
+              <PromoCard promo={p} session={session} signedIn={signedIn} />
             </Banner>
           </li>
         ))}

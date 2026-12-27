@@ -89,6 +89,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/auth/demo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Perfiles de acceso rápido; vacío fuera del modo de demostración */
+    get: operations["demoProfiles"];
+    put?: never;
+    /** Entrada sin contraseña a un perfil de demostración */
+    post: operations["demoLogin"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/auth/visitor": {
     parameters: {
       query?: never;
@@ -100,6 +118,23 @@ export interface paths {
     put?: never;
     /** Token anónimo para ver el sitio de un negocio */
     post: operations["visitorSession"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/renew": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Alarga la sesión abierta de un cliente */
+    post: operations["renewCustomerSession"];
     delete?: never;
     options?: never;
     head?: never;
@@ -342,6 +377,26 @@ export interface paths {
     /** Clientes que iniciaron sesión en el negocio */
     get: operations["listTenantCustomers"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tenants/{tenant}/customers/{customer}/block": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        customer: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Bloquea o desbloquea a un cliente solo en este negocio */
+    put: operations["blockTenantCustomer"];
     post?: never;
     delete?: never;
     options?: never;
@@ -890,6 +945,12 @@ export interface components {
       email: string;
       password: string;
     };
+    DemoProfile: {
+      email: string;
+      /** @enum {string} */
+      role: "superadmin" | "tenant_admin";
+      business: string;
+    };
     EmailInput: {
       email: string;
     };
@@ -1030,6 +1091,11 @@ export interface components {
       first_seen: string;
       /** Format: date-time */
       last_seen: string;
+      /** @description No puede pedir, reservar ni ver cupones en este negocio */
+      blocked: boolean;
+    };
+    CustomerBlockInput: {
+      blocked: boolean;
     };
     Category: {
       category_id: string;
@@ -1111,6 +1177,7 @@ export interface components {
       date: string;
       timezone: string;
       max_party_size: number;
+      min_notice_minutes: number;
       slots: components["schemas"]["Slot"][];
     };
     Slot: {
@@ -1148,6 +1215,8 @@ export interface components {
       capacity_per_slot: number;
       max_party_size: number;
       slot_minutes: number;
+      /** @description Anticipación mínima para los clientes */
+      min_notice_minutes: number;
       timezone: string;
       /** @description Día 1 (lunes) a 7 (domingo) con apertura y cierre */
       opening_hours: {
@@ -1405,12 +1474,79 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  demoProfiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DemoProfile"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  demoLogin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmailInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   visitorSession: {
     parameters: {
       query?: never;
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  renewCustomerSession: {
+    parameters: {
+      query?: never;
+      header?: never;
       path?: never;
       cookie?: never;
     };
@@ -1804,6 +1940,34 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Customer"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  blockTenantCustomer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tenant: string;
+        customer: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerBlockInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Customer"];
         };
       };
       default: components["responses"]["Error"];

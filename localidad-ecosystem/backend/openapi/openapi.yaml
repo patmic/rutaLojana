@@ -90,6 +90,33 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/auth/demo:
+    get:
+      tags: [Cuentas]
+      operationId: demoProfiles
+      summary: "Perfiles de acceso rápido; vacío fuera del modo de demostración"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/DemoProfile" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Cuentas]
+      operationId: demoLogin
+      summary: "Entrada sin contraseña a un perfil de demostración"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/EmailInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/auth/visitor:
     post:
       tags: [Cuentas]
@@ -98,6 +125,16 @@ paths:
       security: []
       parameters:
         - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/renew:
+    post:
+      tags: [Cuentas]
+      operationId: renewCustomerSession
+      summary: "Alarga la sesión abierta de un cliente"
       responses:
         "200":
           description: Correcto
@@ -971,6 +1008,13 @@ components:
       properties:
         email: { type: string }
         password: { type: string }
+    DemoProfile:
+      type: object
+      required: [email, role, business]
+      properties:
+        email: { type: string }
+        role: { type: string, enum: [superadmin, tenant_admin] }
+        business: { type: string }
     EmailInput:
       type: object
       required: [email]

@@ -21,6 +21,7 @@ import {
   TextField,
   useAction,
   useAsync,
+  useReadOnly,
   type Tone,
 } from "@localidad/design-system";
 import { useLive } from "@localidad/site-kit";
@@ -174,6 +175,7 @@ const notices = [0, 30, 60, 120, 180, 360, 720, 1440, 2880];
 const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 function SettingsForm({ client, value }: { client: ApiClient; value: ReservationSettings }) {
+  const readOnly = useReadOnly();
   const [f, setF] = useState(value);
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
@@ -207,7 +209,7 @@ function SettingsForm({ client, value }: { client: ApiClient; value: Reservation
           <TextField label="Minutos por turno" min={15} step={5} {...number("slot_minutes")} />
           <SelectField
             label="Anticipación mínima"
-            hint="Vale para los clientes. Tú puedes anotar a cualquier hora."
+            hint="Vale para los clientes."
             fieldClass="sm:col-span-3"
             value={f.min_notice_minutes}
             onChange={(e) => change({ min_notice_minutes: Number(e.target.value) })}
@@ -236,6 +238,7 @@ function SettingsForm({ client, value }: { client: ApiClient; value: Reservation
                   <div className="flex items-center gap-2">
                     <input
                       type="time"
+                      disabled={readOnly}
                       required
                       aria-label={`${day}, abre`}
                       value={hours[0]}
@@ -245,6 +248,7 @@ function SettingsForm({ client, value }: { client: ApiClient; value: Reservation
                     <span>a</span>
                     <input
                       type="time"
+                      disabled={readOnly}
                       required
                       aria-label={`${day}, cierra`}
                       value={hours[1]}

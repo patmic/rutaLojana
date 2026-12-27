@@ -14,6 +14,7 @@ import {
   TextField,
   useAction,
   useAsync,
+  useReadOnly,
 } from "@localidad/design-system";
 import { Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -30,6 +31,7 @@ export function Menu({ client }: SectionProps) {
     ]);
     return { categories, products };
   }, [client]);
+  const readOnly = useReadOnly();
   const [editing, setEditing] = useState<Editing>();
   const { error, run } = useAction();
   const close = () => setEditing(undefined);
@@ -131,7 +133,7 @@ export function Menu({ client }: SectionProps) {
       </Sheet>
       <Sheet
         open={editing?.kind === "product"}
-        title={editing?.item ? "Editar producto" : "Nuevo producto"}
+        title={readOnly ? "Producto" : editing?.item ? "Editar producto" : "Nuevo producto"}
         onClose={close}
       >
         {editing?.kind === "product" && (

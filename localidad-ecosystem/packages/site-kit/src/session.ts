@@ -21,6 +21,8 @@ export interface MfeProps {
   session: SiteSession;
 }
 
+type SavedSession = Session & { expires: number; renewed?: number };
+
 function read<T>(key: string): T | null {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
@@ -63,9 +65,10 @@ export class SiteSession {
     readonly telemetry: Telemetry,
   ) {
     this.keys = { customer: `rl:cliente:${site.tenant_id}`, cart: `rl:pedido:${site.tenant_id}` };
-    const saved = read<Session & { expires: number }>(this.keys.customer);
+    const saved = read<SavedSession>(this.keys.customer);
     this.customer = saved && saved.expires > Date.now() ? saved : null;
     this.cart = read<CartLine[]>(this.keys.cart) ?? [];
+    if (saved && this.customer && Date.now() - (saved.renewed ?? 0) > 864e5) void this.renew();
   }
 
   static async open(tenantId: string, telemetry: Telemetry) {
@@ -146,9 +149,28 @@ export class SiteSession {
 
   async verifyCode(input: { email: string; code: string; name?: string; phone?: string }) {
     const s = await this.publicClient().post("/api/auth/customer/verify", input);
-    this.customer = s;
-    write(this.keys.customer, { ...s, expires: Date.now() + (s.expires_in - 60) * 1000 });
+    this.saveCustomer(s);
     this.finishSignIn(true);
+  }
+
+  /** Una vez al día alarga la sesión, para no volver a pedir el código. */
+  private async renew() {
+    const current = this.customer;
+    try {
+      const s = await this.client("shell-host").post("/api/auth/customer/renew", undefined);
+      if (this.customer !== current) return; // cerró sesión mientras tanto
+      this.saveCustomer(s);
+      this.emit();
+    } catch {
+      // Sin conexión sigue valiendo la sesión guardada; se intenta en la próxima visita.
+    }
+  }
+
+  private saveCustomer(s: Session) {
+    this.customer = s;
+    const now = Date.now();
+    const saved: SavedSession = { ...s, expires: now + (s.expires_in - 60) * 1000, renewed: now };
+    write(this.keys.customer, saved);
   }
 
   signOut() {

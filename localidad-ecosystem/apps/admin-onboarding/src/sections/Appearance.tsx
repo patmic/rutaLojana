@@ -7,6 +7,7 @@ import {
   TextArea,
   TextField,
   useAction,
+  useReadOnly,
 } from "@localidad/design-system";
 import { fontOptions, loadFonts, templates } from "@localidad/theme-templates";
 import { useEffect, useState, type FormEvent } from "react";
@@ -35,6 +36,7 @@ function contrast(a: string, b: string) {
 }
 
 export function Appearance({ client, tenant, onTenant }: SectionProps) {
+  const readOnly = useReadOnly();
   const [theme, setTheme] = useState<Theme>(tenant.theme);
   const [hero, setHero] = useState(tenant.content.hero);
   const [saved, setSaved] = useState(false);
@@ -119,6 +121,7 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
                 {colorLabels[key]}
                 <input
                   type="color"
+                  disabled={readOnly}
                   value={c[key]}
                   onChange={(e) => setColor(key, e.target.value.toUpperCase())}
                   className="h-11 w-full cursor-pointer rounded-control border border-line bg-surface p-1"

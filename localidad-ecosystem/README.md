@@ -24,6 +24,7 @@ docker compose --profile all up --build -d --wait
 
 Las cuentas salen de `.env`: `SUPERADMIN_EMAIL` con `SUPERADMIN_PASSWORD`, y con datos de
 demostración `admin@tamal-lojano.test` y `admin@el-fogon.test` con `DEMO_ADMIN_PASSWORD`.
+Con `DEMO_QUICK_LOGIN=true`, Administración y Monitoreo ofrecen entrar a esas cuentas con un toque.
 
 ## Levantar solo una parte
 
@@ -63,13 +64,17 @@ pnpm typecheck && pnpm test
 
 ## Estructura
 
+Los documentos y diseños del sistema están en [design](design/README.md). Un cambio en el sistema
+incluye el cambio en esa carpeta.
+
 ```text
+design/     definición, guía, arquitectura, base de datos, flujos, roles, API y diseño visual
 apps/       shell-host        landing: resuelve el negocio, aplica su tema y carga sus módulos
             mfe-*             carta, promociones, reservas y pedidos
             portal            mapa y lista de negocios
             admin-onboarding  superAdmin y administradores de cada negocio
             admin-monitoring  estado, trazas, latencia, errores y eventos en vivo
-packages/   design-system, theme-templates, motion-kit, site-kit, api-sdk, telemetry-sdk
+packages/   design-system, theme-templates, motion-kit, map-kit, site-kit, api-sdk, telemetry-sdk
 backend/    api-gateway, services/, shared/ (Go), openapi/, database/, infra/monitoring/
 docker/     Nginx de los frontends
 tests/      prueba de punta a punta
@@ -87,6 +92,10 @@ tests/      prueba de punta a punta
 
 ## Antes de producción
 
-Cambia todas las contraseñas y `JWT_SECRET`, pon `SEED_DEMO_DATA=false`, configura un SMTP real,
-sirve todo por HTTPS detrás de un proxy y usa un proveedor de mapas propio: los servidores
-públicos de OpenStreetMap son para poco tráfico.
+Cambia todas las contraseñas y `JWT_SECRET`, pon `ENVIRONMENT=production`,
+`SEED_DEMO_DATA=false` y `DEMO_QUICK_LOGIN=false`, conecta el correo
+(`.env.example` explica cómo hacerlo con una cuenta de Google) y sirve todo por HTTPS detrás de
+un proxy.
+
+El mapa usa OpenFreeMap, gratuito y sin clave, pero sin garantía de servicio. Se cambia con
+`PUBLIC_MAP_STYLE_URL`.

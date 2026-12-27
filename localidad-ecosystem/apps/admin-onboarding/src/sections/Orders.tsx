@@ -18,6 +18,7 @@ import {
   Tabs,
   useAction,
   useAsync,
+  useReadOnly,
   type Tone,
 } from "@localidad/design-system";
 import { useLive } from "@localidad/site-kit";
@@ -44,6 +45,7 @@ export function Orders({ client, tenant }: SectionProps) {
       throw e;
     }
   }, [client]);
+  const readOnly = useReadOnly();
   const [tab, setTab] = useState<"open" | "done" | "qr">("open");
   useLive(client, "/api/orders/stream", () => void orders.reload());
 
@@ -62,7 +64,7 @@ export function Orders({ client, tenant }: SectionProps) {
           { key: "qr", label: "QR de cobro" },
         ]}
       />
-      {qr.data === null && tab === "open" && (
+      {qr.data === null && tab === "open" && !readOnly && (
         <Notice tone="warn">
           Falta tu QR de cobro. Súbelo para poder cobrar los pedidos.{" "}
           <button type="button" className="font-semibold underline" onClick={() => setTab("qr")}>
@@ -198,6 +200,7 @@ function PaymentQr({
   current: Blob | null;
   onChange: () => Promise<void>;
 }) {
+  const readOnly = useReadOnly();
   const [url, setUrl] = useState<string>();
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
@@ -230,26 +233,30 @@ function PaymentQr({
         <Empty title="Aún no has subido tu QR" />
       )}
       {error && <Notice tone="bad">{error}</Notice>}
-      <label
-        className={buttonClass(
-          "primary",
-          "md",
-          "cursor-pointer justify-self-start has-focus-visible:outline-3",
-        )}
-      >
-        {busy ? "Subiendo…" : current ? "Cambiar QR" : "Subir QR"}
-        <input
-          type="file"
-          accept="image/png,image/jpeg"
-          className="sr-only"
-          disabled={busy}
-          onChange={(e) => {
-            upload(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-      </label>
-      <p className="text-muted">PNG o JPG, hasta 1 MB.</p>
+      {!readOnly && (
+        <>
+          <label
+            className={buttonClass(
+              "primary",
+              "md",
+              "cursor-pointer justify-self-start has-focus-visible:outline-3",
+            )}
+          >
+            {busy ? "Subiendo…" : current ? "Cambiar QR" : "Subir QR"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                upload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <p className="text-muted">PNG o JPG, hasta 1 MB.</p>
+        </>
+      )}
     </Card>
   );
 }
