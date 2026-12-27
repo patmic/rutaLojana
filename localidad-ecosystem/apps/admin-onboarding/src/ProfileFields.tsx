@@ -12,6 +12,8 @@ export const emptyProfile = {
   address: "",
   latitude: null as number | null,
   longitude: null as number | null,
+  category: "",
+  website_url: "",
 };
 export type Profile = typeof emptyProfile;
 
@@ -23,11 +25,14 @@ export const profileOf = (t: Tenant): Profile => ({
   address: t.address,
   latitude: t.latitude,
   longitude: t.longitude,
+  category: t.category,
+  website_url: t.website_url ?? "",
 });
 
 export const profileInput = (p: Profile) => ({
   ...p,
   contact_phone: orNull(p.contact_phone) && normalizePhone(p.contact_phone),
+  website_url: orNull(p.website_url),
 });
 
 export function ProfileFields({
@@ -38,7 +43,14 @@ export function ProfileFields({
   onChange: (p: Profile) => void;
 }) {
   const text = (
-    key: "display_name" | "contact_name" | "contact_email" | "contact_phone" | "address",
+    key:
+      | "display_name"
+      | "contact_name"
+      | "contact_email"
+      | "contact_phone"
+      | "address"
+      | "category"
+      | "website_url",
   ) => ({
     value: value[key],
     onChange: (e: { target: { value: string } }) => onChange({ ...value, [key]: e.target.value }),
@@ -46,6 +58,12 @@ export function ProfileFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <TextField label="Nombre del negocio" required maxLength={120} {...text("display_name")} />
+      <TextField
+        label="Tipo de negocio"
+        placeholder="Barbería"
+        maxLength={60}
+        {...text("category")}
+      />
       <TextField label="Persona de contacto" required maxLength={120} {...text("contact_name")} />
       <TextField label="Correo de contacto" type="email" required {...text("contact_email")} />
       <TextField
@@ -54,6 +72,14 @@ export function ProfileFields({
         inputMode="tel"
         placeholder="099 123 4567"
         {...text("contact_phone")}
+      />
+      <TextField
+        label="Página web propia"
+        type="url"
+        inputMode="url"
+        placeholder="https://"
+        fieldClass="sm:col-span-2"
+        {...text("website_url")}
       />
       <TextField
         label="Dirección"

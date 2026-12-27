@@ -51,6 +51,9 @@ export class SiteSession extends Account {
   /** Mesa del código QR que escaneó el cliente ("?mesa=5"). */
   table: string | null;
 
+  /** El cliente pidió su código: la sección de premios lo abre y lo apaga. */
+  codeAsked = false;
+
   private visitor: { token: string; expires: number } | null = null;
   private visitorRequest: Promise<string> | null = null;
   private readonly cartKey: string;
@@ -178,6 +181,11 @@ export class SiteSession extends Account {
         .map((l) => (l.key === key ? { ...l, quantity: Math.min(quantity, MAX_QUANTITY) } : l))
         .filter((l) => l.quantity > 0),
     );
+  }
+
+  showCode() {
+    this.codeAsked = true;
+    this.emit();
   }
 
   clearCart() {

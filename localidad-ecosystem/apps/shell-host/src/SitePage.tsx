@@ -1,22 +1,31 @@
-import { runtimeConfig } from "@localidad/api-sdk";
-import { cx, Skeleton, Toaster } from "@localidad/design-system";
+import { runtimeConfig, type ModuleKey } from "@localidad/api-sdk";
+import { cx, Toaster } from "@localidad/design-system";
 import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
   ArrowLeft,
   CalendarDays,
   Gift,
+  House,
+  LayoutGrid,
   UserRound,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Hero } from "./Hero";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Home } from "./Home";
 import { OrderBar } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
-import { useView, viewModule, type View } from "./view";
-import { Visit } from "./Visit";
+import { useView, type View } from "./view";
 
-const tabs: { key: View; label: string; icon: LucideIcon }[] = [
+const viewModule: Record<Exclude<View, "inicio">, ModuleKey> = {
+  carta: "catalog",
+  reservar: "reservations",
+  premios: "loyalty",
+  pedido: "orders",
+};
+
+const tabs: { key: Exclude<View, "pedido">; label: string; icon: LucideIcon }[] = [
+  { key: "inicio", label: "Inicio", icon: House },
   { key: "carta", label: "Carta", icon: UtensilsCrossed },
   { key: "reservar", label: "Reservar", icon: CalendarDays },
   { key: "premios", label: "Premios", icon: Gift },
@@ -26,26 +35,29 @@ export function SitePage({ session }: { session: SiteSession }) {
   useSession(session);
   const desktop = useDesktop();
   const { site } = session;
-  const shown = tabs.filter((t) => session.has(viewModule[t.key]));
   const orders = session.has("orders");
+  // Quien no recibe pedidos muestra lo que ofrece. Lo demás es igual en todos.
+  const menu = orders ? "Carta" : "Catálogo";
+  const shown = tabs
+    .filter((t) => t.key === "inicio" || session.has(viewModule[t.key]))
+    .map((t) => (t.key === "carta" && !orders ? { ...t, label: menu, icon: LayoutGrid } : t));
   const view = useView([...shown.map((t) => t.key), ...(orders ? (["pedido"] as const) : [])]);
   const visited = useVisited(view);
   useDemand(session, view);
   useTopOnChange(view);
   useEffect(() => preloadModules(session), [session]);
 
-  const [promosReady, showMenu] = useWaitForPromos(session);
-
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
-  const home = view === "carta" || split;
-  const names: Record<View, string> = {
-    carta: "Carta",
-    reservar: "Reserva tu mesa",
+  const home = view === "inicio";
+  const cards = view === "carta" || split;
+  const names: Record<Exclude<View, "inicio">, string> = {
+    carta: menu,
+    reservar: orders ? "Reserva tu mesa" : "Reserva tu visita",
     premios: "Tus premios",
     pedido: "Tu pedido",
   };
-  const remote = (v: View) => (
+  const remote = (v: Exclude<View, "inicio">) => (
     <RemoteModule moduleKey={viewModule[v]} name={names[v]} session={session} />
   );
 
@@ -56,35 +68,18 @@ export function SitePage({ session }: { session: SiteSession }) {
       </Header>
 
       <main>
-        {home && <Hero session={session} />}
+        {home && <Home session={session} menu={menu} />}
         <div
           className={cx(
-            "mx-auto w-full px-4 pt-6 lg:pt-10",
+            home ? "hidden" : "mx-auto w-full px-4 pt-6 lg:pt-10",
             split
               ? "grid max-w-7xl grid-cols-[minmax(0,1fr)_25rem] items-start gap-10"
               : "max-w-3xl",
           )}
         >
-          {(home || visited.has("carta")) && session.has("catalog") && (
-            <Section hidden={!home} title={names.carta} titleHidden>
-              {session.has("promos") && (
-                <RemoteModule
-                  moduleKey="promos"
-                  name="las promociones"
-                  session={session}
-                  quiet
-                  onReady={showMenu}
-                />
-              )}
-              {/* La carta carga a la vez, pero aparece junto con las promociones: así
-                  no salta cuando ellas llegan. */}
-              {!promosReady && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Skeleton className="h-72" />
-                  <Skeleton className="h-72" />
-                </div>
-              )}
-              <div hidden={!promosReady}>{remote("carta")}</div>
+          {(cards || visited.has("carta")) && session.has("catalog") && (
+            <Section hidden={!cards} title={names.carta}>
+              {remote("carta")}
             </Section>
           )}
           {orders && (split || visited.has("pedido")) && (
@@ -110,18 +105,21 @@ export function SitePage({ session }: { session: SiteSession }) {
             </Section>
           )}
         </div>
-        {home && <Visit session={session} />}
       </main>
 
       <footer className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center text-muted">
+        {site.content.notice && <p className="mb-3">{site.content.notice}</p>}
         {site.display_name} es parte de{" "}
         <a className="font-semibold text-ink underline" href={runtimeConfig().portalUrl}>
           Ruta Lojana
         </a>
+        {site.content.hero.image_url && site.content.hero.image_credit && (
+          <p className="mt-3 text-xs">Foto: {site.content.hero.image_credit}</p>
+        )}
       </footer>
 
       <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        {view === "carta" && orders && <OrderBar session={session} />}
+        {(home || view === "carta") && orders && <OrderBar session={session} />}
         <div className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
           <Tabs tabs={shown} view={view} session={session} />
         </div>
@@ -200,7 +198,7 @@ function Header({
             </a>
           )}
           <a
-            href="#carta"
+            href="#inicio"
             className={cx(
               "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.1] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
               !solid && "pointer-events-none opacity-0",
@@ -272,7 +270,7 @@ function Tabs({
         <a
           key={key}
           // Desde el dominio propio, reservar y ganar premios pasa en la app.
-          href={(key !== "carta" && session.appUrl(key)) || `#${key}`}
+          href={((key === "reservar" || key === "premios") && session.appUrl(key)) || `#${key}`}
           aria-current={key === active ? "page" : undefined}
           className={cx(
             "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
@@ -294,17 +292,6 @@ function Tabs({
       ))}
     </nav>
   );
-}
-
-/** Espera a saber si hay promociones, pero nunca más de dos segundos. */
-function useWaitForPromos(session: SiteSession) {
-  const [ready, setReady] = useState(() => !session.has("promos"));
-  const show = useCallback(() => setReady(true), []);
-  useEffect(() => {
-    const timer = setTimeout(show, 2000);
-    return () => clearTimeout(timer);
-  }, [show]);
-  return [ready, show] as const;
 }
 
 /** Lo visitado queda montado: al volver, cada sección sigue como estaba. */

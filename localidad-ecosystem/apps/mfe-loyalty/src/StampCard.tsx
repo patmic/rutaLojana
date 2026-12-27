@@ -5,11 +5,11 @@ import { useEffect, useRef, type CSSProperties } from "react";
 /** Con metas muy largas, los dibujos no caben: se muestra una barra. */
 const MAX_DRAWN = 20;
 
-/** Filas parejas: 8 sellos van de 4 en 4 y 10, de 5 en 5. */
+/** Filas parejas: 8 estrellas van de 4 en 4 y 10, de 5 en 5. */
 const columns = (goal: number) =>
   goal <= 5 ? Math.max(goal, 4) : ([5, 4, 3].find((n) => goal % n === 0 && goal / n <= 4) ?? 5);
 
-/** Tarjeta de sellos. Cada sello nuevo se llena de abajo hacia arriba. */
+/** Tarjeta de estrellas. Cada estrella nueva se llena de abajo hacia arriba. */
 export function StampCard({
   name,
   icon,
@@ -23,7 +23,7 @@ export function StampCard({
   goal: number | null;
   message: string;
 }) {
-  // Desde qué sello se anima: al abrir, todos; después, solo los nuevos.
+  // Desde qué estrella se anima: al abrir, todos; después, solo los nuevos.
   const from = useRef(0);
   const start = Math.min(from.current, balance);
   useEffect(() => {
@@ -45,7 +45,7 @@ export function StampCard({
       </div>
       {goal !== null && goal <= MAX_DRAWN ? (
         <ul
-          aria-label={`${balance} de ${goal} sellos`}
+          aria-label={`${balance} de ${goal} estrellas`}
           className="grid max-w-md gap-3"
           style={{ gridTemplateColumns: `repeat(${columns(goal)}, minmax(0, 1fr))` }}
         >

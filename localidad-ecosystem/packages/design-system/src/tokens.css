@@ -59,6 +59,8 @@
     font-family: var(--rl-font-body), ui-sans-serif, system-ui, sans-serif;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* Una letra con un solo peso no se engorda a la fuerza. */
+    font-synthesis-weight: none;
   }
   h1,
   h2,

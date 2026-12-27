@@ -1,30 +1,27 @@
-import { directionsUrl, openState, whatsappUrl } from "@localidad/api-sdk";
+import { openState } from "@localidad/api-sdk";
 import { cx, Photo } from "@localidad/design-system";
 import { LottiePlayer } from "@localidad/motion-kit/lottie";
 import { Scene } from "@localidad/motion-kit/scene";
 import { useHeroScroll } from "@localidad/motion-kit/scroll";
 import type { SiteSession } from "@localidad/site-kit";
 import { isDark } from "@localidad/theme-templates";
-import { MessageCircle, Navigation, Phone } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { QrCode } from "lucide-react";
+import { useRef } from "react";
 
-export function Hero({ session }: { session: SiteSession }) {
+/** Portada a toda pantalla. Dos acciones: pedir y mostrar el código. */
+export function Hero({ session, menu }: { session: SiteSession; menu: string }) {
   const { site } = session;
   const { hero } = site.content;
   const ref = useRef<HTMLElement>(null);
   useHeroScroll(ref, site.theme.motion);
   const state = openState(site.opening_hours);
-  const place =
-    site.latitude !== null && site.longitude !== null
-      ? { latitude: site.latitude, longitude: site.longitude }
-      : null;
   return (
     <section
       ref={ref}
       aria-label={site.display_name}
       style={{ viewTransitionName: "portada" }}
       className={cx(
-        "relative isolate flex h-[58svh] max-h-[34rem] min-h-[27rem] items-end overflow-hidden",
+        "relative isolate flex h-[76svh] max-h-[46rem] min-h-[30rem] items-end overflow-hidden",
         hero.image_url
           ? "bg-black text-white"
           : // Las brasas y las luces de la ciudad se ven sobre lo oscuro.
@@ -39,7 +36,7 @@ export function Hero({ session }: { session: SiteSession }) {
             <Photo url={hero.image_url} eager className="size-full object-cover" />
           </span>
           {/* Sombra para que el texto se lea sobre cualquier foto. */}
-          <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/45 via-55% to-black/15" />
+          <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/35 via-50% to-black/10" />
         </>
       ) : (
         <Mountains />
@@ -47,15 +44,17 @@ export function Hero({ session }: { session: SiteSession }) {
       {site.theme.scene && (
         <Scene kind={site.theme.scene} className="absolute inset-0 -z-10 size-full" />
       )}
-      <div data-hero-copy className="mx-auto w-full max-w-7xl px-4 pb-6 pt-20 lg:pb-10">
+      <div data-hero-copy className="mx-auto w-full max-w-7xl px-4 pb-18 pt-20 lg:pb-20">
         {site.theme.motion.lottie && (
           <LottiePlayer src={site.theme.motion.lottie} className="size-24" />
         )}
-        <h1 className="max-w-4xl text-[clamp(2.5rem,11vw,5.25rem)] font-bold leading-[0.98]">
+        <h1 className="max-w-4xl text-balance text-[clamp(2.75rem,12.5vw,6rem)] font-bold leading-[0.95] tracking-[-0.015em]">
           {site.display_name}
         </h1>
         {(hero.subtitle || hero.title) && (
-          <p className="mt-3 max-w-xl text-xl leading-snug">{hero.subtitle || hero.title}</p>
+          <p className="mt-3 max-w-xl text-balance text-xl leading-snug">
+            {hero.subtitle || hero.title}
+          </p>
         )}
         {state && (
           <p className="mt-3 flex items-center gap-2.5 font-semibold">
@@ -69,58 +68,35 @@ export function Hero({ session }: { session: SiteSession }) {
             {state.text}
           </p>
         )}
-        <div className="mt-5 flex gap-2">
-          {place && (
-            <Action href={directionsUrl(place)} onClick={() => session.demand("directions")}>
-              <Navigation aria-hidden="true" className="size-5" /> Cómo llegar
-            </Action>
-          )}
-          {site.contact_phone && (
-            <>
-              <Action
-                href={whatsappUrl(
-                  site.contact_phone,
-                  `Hola, vi ${site.display_name} en Ruta Lojana.`,
-                )}
-                onClick={() => session.demand("whatsapp")}
-              >
-                <MessageCircle aria-hidden="true" className="size-5" /> WhatsApp
-              </Action>
-              <Action href={`tel:${site.contact_phone.replace(/[^\d+]/g, "")}`}>
-                <Phone aria-hidden="true" className="size-5" /> Llamar
-              </Action>
-            </>
+        <div className="mt-6 flex gap-2.5">
+          <a href="#carta" className={cx(action, "bg-white text-neutral-900")}>
+            {session.has("orders") ? "Ordenar" : `Ver ${menu.toLowerCase()}`}
+          </a>
+          {session.has("loyalty") && (
+            <button
+              type="button"
+              onClick={() => {
+                const app = session.appUrl("premios");
+                if (app) return location.assign(app);
+                session.showCode();
+                location.hash = "premios";
+              }}
+              className={cx(
+                action,
+                "border border-white/45 bg-black/30 text-white backdrop-blur-md",
+              )}
+            >
+              <QrCode aria-hidden="true" className="size-5" /> Mi código
+            </button>
           )}
         </div>
-        {hero.image_url && hero.image_credit && (
-          <p className="mt-4 text-xs opacity-75">Foto: {hero.image_credit}</p>
-        )}
       </div>
     </section>
   );
 }
 
-function Action({
-  href,
-  onClick,
-  children,
-}: {
-  href: string;
-  onClick?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      onClick={onClick}
-      target={href.startsWith("http") ? "_blank" : undefined}
-      rel="noreferrer"
-      className="flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-control bg-white px-1 py-2 text-center text-[0.95rem] font-semibold leading-tight text-neutral-900 transition-transform duration-150 ease-ui active:scale-[0.97] sm:flex-none sm:flex-row sm:gap-2 sm:rounded-full sm:px-5 sm:text-base"
-    >
-      {children}
-    </a>
-  );
-}
+const action =
+  "flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-lg font-semibold transition-transform duration-150 ease-ui active:scale-[0.97] sm:flex-none sm:min-w-44";
 
 /** Montañas de Loja: tres capas que se separan al desplazarse. */
 function Mountains() {

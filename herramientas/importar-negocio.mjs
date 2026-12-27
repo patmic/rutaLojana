@@ -4,6 +4,9 @@
 //
 //   node herramientas/importar-negocio.mjs herramientas/demo/*.json
 //
+// Un archivo con "routes" cambia las rutas del mapa: va al final, cuando sus negocios
+// ya existen.
+//
 // Variables: RUTA_URL (http://localhost:4100), RUTA_CORREO y RUTA_CLAVE del
 // superAdmin. CLAVE_NEGOCIO es la contraseña del administrador de cada negocio
 // nuevo; si falta, se inventa una y se muestra una sola vez.
@@ -66,8 +69,9 @@ const types = {
   ".glb": "model/gltf-binary",
 };
 
-async function importBusiness(path) {
-  const b = JSON.parse(readFileSync(path, "utf8"));
+const allModules = ["catalog", "promos", "reservations", "orders", "loyalty"];
+
+async function importBusiness(path, b) {
   const id = b.tenant_id;
   const folder = dirname(path);
   const creditsFile = join(folder, "creditos.json");
@@ -96,15 +100,9 @@ async function importBusiness(path) {
   } else {
     await api("PUT", `/api/tenants/${id}/profile`, { body: b.profile });
   }
-  for (const key of [
-    "catalog",
-    "promos",
-    "reservations",
-    "orders",
-    "loyalty",
-  ]) {
+  for (const key of allModules) {
     await api("PUT", `/api/tenants/${id}/modules/${key}`, {
-      body: { enabled: true },
+      body: { enabled: (b.modules ?? allModules).includes(key) },
     });
   }
   await api("PUT", `/api/tenants/${id}/hours`, {
@@ -145,7 +143,12 @@ async function importBusiness(path) {
   const { theme } = (await api("GET", `/api/tenants/${id}`)).data;
   await api("PUT", `/api/tenants/${id}/config`, {
     body: {
-      theme,
+      theme: {
+        ...theme,
+        ...b.theme,
+        colors: { ...theme.colors, ...b.theme?.colors },
+        fonts: { ...theme.fonts, ...b.theme?.fonts },
+      },
       content: {
         hero: {
           title: b.hero.title,
@@ -154,6 +157,7 @@ async function importBusiness(path) {
           image_credit: creditOf(b.hero.photo),
         },
         about: b.about ?? "",
+        notice: b.notice ?? "",
         social: b.social ?? {},
       },
     },
@@ -312,13 +316,25 @@ token = (
   })
 ).data.access_token;
 let failed = 0;
+let routes;
 for (const f of files.filter((f) => basename(f) !== "creditos.json")) {
   console.log(basename(f, ".json"));
   try {
-    await importBusiness(f);
+    const data = JSON.parse(readFileSync(f, "utf8"));
+    if (data.routes) routes = data;
+    else await importBusiness(f, data);
   } catch (e) {
     failed++;
     console.error(`  no se completó: ${e.message}`);
+  }
+}
+if (routes) {
+  try {
+    await api("PUT", "/api/routes", { body: { routes: routes.routes } });
+    console.log(`${routes.routes.length} rutas guardadas`);
+  } catch (e) {
+    failed++;
+    console.error(`  no se guardaron las rutas: ${e.message}`);
   }
 }
 process.exit(failed ? 1 : 0);

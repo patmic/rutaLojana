@@ -178,7 +178,7 @@ export function Booking({
         {step === "confirm" && slot && (
           <Question title="¿Todo bien?">
             <p className="mb-5 text-xl leading-snug">
-              Mesa para <strong>{peopleText(people)}</strong> el{" "}
+              {hasTables ? "Mesa" : "Reserva"} para <strong>{peopleText(people)}</strong> el{" "}
               <strong>{longDate(slot.starts_at)}</strong> a las{" "}
               <strong>{time(slot.starts_at)}</strong>
               {table?.id && (
@@ -190,7 +190,11 @@ export function Booking({
             </p>
             <TextArea
               label="Algo que deban saber (opcional)"
-              placeholder="Vamos con un bebé, es un cumpleaños…"
+              placeholder={
+                hasTables
+                  ? "Vamos con un bebé, es un cumpleaños…"
+                  : "Qué necesitas, para ir preparados…"
+              }
               rows={2}
               maxLength={500}
               value={notes}
@@ -211,7 +215,7 @@ export function Booking({
                 </Button>
               ) : (
                 <Button busy={busy} className="min-h-16 text-lg" onClick={() => void reserve()}>
-                  Reservar mi mesa
+                  {hasTables ? "Reservar mi mesa" : "Confirmar mi reserva"}
                 </Button>
               )}
               <p className="text-center text-muted">No se paga nada por reservar.</p>

@@ -190,7 +190,7 @@ function Results({ sales, demand, loyalty }: Data) {
               {(
                 [
                   ["Tarjetas", loyalty.members],
-                  ["Sellos dados", loyalty.stamps],
+                  ["Estrellas dadas", loyalty.stamps],
                   ["Premios entregados", loyalty.redeemed],
                 ] as [string, ReactNode][]
               ).map(([k, v]) => (

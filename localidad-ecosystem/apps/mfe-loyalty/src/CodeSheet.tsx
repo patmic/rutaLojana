@@ -9,7 +9,7 @@ export function CodeSheet({
   onClose,
 }: {
   client: ApiClient;
-  /** undefined: cerrada. null: para sumar sellos. */
+  /** undefined: cerrada. null: para sumar estrellas. */
   reward: Reward | null | undefined;
   onClose: () => void;
 }) {
@@ -78,7 +78,7 @@ function Code({ client, reward }: { client: ApiClient; reward: Reward | null }) 
       <p className="max-w-xs text-lg">
         {reward
           ? "Díselo a quien te atiende y te entrega tu premio."
-          : "Díselo a quien te cobra y te suma tus sellos."}
+          : "Díselo a quien te cobra y te suma tus estrellas."}
       </p>
       <p
         aria-label={expired ? "Código vencido" : code.code.split("").join(" ")}

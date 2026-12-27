@@ -1,4 +1,10 @@
-import { money, type LoyaltyCard, type LoyaltyProgram, type Reward } from "@localidad/api-sdk";
+import {
+  money,
+  type LoyaltyCard,
+  type LoyaltyLevel,
+  type LoyaltyProgram,
+  type Reward,
+} from "@localidad/api-sdk";
 import {
   Button,
   cx,
@@ -10,10 +16,18 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { MotionProvider } from "@localidad/motion-kit";
-import { longDate, useClient, useLive, useSession, type MfeProps } from "@localidad/site-kit";
+import {
+  levelOf,
+  longDate,
+  useClient,
+  useLive,
+  useSession,
+  type MfeProps,
+} from "@localidad/site-kit";
 import { Gift } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CodeSheet } from "./CodeSheet";
+import { LevelGauge } from "./LevelGauge";
 import { StampCard } from "./StampCard";
 import "./styles.css";
 
@@ -26,10 +40,10 @@ export default function App({ session }: MfeProps) {
     [client, customer?.access_token],
   );
   useLive(client, "/api/loyalty/stream", () => void card.reload(), !!customer);
-  /** Qué se pide en la caja: sumar un sello (null) o entregar un premio. */
+  /** Qué se pide en la caja: sumar una estrella (null) o entregar un premio. */
   const [asking, setAsking] = useState<Reward | null>();
 
-  // El sello llega mientras el código sigue en pantalla: se cierra y se celebra.
+  // La estrella llega mientras el código sigue en pantalla: se cierra y se celebra.
   const last = useRef<number>(undefined);
   const balance = card.data?.balance;
   useEffect(() => {
@@ -40,11 +54,24 @@ export default function App({ session }: MfeProps) {
     setAsking(undefined);
     if (balance > before) {
       const n = balance - before;
-      toast(n === 1 ? "Ganaste 1 sello" : `Ganaste ${n} sellos`);
+      toast(n === 1 ? "Ganaste 1 estrella" : `Ganaste ${n} estrellas`);
     } else {
       toast("Premio entregado, disfrútalo");
     }
   }, [balance]);
+
+  // Llega desde la portada con "Mi código": se abre sin otro toque.
+  const ready = !!program.data?.is_active;
+  useEffect(() => {
+    if (!session.codeAsked || !ready) return;
+    session.codeAsked = false;
+    if (customer) setAsking(null);
+    else start();
+  });
+  const start = () =>
+    void session
+      .requireCustomer(`Entra para juntar estrellas en ${site.display_name}.`)
+      .then((ok) => ok && setAsking(null));
 
   if (program.error && !program.data)
     return <LoadError error={program.error} retry={program.reload} />;
@@ -61,20 +88,26 @@ export default function App({ session }: MfeProps) {
       <Empty title="Los premios vuelven pronto">Este negocio está preparando sus premios.</Empty>
     );
 
-  const start = () =>
-    void session.requireCustomer(`Entra para juntar sellos en ${site.display_name}.`);
-
   return (
     <MotionProvider motion={site.theme.motion}>
       <div className="grid grid-cols-1 gap-10">
         <div className="grid gap-4">
-          <StampCard
-            name={site.display_name}
-            icon={p.icon}
-            balance={card.data?.balance ?? 0}
-            goal={card.data?.goal ?? firstGoal(p)}
-            message={message(p, card.data)}
-          />
+          {p.levels.length > 0 ? (
+            <LevelGauge
+              levels={p.levels}
+              balance={card.data?.balance ?? 0}
+              earned={card.data?.lifetime ?? 0}
+              message={message(p, card.data)}
+            />
+          ) : (
+            <StampCard
+              name={site.display_name}
+              icon={p.icon}
+              balance={card.data?.balance ?? 0}
+              goal={card.data?.goal ?? firstGoal(p)}
+              message={message(p, card.data)}
+            />
+          )}
           {card.error && !card.data && <LoadError error={card.error} retry={card.reload} />}
           {customer ? (
             <Button className="min-h-16 text-lg" onClick={() => setAsking(null)}>
@@ -88,6 +121,9 @@ export default function App({ session }: MfeProps) {
           <p className="text-center text-muted">{howToEarn(p)}</p>
         </div>
 
+        {p.levels.length > 0 && (
+          <Benefits levels={p.levels} earned={customer ? card.data?.lifetime : undefined} />
+        )}
         <Rewards rewards={p.rewards} balance={card.data?.balance} onRedeem={(r) => setAsking(r)} />
         {card.data && card.data.history.length > 0 && <History card={card.data} />}
       </div>
@@ -96,24 +132,55 @@ export default function App({ session }: MfeProps) {
   );
 }
 
+/** Lo que da cada nivel. El propio va primero en los ojos: lleva el color del negocio. */
+function Benefits({ levels, earned }: { levels: LoyaltyLevel[]; earned: number | undefined }) {
+  const mine = earned === undefined ? -1 : levelOf(levels, earned).index;
+  return (
+    <section aria-labelledby="beneficios" className="min-w-0">
+      <h3 id="beneficios" className="mb-3 text-2xl font-bold">
+        Beneficios
+      </h3>
+      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        {levels.map((l, i) => (
+          <li
+            key={l.name}
+            className={cx(
+              "flex w-[70%] max-w-72 shrink-0 snap-start scroll-ml-4 flex-col gap-2 rounded-[1.4rem] p-5",
+              i === mine ? "bg-primary text-on-primary" : "border border-line bg-surface",
+            )}
+          >
+            <p className="flex items-baseline justify-between gap-3">
+              <strong className="font-heading text-2xl font-bold leading-tight">{l.name}</strong>
+              <span className="text-sm opacity-80">
+                {i === mine ? "Tu nivel" : l.from === 0 ? "Al empezar" : stamps(l.from)}
+              </span>
+            </p>
+            <p className="text-lg leading-snug">{l.benefit}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const firstGoal = (p: LoyaltyProgram) =>
   p.rewards.length ? Math.min(...p.rewards.map((r) => r.cost)) : null;
 
-const stamps = (n: number) => (n === 1 ? "1 sello" : `${n} sellos`);
+const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`);
 
 function howToEarn(p: LoyaltyProgram) {
   return p.earn_rule === "visit"
-    ? "Ganas 1 sello en cada visita. Muestra tu código al pagar."
-    : `Ganas 1 sello por cada ${money(p.amount_per_stamp ?? 1)} que consumes.`;
+    ? "Ganas 1 estrella en cada visita. Muestra tu código al pagar."
+    : `Ganas 1 estrella por cada ${money(p.amount_per_stamp ?? 1)} que consumes.`;
 }
 
 function message(p: LoyaltyProgram, card: LoyaltyCard | null | undefined) {
   const goal = card?.goal ?? firstGoal(p);
   const reward = card?.next_reward ?? p.rewards.find((r) => r.cost === goal)?.name;
-  if (goal === null || !reward) return "Junta sellos en cada visita";
+  if (goal === null || !reward) return "Junta estrellas en cada visita";
   const missing = goal - (card?.balance ?? 0);
   if (missing <= 0) return `Ya ganaste: ${reward}`;
-  return `${missing === 1 ? "Te falta 1 sello" : `Te faltan ${missing} sellos`} para ${reward}`;
+  return `${missing === 1 ? "Te falta 1 estrella" : `Te faltan ${missing} estrellas`} para ${reward}`;
 }
 
 function Rewards({

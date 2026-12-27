@@ -6,7 +6,7 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-Nada abierto. Las cinco ramas de la app y las webs de los negocios ya están en `main`.
+`feat/rutas-y-negocio`: las rutas a pie en el mapa, los niveles de premios y la portada nueva de cada negocio.
 
 ## Siguiente
 
@@ -23,10 +23,14 @@ Nada abierto. Las cinco ramas de la app y las webs de los negocios ya están en 
 ## Hecho
 
 - **Cuenta única.** El cliente entra una vez y sirve en toda la ruta. Puede corregir sus datos o borrar su cuenta.
+- **Rutas.** El mapa dibuja la ruta elegida, con sus paradas en orden, y la camina al pasar las fichas. Son datos:
+  el superAdmin las cambia con `PUT /api/routes`, y un negocio suspendido sale solo de su ruta.
+- **Página del negocio.** Cuatro secciones iguales en todos: Inicio, Carta, Reservar y Premios. Cambian colores,
+  letra, fotos y dibujos.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
-- **Premios.** Sellos por visita o por consumo, con un código de seis números que lee el negocio.
+- **Premios.** Niveles con beneficios, y estrellas por visita o por consumo, con un código de seis números que lee el negocio.
 - **Panel del negocio.** Todo lo anterior, más equipo con permisos, varios locales, horario partido, apariencia,
   clientes con bloqueo y resultados.
 - **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra.
@@ -50,7 +54,7 @@ de aplicaciones.
 | --- | --- | --- |
 | `pnpm typecheck` y `pnpm test` | Pasan, 18 tareas | PC de Michael, 2026-12-27 |
 | `go vet` y `go test ./...` | Pasan | PC de Michael, 2026-12-27 |
-| `tests/smoke.mjs` | 19 de 19 | PC de Michael, 2026-12-27 |
+| `tests/smoke.mjs` | 20 de 20 | PC de Michael, 2026-12-27 |
 | Aislamiento entre negocios | Pasa en los 8 servicios, sobre una base recién creada | PC de Michael, 2026-12-27 |
 | Cliente, cocina y caja a la vez, en Chrome a 390 px y 1440 px | Pasa, también sobre las imágenes de producción | PC de Michael, 2026-12-27 |
 | Instalar, actualizar, cambiar cuentas y dominio con `desplegar.sh` | Pasa | PC de Michael y servidor, 2026-12-27 |

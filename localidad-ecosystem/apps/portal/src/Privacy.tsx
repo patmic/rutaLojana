@@ -5,14 +5,14 @@ const sections: { title: string; text: string[] }[] = [
   {
     title: "Qué guardamos",
     text: [
-      "Tu correo, nombre y celular, tus pedidos, tus reservas y tus sellos. Nada más.",
+      "Tu correo, nombre y celular, tus pedidos, tus reservas y tus estrellas. Nada más.",
       "No guardamos números de tarjeta ni contraseñas: entras con un código que llega a tu correo.",
     ],
   },
   {
     title: "Quién los ve",
     text: [
-      "Cada negocio ve solo a los clientes que le pidieron, le reservaron o tienen su tarjeta de sellos. Usa tu nombre y celular para atenderte.",
+      "Cada negocio ve solo a los clientes que le pidieron, le reservaron o tienen su tarjeta de estrellas. Usa tu nombre y celular para atenderte.",
       "No vendemos tus datos ni los usamos para publicidad.",
     ],
   },

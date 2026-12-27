@@ -98,8 +98,7 @@ function Confirmation({
       </p>
       <p className="text-lg">
         {people(r.party_size)}
-        {r.table_label ? `, ${r.table_label}` : ", el negocio escogerá tu mesa"}. Te avisamos aquí
-        cuando el negocio la confirme.
+        {r.table_label && `, ${r.table_label}`}. Te avisamos aquí cuando el negocio la confirme.
       </p>
       <button
         type="button"

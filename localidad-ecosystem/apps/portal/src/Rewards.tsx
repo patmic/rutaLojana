@@ -26,9 +26,9 @@ export function Rewards({ account, sites }: { account: Account; sites: SiteSumma
   if (!customer)
     return (
       <Page title="Tus premios">
-        <Empty title="Junta sellos y gana en cada negocio">
+        <Empty title="Junta estrellas y gana en cada negocio">
           <p className="mb-5">Con la misma cuenta, sin tarjetas de cartón.</p>
-          <Button onClick={() => void account.requireCustomer("Entra para juntar sellos.")}>
+          <Button onClick={() => void account.requireCustomer("Entra para juntar estrellas.")}>
             Entrar con mi correo
           </Button>
         </Empty>
@@ -55,7 +55,7 @@ export function Rewards({ account, sites }: { account: Account; sites: SiteSumma
   return (
     <Page title="Tus premios">
       {mine.length === 0 && (
-        <Empty title="Todavía no tienes sellos">
+        <Empty title="Todavía no tienes estrellas">
           Muestra tu código en la caja o haz un pedido.
         </Empty>
       )}
@@ -112,8 +112,8 @@ function StampCard({ card, site }: { card: NetworkCard; site: SiteSummary }) {
         {card.next_reward
           ? ready
             ? `Ya puedes canjear: ${card.next_reward}`
-            : `${missing === 1 ? "Te falta 1 sello" : `Te faltan ${missing} sellos`} para ${card.next_reward}`
-          : "Sigue juntando sellos"}
+            : `${missing === 1 ? "Te falta 1 estrella" : `Te faltan ${missing} estrellas`} para ${card.next_reward}`
+          : "Sigue juntando estrellas"}
       </span>
     </a>
   );

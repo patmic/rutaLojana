@@ -113,8 +113,8 @@ function DeleteAccount({ account }: { account: Account }) {
     <Card className="grid gap-4">
       <h2 className="text-xl font-bold">¿Borrar tu cuenta?</h2>
       <p>
-        Pierdes tus sellos y premios en todos los negocios. Tu nombre, correo y celular se quitan de
-        tus pedidos y reservas. No se puede deshacer.
+        Pierdes tus estrellas y premios en todos los negocios. Tu nombre, correo y celular se quitan
+        de tus pedidos y reservas. No se puede deshacer.
       </p>
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="flex flex-wrap gap-3">

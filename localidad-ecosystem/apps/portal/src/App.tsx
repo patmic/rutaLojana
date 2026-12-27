@@ -12,7 +12,7 @@ import { Rewards } from "./Rewards";
 import { usePage, type Page } from "./route";
 
 const tabs: { key: Page; label: string; icon: LucideIcon }[] = [
-  { key: "mapa", label: "Mapa", icon: MapPinned },
+  { key: "mapa", label: "Rutas", icon: MapPinned },
   { key: "pedidos", label: "Pedidos", icon: ReceiptText },
   { key: "premios", label: "Premios", icon: Gift },
   { key: "yo", label: "Yo", icon: UserRound },
@@ -30,6 +30,8 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
     [telemetry],
   );
   const sites = useAsync(() => api.get("/api/public/sites"), [api]);
+  // Sin rutas el mapa funciona igual, con todos los negocios a la vez.
+  const routes = useAsync(() => api.get("/api/public/routes"), [api]);
   useEffect(() => {
     // Con llaves: en Chrome reciente scrollTo devuelve una promesa, no una limpieza.
     void scrollTo({ top: 0 });
@@ -40,7 +42,7 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
     <>
       {/* El mapa queda montado: al volver sigue donde estaba. */}
       <div hidden={page !== "mapa"}>
-        <Explore sites={sites} nav={nav} visible={page === "mapa"} />
+        <Explore sites={sites} routes={routes} nav={nav} visible={page === "mapa"} />
       </div>
       {page !== "mapa" && (
         <div className="mx-auto max-w-2xl px-4 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))] lg:pt-28">

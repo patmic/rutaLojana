@@ -91,7 +91,7 @@ export function RemoteModule({
           )
         }
       >
-        <div data-mfe={moduleName(moduleKey)}>
+        <div data-mfe={moduleName(moduleKey)} className="empty:hidden">
           <App session={session} onReady={onReady} />
         </div>
       </Suspense>

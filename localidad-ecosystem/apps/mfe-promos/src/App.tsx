@@ -26,7 +26,7 @@ export default function App({ session, onReady }: MfeProps) {
     <MotionProvider motion={session.site.theme.motion}>
       <ul
         aria-label="Promociones"
-        className="-mx-4 mb-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none]"
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none]"
       >
         {promos.data.map((p, i) => (
           <li

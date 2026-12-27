@@ -19,6 +19,7 @@ export default function App({ session }: MfeProps) {
   const [search, setSearch] = useState("");
   const [choosing, setChoosing] = useState<Product>();
   const [in3d, setIn3d] = useState<Product>();
+  const searchLabel = session.has("orders") ? "Buscar en la carta" : "Buscar en el catálogo";
   const words = plain(search.trim());
 
   const visible = useMemo(() => {
@@ -51,7 +52,7 @@ export default function App({ session }: MfeProps) {
       </div>
     );
   if (menu.data.length === 0)
-    return <Empty title="La carta está en preparación">Vuelve pronto.</Empty>;
+    return <Empty title="Todavía estamos preparando esto">Vuelve pronto.</Empty>;
 
   const card = {
     session,
@@ -65,7 +66,7 @@ export default function App({ session }: MfeProps) {
     <MotionProvider motion={session.site.theme.motion}>
       <div className="grid grid-cols-1 gap-5">
         <label className="relative">
-          <span className="sr-only">Buscar en la carta</span>
+          <span className="sr-only">{searchLabel}</span>
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted"
@@ -74,7 +75,7 @@ export default function App({ session }: MfeProps) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar en la carta"
+            placeholder={searchLabel}
             className="min-h-(--rl-control) w-full rounded-full border border-line bg-surface pl-13 pr-12 text-lg placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
           />
           {search && (
@@ -89,9 +90,7 @@ export default function App({ session }: MfeProps) {
           )}
         </label>
         {!words && visible.length > 1 && <CategoryNav categories={visible} />}
-        {visible.length === 0 && (
-          <Empty title="No encontramos ese plato">Prueba con otra palabra.</Empty>
-        )}
+        {visible.length === 0 && <Empty title="No encontramos eso">Prueba con otra palabra.</Empty>}
         <div className="grid grid-cols-1 gap-12">
           {visible.map((c) => (
             <CategorySection key={c.category_id} category={c} {...card} />

@@ -1,4 +1,10 @@
-import { money, type ApiClient, type LoyaltySettings, type Reward } from "@localidad/api-sdk";
+import {
+  money,
+  type ApiClient,
+  type LoyaltyLevel,
+  type LoyaltySettings,
+  type Reward,
+} from "@localidad/api-sdk";
 import {
   Badge,
   Button,
@@ -23,7 +29,7 @@ import type { LiveProps } from "../Business";
 import { MediaField } from "../media";
 import { dateTime, DeleteButton, Panel, Title } from "../shared";
 
-const stamps = (n: number) => (n === 1 ? "1 sello" : `${n} sellos`);
+const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`);
 
 export function Loyalty({ client, ctx }: LiveProps) {
   const [tab, setTab] = useState<"code" | "rules" | "members">("code");
@@ -76,7 +82,7 @@ function ReadCode({ client }: { client: ApiClient }) {
   if (receipt)
     return (
       <Panel
-        title={receipt.reward_name ? "Entrega el premio" : "Sellos sumados"}
+        title={receipt.reward_name ? "Entrega el premio" : "Estrellas sumadas"}
         className="max-w-xl"
       >
         <div role="status" className="grid gap-3">
@@ -153,11 +159,11 @@ function ReadCode({ client }: { client: ApiClient }) {
               Quiere canjear <strong>{info.reward_name}</strong> por {stamps(info.cost ?? 0)}.
             </p>
           ) : info.already_earned ? (
-            <Notice tone="warn">Hoy ya recibió su sello por visita.</Notice>
+            <Notice tone="warn">Hoy ya recibió su estrella por visita.</Notice>
           ) : info.needs_amount ? (
             <TextField
               label="¿Cuánto consumió?"
-              hint="En dólares. Los sellos se calculan solos."
+              hint="En dólares. Las estrellas se calculan solas."
               type="number"
               inputMode="decimal"
               min={0.01}
@@ -168,13 +174,13 @@ function ReadCode({ client }: { client: ApiClient }) {
               onChange={(e) => setAmount(e.target.value)}
             />
           ) : (
-            <p className="text-xl">Recibe 1 sello por su visita.</p>
+            <p className="text-xl">Recibe 1 estrella por su visita.</p>
           )}
           {error && <Notice tone="bad">{error}</Notice>}
           <div className="flex flex-wrap gap-3">
             {(info.reward_name || !info.already_earned) && (
               <Button type="submit" busy={busy}>
-                {info.reward_name ? "Entregar premio" : "Sumar sellos"}
+                {info.reward_name ? "Entregar premio" : "Sumar estrellas"}
               </Button>
             )}
             <Button variant="ghost" onClick={restart}>
@@ -226,7 +232,7 @@ function Members({ client, manager }: { client: ApiClient; manager: boolean }) {
       </ul>
       <Sheet
         open={!!member}
-        title={`Corregir los sellos de ${member?.customer_name ?? ""}`}
+        title={`Corregir las estrellas de ${member?.customer_name ?? ""}`}
         onClose={() => setAdjusting(undefined)}
       >
         {member && (
@@ -239,7 +245,7 @@ function Members({ client, manager }: { client: ApiClient; manager: boolean }) {
                 { params: { customer: member.customer_id } },
               );
               setAdjusting(undefined);
-              toast("Sellos corregidos");
+              toast("Estrellas corregidas");
               await list.reload();
             }}
           />
@@ -269,7 +275,7 @@ function Adjust({
       }}
     >
       <TextField
-        label="Sellos que debe tener"
+        label="Estrellas que debe tener"
         type="number"
         min={0}
         required
@@ -311,7 +317,7 @@ function Rules({ client }: { client: ApiClient }) {
       >
         {rewards.length === 0 && (
           <Empty title="Elige tu primer premio">
-            Funciona mejor uno pequeño y pronto: un café a los 5 sellos.
+            Funciona mejor uno pequeño y pronto: un café a las 5 estrellas.
           </Empty>
         )}
         <ul className="-my-1 divide-y divide-line">
@@ -363,19 +369,20 @@ function RulesForm({ client, value }: { client: ApiClient; value: LoyaltySetting
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const { is_active, earn_rule, icon, daily_limit } = f;
+      const { is_active, earn_rule, icon, daily_limit, levels } = f;
       await client.put("/api/loyalty/settings", {
         is_active,
         earn_rule,
         icon,
         daily_limit,
+        levels,
         amount_per_stamp: byAmount ? f.amount_per_stamp : null,
       });
       toast("Reglas guardadas");
     });
   };
   return (
-    <Panel title="Cómo se ganan los sellos">
+    <Panel title="Cómo se ganan las estrellas">
       <form onSubmit={submit} className="grid gap-4">
         <Switch
           label="Programa encendido"
@@ -393,24 +400,24 @@ function RulesForm({ client, value }: { client: ApiClient; value: LoyaltySetting
             })
           }
         >
-          <option value="visit">Un sello por visita</option>
-          <option value="amount">Un sello por monto consumido</option>
+          <option value="visit">Una estrella por visita</option>
+          <option value="amount">Una estrella por monto consumido</option>
         </SelectField>
         {byAmount && (
           <TextField
-            label="Dólares por cada sello"
+            label="Dólares por cada estrella"
             type="number"
             inputMode="decimal"
             min={0.5}
             step="0.01"
             required
-            hint={`Quien consume ${money((f.amount_per_stamp ?? 5) * 3)} gana 3 sellos.`}
+            hint={`Quien consume ${money((f.amount_per_stamp ?? 5) * 3)} gana 3 estrellas.`}
             value={f.amount_per_stamp ?? ""}
             onChange={(e) => setF({ ...f, amount_per_stamp: Number(e.target.value) })}
           />
         )}
         <TextField
-          label="Máximo de sellos por día"
+          label="Máximo de estrellas por día"
           hint="Protege tus premios de abusos."
           type="number"
           min={1}
@@ -420,7 +427,7 @@ function RulesForm({ client, value }: { client: ApiClient; value: LoyaltySetting
           onChange={(e) => setF({ ...f, daily_limit: Number(e.target.value) })}
         />
         <fieldset>
-          <legend className="mb-1 text-sm font-semibold">Dibujo del sello</legend>
+          <legend className="mb-1 text-sm font-semibold">Dibujo</legend>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(stampNames) as (keyof typeof stampNames)[]).map((icon) => (
               <label
@@ -440,12 +447,81 @@ function RulesForm({ client, value }: { client: ApiClient; value: LoyaltySetting
             ))}
           </div>
         </fieldset>
+        <Levels levels={f.levels} onChange={(levels) => setF({ ...f, levels })} />
         {error && <Notice tone="bad">{error}</Notice>}
         <Button type="submit" busy={busy} className="justify-self-start">
           Guardar reglas
         </Button>
       </form>
     </Panel>
+  );
+}
+
+const MAX_LEVELS = 4;
+
+/** Niveles por estrellas ganadas en total. El primero siempre empieza en 0. */
+function Levels({
+  levels,
+  onChange,
+}: {
+  levels: LoyaltyLevel[];
+  onChange: (l: LoyaltyLevel[]) => void;
+}) {
+  const set = (i: number, change: Partial<LoyaltyLevel>) =>
+    onChange(levels.map((l, j) => (j === i ? { ...l, ...change } : l)));
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="mb-1 text-sm font-semibold">Niveles</legend>
+      {levels.map((l, i) => (
+        <div key={i} className="grid gap-3 rounded-control border border-line p-3 sm:grid-cols-2">
+          <TextField
+            label="Nombre"
+            required
+            maxLength={40}
+            value={l.name}
+            onChange={(e) => set(i, { name: e.target.value })}
+          />
+          <TextField
+            label="Desde cuántas estrellas"
+            type="number"
+            min={i ? levels[i - 1]!.from + 1 : 0}
+            max={i ? 1000 : 0}
+            required
+            disabled={i === 0}
+            value={l.from}
+            onChange={(e) => set(i, { from: Number(e.target.value) })}
+          />
+          <TextField
+            label="Beneficio"
+            fieldClass="sm:col-span-2"
+            maxLength={160}
+            value={l.benefit}
+            onChange={(e) => set(i, { benefit: e.target.value })}
+          />
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        {levels.length < MAX_LEVELS && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              onChange([
+                ...levels,
+                { name: "", from: levels.length ? levels.at(-1)!.from + 20 : 0, benefit: "" },
+              ])
+            }
+          >
+            <Plus aria-hidden="true" className="size-4" /> Nivel
+          </Button>
+        )}
+        {levels.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => onChange(levels.slice(0, -1))}>
+            Quitar el último
+          </Button>
+        )}
+      </div>
+    </fieldset>
   );
 }
 
@@ -498,7 +574,7 @@ function RewardForm({
         onChange={(e) => setDescription(e.target.value)}
       />
       <TextField
-        label="Cuántos sellos cuesta"
+        label="Cuántas estrellas cuesta"
         type="number"
         min={1}
         max={100}

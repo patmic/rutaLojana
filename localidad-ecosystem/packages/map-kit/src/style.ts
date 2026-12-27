@@ -17,6 +17,8 @@ export const palettes = {
     building: "#f7faf8",
     label: "#40524b",
     halo: "#f3f6f4",
+    walk: "#e5311d",
+    walkEdge: "#ffffff",
   },
   night: {
     ground: "#0d1614",
@@ -30,9 +32,20 @@ export const palettes = {
     building: "#1b2925",
     label: "#a9bbb4",
     halo: "#0d1614",
+    walk: "#ff5b3d",
+    walkEdge: "#0a1210",
   },
 };
 export type MapTone = keyof typeof palettes;
+
+/** La ruta empieza invisible: RouteMap la dibuja de principio a fin. */
+export const HIDDEN_LINE = [
+  "step",
+  ["line-progress"],
+  "rgba(0,0,0,0)",
+  2,
+  "rgba(0,0,0,0)",
+] as never;
 
 export function mapStyle(tone: MapTone): StyleSpecification {
   const c = palettes[tone];
@@ -55,6 +68,11 @@ export function mapStyle(tone: MapTone): StyleSpecification {
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
       omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
+      walk: {
+        type: "geojson",
+        lineMetrics: true,
+        data: { type: "FeatureCollection", features: [] },
+      },
     },
     light: { anchor: "map", position: [1.3, 220, 35], intensity: 0.28, color: "#ffffff" },
     layers: [
@@ -105,6 +123,20 @@ export function mapStyle(tone: MapTone): StyleSpecification {
       road("edge-grande", c.edge, MAIN, width(3, 37)),
       road("street", c.street, MINOR, width(0.6, 21)),
       road("avenue", c.avenue, MAIN, width(2.2, 32)),
+      {
+        id: "walk-edge",
+        type: "line",
+        source: "walk",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-width": width(4, 17), "line-gradient": HIDDEN_LINE },
+      },
+      {
+        id: "walk",
+        type: "line",
+        source: "walk",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-width": width(2.6, 10), "line-gradient": HIDDEN_LINE },
+      },
       {
         id: "buildings",
         type: "fill-extrusion",

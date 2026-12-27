@@ -1,6 +1,6 @@
 import type { LoyaltyIcon } from "@localidad/api-sdk";
 
-/** Dibujos de los sellos. Rellenos, en un lienzo de 48 x 48. */
+/** Dibujos que se llenan al ganar estrellas. Rellenos, en un lienzo de 48 x 48. */
 const shapes: Record<LoyaltyIcon, string[]> = {
   // Hoja de achira recogida y amarrada, con las puntas arriba.
   tamal: [
@@ -19,6 +19,10 @@ const shapes: Record<LoyaltyIcon, string[]> = {
   copa: [
     "M12 5h24c2 13-3 20-10 21v12h7v5H15v-5h7V26C15 25 10 18 12 5Z",
     "M15 14h18c-1 5-4 8-9 8s-8-3-9-8Z",
+  ],
+  estrella: [
+    "M22.200 4.600a2 2 0 0 1 3.600 0l5.100 10.600 11.700 1.600a2 2 0 0 1 1.100 3.400l-8.500 8.100 2.100 11.600a2 2 0 0 1-2.900 2.100L24 36.400 13.600 42a2 2 0 0 1-2.900-2.100l2.100-11.600-8.500-8.100a2 2 0 0 1 1.100-3.400l11.700-1.600 5.100-10.600Z",
+    "",
   ],
 };
 
@@ -42,4 +46,5 @@ export const stampNames: Record<LoyaltyIcon, string> = {
   parrilla: "Fuego",
   postre: "Postre",
   copa: "Copa",
+  estrella: "Estrella",
 };

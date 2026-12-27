@@ -1,0 +1,55 @@
+import type { SiteSummary, WalkRoute } from "@localidad/api-sdk";
+import type { LngLat, MapRoute } from "@localidad/map-kit";
+
+export interface Stop {
+  site: SiteSummary;
+  /** Número en la ruta: no cambia al filtrar. */
+  number: number;
+  /** A pie desde la parada anterior. */
+  meters: number;
+}
+export interface Walk {
+  id: string;
+  name: string;
+  meters: number;
+  stops: Stop[];
+  map: MapRoute;
+}
+
+/** Une las rutas con los negocios que hoy están activos y tienen ubicación. */
+export function buildWalks(routes: WalkRoute[], sites: SiteSummary[]): Walk[] {
+  const byId = new Map(sites.map((s) => [s.tenant_id, s]));
+  return routes.flatMap((r) => {
+    const stops = r.stops.flatMap((s) => {
+      const site = byId.get(s.tenant_id);
+      return site && site.latitude !== null && site.longitude !== null ? [{ ...s, site }] : [];
+    });
+    if (stops.length === 0) return [];
+    return [
+      {
+        id: r.route_id,
+        name: r.name,
+        meters: stops.slice(1).reduce((n, s) => n + s.meters, 0),
+        stops: stops.map((s, i) => ({ site: s.site, number: i + 1, meters: i ? s.meters : 0 })),
+        map: {
+          id: r.route_id,
+          points: stops.map((s): LngLat => [s.site.longitude!, s.site.latitude!]),
+          legs: stops.map((s, i) => (i ? (s.path as LngLat[]) : [])),
+        },
+      },
+    ];
+  });
+}
+
+export const metersText = (m: number) =>
+  m < 950
+    ? `${Math.max(10, Math.round(m / 10) * 10)} m`
+    : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+
+/** A paso tranquilo: 4,5 km por hora. */
+export function walkingTime(m: number) {
+  const minutes = Math.max(1, Math.round(m / 75));
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
+}
