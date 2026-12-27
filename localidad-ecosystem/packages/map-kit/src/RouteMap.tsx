@@ -28,10 +28,13 @@ interface Props {
   onUnavailable?: () => void;
 }
 
-/** Tinta que se lee sobre el color del negocio. */
+/** Tinta con más contraste sobre el color del negocio, según WCAG. */
 export function inkOn(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return (r! * 299 + g! * 587 + b! * 114) / 1000 > 150 ? "#16201d" : "#ffffff";
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.2 ? "#16201d" : "#ffffff";
 }
 
 /** Mapa de los negocios. La cámara vuela al que se elige. */
@@ -118,6 +121,13 @@ export function RouteMap({ pins, selected, onSelect, tone, padding, onUnavailabl
       aria-label="Mapa de Loja con los negocios"
       className="rl-map"
       data-tone={tone}
+      style={
+        {
+          "--rl-map-top": `${padding.top}px`,
+          // Por encima del botón que flota sobre las fichas.
+          "--rl-map-bottom": `${padding.bottom && padding.bottom + 72}px`,
+        } as CSSProperties
+      }
     >
       {spots.map(({ pin, el }) =>
         createPortal(

@@ -36,7 +36,13 @@ export const appConfig = (port, name) => ({
 /** Shell: comparte React y registra los microfrontends en tiempo de ejecución. */
 export const hostConfig = (port) => ({
   plugins: [
-    federation({ name: "shell_host", remotes: {}, shared, dts: false }),
+    federation({
+      name: "shell_host",
+      filename: "assets/shell/remoteEntry-[hash].js",
+      remotes: {},
+      shared,
+      dts: false,
+    }),
     react(),
     tailwindcss(),
   ],

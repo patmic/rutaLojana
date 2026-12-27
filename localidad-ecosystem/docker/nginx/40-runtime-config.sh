@@ -6,6 +6,8 @@ window.__LOCALIDAD__ = {
   apiUrl: "${PUBLIC_API_URL:-}",
   portalUrl: "${PUBLIC_PORTAL_URL:-}",
   siteUrlTemplate: "${PUBLIC_SITE_URL_TEMPLATE:-}",
+  panelUrl: "${PUBLIC_PANEL_URL:-}",
+  monitoringUrl: "${PUBLIC_MONITORING_URL:-}",
   remotes: {
     catalog: "${PUBLIC_MFE_CATALOG_URL:-}",
     promos: "${PUBLIC_MFE_PROMOS_URL:-}",

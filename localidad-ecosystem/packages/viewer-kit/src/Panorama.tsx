@@ -21,6 +21,8 @@ interface Props {
   initialYaw?: number;
   spots: Spot[];
   onSpot: (id: string) => void;
+  /** Gira la vista hasta este punto. */
+  focus?: string;
   /** Al colocar mesas en el panel: devuelve el punto que se tocó. */
   onPoint?: (at: { yaw: number; pitch: number }) => void;
   credit?: string;
@@ -34,6 +36,7 @@ export function Panorama({
   initialYaw = 0,
   spots,
   onSpot,
+  focus,
   onPoint,
   credit,
   className = "",
@@ -109,6 +112,13 @@ export function Panorama({
       if (viewer.current === v) for (const id of Object.keys(created)) v.removeHotSpot(id);
     };
   }, [state, placed]);
+
+  useEffect(() => {
+    const spot = spots.find((s) => s.id === focus);
+    if (state !== "ready" || !spot) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    viewer.current?.lookAt(spot.pitch + 6, spot.yaw, undefined, calm ? false : 900);
+  }, [state, focus]);
 
   // Un toque coloca el punto; arrastrar solo gira la vista.
   const down = useRef({ x: 0, y: 0 });

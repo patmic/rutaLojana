@@ -1,6 +1,7 @@
 .rl-map {
-  position: absolute;
+  position: absolute !important;
   inset: 0;
+  font-family: inherit;
   isolation: isolate;
   background: #e9eeeb;
 }
@@ -8,12 +9,19 @@
   background: #0d1614;
 }
 .rl-map-picker {
-  position: relative;
+  position: relative !important;
   inset: auto;
   height: 20rem;
   overflow: hidden;
   border: 1px solid var(--rl-border);
   border-radius: min(var(--rl-radius), 0.9rem);
+}
+/* Los botones y los créditos quedan fuera de lo que tapan los paneles. */
+.rl-map .maplibregl-ctrl-top-right {
+  top: var(--rl-map-top, 0);
+}
+.rl-map .maplibregl-ctrl-bottom-right {
+  bottom: var(--rl-map-bottom, 0);
 }
 .rl-map .maplibregl-ctrl-group {
   overflow: hidden;
@@ -36,6 +44,7 @@
   height: 3.4rem;
   place-items: start center;
   cursor: pointer;
+  font-family: inherit;
   transform-origin: 50% 100%;
   transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }

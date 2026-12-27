@@ -20,8 +20,8 @@
   --rl-border: #d5dedb;
   --rl-radius: 0.875rem;
   --rl-font-heading: "Bricolage Grotesque";
-  /* Hecha para leerse bien con vista cansada: distingue I, l y 1. */
-  --rl-font-body: "Atkinson Hyperlegible Next";
+  /* Abierta y redonda: se lee bien con vista cansada. */
+  --rl-font-body: "Figtree";
   /* Tamaño base de la letra y alto de los botones. Los clientes ven 18 y 56 px;
      los paneles lo bajan para que entre más información. */
   --rl-size: 112.5%;

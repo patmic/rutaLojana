@@ -4,11 +4,59 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Ruta Lojana</title>
+    <meta name="theme-color" content="#0b5d4e" />
     <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script src="/config.js"></script>
+    <style>
+      /* La ficha que se tocó en el portal crece hasta ser esta portada. */
+      @view-transition {
+        navigation: auto;
+      }
+      ::view-transition-group(portada) {
+        animation-duration: 420ms;
+        animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation-duration: 240ms;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        @view-transition {
+          navigation: none;
+        }
+      }
+      body {
+        margin: 0;
+      }
+      #abrir {
+        height: 58svh;
+        max-height: 34rem;
+        background-position: center;
+        background-size: cover;
+        view-transition-name: portada;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Dibuja la portada apenas abre la página, con lo que dejó el portal al
+      // tocar el negocio. React la reemplaza por la verdadera en el mismo lugar.
+      try {
+        const site = JSON.parse(sessionStorage.getItem("rl:abrir"));
+        if (site && location.pathname === `/n/${site.id}` && location.hash.length < 2) {
+          const cover = document.createElement("div");
+          cover.id = "abrir";
+          cover.style.backgroundColor = site.color;
+          if (site.image) cover.style.backgroundImage = `url(${JSON.stringify(site.image)})`;
+          document.getElementById("root").append(cover);
+          document.title = site.name;
+        }
+      } catch {
+        // Sin almacenamiento: la página abre normal.
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
