@@ -21,7 +21,8 @@ Se unen en ese orden: cada rama parte de la anterior. El panel compila desde `fe
 | Qué | Quién | Listo cuando |
 | --- | --- | --- |
 | Revisar las cinco ramas y decidir si entran | Papá | Están en `main` o tienen comentarios |
-| Poner la app en un servidor | Los dos | Se abre desde un celular con datos móviles |
+| Cuenta del superAdmin y correo que envía los códigos | Los dos | `desplegar.sh --cuentas` corrido en el servidor; llega un código real |
+| Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
 | Probar en celulares reales | Michael | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
 
@@ -36,6 +37,8 @@ Se unen en ese orden: cada rama parte de la anterior. El panel compila desde `fe
   clientes con bloqueo y resultados.
 - **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra.
 - **Servidor.** Una sola dirección, despliegue en un comando y respaldos. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
+  Hay una instalación de prueba en línea desde el 2026-12-27, con los seis negocios ficticios. No aparece en
+  buscadores, y nadie puede entrar todavía: falta la cuenta del superAdmin y el correo. La dirección la tiene Michael.
 
 Los cuatro pendientes que se encontraron en la base quedaron resueltos: sesión única, conteo detrás de un proxy,
 estados de las reservas, y bloqueo con anticipación mínima.
@@ -54,4 +57,7 @@ de aplicaciones.
 | `tests/smoke.mjs` | 19 de 19 | PC de Michael, 2026-12-27 |
 | Aislamiento entre negocios | Pasa en los 8 servicios, sobre una base recién creada | PC de Michael, 2026-12-27 |
 | Cliente, cocina y caja a la vez, en Chrome a 390 px y 1440 px | Pasa, también sobre las imágenes de producción | PC de Michael, 2026-12-27 |
+| Instalar, actualizar, cambiar cuentas y dominio con `desplegar.sh` | Pasa | PC de Michael y servidor, 2026-12-27 |
+| App en línea con HTTPS: mapa, carta, 3D, mesas en 360 y panel | Abren sin errores en Chrome, a 390 px y 1440 px | Servidor, 2026-12-27 |
+| Correo real con el código | Sin hacer | |
 | Celulares reales | Sin hacer | |
