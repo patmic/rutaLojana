@@ -47,6 +47,7 @@ type Content struct {
 		ImageCredit string  `json:"image_credit,omitempty"`
 	} `json:"hero"`
 	About  string  `json:"about,omitempty"`
+	Notice string  `json:"notice,omitempty"` // aviso al pie, como "Demo preparada para…"
 	Social *Social `json:"social,omitempty"`
 }
 
@@ -96,7 +97,7 @@ func (c *Content) validate() (err error) {
 	if c.Hero.ImageURL, err = httpx.AssetURL(c.Hero.ImageURL); err != nil {
 		return err
 	}
-	if len(c.Hero.ImageCredit) > 200 || len(c.About) > 1200 {
+	if len(c.Hero.ImageCredit) > 200 || len(c.About) > 1200 || len(c.Notice) > 300 {
 		return httpx.Invalid("La historia del negocio admite hasta 1200 caracteres.")
 	}
 	if c.Social != nil {

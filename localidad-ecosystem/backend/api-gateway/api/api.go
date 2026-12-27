@@ -81,6 +81,7 @@ func (g *Gateway) Routes(r chi.Router) {
 		r.Handle("/api/templates", tenantAuth)
 		r.Handle("/api/tenants", tenantAuth)
 		r.Handle("/api/tenants/*", tenantAuth)
+		r.Handle("/api/routes", tenantAuth)
 		r.Handle("/api/billing", tenantAuth)
 		r.Handle("/api/featured", tenantAuth)
 		r.Handle("/api/featured/*", tenantAuth)

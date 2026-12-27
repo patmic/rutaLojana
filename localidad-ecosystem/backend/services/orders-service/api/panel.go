@@ -187,7 +187,7 @@ type paidOrder struct {
 	PaidAt       time.Time `json:"paid_at" db:"paid_at"`
 }
 
-// paidByCustomer es la fuente de los sellos: loyalty-service la consulta.
+// paidByCustomer es la fuente de las estrellas: loyalty-service la consulta.
 func (a *API) paidByCustomer(w http.ResponseWriter, r *http.Request) error {
 	since, err := time.Parse(time.RFC3339Nano, r.URL.Query().Get("since"))
 	if err != nil {

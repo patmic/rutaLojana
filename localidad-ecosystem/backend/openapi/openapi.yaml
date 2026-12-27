@@ -35,6 +35,32 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SiteSummary" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/routes:
+    get:
+      tags: [Sitio público]
+      operationId: listRoutes
+      summary: "Rutas a pie, con sus paradas en orden y el camino entre ellas"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/WalkRoute" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/routes:
+    put:
+      tags: [Negocios]
+      operationId: setRoutes
+      summary: "Cambia todas las rutas de una vez. Solo superAdmin"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/WalkRoutesInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/WalkRoute" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/public/site:
     get:
       tags: [Sitio público]
@@ -1357,7 +1383,7 @@ paths:
     get:
       tags: [Premios]
       operationId: getLoyaltyProgram
-      summary: "Cómo se ganan los sellos y qué premios hay"
+      summary: "Cómo se ganan las estrellas y qué premios hay"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1383,7 +1409,7 @@ paths:
     post:
       tags: [Premios]
       operationId: createLoyaltyCode
-      summary: "Código corto para mostrar en la caja: sumar sellos o canjear"
+      summary: "Código corto para mostrar en la caja: sumar estrellas o canjear"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1400,7 +1426,7 @@ paths:
     get:
       tags: [Premios]
       operationId: streamLoyalty
-      summary: "SSE: evento \"changed\" cuando cambian los sellos"
+      summary: "SSE: evento \"changed\" cuando cambian las estrellas"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1430,7 +1456,7 @@ paths:
     post:
       tags: [Premios]
       operationId: useLoyaltyCode
-      summary: "Suma los sellos o entrega el premio. El código se usa una vez"
+      summary: "Suma las estrellas o entrega el premio. El código se usa una vez"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1447,7 +1473,7 @@ paths:
     get:
       tags: [Premios]
       operationId: listLoyaltyMembers
-      summary: "Clientes con tarjeta y sus sellos"
+      summary: "Clientes con tarjeta y sus estrellas"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1462,7 +1488,7 @@ paths:
     post:
       tags: [Premios]
       operationId: adjustLoyalty
-      summary: "Corrige los sellos de un cliente"
+      summary: "Corrige las estrellas de un cliente"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1555,7 +1581,7 @@ paths:
     get:
       tags: [Premios]
       operationId: getLoyaltySummary
-      summary: "Sellos y premios entregados en los últimos días"
+      summary: "Estrellas y premios entregados en los últimos días"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1748,9 +1774,28 @@ components:
       required: [accepted]
       properties:
         accepted: { type: integer }
+    WalkRoute:
+      type: object
+      required: [route_id, name, stops]
+      properties:
+        route_id: { type: string }
+        name: { type: string }
+        stops: { type: array, items: { $ref: "#/components/schemas/WalkStop" } }
+    WalkStop:
+      type: object
+      required: [tenant_id, meters, path]
+      properties:
+        tenant_id: { type: string }
+        meters: { type: integer, description: "A pie desde la parada anterior" }
+        path: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } }
+    WalkRoutesInput:
+      type: object
+      required: [routes]
+      properties:
+        routes: { type: array, items: { $ref: "#/components/schemas/WalkRoute" } }
     SiteSummary:
       type: object
-      required: [tenant_id, display_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules, template_id, image_url, opening_hours, locations, promoted]
+      required: [tenant_id, display_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules, template_id, image_url, opening_hours, locations, promoted, category, website_url]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
@@ -1767,9 +1812,11 @@ components:
         opening_hours: { $ref: "#/components/schemas/OpeningHours" }
         locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
         promoted: { type: boolean }
+        category: { type: string }
+        website_url: { type: [string, "null"] }
     Site:
       type: object
-      required: [tenant_id, display_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules, opening_hours, locations]
+      required: [tenant_id, display_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules, opening_hours, locations, category, website_url]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
@@ -1783,6 +1830,8 @@ components:
         modules: { type: array, items: { $ref: "#/components/schemas/SiteModule" } }
         opening_hours: { $ref: "#/components/schemas/OpeningHours" }
         locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
+        category: { type: string }
+        website_url: { type: [string, "null"] }
     SiteModule:
       type: object
       required: [key, name, settings]
@@ -1838,6 +1887,7 @@ components:
       properties:
         hero: { $ref: "#/components/schemas/Hero" }
         about: { type: string }
+        notice: { type: string, description: "Aviso al pie de la página" }
         social: { $ref: "#/components/schemas/SocialLinks" }
     Hero:
       type: object
@@ -1915,7 +1965,7 @@ components:
     TenantStatus: { type: string, enum: [active, suspended, closed] }
     Tenant:
       type: object
-      required: [tenant_id, display_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules, opening_hours]
+      required: [tenant_id, display_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules, opening_hours, category, website_url]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
@@ -1931,6 +1981,8 @@ components:
         created_at: { type: string, format: date-time }
         modules: { type: array, items: { type: string } }
         opening_hours: { $ref: "#/components/schemas/OpeningHours" }
+        category: { type: string }
+        website_url: { type: [string, "null"] }
     TenantDetail:
       allOf:
         - $ref: "#/components/schemas/Tenant"
@@ -1969,6 +2021,8 @@ components:
         address: { type: string }
         latitude: { type: [number, "null"] }
         longitude: { type: [number, "null"] }
+        category: { type: string, description: "Tipo de negocio, en palabras simples: Barbería" }
+        website_url: { type: [string, "null"] }
     CreateTenantInput:
       allOf:
         - $ref: "#/components/schemas/TenantProfileInput"
@@ -2322,7 +2376,7 @@ components:
     KitchenStatus: { type: string, enum: [queued, preparing, ready, delivered] }
     PaymentMethod: { type: string, enum: [qr, cash, card] }
     EarnRule: { type: string, enum: [visit, amount] }
-    LoyaltyIcon: { type: string, enum: [tamal, cafe, parrilla, postre, copa] }
+    LoyaltyIcon: { type: string, enum: [tamal, cafe, parrilla, postre, copa, estrella] }
     MediaKind: { type: string, enum: [photo, model, panorama] }
     OpeningHours:
       type: object
@@ -2639,18 +2693,26 @@ components:
         image_url: { type: [string, "null"] }
         cost: { type: integer }
         is_active: { type: boolean }
+    LoyaltyLevel:
+      type: object
+      required: [name, from, benefit]
+      properties:
+        name: { type: string }
+        from: { type: integer, description: "Estrellas ganadas en total" }
+        benefit: { type: string }
     LoyaltyProgram:
       type: object
-      required: [is_active, earn_rule, amount_per_stamp, icon, rewards]
+      required: [is_active, earn_rule, amount_per_stamp, icon, rewards, levels]
       properties:
         is_active: { type: boolean }
         earn_rule: { $ref: "#/components/schemas/EarnRule" }
         amount_per_stamp: { type: [number, "null"] }
         icon: { $ref: "#/components/schemas/LoyaltyIcon" }
         rewards: { type: array, items: { $ref: "#/components/schemas/Reward" } }
+        levels: { type: array, items: { $ref: "#/components/schemas/LoyaltyLevel" } }
     LoyaltySettings:
       type: object
-      required: [is_active, earn_rule, amount_per_stamp, icon, daily_limit, rewards]
+      required: [is_active, earn_rule, amount_per_stamp, icon, daily_limit, rewards, levels]
       properties:
         is_active: { type: boolean }
         earn_rule: { $ref: "#/components/schemas/EarnRule" }
@@ -2658,6 +2720,7 @@ components:
         icon: { $ref: "#/components/schemas/LoyaltyIcon" }
         daily_limit: { type: integer }
         rewards: { type: array, items: { $ref: "#/components/schemas/Reward" } }
+        levels: { type: array, items: { $ref: "#/components/schemas/LoyaltyLevel" } }
     LoyaltySettingsInput:
       type: object
       required: [is_active, earn_rule, amount_per_stamp, icon, daily_limit]
@@ -2667,6 +2730,7 @@ components:
         amount_per_stamp: { type: [number, "null"] }
         icon: { $ref: "#/components/schemas/LoyaltyIcon" }
         daily_limit: { type: integer }
+        levels: { type: array, items: { $ref: "#/components/schemas/LoyaltyLevel" } }
     LoyaltyMovement:
       type: object
       required: [delta, reason, detail, created_at]

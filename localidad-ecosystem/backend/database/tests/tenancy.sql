@@ -48,6 +48,14 @@ BEGIN
   INSERT INTO tenancy.subscriptions (tenant_id, monthly_price) VALUES ('tamal-lojano', 1), ('el-fogon', 1)
     ON CONFLICT (tenant_id) DO NOTHING;
   INSERT INTO tenancy.locations (tenant_id, name) VALUES ('el-fogon', 'Local de prueba');
+  -- Las rutas son del superAdmin, y un negocio está en una sola.
+  DELETE FROM tenancy.routes;
+  INSERT INTO tenancy.routes (route_id, name) VALUES ('prueba-norte', 'Prueba norte'), ('prueba-sur', 'Prueba sur');
+  INSERT INTO tenancy.route_stops (tenant_id, route_id, position) VALUES ('el-fogon', 'prueba-norte', 1);
+  BEGIN
+    INSERT INTO tenancy.route_stops (tenant_id, route_id, position) VALUES ('el-fogon', 'prueba-sur', 1);
+    RAISE EXCEPTION 'un negocio quedó en dos rutas';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
   PERFORM set_config('app.role', '', true);
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
   ASSERT (SELECT array_agg(tenant_id::text) FROM tenancy.subscriptions) = ARRAY['tamal-lojano'], 'solo debe ver su suscripción';
@@ -57,6 +65,7 @@ BEGIN
     INSERT INTO tenancy.featured (tenant_id, starts_at, ends_at, actor) VALUES ('tamal-lojano', now(), now() + interval '1 day', 'x');
     RAISE EXCEPTION 'un negocio se promocionó solo';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  ASSERT (SELECT count(*) FROM tenancy.routes) + (SELECT count(*) FROM tenancy.route_stops) = 0, 'un negocio no maneja las rutas';
   ASSERT (SELECT count(*) FROM tenancy.locations WHERE tenant_id = 'el-fogon') = 0, 'no debe editar locales ajenos';
 END $$;
 ROLLBACK;

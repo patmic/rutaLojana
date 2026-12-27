@@ -16,7 +16,7 @@ import (
 	"localidad/backend/shared/logging"
 )
 
-// Los sellos de los pedidos salen de orders-service. Se piden dos veces: cuando
+// Las estrellas de los pedidos salen de orders-service. Se piden dos veces: cuando
 // la base avisa que un pedido se pagó y cuando el cliente abre su tarjeta. Si el
 // aviso se pierde, la segunda lo completa; un pedido nunca suma dos veces.
 
@@ -53,7 +53,7 @@ func (a *API) Start(ctx context.Context) {
 
 func (a *API) sync(ctx context.Context, tenantID, customerID string) {
 	if err := a.earn(ctx, tenantID, customerID); err != nil && ctx.Err() == nil {
-		slog.WarnContext(ctx, "no se pudieron sumar los sellos; se reintenta al abrir la tarjeta", "tenant_id", tenantID, "error", err.Error())
+		slog.WarnContext(ctx, "no se pudieron sumar las estrellas; se reintenta al abrir la tarjeta", "tenant_id", tenantID, "error", err.Error())
 	}
 }
 

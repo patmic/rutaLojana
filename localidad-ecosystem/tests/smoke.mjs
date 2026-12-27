@@ -477,7 +477,7 @@ step("premios: sumar, canjear y no repetir", async () => {
   // El pedido pagado suma solo, y una vez.
   const card = await until(
     () => ok("GET", "/api/loyalty/card", c).then((x) => x.balance > 0 && x),
-    "el pedido pagado sumó un sello",
+    "el pedido pagado sumó una estrella",
   );
   assert.equal(card.balance, 1);
   assert.equal((await ok("GET", "/api/loyalty/card", c)).balance, 1);
@@ -609,6 +609,29 @@ step("superAdmin: cobros y puestos promocionados", async () => {
     (await ok("GET", "/api/public/sites")).find((x) => x.tenant_id === F).promoted;
   assert.equal(await promoted(), true);
   await ok("DELETE", `/api/featured/${f.featured_id}`, sup, 204);
+});
+
+step("rutas: el superAdmin las cambia, todos las ven y un negocio suspendido sale", async () => {
+  const sup = { token: s.super };
+  const before = await ok("GET", "/api/public/routes");
+  const stop = (tenant_id, path = []) => ({ tenant_id, meters: path.length ? 120 : 0, path });
+  const walk = [
+    [-79.2, -3.99],
+    [-79.201, -3.991],
+  ];
+  const routes = [{ route_id: "prueba", name: "Prueba", stops: [stop(T), stop(F, walk)] }];
+  await denied(403, "PUT", "/api/routes", { token: s.tamal, body: { routes } });
+  await denied(422, "PUT", "/api/routes", {
+    ...sup,
+    body: { routes: [{ ...routes[0], stops: [stop("no-existe")] }] },
+  });
+  await ok("PUT", "/api/routes", { ...sup, body: { routes } });
+  const ids = async () => (await ok("GET", "/api/public/routes"))[0].stops.map((x) => x.tenant_id);
+  assert.deepEqual(await ids(), [T, F]);
+  await ok("PUT", `/api/tenants/${F}/status`, { ...sup, body: { status: "suspended" } });
+  assert.deepEqual(await ids(), [T]);
+  await ok("PUT", `/api/tenants/${F}/status`, { ...sup, body: { status: "active" } });
+  await ok("PUT", "/api/routes", { ...sup, body: { routes: before } });
 });
 
 step("superAdmin: alta, módulos, dominio, suspensión y baja", async () => {

@@ -1,4 +1,4 @@
-// Package api implementa los premios: sellos por compra y canje en el local.
+// Package api implementa los premios: estrellas por compra y canje en el local.
 package api
 
 import (
@@ -106,11 +106,36 @@ type Reward struct {
 	IsActive    bool    `json:"is_active" db:"is_active"`
 }
 
+// Level se alcanza con las estrellas ganadas en total, no con el saldo.
+type Level struct {
+	Name    string `json:"name"`
+	From    int    `json:"from"`
+	Benefit string `json:"benefit"`
+}
+
+func validLevels(levels []Level) bool {
+	if len(levels) > 4 {
+		return false
+	}
+	for i := range levels {
+		l := &levels[i]
+		l.Name, l.Benefit = strings.TrimSpace(l.Name), strings.TrimSpace(l.Benefit)
+		if l.Name == "" || len(l.Name) > 40 || len(l.Benefit) > 160 || l.From > 1000 {
+			return false
+		}
+		if (i == 0 && l.From != 0) || (i > 0 && l.From <= levels[i-1].From) {
+			return false
+		}
+	}
+	return true
+}
+
 type rules struct {
 	IsActive       bool     `json:"is_active" db:"is_active"`
 	EarnRule       string   `json:"earn_rule" db:"earn_rule"`
 	AmountPerStamp *float64 `json:"amount_per_stamp" db:"amount_per_stamp"`
 	Icon           string   `json:"icon" db:"icon"`
+	Levels         []Level  `json:"levels" db:"levels"`
 }
 
 type Program struct {
@@ -129,14 +154,14 @@ type settingsOut struct {
 	Rewards []Reward `json:"rewards"`
 }
 
-const rulesCols = `is_active, earn_rule, amount_per_stamp::float8 AS amount_per_stamp, icon`
+const rulesCols = `is_active, earn_rule, amount_per_stamp::float8 AS amount_per_stamp, icon, levels`
 const settingsCols = rulesCols + `, daily_limit, active_since`
 const rewardCols = `reward_id::text, name, description, image_url, cost, is_active`
 
 func loadSettings(ctx context.Context, tx pgx.Tx) (settings, error) {
 	s, err := db.One[settings](ctx, tx, `SELECT `+settingsCols+` FROM loyalty.programs`)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return settings{rules: rules{EarnRule: "visit", Icon: "tamal"}, DailyLimit: 3}, nil
+		return settings{rules: rules{EarnRule: "visit", Icon: "estrella", Levels: []Level{}}, DailyLimit: 3}, nil
 	}
 	return s, err
 }
@@ -150,7 +175,7 @@ func loadProgram(ctx context.Context, tx pgx.Tx) (Program, error) {
 	return Program{s.rules, rewards}, err
 }
 
-// stamps dice cuántos sellos da una compra. Se compara en centavos.
+// stamps dice cuántas estrellas da una compra. Se compara en centavos.
 func (r rules) stamps(total float64) int {
 	if r.EarnRule == "visit" {
 		return 1
@@ -184,24 +209,31 @@ func (a *API) putSettings(w http.ResponseWriter, r *http.Request) error {
 		AmountPerStamp *float64 `json:"amount_per_stamp"`
 		Icon           string   `json:"icon"`
 		DailyLimit     int      `json:"daily_limit"`
+		Levels         []Level  `json:"levels"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
+	if in.Levels == nil {
+		in.Levels = []Level{}
+	}
+	if !validLevels(in.Levels) {
+		return httpx.Invalid("Los niveles van de menos a más estrellas, el primero empieza en 0 y pueden ser hasta cuatro.")
+	}
 	if in.EarnRule == "visit" {
 		in.AmountPerStamp = nil
 	} else if in.AmountPerStamp == nil || *in.AmountPerStamp <= 0 {
-		return httpx.Invalid("Escribe cada cuántos dólares se gana un sello.")
+		return httpx.Invalid("Escribe cada cuántos dólares se gana una estrella.")
 	}
 	return respond(a, w, r, a.scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (settingsOut, error) {
 		// Un cambio de regla no vuelve a contar compras anteriores.
-		if _, err := tx.Exec(ctx, `INSERT INTO loyalty.programs AS p (tenant_id, is_active, earn_rule, amount_per_stamp, icon, daily_limit)
-			VALUES ($1, $2, $3, $4::float8, $5, $6) ON CONFLICT (tenant_id) DO UPDATE SET
+		if _, err := tx.Exec(ctx, `INSERT INTO loyalty.programs AS p (tenant_id, is_active, earn_rule, amount_per_stamp, icon, daily_limit, levels)
+			VALUES ($1, $2, $3, $4::float8, $5, $6, $7) ON CONFLICT (tenant_id) DO UPDATE SET
 			is_active = excluded.is_active, earn_rule = excluded.earn_rule, amount_per_stamp = excluded.amount_per_stamp,
-			icon = excluded.icon, daily_limit = excluded.daily_limit,
+			icon = excluded.icon, daily_limit = excluded.daily_limit, levels = excluded.levels,
 			active_since = CASE WHEN (excluded.is_active AND NOT p.is_active) OR p.earn_rule <> excluded.earn_rule
 				OR p.amount_per_stamp IS DISTINCT FROM excluded.amount_per_stamp THEN now() ELSE p.active_since END`,
-			auth.Tenant(r), in.IsActive, in.EarnRule, in.AmountPerStamp, in.Icon, in.DailyLimit); err != nil {
+			auth.Tenant(r), in.IsActive, in.EarnRule, in.AmountPerStamp, in.Icon, in.DailyLimit, in.Levels); err != nil {
 			return settingsOut{}, err
 		}
 		return a.loadAll(ctx, tx)
@@ -222,7 +254,7 @@ func (in *rewardInput) decode(r *http.Request) (err error) {
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	if in.Name == "" || len(in.Name) > 80 || len(in.Description) > 300 || in.Cost < 1 || in.Cost > 100 {
-		return httpx.Invalid("El premio necesita un nombre y entre 1 y 100 sellos.")
+		return httpx.Invalid("El premio necesita un nombre y entre 1 y 100 estrellas.")
 	}
 	in.ImageURL, err = httpx.AssetURL(in.ImageURL)
 	return err
@@ -371,7 +403,7 @@ type codeOut struct {
 }
 
 func notEnough() error {
-	return httpx.NewError(http.StatusConflict, "not_enough", "Todavía no alcanzan los sellos para ese premio.")
+	return httpx.NewError(http.StatusConflict, "not_enough", "Todavía no alcanzan las estrellas para ese premio.")
 }
 
 func (a *API) createCode(w http.ResponseWriter, r *http.Request) error {
@@ -483,7 +515,7 @@ func (a *API) readCode(w http.ResponseWriter, r *http.Request) error {
 		if out.Balance, _, err = balance(ctx, tx, c.CustomerID); err != nil {
 			return codeInfo{}, err
 		}
-		// Un pedido pagado en la app ya sumó: se avisa para no dar el sello dos veces.
+		// Un pedido pagado en la app ya sumó: se avisa para no dar la estrella dos veces.
 		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM loyalty.movements WHERE customer_id = $1 AND reason = 'order'
 			AND created_at > now() - make_interval(secs => $2))`, c.CustomerID, recentOver.Seconds()).Scan(&out.AlreadyEarned)
 		return out, err
@@ -544,7 +576,7 @@ func (a *API) useCode(w http.ResponseWriter, r *http.Request) error {
 				total = *in.Amount
 			}
 			if delta = s.stamps(total); delta < 1 {
-				return receipt{}, httpx.Invalid("Esa compra no alcanza para un sello.")
+				return receipt{}, httpx.Invalid("Esa compra no alcanza para una estrella.")
 			}
 			var today int
 			if err := tx.QueryRow(ctx, `SELECT coalesce(sum(delta), 0)::int FROM loyalty.movements WHERE customer_id = $1 AND reason = 'visit'
@@ -552,7 +584,7 @@ func (a *API) useCode(w http.ResponseWriter, r *http.Request) error {
 				return receipt{}, err
 			}
 			if today+delta > s.DailyLimit {
-				return receipt{}, httpx.NewError(http.StatusConflict, "daily_limit", "Esta persona ya recibió los sellos permitidos por hoy.")
+				return receipt{}, httpx.NewError(http.StatusConflict, "daily_limit", "Esta persona ya recibió las estrellas permitidas por hoy.")
 			}
 		}
 		if err := add(ctx, tx, tenant, c.CustomerID, delta, reason, detail, actor); err != nil {
@@ -600,7 +632,7 @@ func (a *API) adjust(w http.ResponseWriter, r *http.Request) error {
 	}
 	in.Detail = strings.TrimSpace(in.Detail)
 	if in.Delta == 0 || in.Delta < -maxAdjust || in.Delta > maxAdjust || in.Detail == "" || len(in.Detail) > 200 {
-		return httpx.Invalid("Escribe cuántos sellos y el motivo.")
+		return httpx.Invalid("Escribe cuántas estrellas y el motivo.")
 	}
 	id, tenant := chi.URLParam(r, "customer"), auth.Tenant(r)
 	return respond(a, w, r, a.scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (Member, error) {
@@ -612,7 +644,7 @@ func (a *API) adjust(w http.ResponseWriter, r *http.Request) error {
 			return Member{}, err
 		}
 		if now+in.Delta < 0 {
-			return Member{}, httpx.Invalid("Esa persona tiene " + strconv.Itoa(now) + " sellos: no se pueden quitar más.")
+			return Member{}, httpx.Invalid("Esa persona tiene " + strconv.Itoa(now) + " estrellas: no se pueden quitar más.")
 		}
 		if err := add(ctx, tx, tenant, id, in.Delta, "adjust", in.Detail, auth.From(ctx).Email); err != nil {
 			return Member{}, err

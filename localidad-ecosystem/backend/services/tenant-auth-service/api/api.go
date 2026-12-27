@@ -9,9 +9,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -46,6 +48,7 @@ func (a *API) Routes(r chi.Router) {
 
 	r.Method("GET", "/api/public/resolve", httpx.Handler(a.resolve))
 	r.Method("GET", "/api/public/sites", httpx.Handler(a.publicSites))
+	r.Method("GET", "/api/public/routes", httpx.Handler(a.publicRoutes))
 	r.Method("GET", "/api/public/site", httpx.Handler(a.publicSite))
 	r.Method("GET", "/api/public/preview", httpx.Handler(a.preview))
 	r.Method("POST", "/api/auth/login", httpx.Handler(a.login))
@@ -55,6 +58,7 @@ func (a *API) Routes(r chi.Router) {
 
 	r.Group(func(r chi.Router) {
 		r.Use(a.tokens.Authenticate)
+		a.mountRoutes(r)
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
 			r.Method("POST", "/api/auth/customer/refresh", httpx.Handler(a.refreshCustomer))
@@ -172,6 +176,8 @@ type siteSummary struct {
 	Longitude   *float64 `json:"longitude" db:"longitude"`
 	Modules     []string `json:"modules" db:"modules"`
 
+	Category     string     `json:"category" db:"category"`
+	WebsiteURL   *string    `json:"website_url" db:"website_url"`
 	TemplateID   string     `json:"template_id" db:"template_id"`
 	ImageURL     *string    `json:"image_url" db:"image_url"`
 	OpeningHours hours.Week `json:"opening_hours" db:"opening_hours"`
@@ -214,7 +220,7 @@ func (a *API) publicSites(w http.ResponseWriter, r *http.Request) error {
 			coalesce(c.content #>> '{hero,subtitle}', '') AS subtitle, coalesce(c.theme #>> '{colors,primary}', '') AS color,
 			t.contact_phone, t.domain, t.address, t.latitude, t.longitude,
 			ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules,
-			t.template_id, c.content #>> '{hero,image_url}' AS image_url, t.opening_hours, `+locationsJSON+`,
+			t.category, t.website_url, t.template_id, c.content #>> '{hero,image_url}' AS image_url, t.opening_hours, `+locationsJSON+`,
 			EXISTS (SELECT 1 FROM tenancy.featured f WHERE f.tenant_id = t.tenant_id AND now() BETWEEN f.starts_at AND f.ends_at) AS promoted
 			FROM tenancy.tenants t JOIN tenancy.tenant_configs c USING (tenant_id)
 			WHERE t.status = 'active' ORDER BY t.display_name`)
@@ -235,6 +241,8 @@ type site struct {
 	Address     string       `json:"address" db:"address"`
 	Latitude    *float64     `json:"latitude" db:"latitude"`
 	Longitude   *float64     `json:"longitude" db:"longitude"`
+	Category    string       `json:"category" db:"category"`
+	WebsiteURL  *string      `json:"website_url" db:"website_url"`
 	Theme       Theme        `json:"theme" db:"theme"`
 	Content     Content      `json:"content" db:"content"`
 	Modules     []siteModule `json:"modules" db:"modules"`
@@ -249,7 +257,7 @@ func (a *API) publicSite(w http.ResponseWriter, r *http.Request) error {
 		if err := requireActive(ctx, tx, id); err != nil {
 			return site{}, err
 		}
-		return db.One[site](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.template_id, t.contact_phone, t.address, t.latitude, t.longitude, c.theme, c.content,
+		return db.One[site](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.template_id, t.contact_phone, t.address, t.latitude, t.longitude, t.category, t.website_url, c.theme, c.content,
 			t.opening_hours, `+locationsJSON+`,
 			(SELECT coalesce(jsonb_agg(jsonb_build_object('key', m.module_key, 'name', m.name, 'settings', tm.settings) ORDER BY m.position), '[]')
 			   FROM tenancy.tenant_modules tm JOIN tenancy.modules m USING (module_key)
@@ -443,6 +451,8 @@ type tenant struct {
 	Address      string    `json:"address" db:"address"`
 	Latitude     *float64  `json:"latitude" db:"latitude"`
 	Longitude    *float64  `json:"longitude" db:"longitude"`
+	Category     string    `json:"category" db:"category"`
+	WebsiteURL   *string   `json:"website_url" db:"website_url"`
 	TemplateID   string    `json:"template_id" db:"template_id"`
 	Status       string    `json:"status" db:"status"`
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`
@@ -451,7 +461,7 @@ type tenant struct {
 	OpeningHours hours.Week `json:"opening_hours" db:"opening_hours"`
 }
 
-const tenantCols = `t.tenant_id::text, t.display_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.template_id, t.status, t.created_at, t.opening_hours,
+const tenantCols = `t.tenant_id::text, t.display_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.category, t.website_url, t.template_id, t.status, t.created_at, t.opening_hours,
 	ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules`
 
 func (a *API) listTenants(w http.ResponseWriter, r *http.Request) error {
@@ -481,6 +491,8 @@ type profile struct {
 	Address      string   `json:"address"`
 	Latitude     *float64 `json:"latitude"`
 	Longitude    *float64 `json:"longitude"`
+	Category     string   `json:"category"`
+	WebsiteURL   *string  `json:"website_url"`
 }
 
 func (p *profile) validate() error {
@@ -496,6 +508,18 @@ func (p *profile) validate() error {
 	}
 	if p.ContactPhone != nil && !phoneRe.MatchString(*p.ContactPhone) {
 		return httpx.Invalid("El celular debe incluir el código de país, por ejemplo +593991234567.")
+	}
+	if p.Category = strings.TrimSpace(p.Category); utf8.RuneCountInString(p.Category) > 60 {
+		return httpx.Invalid("El tipo de negocio admite hasta 60 letras.")
+	}
+	if p.WebsiteURL != nil && strings.TrimSpace(*p.WebsiteURL) == "" {
+		p.WebsiteURL = nil
+	}
+	if p.WebsiteURL != nil {
+		u, err := url.Parse(*p.WebsiteURL)
+		if err != nil || u.Scheme != "https" || u.Host == "" || len(*p.WebsiteURL) > 300 {
+			return httpx.Invalid("Pega la dirección completa de la web, por ejemplo https://tamallojano.com.")
+		}
 	}
 	if (p.Latitude == nil) != (p.Longitude == nil) || len(p.Address) > 200 {
 		return httpx.Invalid("La dirección o la ubicación en el mapa no son válidas.")
@@ -528,9 +552,9 @@ func (a *API) createTenant(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return respond(a, w, r, scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (detail, error) {
-		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.tenants (tenant_id, display_name, contact_name, contact_email, contact_phone, template_id, address, latitude, longitude)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, in.TenantID, in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone,
-			in.TemplateID, in.Address, in.Latitude, in.Longitude); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.tenants (tenant_id, display_name, contact_name, contact_email, contact_phone, template_id, address, latitude, longitude, category, website_url)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, in.TenantID, in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone,
+			in.TemplateID, in.Address, in.Latitude, in.Longitude, in.Category, in.WebsiteURL); err != nil {
 			return detail{}, err
 		}
 		if _, err := tx.Exec(ctx, `SELECT tenancy.clone_template($1)`, in.TenantID); err != nil {
@@ -662,8 +686,8 @@ func (a *API) setProfile(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return a.change(w, r, `UPDATE tenancy.tenants SET display_name = $2, contact_name = $3, contact_email = $4, contact_phone = $5,
-		address = $6, latitude = $7, longitude = $8 WHERE tenant_id = $1`,
-		in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone, in.Address, in.Latitude, in.Longitude)
+		address = $6, latitude = $7, longitude = $8, category = $9, website_url = $10 WHERE tenant_id = $1`,
+		in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone, in.Address, in.Latitude, in.Longitude, in.Category, in.WebsiteURL)
 }
 
 func (a *API) setConfig(w http.ResponseWriter, r *http.Request) error {

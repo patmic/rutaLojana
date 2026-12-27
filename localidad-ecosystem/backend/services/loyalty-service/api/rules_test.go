@@ -28,10 +28,25 @@ func TestNext(t *testing.T) {
 	rewards := []Reward{{Name: "Café", Cost: 5}, {Name: "Tamal", Cost: 10}}
 	for balance, want := range map[int]string{0: "Café", 5: "Tamal", 9: "Tamal", 10: "Tamal", 30: "Tamal"} {
 		if got := next(rewards, balance); got == nil || got.Name != want {
-			t.Errorf("con %d sellos el siguiente premio es %s, obtuve %v", balance, want, got)
+			t.Errorf("con %d estrellas el siguiente premio es %s, obtuve %v", balance, want, got)
 		}
 	}
 	if next(nil, 3) != nil {
 		t.Error("sin premios no hay siguiente")
+	}
+}
+
+func TestValidLevels(t *testing.T) {
+	if !validLevels(nil) || !validLevels([]Level{{Name: "Café"}, {Name: "Plata", From: 20}, {Name: "Oro", From: 40}}) {
+		t.Error("sin niveles o en orden, son válidos")
+	}
+	for name, bad := range map[string][]Level{
+		"no empieza en 0": {{Name: "Plata", From: 20}},
+		"desorden":        {{Name: "Café"}, {Name: "Oro", From: 40}, {Name: "Plata", From: 20}},
+		"sin nombre":      {{Name: " "}},
+	} {
+		if validLevels(bad) {
+			t.Errorf("%s: debía rechazarse", name)
+		}
 	}
 }

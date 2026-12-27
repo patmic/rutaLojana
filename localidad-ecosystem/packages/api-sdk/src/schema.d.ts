@@ -21,6 +21,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/public/routes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Rutas a pie, con sus paradas en orden y el camino entre ellas */
+    get: operations["listRoutes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/routes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Cambia todas las rutas de una vez. Solo superAdmin */
+    put: operations["setRoutes"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/public/site": {
     parameters: {
       query?: never;
@@ -1672,6 +1706,20 @@ export interface components {
     Accepted: {
       accepted: number;
     };
+    WalkRoute: {
+      route_id: string;
+      name: string;
+      stops: components["schemas"]["WalkStop"][];
+    };
+    WalkStop: {
+      tenant_id: string;
+      /** @description A pie desde la parada anterior */
+      meters: number;
+      path: number[][];
+    };
+    WalkRoutesInput: {
+      routes: components["schemas"]["WalkRoute"][];
+    };
     SiteSummary: {
       tenant_id: string;
       display_name: string;
@@ -1688,6 +1736,8 @@ export interface components {
       opening_hours: components["schemas"]["OpeningHours"];
       locations: components["schemas"]["Location"][];
       promoted: boolean;
+      category: string;
+      website_url: string | null;
     };
     Site: {
       tenant_id: string;
@@ -1702,6 +1752,8 @@ export interface components {
       modules: components["schemas"]["SiteModule"][];
       opening_hours: components["schemas"]["OpeningHours"];
       locations: components["schemas"]["Location"][];
+      category: string;
+      website_url: string | null;
     };
     SiteModule: {
       key: components["schemas"]["ModuleKey"];
@@ -1749,6 +1801,8 @@ export interface components {
     Content: {
       hero: components["schemas"]["Hero"];
       about?: string;
+      /** @description Aviso al pie de la página */
+      notice?: string;
       social?: components["schemas"]["SocialLinks"];
     };
     Hero: {
@@ -1832,6 +1886,8 @@ export interface components {
       created_at: string;
       modules: string[];
       opening_hours: components["schemas"]["OpeningHours"];
+      category: string;
+      website_url: string | null;
     };
     TenantDetail: components["schemas"]["Tenant"] & {
       theme: components["schemas"]["Theme"];
@@ -1863,6 +1919,9 @@ export interface components {
       address: string;
       latitude: number | null;
       longitude: number | null;
+      /** @description Tipo de negocio, en palabras simples: Barbería */
+      category?: string;
+      website_url?: string | null;
     };
     CreateTenantInput: components["schemas"]["TenantProfileInput"] & {
       tenant_id: string;
@@ -2207,7 +2266,7 @@ export interface components {
     /** @enum {string} */
     EarnRule: "visit" | "amount";
     /** @enum {string} */
-    LoyaltyIcon: "tamal" | "cafe" | "parrilla" | "postre" | "copa";
+    LoyaltyIcon: "tamal" | "cafe" | "parrilla" | "postre" | "copa" | "estrella";
     /** @enum {string} */
     MediaKind: "photo" | "model" | "panorama";
     /** @description Del día 1 (lunes) al 7 (domingo), con sus tramos: [["08:00", "13:00"], ["15:00", "20:00"]]. Un día ausente está cerrado */
@@ -2461,12 +2520,19 @@ export interface components {
       cost: number;
       is_active: boolean;
     };
+    LoyaltyLevel: {
+      name: string;
+      /** @description Estrellas ganadas en total */
+      from: number;
+      benefit: string;
+    };
     LoyaltyProgram: {
       is_active: boolean;
       earn_rule: components["schemas"]["EarnRule"];
       amount_per_stamp: number | null;
       icon: components["schemas"]["LoyaltyIcon"];
       rewards: components["schemas"]["Reward"][];
+      levels: components["schemas"]["LoyaltyLevel"][];
     };
     LoyaltySettings: {
       is_active: boolean;
@@ -2475,6 +2541,7 @@ export interface components {
       icon: components["schemas"]["LoyaltyIcon"];
       daily_limit: number;
       rewards: components["schemas"]["Reward"][];
+      levels: components["schemas"]["LoyaltyLevel"][];
     };
     LoyaltySettingsInput: {
       is_active: boolean;
@@ -2482,6 +2549,7 @@ export interface components {
       amount_per_stamp: number | null;
       icon: components["schemas"]["LoyaltyIcon"];
       daily_limit: number;
+      levels?: components["schemas"]["LoyaltyLevel"][];
     };
     LoyaltyMovement: {
       delta: number;
@@ -2664,6 +2732,52 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SiteSummary"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listRoutes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalkRoute"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setRoutes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalkRoutesInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WalkRoute"][];
         };
       };
       default: components["responses"]["Error"];
