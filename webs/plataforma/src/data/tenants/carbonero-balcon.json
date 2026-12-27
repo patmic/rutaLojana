@@ -1,0 +1,363 @@
+{
+  "slug": "carbonero-balcon",
+  "name": "Carbonero Balcón Bar Restaurante",
+  "shortName": "Carbonero Balcón",
+  "rubro": "bar",
+  "theme": "balcon",
+  "tagline": "Parrilla, cócteles y Loja entera a tus pies, hasta bien entrada la noche.",
+  "intro": "Un balcón con vista a la ciudad para cenar a la parrilla, brindar con amigos o dejarse llevar por la música. Ambiente animado, moderno y con aire romántico.",
+  "priceRange": "$5–15",
+  "cuisine": [
+    "Parrilla",
+    "Bar",
+    "Cócteles"
+  ],
+  "locations": [
+    {
+      "address": "Av. Río Marañón",
+      "mapsQuery": "Carbonero Balcón Bar Restaurante, Av. Río Marañón, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=3996315788838851188",
+      "lat": -4.0008417,
+      "lng": -79.1939465,
+      "phone": "+593990064111",
+      "phoneDisplay": "099 006 4111",
+      "hours": [
+        {
+          "days": "Lunes",
+          "time": "Cerrado"
+        },
+        {
+          "days": "Martes a sábado",
+          "time": "9:00 – 23:00"
+        },
+        {
+          "days": "Domingo",
+          "time": "9:00 – 21:00"
+        }
+      ],
+      "openingHours": [
+        "Tu-Sa 09:00-23:00",
+        "Su 09:00-21:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "De la parrilla a la barra. Pregunta por precios y por lo que hay hoy al pedir.",
+    "categories": [
+      {
+        "name": "Parrilla",
+        "items": [
+          {
+            "name": "Parrilla de carnes",
+            "description": "Carnes a las brasas para compartir en la mesa.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/carbonero-balcon/parrilla.webp",
+              "alt": "Cortes de carne sobre la parrilla con llamas",
+              "credit": "_BuBBy_ from USA, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Grilling_Steaks_(with_border).jpg"
+            },
+            "tags": [
+              "estrella"
+            ],
+            "details": {
+              "story": [
+                "La parrilla a las brasas es de las formas más antiguas de cocinar: la carne se asa despacio sobre carbón y toma un sabor ahumado. Al centro de la mesa, se comparte mejor."
+              ],
+              "steps": [
+                "Se prende el carbón hasta que quede en brasa.",
+                "Se sazona la carne con sal gruesa.",
+                "Se asa al término que pidas.",
+                "Se deja reposar y se sirve cortada."
+              ],
+              "includes": [
+                "Cortes de carne",
+                "Sal gruesa",
+                "Acompañado"
+              ]
+            },
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "Tres cuartos",
+                  "A punto",
+                  "Medio",
+                  "Bien cocida"
+                ]
+              },
+              {
+                "label": "Acompañado de",
+                "choices": [
+                  "Papas fritas",
+                  "Yuca",
+                  "Arroz",
+                  "Ensalada"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Para brindar",
+        "items": [
+          {
+            "name": "Vino hervido",
+            "description": "Calientito, ideal para las noches frescas del balcón.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/carbonero-balcon/vino-hervido.webp",
+              "alt": "Vaso de vino caliente con rodaja de naranja",
+              "credit": "Ірина Бучнєва, CC0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Non-alcoholic_mulled_wine.jpg"
+            },
+            "details": {
+              "story": [
+                "El vino hervido es vino tinto calentado con canela, clavo, naranja y algo de azúcar. Es la bebida de las noches frías de la sierra."
+              ],
+              "steps": [
+                "Se calienta el vino a fuego suave.",
+                "Se añaden las especias y la fruta.",
+                "Se deja reposar sin que rompa el hervor.",
+                "Se sirve caliente."
+              ],
+              "includes": [
+                "Vino tinto",
+                "Canela",
+                "Clavo de olor",
+                "Naranja"
+              ]
+            }
+          },
+          {
+            "name": "Cócteles",
+            "description": "Preparados en la barra, pregunta por los de la casa.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/carbonero-balcon/coctel-rojo.webp",
+              "alt": "Cóctel rojo con hielo servido en la barra",
+              "credit": "Johnn, CC BY-SA 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Red_cocktail_drink_in_bar.jpg"
+            },
+            "details": {
+              "story": [
+                "Un cóctel mezcla licor con frutas, cítricos o siropes. La gracia está en el equilibrio entre lo dulce, lo ácido y la fuerza del trago."
+              ],
+              "steps": [
+                "Se enfría la copa o el vaso.",
+                "Se miden el licor, el jugo y el dulce.",
+                "Se agita o se revuelve con hielo.",
+                "Se sirve y se decora."
+              ],
+              "includes": [
+                "Licor",
+                "Fruta o cítricos",
+                "Hielo"
+              ]
+            }
+          },
+          {
+            "name": "Cerveza",
+            "description": "Bien fría para acompañar la parrilla.",
+            "photo": {
+              "src": "/photos/carbonero-balcon/cerveza.webp",
+              "alt": "Vaso alto de cerveza rubia y otro de cerveza oscura sobre la barra",
+              "credit": "Nemracc, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Beer_glass_microbrewery_Heimatliebe_in_Duderstadt,_Lower_Saxony,_Germany.jpg"
+            },
+            "details": {
+              "story": [
+                "La cerveza se elabora con agua, cebada malteada, lúpulo y levadura. Fría es la compañera clásica de una buena mesa."
+              ],
+              "steps": [],
+              "includes": [
+                "Cebada malteada",
+                "Lúpulo",
+                "Levadura",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Presentación",
+                "choices": [
+                  "Botella",
+                  "Jarra"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Opciones vegetarianas y veganas",
+        "items": [
+          {
+            "name": "Platos vegetarianos",
+            "description": "Varias opciones; consulta cuáles hay hoy.",
+            "tags": [
+              "vegetariano"
+            ],
+            "details": {
+              "story": [
+                "La cocina vegetariana se arma con verduras, granos, legumbres y, según el plato, queso o huevo. En la sierra, el maíz, la papa y el mote dan mucho juego."
+              ],
+              "steps": [
+                "Se lavan y cortan las verduras.",
+                "Se cocinan los granos o legumbres.",
+                "Se saltea o se asa todo junto.",
+                "Se sazona y se sirve."
+              ],
+              "includes": [
+                "Verduras",
+                "Granos o legumbres",
+                "Queso o huevo"
+              ]
+            }
+          },
+          {
+            "name": "Platos veganos",
+            "description": "También tenemos; pregunta por la opción disponible.",
+            "tags": [
+              "vegano"
+            ],
+            "details": {
+              "story": [
+                "Un plato vegano no lleva carne ni nada de origen animal. Verduras asadas, legumbres y aguacate hacen una comida completa y sabrosa."
+              ],
+              "steps": [
+                "Se preparan las verduras.",
+                "Se cocinan las legumbres o granos.",
+                "Se asa o se saltea con aceite vegetal.",
+                "Se sazona y se sirve."
+              ],
+              "includes": [
+                "Verduras",
+                "Legumbres",
+                "Aceite vegetal"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Postres",
+        "items": [
+          {
+            "name": "Postres de la casa",
+            "description": "Para cerrar la noche con algo dulce. Pregunta cuáles hay.",
+            "photo": {
+              "src": "/photos/carbonero-balcon/postre.webp",
+              "alt": "Postre de chocolate con frambuesas",
+              "credit": "Funknendai, CC0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Chocolate_raspberry_dessert.jpg"
+            },
+            "details": {
+              "story": [
+                "El postre es el cierre dulce de la comida, para quedarse un ratito más en la mesa. Las opciones van desde tortas hasta preparaciones frías con fruta."
+              ],
+              "steps": [
+                "Se prepara la base o la masa.",
+                "Se hornea o se deja enfriar, según el postre.",
+                "Se arma y se decora.",
+                "Se sirve por porciones."
+              ],
+              "includes": [
+                "Azúcar",
+                "Leche o crema",
+                "Huevos",
+                "Chocolate o fruta"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true,
+    "ordering": true
+  },
+  "features": [
+    "Vista a la ciudad",
+    "Karaoke",
+    "Trivia",
+    "Música en vivo",
+    "Juegos",
+    "Deportes en pantalla",
+    "Menú infantil",
+    "Parqueadero",
+    "Valet parking",
+    "Aceptamos reservas"
+  ],
+  "events": [
+    {
+      "day": "Según agenda",
+      "title": "Karaoke",
+      "description": "Sube al balcón y canta tus favoritas. Confirma por WhatsApp cuándo toca."
+    },
+    {
+      "day": "Según agenda",
+      "title": "Trivia",
+      "description": "Arma tu equipo y pon a prueba qué tanto sabes. Confirma la próxima por WhatsApp."
+    },
+    {
+      "day": "Según agenda",
+      "title": "Música en vivo",
+      "description": "Noches con artistas en vivo. Pregunta por WhatsApp quién viene."
+    }
+  ],
+  "whatsappMessage": "Hola, Carbonero Balcón. Quisiera reservar una mesa y saber qué hay en la agenda.",
+  "photos": {
+    "hero": {
+      "src": "/photos/carbonero-balcon/hero.webp",
+      "alt": "Torre del reloj y fuente en el centro de Loja al caer la noche",
+      "credit": "amalavida.tv from Ecuador, CC BY-SA 2.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Ama_la_Vida_-_Flickr_-_15_U_Loja_Ecuador_AllYouNeedIsEcuador_16_(13701449424).jpg",
+      "focus": "50% 30%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/carbonero-balcon/vino-especias.webp",
+        "alt": "Vino caliente con naranja, canela y especias",
+        "credit": "Angela Huster, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Gl%C3%BChwein-Zubereitung.JPG"
+      },
+      {
+        "src": "/photos/carbonero-balcon/costillas.webp",
+        "alt": "Carnes asándose en la parrilla con humo",
+        "credit": "Frettie, CC BY 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Grilled_steaks_turned_by_grill_tongs_near_Host%C3%A1kov,_Vladislav,_T%C5%99eb%C3%AD%C4%8D_District.jpg"
+      },
+      {
+        "src": "/photos/carbonero-balcon/postre.webp",
+        "alt": "Postre de chocolate con frambuesas",
+        "credit": "Funknendai, CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Chocolate_raspberry_dessert.jpg"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "El balcón, antes de subir",
+    "text": "Recorre el espacio y mira la vista desde tu mesa antes de reservar."
+  },
+  "tour": {
+    "title": "Conoce el balcón antes de subir",
+    "text": "Mira las mesas, la vista y la entrada como si ya estuvieras aquí.",
+    "scenes": [
+      {
+        "name": "Terraza",
+        "src": "/tours/carbonero-mirador/terraza.webp",
+        "credit": "Kaitu, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Photosphere_in_Arcumeggia,_Piazza_Minoia.jpg",
+        "yaw": 150
+      },
+      {
+        "name": "Entrada",
+        "src": "/tours/carbonero-mirador/entrada.webp",
+        "credit": "Cmglee, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Wikimania2016_Esino_Lario_Rosa_delle_Alpi_photosphere.jpg",
+        "yaw": 25
+      }
+    ]
+  }
+}

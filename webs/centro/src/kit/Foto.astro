@@ -1,0 +1,33 @@
+---
+/** Framed responsive photo from src/data/fotos.json. The page sizes the frame (.marco); alt text comes from the registry. */
+import fotos from '../data/fotos.json';
+interface Props {
+  id: string;
+  sizes?: string;
+  foco?: string;
+  prioridad?: boolean;
+  class?: string;
+  alt?: string;
+  ampliar?: boolean;
+}
+const { id, sizes = '100vw', foco = '50% 50%', prioridad = false, class: clase, alt, ampliar = false } = Astro.props;
+const f = (fotos as Record<string, { w: number; h: number; chica: number; alt: string }>)[id];
+if (!f) throw new Error(`Unknown photo "${id}"`);
+const src = `/fotos/${id}.webp`;
+---
+
+<span class:list={['marco', clase]}>
+  <img
+    src={src}
+    srcset={`/fotos/${id}-s.webp ${f.chica}w, ${src} ${f.w}w`}
+    sizes={sizes}
+    width={f.w}
+    height={f.h}
+    alt={alt ?? f.alt}
+    style={foco === '50% 50%' ? undefined : `object-position:${foco}`}
+    loading={prioridad ? 'eager' : 'lazy'}
+    fetchpriority={prioridad ? 'high' : undefined}
+    decoding="async"
+    data-ampliar={ampliar ? '' : undefined}
+  />
+</span>

@@ -1,0 +1,20 @@
+---
+/** The sea comes up to the mountains: ridges behind, a small boat, waves in front. */
+import Split from '../../components/Split.astro';
+const wave = (amp: number, mid: number) => `M0 ${mid}` + Array.from({ length: 8 }, () => `q75 ${-amp} 150 0t150 0`).join('') + 'V300H0Z';
+const seas = [
+  { amp: 40, mid: 90, fill: '#4aa7d3', t: 21, dir: 'reverse' },
+  { amp: 48, mid: 150, fill: '#1b74ab', t: 16, dir: 'normal' },
+  { amp: 38, mid: 220, fill: '#0a2745', t: 12, dir: 'reverse' },
+];
+---
+<section class="moment pi-moment">
+  <div class="moment__art" aria-hidden="true">
+    <svg class="pi-ridge scrub" style="--k:26" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice"><path fill="#9acbe0" d="M0 700V330L150 210 250 290 420 90 560 250 690 170 860 330 1010 140 1170 280 1330 60 1480 230 1600 150V700Z" /></svg>
+    <svg class="pi-ridge scrub" style="--k:14" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice"><path fill="#5fa7c4" d="M0 700V430L190 330 330 420 520 260 700 410 880 300 1060 430 1240 280 1420 400 1600 320V700Z" /></svg>
+    <svg class="pi-swell" style={`animation-duration:${seas[0].t}s;animation-direction:${seas[0].dir}`} viewBox="0 0 2400 300" preserveAspectRatio="none"><path d={wave(seas[0].amp, seas[0].mid)} fill={seas[0].fill} /></svg>
+    <svg class="pi-boat" viewBox="0 0 200 190"><path d="M96 8v112" stroke="#0a2745" stroke-width="6" stroke-linecap="round" /><path d="M104 14c50 30 66 66 68 98h-68z" fill="#cf2a1e" /><path d="M88 34C60 62 46 88 42 112h46z" fill="#fff" /><path d="M14 126h172c-8 34-34 54-86 54S22 160 14 126Z" fill="#0a2745" /><path d="M22 138h156" stroke="#ffc928" stroke-width="6" /></svg>
+    {seas.slice(1).map((s) => <svg class="pi-swell" style={`animation-duration:${s.t}s;animation-direction:${s.dir}`} viewBox="0 0 2400 300" preserveAspectRatio="none"><path d={wave(s.amp, s.mid)} fill={s.fill} /></svg>)}
+  </div>
+  <div class="wrap"><p class="moment__text"><Split text="La sierra también tiene <em>su puerto</em>." /></p></div>
+</section>

@@ -1,0 +1,407 @@
+---
+/** Orange Boutique: one colour, one enormous O, and three questions to land on a perfume. */
+import '@fontsource-variable/syne';
+import '@fontsource-variable/instrument-sans';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('orange-boutique');
+const [s] = n.sedes;
+const P = [
+  { k: 'quien', q: '¿Para quién?', o: ['Para mí', 'Para ella', 'Para él'] },
+  { k: 'aroma', q: '¿Qué le gusta?', o: ['Cítrico y fresco', 'Dulce', 'Floral', 'Amaderado'] },
+  { k: 'uso', q: '¿Cuándo lo usa?', o: ['Todos los días', 'De noche', 'Para un evento'] },
+];
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <h1 data-entra>
+      <span class="o">O</span>range
+    </h1>
+    <div class="cascara">
+      <div class="aro">
+        <Foto id="orange-boutique/hero" prioridad sizes="(min-width:900px) 46vw, 90vw" foco="50% 60%" class="hero__f" />
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="42.500" pathLength="1" />
+        </svg>
+      </div>
+    </div>
+    <div class="hero__t" data-entra style="--i:1">
+      <p>Perfumes originales y ropa de boutique en la Bernardo Valdivieso y Mercadillo.</p>
+      <div class="hero__b">
+        <a class="btn negro" href="#busca">
+          Encontrar mi perfume
+        </a>
+        <a class="btn blanco" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="busca" id="busca">
+      <h2>Dime cómo eres y te digo a qué hueles</h2>
+      <div class="busca__p">
+        {P.map((p) => (
+          <div>
+            <h3>{p.q}</h3>
+            <div data-g={p.k} role="group" aria-label={p.q}>
+              {p.o.map((o, i) => (
+                <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>
+                  {o}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="busca__r">
+        <p aria-live="polite"></p>
+        <a class="btn naranja" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir recomendación
+        </a>
+      </div>
+    </section>
+
+    <section class="fotos">
+      <Foto id="orange-boutique/manos" sizes="(min-width:900px) 60vw, 100vw" ampliar />
+      <Foto id="orange-boutique/dorado" sizes="(min-width:900px) 40vw, 100vw" ampliar />
+    </section>
+
+    <section class="lista">
+      <h2>¿Ya sabes cuál quieres?</h2>
+      <p>Mándanos el nombre o una foto del frasco. Te decimos si está y cuánto cuesta.</p>
+      <a class="btn negro" href={wa(n, 'Hola Orange, ¿tienen este perfume? ')} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Preguntar por un perfume
+      </a>
+    </section>
+
+    <section class="ropa">
+      <Foto id="orange-boutique/naranjas" sizes="100vw" />
+      <div>
+        <h2>Y ropa para estrenar</h2>
+        <a class="btn blanco" href={wa(n, 'Hola Orange, ¿qué ropa nueva les llegó?')} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Ver lo que llegó
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Bernardo Valdivieso y Mercadillo" />
+</Sitio>
+
+<script>
+  import { dicho, eleccion, elige, pon, todos, uno } from '../../kit/cliente';
+  function pinta() {
+    const uso = dicho(eleccion('uso'));
+    const perfume = `un perfume ${dicho(eleccion('aroma'))}, ${dicho(eleccion('quien'))}, ${uso === 'todos los días' ? 'de todos los días' : uso}.`;
+    uno('.busca__r p').textContent = `U${perfume.slice(1)}`;
+    pon(uno('.busca [data-wa]'), `Hola Orange, busco: ${perfume} ¿Qué me recomiendan y qué precio tiene?`);
+  }
+  todos('[data-g]').forEach((grupo) => elige(grupo, pinta));
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --na: #ff6a13;
+    --ne: #1a0b02;
+    --cr: #fff3e8;
+    --foco: #1a0b02;
+    --boton: var(--ne);
+    --boton-tinta: #fff;
+    --legal: var(--ne);
+    --legal-tinta: #f2cdb2;
+    --cierre: var(--na);
+    --cierre-tinta: var(--ne);
+    --pin: var(--ne);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Instrument Sans Variable', sans-serif;
+    background: var(--na);
+    color: var(--ne);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Syne Variable', sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+  }
+  .btn {
+    border-radius: 999px;
+  }
+  .negro,
+  .ir {
+    background: var(--ne);
+    color: #fff;
+  }
+  .blanco {
+    background: #fff;
+  }
+  .naranja {
+    background: var(--na);
+  }
+
+  .hero {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .hero h1 {
+    grid-row: 1;
+    padding: clamp(12px, 2.6svh, 30px) 0 0.12em calc(var(--lado) - 0.06em);
+    font-size: min(16.4vw, 13svh);
+    line-height: 0.86;
+    white-space: nowrap;
+  }
+  .hero h1 .o {
+    color: #fff;
+  }
+  .hero > .hero__t {
+    grid-row: 3;
+  }
+  .hero p {
+    font-weight: 550;
+  }
+
+  /* The peel: one strip that rolls into the O around the perfume, and comes off again as you leave. */
+  .cascara {
+    grid-row: 2;
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+  .aro {
+    position: relative;
+    width: min(94cqw, 98cqh);
+    aspect-ratio: 1;
+  }
+  .aro .marco {
+    position: absolute;
+    inset: 14%;
+    border-radius: 50%;
+  }
+  .aro svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .aro circle {
+    fill: none;
+    stroke: var(--ne);
+    stroke-width: 15;
+    stroke-dasharray: 1.01 2;
+    stroke-dashoffset: calc(var(--p, 0) * -1.1);
+  }
+  .mueve .aro {
+    rotate: calc(var(--p, 0) * 120deg);
+  }
+  .mueve .aro .marco {
+    rotate: calc(var(--p, 0) * -120deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .aro circle {
+      animation: pela 1.9s 0.2s cubic-bezier(0.6, 0, 0.1, 1) backwards;
+    }
+    .aro .marco {
+      animation: gajo 1.3s 0.5s var(--suave) backwards;
+    }
+  }
+  @keyframes pela {
+    from {
+      stroke-dashoffset: 1.01;
+    }
+  }
+  @keyframes gajo {
+    from {
+      opacity: 0;
+      transform: scale(0.8) rotate(-30deg);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .hero h1 {
+      grid-column: 1 / -1;
+      font-size: min(16.4vw, 36svh);
+    }
+    .hero > .hero__t {
+      grid-area: 2 / 1;
+      align-self: end;
+      padding-right: 0;
+    }
+    .cascara {
+      grid-area: 2 / 2;
+      margin: 3.6vw var(--lado) clamp(14px, 4svh, 46px) 0;
+      place-items: end;
+    }
+    .hero p {
+      max-width: 24em;
+    }
+  }
+
+  .busca {
+    background: var(--ne);
+    color: #fff;
+    padding: 78px var(--lado);
+  }
+  .busca h2,
+  .lista h2,
+  .ropa h2 {
+    font-size: clamp(2.7rem, 12vw, 6.6rem);
+    line-height: 0.92;
+  }
+  .busca__p {
+    display: grid;
+    gap: 30px;
+    margin: 36px 0;
+  }
+  .busca h3 {
+    font-size: 1.4rem;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+  }
+  .busca__p > div > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .busca__p button {
+    min-height: 50px;
+    padding: 0 19px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.5);
+    font-weight: 550;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .busca__p [aria-pressed='true'] {
+    background: var(--na);
+    color: var(--ne);
+    box-shadow: none;
+  }
+  .busca__r p {
+    font:
+      700 1.9rem / 1.08 'Syne Variable',
+      sans-serif;
+    letter-spacing: -0.045em;
+    margin-bottom: 22px;
+    color: var(--na);
+    min-height: 3.3em;
+  }
+  .busca__r .btn {
+    width: 100%;
+  }
+
+  .fotos {
+    display: grid;
+  }
+  .fotos .marco {
+    height: 84vw;
+  }
+  .lista {
+    background: var(--cr);
+    padding: 78px var(--lado);
+  }
+  .lista p {
+    margin: 18px 0 26px;
+    font-size: 1.2rem;
+  }
+  .ropa {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+  }
+  .ropa > * {
+    grid-area: 1 / 1;
+  }
+  .ropa .marco {
+    height: 100%;
+    min-height: 72svh;
+    z-index: -1;
+    filter: brightness(0.62);
+  }
+  .ropa > div {
+    align-self: end;
+    padding: 50px var(--lado);
+    color: #fff;
+  }
+  .ropa .btn {
+    margin-top: 24px;
+    color: var(--ne);
+  }
+
+  @media (min-width: 900px) {
+    .busca {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      column-gap: 6vw;
+      padding: 120px var(--lado);
+    }
+    .busca h2 {
+      font-size: 5.6vw;
+    }
+    .busca__p {
+      margin: 0;
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-content: center;
+    }
+    .busca__r {
+      align-self: end;
+      padding-top: 34px;
+    }
+    .busca__r .btn {
+      width: auto;
+    }
+    .fotos {
+      grid-template-columns: 3fr 2fr;
+    }
+    .fotos .marco {
+      height: 48vw;
+      max-height: 760px;
+    }
+    .lista {
+      padding: 120px var(--lado);
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      column-gap: 5vw;
+      align-items: end;
+    }
+    .lista h2 {
+      grid-row: 1 / 3;
+    }
+    .lista .btn {
+      justify-self: start;
+    }
+    .ropa > div {
+      padding: 80px var(--lado);
+    }
+    .ropa .marco {
+      min-height: 84svh;
+    }
+  }
+
+  .visita h2 {
+    font-size: min(9vw, calc(5.8svh - 12px));
+  }
+  @media (orientation: landscape) {
+    .visita h2 {
+      font-size: min(4vw, 9svh);
+    }
+  }
+</style>

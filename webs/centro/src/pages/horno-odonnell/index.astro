@@ -1,0 +1,487 @@
+---
+/** El Horno de O'Donnell: draw your cake floor by floor, then call to order it. */
+import '@fontsource/rozha-one';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow/700.css';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { ruta, tel } from '../../kit/enlaces';
+const n = negocio('horno-odonnell');
+const [s] = n.sedes;
+const sabores = [
+  { n: 'Chocolate', c: '#5a2d1c' },
+  { n: 'Vainilla', c: '#f1d79b' },
+  { n: 'Naranja', c: '#ee9a3a' },
+  { n: 'Red velvet', c: '#a3202c' },
+];
+const cremas = [
+  { n: 'Blanca', c: '#fffaf0' },
+  { n: 'Rosada', c: '#f7a8b8' },
+  { n: 'Pistacho', c: '#b9d49a' },
+  { n: 'Chocolate', c: '#6b3a28' },
+];
+/** How far each drip of icing falls, in hundredths of the screen. */
+const gotas = [3.4, 1.6, 5.2, 2.4, 4.2, 1.2, 3, 5.8, 2];
+const remates = ['Cerezas', 'Velas', 'Flores'];
+---
+
+<Sitio n={n}>
+  <header class="hero hero--baja" data-p="sale">
+    <div class="glaseado" aria-hidden="true">
+      {[...Array(32)].map((_, i) => (
+        <>
+          <i style={`--h:${gotas[i % gotas.length]};--i:${(i * 5) % 11}`}></i>
+          <b></b>
+        </>
+      ))}
+    </div>
+    <div class="hero__t">
+      <h1 data-entra>El Horno de O'Donnell</h1>
+      <p data-entra style="--i:1">
+        Tortas por encargo y postres en la Azuay y Bolívar.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn cereza" href={tel(s)}>
+          <Icono n="tel" />
+          Llamar para encargar
+        </a>
+        <a class="btn crema" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+    <Foto id="horno-odonnell/hero" prioridad sizes="(min-width:900px) 45vw, 100vw" class="hero__f" />
+  </header>
+
+  <main id="contenido">
+    <section class="disena" id="disena">
+      <h2>Dibuja tu torta</h2>
+      <div class="mesa">
+        <svg viewBox="0 0 400 420" role="img" aria-label="Dibujo de tu torta">
+          <ellipse cx="200" cy="378" rx="178" ry="17" fill="#fff" />
+          <path d="M170 378h60l14 34H156z" fill="#fff" />
+          <g id="pisos"></g>
+        </svg>
+      </div>
+      <div class="opciones">
+        <fieldset data-g="pisos">
+          <legend>Pisos</legend>
+          <div>
+            {['1', '2', '3'].map((x) => (
+              <button type="button" aria-pressed={x === '2' ? 'true' : 'false'} data-v={x}>
+                {x}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset data-g="sabor">
+          <legend>Bizcocho</legend>
+          <div>
+            {sabores.map((x, i) => (
+              <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-v={x.n} data-c={x.c}>
+                <i style={`background:${x.c}`}></i>
+                {x.n}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset data-g="crema">
+          <legend>Cubierta</legend>
+          <div>
+            {cremas.map((x, i) => (
+              <button type="button" aria-pressed={i === 1 ? 'true' : 'false'} data-v={x.n} data-c={x.c}>
+                <i style={`background:${x.c}`}></i>
+                {x.n}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset data-g="remate">
+          <legend>Encima</legend>
+          <div>
+            {remates.map((x, i) => (
+              <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-v={x}>
+                {x}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <p class="resumen" aria-live="polite"></p>
+        <a class="btn cereza" href={tel(s)}>
+          <Icono n="tel" />
+          Llamar y encargarla
+        </a>
+        <p class="resumen__n">Sabores y precios se confirman por teléfono.</p>
+      </div>
+    </section>
+
+    <section class="vitrina">
+      <h2>También en la vitrina</h2>
+      <div>
+        <Foto id="horno-odonnell/postre" sizes="(min-width:900px) 40vw, 100vw" ampliar />
+        <Foto id="horno-odonnell/cupcake" sizes="(min-width:900px) 30vw, 50vw" ampliar />
+        <Foto id="horno-odonnell/colores" sizes="(min-width:900px) 30vw, 50vw" ampliar />
+      </div>
+      <p>Postres por porción, para llevar o para comerlos antes de llegar a la casa.</p>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Azuay y Simón Bolívar" />
+</Sitio>
+
+<script>
+  import { eleccion, elige, todos, uno } from '../../kit/cliente';
+  const dibujo = uno<SVGGElement>('#pisos');
+  const CENTRO = 200;
+  const ALTO = 82;
+  const BASE = 372;
+  const anchoDe = (piso: number) => 290 - piso * 78;
+  const DE = ['', 'un piso', 'dos pisos', 'tres pisos'];
+
+  /** One floor: the sponge, its filling and the icing that drips over the edge. */
+  function piso(i: number, bizcocho: string, crema: string, cae: boolean) {
+    const ancho = anchoDe(i);
+    const x = CENTRO - ancho / 2;
+    const y = BASE - (i + 1) * ALTO;
+    const cuantas = Math.round(ancho / 26);
+    const paso = ancho / cuantas;
+    const gotas = Array.from({ length: cuantas }, (_, j) => `q${paso / 2} ${j % 2 ? 26 : 44} ${paso} 0`).join(' ');
+    return `<g class="piso" style="--p:${i};${cae ? '' : 'animation:none'}">
+      <rect x="${x}" y="${y}" width="${ancho}" height="${ALTO}" rx="7" fill="${bizcocho}"/>
+      <rect x="${x}" y="${y + 44}" width="${ancho}" height="9" fill="${crema}"/>
+      <path d="M${x} ${y + 26} ${gotas} V${y + 10} q0 -14 -14 -14 H${x + 14} q-14 0 -14 14Z" fill="${crema}"/>
+    </g>`;
+  }
+
+  /** What goes on top, drawn at x and standing on y. `par` alternates the colours. */
+  const REMATES: Record<string, (x: number, y: number, par: boolean) => string> = {
+    Cerezas: (x, y) =>
+      `<path d="M${x} ${y - 14}q3 -16 13 -20" fill="none" stroke="#2f6b34" stroke-width="2.5"/>
+       <circle cx="${x}" cy="${y - 7}" r="11" fill="#c4122f"/><circle cx="${x - 4}" cy="${y - 11}" r="3" fill="#fff" opacity=".7"/>`,
+    Velas: (x, y, par) =>
+      `<rect x="${x - 3.5}" y="${y - 40}" width="7" height="42" rx="2" fill="${par ? '#0f5b46' : '#c4122f'}"/>
+       <path class="llama" d="M${x} ${y - 62}q9 12 0 20q-9 -8 0 -20Z" fill="#ffb21c"/>`,
+    Flores: (x, y, par) => {
+      const petalos = Array.from({ length: 5 }, (_, i) => {
+        const a = (i * 2 * Math.PI) / 5;
+        return `<circle cx="${x + 8 * Math.cos(a)}" cy="${y - 9 + 8 * Math.sin(a)}" r="7" fill="${par ? '#ff7f6b' : '#fff'}"/>`;
+      });
+      return `${petalos.join('')}<circle cx="${x}" cy="${y - 9}" r="5" fill="#ffb21c"/>`;
+    },
+  };
+
+  /** Draws the cake again; only the floor just added falls into place. */
+  function pinta(nuevo = -1) {
+    const pisos = Number(eleccion('pisos').dataset.v);
+    const { c: bizcocho, v: sabor } = eleccion('sabor').dataset;
+    const { c: color, v: crema } = eleccion('crema').dataset;
+    const remate = eleccion('remate').dataset.v!;
+    const arriba = anchoDe(pisos - 1);
+    const cuantos = Math.max(3, Math.round(arriba / 46));
+    const cima = BASE - pisos * ALTO - 4;
+    dibujo.innerHTML = [
+      ...Array.from({ length: pisos }, (_, i) => piso(i, bizcocho!, color!, i === nuevo)),
+      ...Array.from({ length: cuantos }, (_, i) =>
+        REMATES[remate](CENTRO - arriba / 2 + (arriba / cuantos) * (i + 0.5), cima, i % 2 === 0),
+      ),
+    ].join('');
+    const cubierta = crema === 'Chocolate' ? 'de chocolate' : crema!.toLowerCase();
+    uno('.resumen').textContent =
+      `Torta de ${DE[pisos]}, bizcocho de ${sabor!.toLowerCase()}, cubierta ${cubierta}, con ${remate.toLowerCase()} encima.`;
+  }
+
+  todos<HTMLElement>('[data-g]').forEach((grupo) =>
+    elige(grupo, (b) => pinta(grupo.dataset.g === 'pisos' ? Number(b.dataset.v) - 1 : undefined)),
+  );
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --verde: #0f5b46;
+    --pista: #cfe3b4;
+    --cereza: #c4122f;
+    --crema: #fffaf0;
+    --tinta: #0a2c22;
+    --boton: var(--cereza);
+    --boton-tinta: #fff;
+    --legal: var(--verde);
+    --legal-tinta: #d5e9d7;
+    --cierre: var(--pista);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--cereza);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: Barlow, sans-serif;
+    font-weight: 500;
+    font-size: 18px;
+    background: var(--crema);
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-family: 'Rozha One', serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .btn {
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .cereza,
+  .ir {
+    background: var(--cereza);
+    color: #fff;
+  }
+  .crema {
+    background: var(--crema);
+    color: var(--verde);
+  }
+
+  .hero {
+    background: var(--verde);
+    color: var(--crema);
+  }
+  .hero__t {
+    padding-top: 10svh;
+  }
+  .hero h1 {
+    font-size: min(17vw, 9.4svh);
+    line-height: 0.86;
+  }
+  .hero > .hero__f {
+    margin-inline: var(--lado);
+    border-radius: 50vw 50vw 0 0;
+  }
+
+  /* Icing along the top edge: it runs down as you arrive and keeps running as you scroll. */
+  .glaseado {
+    --w: 9vw;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: 30svh;
+    display: flex;
+    align-items: start;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .glaseado::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1.4svh;
+    background: var(--crema);
+  }
+  .glaseado i {
+    flex: none;
+    width: calc(var(--w) * 0.56);
+    height: 22svh;
+    margin-top: calc(-21svh + var(--h) * 1svh);
+    border-radius: 0 0 99px 99px;
+    background: var(--crema);
+  }
+  .glaseado b {
+    flex: none;
+    width: calc(var(--w) * 0.44);
+    height: calc(1.4svh + var(--w) * 0.22);
+    background: radial-gradient(circle at 50% 100%, transparent calc(var(--w) * 0.215), var(--crema) calc(var(--w) * 0.22));
+  }
+  .mueve .glaseado i {
+    translate: 0 calc(var(--p, 0) * var(--h) * 2.6svh);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .glaseado i {
+      animation: escurre 2.2s calc(0.1s + var(--i) * 0.09s) cubic-bezier(0.3, 0.1, 0.1, 1) backwards;
+    }
+  }
+  @keyframes escurre {
+    from {
+      transform: translateY(-7svh);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: minmax(0, 1fr) / 7fr 5fr;
+    }
+    .hero > .hero__t {
+      grid-area: 1 / 1;
+      align-self: center;
+    }
+    .hero > .hero__f {
+      grid-area: 1 / 2;
+      margin: 10svh var(--lado) 0 0;
+      border-radius: 99vw 99vw 0 0;
+    }
+    .hero h1 {
+      font-size: min(11.2vw, calc(26svh - 48px));
+    }
+    .glaseado {
+      --w: 3.6vw;
+    }
+  }
+
+  .disena {
+    background: var(--pista);
+    padding: 72px var(--lado) 76px;
+  }
+  .disena h2,
+  .vitrina h2 {
+    font-size: clamp(3rem, 14.5vw, 7rem);
+    line-height: 0.9;
+  }
+  .mesa {
+    margin: 18px -6px 0;
+  }
+  .mesa svg {
+    width: 100%;
+    max-height: 60svh;
+  }
+  .piso {
+    animation: baja 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  @keyframes baja {
+    from {
+      transform: translateY(-70px);
+      opacity: 0;
+    }
+  }
+  .llama {
+    animation: llama 0.7s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  @keyframes llama {
+    from {
+      transform: scale(0.88, 1) rotate(-4deg);
+    }
+    to {
+      transform: scale(1, 1.14) rotate(4deg);
+    }
+  }
+  .opciones {
+    display: grid;
+    gap: 22px;
+    margin-top: 22px;
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  legend {
+    font-weight: 700;
+    font-size: 1.12rem;
+    margin-bottom: 10px;
+    padding: 0;
+  }
+  fieldset > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  fieldset button {
+    min-height: 50px;
+    min-width: 56px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--crema);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  fieldset button i {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+  }
+  fieldset [aria-pressed='true'] {
+    background: var(--verde);
+    color: #fff;
+  }
+  .resumen {
+    font:
+      400 1.75rem / 1.12 'Rozha One',
+      serif;
+    margin-top: 6px;
+  }
+  .resumen__n {
+    margin-top: -8px;
+  }
+
+  .vitrina {
+    padding: 78px var(--lado);
+  }
+  .vitrina > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 28px 0 22px;
+  }
+  .vitrina .marco {
+    aspect-ratio: 3 / 4;
+    border-radius: 200px 200px 0 0;
+  }
+  .vitrina .marco:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 6 / 5;
+    border-radius: 0;
+  }
+  .vitrina p {
+    font-size: 1.2rem;
+    max-width: 28em;
+  }
+
+  @media (min-width: 900px) {
+    .disena {
+      display: grid;
+      grid-template-columns: 6fr 6fr;
+      column-gap: 6vw;
+      padding: 110px var(--lado);
+    }
+    .disena h2 {
+      grid-column: 1 / -1;
+    }
+    .mesa {
+      margin: 0;
+      align-self: center;
+    }
+    .mesa svg {
+      max-height: 640px;
+    }
+    .opciones {
+      align-self: center;
+      justify-items: start;
+      margin: 0;
+    }
+    .vitrina {
+      padding: 120px var(--lado);
+    }
+    .vitrina > div {
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 20px;
+      margin: 48px 0 32px;
+    }
+    .vitrina .marco,
+    .vitrina .marco:first-child {
+      grid-column: auto;
+      aspect-ratio: auto;
+      height: 36vw;
+      max-height: 560px;
+    }
+  }
+</style>

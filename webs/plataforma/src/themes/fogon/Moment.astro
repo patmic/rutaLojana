@@ -1,0 +1,16 @@
+---
+/** Two crossing tapes with what the kitchen really serves, taken from the menu. */
+import type { Tenant } from '../../lib/schema';
+import Split from '../../components/Split.astro';
+interface Props { tenant: Tenant; }
+const names = Astro.props.tenant.catalog.categories.flatMap((c) => c.items.map((i) => i.name));
+const strip = [...names, ...names];
+---
+<section class="moment fo-moment">
+  <div class="moment__art" aria-hidden="true">
+    {[1, 2].map((k) => (
+      <div class={`fo-tape fo-tape--${k}`}>{[0, 1, 2].map(() => <span>{strip.map((n) => <Fragment>{n}<i>✦</i></Fragment>)}</span>)}</div>
+    ))}
+  </div>
+  <div class="wrap"><p class="moment__text"><Split text="Porciones grandes, fuego de verdad y <em>pedido por WhatsApp</em>." /></p></div>
+</section>

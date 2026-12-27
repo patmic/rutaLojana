@@ -1,0 +1,23 @@
+---
+/** The reason people climb up here: the sun goes down behind the hills while the page is scrolled. */
+import Split from '../../components/Split.astro';
+let s = 11;
+const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const stars = Array.from({ length: 70 }, () => ({ x: Math.round(rnd() * 1600), y: Math.round(rnd() * 430), r: (0.8 + rnd() * 1.7).toFixed(1) }));
+---
+<section class="moment moment--pin mi-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <div class="mi-dusk scrub"></div>
+      <div class="mi-night scrub"></div>
+      <svg class="mi-stars scrub" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" fill="#ffe9c4">{stars.map((p) => <circle cx={p.x} cy={p.y} r={p.r} />)}</svg>
+      <div class="mi-sun scrub"></div>
+      <svg class="mi-hills" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMax slice">
+        <path fill="#a83248" d="M0 500V210C120 150 230 250 360 190S560 60 700 130 900 260 1040 180 1290 70 1400 140 1540 210 1600 170V500Z" />
+        <path fill="#742247" d="M0 500V300C160 230 270 340 430 290S700 190 860 270 1130 350 1290 260 1500 260 1600 300V500Z" />
+        <path fill="#3a1230" d="M0 500V400C200 340 340 430 560 390S900 330 1080 400 1420 430 1600 380V500Z" />
+      </svg>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="La brasa prendida y el cielo de Loja <em>al atardecer</em>." /></p></div>
+  </div>
+</section>

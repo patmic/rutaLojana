@@ -1,0 +1,64 @@
+@import '@fontsource-variable/gabarito';
+
+/* El Tamal Lojano: opening the husk. Candle-lit tamal, brand yellow and the brand's own plum. */
+[data-theme='tamal'] {
+  --bg: #fdf3d3; --surface: #fffaf0; --ink: #33134a; --muted: #664d78;
+  --accent: #6b2d8c; --accent-ink: #ffffff; --accent-2: #6b2d8c;
+  --font-display: 'Gabarito Variable', system-ui, sans-serif; --font-body: 'Gabarito Variable', system-ui, sans-serif;
+  --display-weight: 900; --display-tracking: -0.045em; --radius: 0 46px 0 46px; --radius-sm: 14px; --h2: clamp(46px, 7.6vw, 136px);
+  --statement-bg: #fbbf24; --statement-ink: #33134a; --statement-accent: #6b2d8c;
+  --ph-bg: #5a2478; --stage-bg: radial-gradient(58% 58% at 50% 48%, #ffd666, #fbbf24 76%);
+  --hero-scrim: linear-gradient(180deg, rgb(10 6 4 / 0.5) 0%, rgb(10 6 4 / 0) 24%, rgb(10 6 4 / 0) 66%, #0a0604 100%);
+}
+[data-theme='tamal'] h1, [data-theme='tamal'] h2, [data-theme='tamal'] h3, [data-theme='tamal'] .moment__text { line-height: 0.88; }
+[data-theme='tamal'] .section-head p, [data-theme='tamal'] .dish p, [data-theme='tamal'] .row__desc { font-weight: 450; }
+[data-theme='tamal'] .btn--wa { --btn-bg: #fbbf24; --btn-ink: #33134a; }
+[data-theme='tamal'] .hero { background: #0a0604; }
+[data-theme='tamal'] .hero__kicker { display: none; }
+[data-theme='tamal'] .hero__media, [data-theme='tamal'] .hero::after { top: -9svh; bottom: 48svh; }
+[data-theme='tamal'] .hero__media img { object-position: 57% 100%; }
+[data-theme='tamal'] .hero h1 { font-size: min(9vw, 5.2svh); color: #fff6dd; --intro: 0.55s; }
+[data-theme='tamal'] .hero h1 .w:nth-child(1) { display: block; width: max-content; }
+[data-theme='tamal'] .hero h1 .w:nth-child(n + 2) { font-size: 3.3em; line-height: 0.76; color: #fbbf24; }
+[data-theme='tamal'] .hero h1 .w:nth-child(3) { font-size: 2.95em; color: #fff6dd; }
+[data-theme='tamal'] .hero__content { gap: 16px; --intro: 0.5s; }
+@media (min-width: 860px) {
+  [data-theme='tamal'] .hero__media, [data-theme='tamal'] .hero::after { top: 0; bottom: 0; left: 26vw; }
+  [data-theme='tamal'] .hero::after { background: linear-gradient(90deg, #0a0604, transparent 40%), linear-gradient(180deg, rgb(10 6 4 / 0.6), transparent 22%, transparent 70%, rgb(10 6 4 / 0.8)); }
+  [data-theme='tamal'] .hero__media img { object-position: 50% 70%; }
+  [data-theme='tamal'] .hero h1 { font-size: min(4.6vw, 8.4svh); }
+  [data-theme='tamal'] .hero h1 .w:nth-child(2) { display: block; width: max-content; }
+  [data-theme='tamal'] .hero__content { align-self: center; padding-bottom: 40px; }
+}
+/* The husk: two leaves close the screen and open when the page arrives; their edge stays as a frame. */
+.ta-husk { position: absolute; top: -4%; height: 108%; width: 64%; }
+.ta-husk--l { left: 0; transform: translateX(-93%); animation: ta-open-l 1.7s 0.1s cubic-bezier(0.7, 0, 0.15, 1) both; }
+.ta-husk--r { right: 0; transform: translateX(93%); animation: ta-open-r 1.7s 0.1s cubic-bezier(0.7, 0, 0.15, 1) both; }
+@keyframes ta-open-l { from { transform: translateX(0) skewY(0); } to { transform: translateX(-93%) skewY(-4deg); } }
+@keyframes ta-open-r { from { transform: translateX(0) skewY(0); } to { transform: translateX(93%) skewY(4deg); } }
+@media (min-width: 860px) { .ta-husk--r { transform: translateX(93%); } @keyframes ta-open-r { from { transform: translateX(0); } to { transform: translateX(93%) skewY(4deg); } } .ta-husk--l { transform: translateX(-100%); } @keyframes ta-open-l { from { transform: translateX(0); } to { transform: translateX(-101%) skewY(-4deg); } } }
+
+/* Pinned: the leaves fall open one by one around the tamal while the sentence is read. */
+[data-theme='tamal'] .ta-moment .moment__stage { background: var(--statement-bg); }
+[data-theme='tamal'] .ta-moment .wrap { align-self: start; padding-top: 13svh; }
+[data-theme='tamal'] .ta-moment .moment__text { font-size: min(12vw, 7.4svh); }
+[data-theme='tamal'] .ta-moment .w__tail { color: inherit; }
+.ta-open { position: absolute; left: 50%; bottom: -4svh; width: min(96vw, 60svh); aspect-ratio: 1; margin-left: calc(min(96vw, 60svh) / -2); }
+.ta-leaf { position: absolute; left: 50%; bottom: 0; width: 52%; height: 96%; margin-left: -26%; transform-origin: 50% 96%; animation: ta-fall linear both; animation-timeline: --m; animation-range: contain calc(4% + var(--k) * 9%) contain calc(48% + var(--k) * 9%); }
+@keyframes ta-fall { from { transform: rotate(calc(var(--a) * 0.06)); } to { transform: rotate(var(--a)); } }
+@supports not (animation-timeline: view()) { .ta-leaf { transform: rotate(var(--a)); } }
+.ta-dish { position: absolute; left: 50%; bottom: 7%; width: 60%; height: 72%; margin-left: -30%; background: 50% 60% / cover url('/photos/tamal-lojano/tamal-cerdo.webp'); clip-path: ellipse(48% 50% at 50% 50%); animation: ta-peek linear both; animation-timeline: --m; animation-range: contain 4% contain 56%; }
+@keyframes ta-peek { from { clip-path: ellipse(3% 34% at 50% 56%); } to { clip-path: ellipse(48% 50% at 50% 50%); } }
+@media (min-width: 860px) {
+  [data-theme='tamal'] .ta-moment .wrap { align-self: center; padding-top: 30px; }
+  [data-theme='tamal'] .ta-moment .moment__text { max-width: 11ch; font-size: min(7vw, 13svh); }
+  .ta-open { left: auto; right: 3vw; bottom: 6svh; margin: 0; width: min(46vw, 82svh); }
+}
+[data-theme='tamal'] .tag { background: #fbbf24; color: #33134a; }
+[data-theme='tamal'] #ambiente { --bg: #4a1d66; --ink: #fff6dd; --muted: #d9c3ea; --accent: #fbbf24; background: var(--bg); color: var(--ink); }
+[data-theme='tamal'] .perks li:nth-child(even) { color: #fbbf24; justify-content: end; text-align: right; }
+[data-theme='tamal'] #galeria { background: #fbbf24; }
+[data-theme='tamal'] #visitanos .map, [data-theme='tamal'] .tour__view, [data-theme='tamal'] .m3d__stage { border-radius: var(--radius); }
+
+/* The tail of the j never touches the line below. */
+[data-theme='tamal'] .hero h1 { margin-bottom: 0.22em; }

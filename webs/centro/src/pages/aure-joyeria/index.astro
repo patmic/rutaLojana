@@ -1,0 +1,469 @@
+---
+/** Auré Joyería: quiet, with one useful thing. A ring sizer you hold against the screen. */
+import '@fontsource/gilda-display';
+import '@fontsource-variable/figtree';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('aure-joyeria');
+const [s] = n.sedes;
+const piezas = [
+  { t: 'Anillos de compromiso', f: 'mano', c: 'compromiso' },
+  { t: 'Solitarios', f: 'diamante', c: 'compromiso' },
+  { t: 'Anillos de grado', f: 'granate', c: 'grado' },
+  { t: 'Anillos con esmeralda', f: 'esmeralda', c: 'piedras' },
+  { t: 'Piedras de color', f: 'verde', c: 'piedras' },
+];
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <Foto id="aure-joyeria/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" foco="78% 50%" />
+    <svg class="anillo" viewBox="0 0 400 400" aria-hidden="true">
+      <circle cx="200" cy="200" r="190" pathLength="1" />
+      <path d="M200 0q1.500 8.500 10 10-8.500 1.500-10 10-1.500-8.500-10-10 8.500-1.500 10-10Z" />
+    </svg>
+    <div class="hero__t hero__t--fila">
+      <h1 data-entra>Auré</h1>
+      <p data-entra style="--i:1">
+        Joyería en la calle Simón Bolívar, centro de Loja. Para pedir la mano, graduarse o darse el gusto.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn oro" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Consultar por WhatsApp
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="piezas">
+      <h2>Las piezas</h2>
+      <div class="filtro" data-filtro=".piezas__l" role="group" aria-label="Filtrar piezas">
+        {[
+          ['todo', 'Todo'],
+          ['compromiso', 'Compromiso'],
+          ['grado', 'Grado'],
+          ['piedras', 'Con piedras'],
+        ].map(([v, t], i) => (
+          <button type="button" data-f={v} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <ul class="piezas__l">
+        {piezas.map((p) => (
+          <li data-cat={p.c}>
+            <a href={wa(n, `Hola Auré, quisiera ver opciones de ${p.t.toLowerCase()}.`)} target="_blank" rel="noopener">
+              <Foto id={`aure-joyeria/${p.f}`} sizes="(min-width:900px) 40vw, 100vw" />
+              <b>{p.t}</b>
+              <span>Preguntar por este</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="talla" id="talla">
+      <div class="talla__t">
+        <h2>Tu talla, ahora mismo</h2>
+        <p>Pon un anillo que te quede bien sobre la pantalla y mueve la barra hasta que el círculo llene su interior.</p>
+      </div>
+      <div class="talla__c">
+        <div class="aro">
+          <i></i>
+        </div>
+        <label for="mm">Diámetro interior</label>
+        <input id="mm" type="range" min="14" max="22" step="0.1" value="17" />
+        <output>
+          <b>17,0 mm</b>
+          <span>Contorno: 53 mm</span>
+        </output>
+        <details>
+          <summary>Ajustar mi pantalla</summary>
+          <p>Pon una tarjeta (cédula o de banco) dentro del recuadro y mueve la barra hasta que coincida el ancho.</p>
+          <div class="tarjeta"></div>
+          <label for="esc">Ancho de la tarjeta</label>
+          <input id="esc" type="range" min="4" max="9" step="0.02" />
+        </details>
+        <a class="btn tinta" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Enviar mi talla
+        </a>
+        <p class="nota">Es una guía. La talla final se confirma en la joyería.</p>
+      </div>
+    </section>
+
+    <section class="secreto">
+      <h2>¿Es sorpresa? No diremos nada.</h2>
+      <p>Escríbenos la fecha y lo que te imaginas. Te ayudamos a elegir sin que se entere nadie.</p>
+      <a class="btn oro" href={wa(n, 'Hola Auré, es una sorpresa. Busco un anillo para: ')} target="_blank" rel="noopener">
+        <Icono n="wa" />
+        Planear la sorpresa
+      </a>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="En la Simón Bolívar" />
+</Sitio>
+
+<script>
+  import { pon, uno } from '../../kit/cliente';
+  const diametro = uno<HTMLInputElement>('#mm');
+  const escala = uno<HTMLInputElement>('#esc');
+  const caja = uno<HTMLElement>('.talla__c');
+  /** A bank card is 85.6 mm wide everywhere, so it calibrates the screen. */
+  const TARJETA = 85.6;
+  const LLAVE = 'pxmm';
+
+  // CSS counts 96 px per inch, but phones differ: this is a first guess the visitor can correct once.
+  let pxPorMm = matchMedia('(pointer: coarse)').matches ? 6.1 : 3.78;
+  try {
+    pxPorMm = Number(localStorage.getItem(LLAVE)) || pxPorMm;
+  } catch {
+    // Storage can be blocked: the guess is good enough.
+  }
+  escala.value = String(pxPorMm);
+
+  function pinta() {
+    const mm = Number(diametro.value);
+    const vista = mm.toFixed(1).replace('.', ',');
+    const contorno = Math.round(mm * Math.PI);
+    caja.style.setProperty('--d', `${mm * pxPorMm}px`);
+    caja.style.setProperty('--t', `${TARJETA * pxPorMm}px`);
+    uno('output b').textContent = `${vista} mm`;
+    uno('output span').textContent = `Contorno: ${contorno} mm`;
+    pon(uno('.talla [data-wa]'), `Hola Auré, mi anillo mide ${vista} mm por dentro (contorno ${contorno} mm). Quisiera ver opciones.`);
+  }
+
+  diametro.addEventListener('input', pinta);
+  escala.addEventListener('input', () => {
+    pxPorMm = Number(escala.value);
+    try {
+      localStorage.setItem(LLAVE, String(pxPorMm));
+    } catch {
+      // It will ask again next time.
+    }
+    pinta();
+  });
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --tinta: #14181a;
+    --oro: #c9983f;
+    --marfil: #f4f1ea;
+    --foco: var(--oro);
+    --boton: var(--oro);
+    --boton-tinta: #14100a;
+    --radio: 0;
+    --legal: #0d1011;
+    --velo: #1c0f06;
+    --cierre: var(--marfil);
+    --cierre-tinta: var(--tinta);
+    --pin: var(--oro);
+    --pin-tinta: #14100a;
+  }
+  body {
+    font-family: 'Figtree Variable', sans-serif;
+    background: var(--marfil);
+    color: var(--tinta);
+  }
+  h1,
+  h2 {
+    font-family: 'Gilda Display', serif;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .btn {
+    border-radius: 0;
+    font-weight: 600;
+  }
+  .oro {
+    background: var(--oro);
+    color: #14100a;
+  }
+  .tinta,
+  .ir {
+    background: var(--tinta);
+    color: #fff;
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1px #fff;
+  }
+
+  .hero {
+    color: #fff;
+    background: #3a1a08;
+  }
+  .hero h1 {
+    font-size: min(37vw, 26svh);
+    line-height: 0.76;
+    margin-left: -0.03em;
+  }
+  .hero p {
+    margin-top: clamp(16px, 3svh, 26px);
+  }
+
+  /* A ring drawn in one stroke: when it closes, the stone shines. Leaving the screen opens it again. */
+  .anillo {
+    position: absolute;
+    z-index: -1;
+    --d: min(80vw, 56svh);
+    width: var(--d);
+    left: 48%;
+    top: calc(35svh - var(--d) / 2);
+    overflow: visible;
+    translate: calc(-50% + var(--mx, 0) * 12px) calc(var(--my, 0) * 12px);
+    rotate: 24deg;
+  }
+  .anillo circle {
+    fill: none;
+    stroke: #f0cf8a;
+    stroke-width: 1.6;
+    stroke-dasharray: 1;
+    stroke-dashoffset: var(--p, 0);
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+  .anillo path {
+    fill: #fff3d6;
+    transform-origin: 200px 10px;
+    animation: destella 4.8s 2.6s ease-in-out infinite;
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(30vw, 46svh);
+    }
+    .anillo {
+      --d: 60svh;
+      left: 71%;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .anillo circle {
+      animation: cierra 2.4s 0.3s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+    }
+    .anillo {
+      animation: asienta 2.8s 0.3s var(--suave) backwards;
+    }
+  }
+  @keyframes cierra {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes asienta {
+    from {
+      rotate: -70deg;
+    }
+  }
+  @keyframes destella {
+    0%,
+    40%,
+    100% {
+      transform: scale(1);
+    }
+    12% {
+      transform: scale(3.6) rotate(45deg);
+    }
+  }
+
+  .piezas {
+    padding: 84px 0 70px;
+  }
+  .piezas h2,
+  .talla h2,
+  .secreto h2 {
+    font-size: clamp(2.7rem, 12vw, 6.4rem);
+    line-height: 0.96;
+  }
+  .piezas h2 {
+    padding: 0 20px;
+  }
+  .filtro {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 26px;
+    padding: 22px 20px 0;
+  }
+  .filtro button {
+    flex: none;
+    min-height: 48px;
+    font-size: 1.08rem;
+    border-bottom: 1.5px solid transparent;
+  }
+  .filtro [aria-pressed='true'] {
+    border-color: var(--tinta);
+    font-weight: 600;
+  }
+  .piezas__l {
+    display: grid;
+    gap: 40px;
+    margin-top: 24px;
+  }
+  .piezas .marco {
+    height: 96vw;
+  }
+  .piezas a {
+    display: grid;
+    gap: 2px;
+  }
+  .piezas b {
+    font:
+      400 1.9rem / 1.15 'Gilda Display',
+      serif;
+    padding: 16px 20px 0;
+    letter-spacing: -0.02em;
+  }
+  .piezas a > span:last-child {
+    padding: 0 20px;
+    min-height: 30px;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 1px;
+  }
+
+  .talla {
+    background: #fff;
+    padding: 80px var(--lado);
+  }
+  .talla__t p {
+    margin-top: 18px;
+    font-size: 1.14rem;
+    line-height: 1.5;
+  }
+  .aro {
+    height: 210px;
+    display: grid;
+    place-items: center;
+    margin: 18px 0 8px;
+  }
+  .aro i {
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    background: var(--oro);
+    box-shadow:
+      0 0 0 1px #fff,
+      0 0 0 2px var(--tinta);
+  }
+  .talla label {
+    display: block;
+    font-weight: 600;
+  }
+  .talla input {
+    width: 100%;
+    height: 48px;
+    accent-color: var(--tinta);
+  }
+  .talla output {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .talla output b {
+    font:
+      400 2.8rem / 1 'Gilda Display',
+      serif;
+  }
+  .talla summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+  .talla details {
+    margin-bottom: 14px;
+  }
+  .tarjeta {
+    width: min(var(--t), 100%);
+    aspect-ratio: 85.6 / 54;
+    border: 1.5px dashed var(--tinta);
+    border-radius: 12px;
+    margin: 16px 0;
+  }
+  .talla .btn {
+    width: 100%;
+  }
+  .nota {
+    margin-top: 14px;
+    font-size: 1rem;
+  }
+
+  .secreto {
+    background: var(--tinta);
+    color: #fff;
+    padding: 96px var(--lado);
+  }
+  .secreto p {
+    margin: 22px 0 28px;
+    font-size: 1.16rem;
+    line-height: 1.5;
+    max-width: 30em;
+  }
+
+  @media (min-width: 900px) {
+    .piezas {
+      padding: 130px var(--lado) 110px;
+    }
+    .piezas h2,
+    .filtro {
+      padding-inline: 0;
+    }
+    .piezas__l {
+      grid-template-columns: repeat(6, 1fr);
+      gap: 56px 24px;
+      margin-top: 40px;
+    }
+    .piezas__l li {
+      grid-column: span 2;
+    }
+    .piezas__l li:nth-child(-n + 2) {
+      grid-column: span 3;
+    }
+    .piezas .marco {
+      height: 28vw;
+    }
+    .piezas__l li:nth-child(-n + 2) .marco {
+      height: 40vw;
+    }
+    .piezas b,
+    .piezas a > span:last-child {
+      padding-inline: 0;
+    }
+    .talla {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8vw;
+      padding: 130px var(--lado);
+      align-items: center;
+    }
+    .talla__t p {
+      font-size: 1.3rem;
+      max-width: 24em;
+    }
+    .talla .btn {
+      width: auto;
+    }
+    .secreto {
+      padding: 150px var(--lado);
+    }
+    .secreto h2 {
+      max-width: 10em;
+    }
+  }
+</style>

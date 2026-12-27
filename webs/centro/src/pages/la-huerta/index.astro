@@ -1,0 +1,394 @@
+---
+/** La Huerta: a garden at night. The light bulbs turn on one by one as you come in. */
+import '@fontsource-variable/grenze-gotisch';
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/500.css';
+import '@fontsource/alegreya-sans/700.css';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import Recorrido from '../../kit/Recorrido.astro';
+import { negocio } from '../../data/negocios';
+import { ruta } from '../../kit/enlaces';
+const n = negocio('la-huerta');
+const [s] = n.sedes;
+const focos = [
+  [4, 34],
+  [14, 58],
+  [25, 72],
+  [37, 76],
+  [49, 70],
+  [60, 56],
+  [70, 44],
+  [79, 52],
+  [88, 66],
+  [97, 62],
+];
+---
+
+<Sitio n={n} tours={['floral_tent']}>
+  <header class="hero" data-p="sale">
+    <Foto id="la-huerta/hero" prioridad sizes="100vw" class="hero__f hero__f--fondo" />
+    <svg class="cable" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-2 16C12 70 28 74 40 74S62 40 72 40 92 66 102 58" />
+    </svg>
+    <div class="focos" aria-hidden="true">
+      {focos.map(([x, y], i) => (
+        <i style={`left:${x}%;top:${y}%;--i:${i}`}></i>
+      ))}
+    </div>
+    <div class="luciernagas" aria-hidden="true">
+      {[...Array(14)].map((_, i) => (
+        <i style={`left:${(i * 29 + 7) % 96}%;top:${26 + ((i * 17) % 52)}%;--t:${7 + (i % 5) * 1.7}s;--i:${i}`}></i>
+      ))}
+    </div>
+    <div class="hero__t hero__t--lado">
+      <h1 data-entra>La Huerta</h1>
+      <p data-entra style="--i:1">
+        Café-arte y cerveza artesanal en un jardín escondido del centro de Loja.
+      </p>
+      <div class="hero__b" data-entra style="--i:2">
+        <a class="btn luz" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+        <a class="btn hoja" href="#carta">
+          Qué se toma aquí
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="carta" id="carta">
+      <div class="carta__i">
+        <h2>Cerveza artesanal</h2>
+        <p>Fría y servida despacio. Pregunta en la barra qué hay esta noche.</p>
+      </div>
+      <Foto id="la-huerta/cerveza" sizes="(min-width:900px) 45vw, 100vw" ampliar />
+      <ul>
+        <li>
+          <h3>Pizza</h3>
+          <p>Para el centro de la mesa.</p>
+        </li>
+        <li>
+          <h3>Alitas</h3>
+          <p>Con las manos, sin vergüenza.</p>
+        </li>
+        <li>
+          <h3>Papas</h3>
+          <p>Mientras llega lo demás.</p>
+        </li>
+        <li>
+          <h3>Café</h3>
+          <p>Para quien maneja o madruga.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="arte">
+      <Foto id="la-huerta/pared" sizes="100vw" />
+      <h2>Aquí se viene a conversar</h2>
+      <p>
+        Plantas, obras en las paredes y mesas que se quedan hasta la medianoche. Si haces música, pintas o lees en público, cuéntanos: este
+        espacio es para eso.
+      </p>
+    </section>
+
+    <section class="recorre">
+      <h2>Date una vuelta por el jardín</h2>
+      <Recorrido escenas={[{ nombre: 'El jardín', id: 'floral_tent', yaw: 0 }]} />
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Calle Mercadillo" nota="Entre Juan José Peña y 24 de Mayo." />
+</Sitio>
+
+<style is:global>
+  :root {
+    --noche: #0e1c14;
+    --hoja2: #1c3526;
+    --luz: #ffd58a;
+    --papel: #e9efe2;
+    --foco: var(--luz);
+    --boton: var(--luz);
+    --boton-tinta: #1a1405;
+    --radio: 3px;
+    --legal: #08110c;
+    --legal-tinta: #a9bcae;
+    --velo: var(--noche);
+    --cierre: var(--hoja2);
+    --cierre-tinta: var(--papel);
+    --pin: var(--luz);
+    --pin-tinta: #1a1405;
+  }
+  body {
+    font-family: 'Alegreya Sans', sans-serif;
+    font-size: 19px;
+    background: var(--noche);
+    color: var(--papel);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Grenze Gotisch Variable', serif;
+    font-weight: 500;
+  }
+  .btn {
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .luz,
+  .ir {
+    background: var(--luz);
+    color: #1a1405;
+  }
+  .hoja {
+    box-shadow: inset 0 0 0 1.5px var(--papel);
+  }
+  .cable,
+  .focos {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 34%;
+  }
+  .cable path {
+    fill: none;
+    stroke: #060c08;
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .focos i {
+    position: absolute;
+    width: 13px;
+    height: 17px;
+    margin-left: -6px;
+    border-radius: 45% 45% 50% 50%;
+    background: #fff0cc;
+    box-shadow:
+      0 0 14px 5px rgb(255 206 120 / 0.85),
+      0 0 60px 22px rgb(255 190 90 / 0.4);
+  }
+  .focos i::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: -8px;
+    width: 7px;
+    height: 9px;
+    background: #060c08;
+  }
+  .hero h1 {
+    font-size: min(30vw, 19svh);
+    line-height: 0.74;
+    letter-spacing: -0.02em;
+    color: var(--luz);
+  }
+  .hero p {
+    margin-top: clamp(16px, 3svh, 30px);
+  }
+  .mueve :is(.cable, .focos) {
+    translate: calc(var(--mx, 0) * 12px) calc(var(--p, 0) * -8svh);
+  }
+
+  /* Night falls on the garden, the bulbs come on one by one and light it up; then the fireflies. */
+  .luciernagas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .luciernagas i {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f4ff9e;
+    box-shadow: 0 0 12px 4px rgb(226 255 120 / 0.7);
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__f {
+      animation: amanece 3s 0.4s ease-in-out backwards;
+    }
+    .focos i {
+      animation: prende 0.7s calc(0.5s + var(--i) * 0.16s) steps(1, end) backwards;
+    }
+    .luciernagas i {
+      animation: vuela var(--t) calc(1.6s + var(--i) * 0.37s) ease-in-out infinite;
+    }
+  }
+  @keyframes amanece {
+    from {
+      filter: brightness(0.24) saturate(0.6);
+    }
+  }
+  @keyframes prende {
+    0% {
+      background: #4a4433;
+      box-shadow: none;
+    }
+    30% {
+      background: #fff0cc;
+      box-shadow: 0 0 20px 6px rgb(255 206 120 / 0.6);
+    }
+    45% {
+      background: #6b6040;
+      box-shadow: none;
+    }
+    60% {
+      background: #fff0cc;
+    }
+  }
+  @keyframes vuela {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    18%,
+    34% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.1;
+      transform: translate(6vw, -7svh);
+    }
+    68%,
+    80% {
+      opacity: 1;
+    }
+    92% {
+      transform: translate(-4vw, -13svh);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero h1 {
+      font-size: min(18vw, 40svh, 0.29 * (100vw - 320px));
+      white-space: nowrap;
+    }
+  }
+  .carta {
+    padding: 80px 0 60px;
+  }
+  .carta__i {
+    padding: 0 20px 30px;
+  }
+  .carta h2,
+  .arte h2,
+  .recorre h2 {
+    font-size: clamp(3.6rem, 17vw, 9rem);
+    line-height: 0.84;
+    color: var(--luz);
+  }
+  .carta__i p {
+    margin-top: 18px;
+    font-size: 1.24rem;
+  }
+  .carta > .marco {
+    height: 108vw;
+  }
+  .carta ul {
+    padding: 24px 20px 0;
+  }
+  .carta li {
+    padding: 18px 0;
+    border-bottom: 1px solid #35513f;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .carta h3 {
+    font-size: 2.6rem;
+    line-height: 0.95;
+  }
+  .carta li p {
+    text-align: right;
+    max-width: 11em;
+  }
+
+  .arte {
+    background: var(--papel);
+    color: var(--noche);
+    padding: 0 0 76px;
+  }
+  .arte .marco {
+    height: 74vw;
+  }
+  .arte h2 {
+    color: #1f6b3c;
+    padding: 48px var(--lado) 0;
+  }
+  .arte p {
+    padding: 20px var(--lado) 0;
+    font-size: 1.28rem;
+    line-height: 1.45;
+  }
+  .horario .hoy {
+    color: var(--luz);
+  }
+
+  @media (min-width: 900px) {
+    .cable,
+    .focos {
+      height: 38%;
+    }
+    .focos i {
+      width: 18px;
+      height: 23px;
+      margin-left: -9px;
+    }
+    .focos i::before {
+      left: 5px;
+      width: 9px;
+    }
+    .carta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 6vw;
+      padding: 130px var(--lado);
+    }
+    .carta__i {
+      padding: 0;
+    }
+    .carta > .marco {
+      height: 100%;
+      max-height: 860px;
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+    .carta__i {
+      grid-column: 2;
+    }
+    .carta ul {
+      padding: 40px 0 0;
+      align-self: end;
+    }
+    .carta h3 {
+      font-size: 3.4rem;
+    }
+    .arte {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      grid-template-rows: auto auto;
+      padding: 0;
+      align-content: center;
+    }
+    .arte .marco {
+      grid-row: 1 / 3;
+      height: 100%;
+      min-height: 720px;
+    }
+    .arte h2 {
+      padding: 0 var(--lado);
+      align-self: end;
+      font-size: clamp(5rem, 8vw, 9rem);
+    }
+    .arte p {
+      padding: 26px var(--lado) 0;
+    }
+  }
+</style>

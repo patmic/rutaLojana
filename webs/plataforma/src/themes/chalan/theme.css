@@ -1,0 +1,65 @@
+@import '@fontsource-variable/bodoni-moda';
+@import '@fontsource-variable/bodoni-moda/wght-italic.css';
+@import '@fontsource-variable/figtree';
+
+/* Manuel Chalán: the inside of a good suit. Charcoal flannel, bone interlining, wine satin, chalk. */
+[data-theme='chalan'] {
+  --bg: #17191f; --surface: #22252e; --ink: #f3efe7; --muted: #b5b3b1;
+  --accent: #e0aaa3; --accent-ink: #1a1012; --accent-2: #e0aaa3;
+  --font-display: 'Bodoni Moda Variable', 'Bodoni 72', Georgia, serif; --font-body: 'Figtree Variable', system-ui, sans-serif;
+  --display-weight: 480; --display-tracking: -0.035em; --radius: 0px; --radius-sm: 0px; --h2: clamp(42px, 7vw, 128px);
+  --statement-bg: #17191f; --statement-ink: #f3efe7; --statement-accent: #e9b9b3; --statement-em: italic;
+  --ph-bg: #20232b; --map-filter: grayscale(1) invert(0.92) contrast(0.85);
+  --hero-scrim: linear-gradient(180deg, rgb(15 14 14 / 0.5) 0%, rgb(15 14 14 / 0) 34%, rgb(15 14 14 / 0.9) 100%);
+  color-scheme: dark;
+}
+[data-theme='chalan'] body, [data-theme='chalan'] .ch-moment { background-image: repeating-linear-gradient(90deg, transparent 0 38px, rgb(243 239 231 / 0.06) 38px 39px); }
+/* Every button is sewn on: a running stitch just inside the edge. */
+[data-theme='chalan'] .btn { border-radius: 0; outline: 1.5px dashed color-mix(in oklab, currentColor 55%, transparent); outline-offset: -7px; }
+[data-theme='chalan'] .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+[data-theme='chalan'] .btn--wa { --btn-bg: #f3efe7; --btn-ink: #17191f; }
+[data-theme='chalan'] .price--ask, [data-theme='chalan'] .chips a, [data-theme='chalan'] .loc-tabs label { border-radius: 0; }
+[data-theme='chalan'] .hero__kicker { text-shadow: 0 1px 16px rgb(0 0 0 / 0.8); letter-spacing: 0; text-transform: none; font-size: 18px; font-weight: 500; }
+[data-theme='chalan'] .hero h1 { font-size: min(23.4vw, 17svh); line-height: 0.82; }
+[data-theme='chalan'] .hero h1 .w:nth-child(1) { font-style: italic; font-weight: 400; }
+@media (min-width: 860px) {
+  [data-theme='chalan'] .hero h1 { font-size: min(18vw, 34svh); }
+  [data-theme='chalan'] .hero h1 .w { display: block; width: max-content; }
+  [data-theme='chalan'] .hero h1 .w:nth-child(2) { margin-left: 0.9em; }
+  [data-theme='chalan'] .hero__content { padding-bottom: 48px; }
+}
+/* The tape measure runs down the edge of the screen as far as the visitor has read. */
+.ch-tape { position: fixed; z-index: 45; left: 0; top: 0; width: 12px; height: 100svh; pointer-events: none; }
+.ch-tape__cloth { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, #2a1c12 0 1px, transparent 1px 8px) 0 0 / 40% 100% no-repeat, repeating-linear-gradient(180deg, #2a1c12 0 1.5px, transparent 1.5px 40px) 0 0 / 75% 100% no-repeat, #e9d9a9; clip-path: inset(0 0 calc((1 - var(--p, 0)) * 100%) 0); }
+.ch-tape b { position: absolute; left: 0; top: calc(var(--p, 0) * (100svh - 26px)); min-width: 34px; height: 26px; padding: 0 7px; display: grid; place-items: center; background: #b8933f; color: #1c1208; font: 700 13px/1 var(--font-body); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.3s; }
+.ch-tape.is-on b { opacity: 1; }
+@media (min-width: 860px) { .ch-tape { width: 26px; } .ch-tape b { min-width: 46px; font-size: 15px; } }
+/* On a phone the mark stays inside the side margin, so it never sits on the text. */
+@media (max-width: 859px) { .ch-tape b { min-width: 19px; width: 19px; height: 18px; padding: 0; font-size: 10px; } }
+
+/* The pattern of a jacket, chalked on the cloth line by line. */
+.ch-pattern { right: -26vw; bottom: 0; height: 58svh; width: auto; }
+.ch-pattern path { fill: none; stroke: #f3efe7; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ch-chalk linear both; animation-timeline: --m; animation-range: contain calc(var(--k) * 7%) contain calc(34% + var(--k) * 7%); }
+.ch-pattern .ch-seam { stroke-width: 1.4; opacity: 0.5; }
+.ch-pattern .ch-pin { stroke: #e0aaa3; stroke-width: 2; }
+@keyframes ch-chalk { to { stroke-dashoffset: 0; } }
+@supports not (animation-timeline: view()) { .ch-pattern path { stroke-dashoffset: 0; } }
+[data-theme='chalan'] .ch-moment .wrap { align-self: start; padding-top: 14svh; }
+[data-theme='chalan'] .ch-moment .moment__text { font-size: min(13vw, 9svh); line-height: 0.96; }
+[data-theme='chalan'] .ch-moment .w--em { font-style: italic; }
+@media (min-width: 860px) {
+  .ch-pattern { right: 2vw; bottom: 3svh; height: 88svh; }
+  [data-theme='chalan'] .ch-moment .wrap { align-self: center; padding-top: 30px; }
+  [data-theme='chalan'] .ch-moment .moment__text { font-size: min(7.6vw, 15svh); max-width: 9ch; }
+}
+[data-theme='chalan'] #trajes { --bg: #ebe4d6; --ink: #1d1c20; --muted: #5d574f; --accent: #6a2a3a; background: var(--bg); color: var(--ink); }
+[data-theme='chalan'] #trajes h2, [data-theme='chalan'] .maker h2 { font-size: var(--h2); }
+@media (max-width: 859px) { [data-theme='chalan'] #trajes h2 { font-size: 40px; } [data-theme='chalan'] .maker h2 { font-size: 38px; } }
+[data-theme='chalan'] .maker .frame img { filter: sepia(0.25) contrast(1.05); }
+[data-theme='chalan'] .maker li::before { font-style: italic; font-size: 1.9em; line-height: 1; }
+/* Satin lining: the light moves across the wine cloth as the page is scrolled. */
+[data-theme='chalan'] #ambiente { --bg: #521e2d; --ink: #f7ebe3; --muted: #e3c3bd; background: linear-gradient(112deg, #45182500 20%, #7d3548 38%, #5a2232 46%, #8a3e52 58%, #45182500 78%) 0 0 / 260% 100% no-repeat #451825; color: var(--ink); animation: ch-satin linear both; animation-timeline: view(); }
+@keyframes ch-satin { from { background-position: 100% 0; } to { background-position: 0 0; } }
+[data-theme='chalan'] .perks li { font-style: italic; }
+[data-theme='chalan'] #galeria { --bg: #ebe4d6; background: var(--bg); }
+@media (min-width: 860px) and (max-height: 800px) { [data-theme='chalan'] .hero__content { padding-top: 84px; } [data-theme='chalan'] .hero h1 { font-size: min(18vw, 29svh); } [data-theme='chalan'] .maker h2, [data-theme='chalan'] #trajes h2 { font-size: 9svh; } }

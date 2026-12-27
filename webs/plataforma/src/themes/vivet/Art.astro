@@ -1,0 +1,11 @@
+---
+/** Paw prints that cross the first screen, one step at a time. */
+const steps = [[6, 34], [15, 30], [24, 34], [33, 28], [43, 31], [52, 24], [62, 26], [71, 18], [81, 19], [90, 11]];
+---
+<svg class="vi-paws" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" fill="#ffe08a">
+  {steps.map(([x, y], k) => (
+    <g class="vi-paw" style={`--k:${k}`} transform={`translate(${x} ${y}) rotate(${64 + (k % 2 ? 9 : -9)}) scale(.052)`}>
+      <ellipse cx="0" cy="14" rx="20" ry="16" /><ellipse cx="-25" cy="-8" rx="9" ry="12" /><ellipse cx="-9" cy="-22" rx="9" ry="13" /><ellipse cx="9" cy="-22" rx="9" ry="13" /><ellipse cx="25" cy="-8" rx="9" ry="12" />
+    </g>
+  ))}
+</svg>

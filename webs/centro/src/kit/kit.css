@@ -1,0 +1,7 @@
+/*
+ * The shared styles, inside a layer: what a page says about the same part always wins,
+ * whatever order the browser receives the files in (the build and the dev server do not use the same one).
+ */
+@import './base.css' layer(kit);
+@import './encuadre.css' layer(kit);
+@import './movimiento.css' layer(kit);

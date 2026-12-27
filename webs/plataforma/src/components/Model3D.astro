@@ -1,0 +1,28 @@
+---
+/**
+ * "Ver en 3D" block: the business's most representative item, always turning.
+ * model-viewer loads only when the block comes near the screen (see ModelStage).
+ */
+import type { Tenant } from '../lib/schema';
+import ModelStage from './ModelStage.astro';
+import Split from './Split.astro';
+import { SAMPLE_MODEL } from '../lib/sample';
+
+interface Props { tenant: Tenant; }
+const { tenant: t } = Astro.props;
+const m = t.model3d;
+---
+{m && (
+  <section class="section" id="ver-3d" aria-labelledby="m3d-title">
+    <div class="wrap m3d">
+      <div class="section-head" style="margin:0" data-r="head">
+        <span class="eyebrow">Ver en 3D</span>
+        <h2 id="m3d-title"><Split text={m.title} /></h2>
+        <p>{m.text}</p>
+        <p class="m3d__note">Muévelo con el dedo para verlo por todos lados. En el celular también puedes verlo sobre tu mesa con realidad aumentada.{!m.src && ' Modelo de ejemplo: aquí va el plato real, escaneado en el local.'}</p>
+      </div>
+      <ModelStage src={m.src ?? SAMPLE_MODEL} alt={m.title} />
+    </div>
+  </section>
+)}
+

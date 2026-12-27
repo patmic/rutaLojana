@@ -1,0 +1,28 @@
+---
+/** Sun and moon hang from the same wheel: scrolling turns the day into night, and the clinic light comes on. */
+import Split from '../../components/Split.astro';
+let s = 5;
+const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const stars = Array.from({ length: 60 }, () => ({ x: Math.round(rnd() * 1600), y: Math.round(rnd() * 560), r: (1 + rnd() * 1.9).toFixed(1) }));
+---
+<section class="moment moment--pin vi-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <div class="vi-night scrub"></div>
+      <svg class="vi-stars scrub" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" fill="#eafff6">{stars.map((p) => <circle cx={p.x} cy={p.y} r={p.r} />)}</svg>
+      <div class="vi-sky scrub"><i class="vi-sun"></i><i class="vi-moon"></i></div>
+      <svg class="vi-land" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMax slice">
+        <path fill="#5fb89c" d="M0 500V220C220 90 420 260 640 190S1040 60 1260 170 1500 210 1600 150V500Z" />
+        <path fill="#0d7a6c" d="M0 500V320C240 210 460 360 760 290S1240 210 1600 310V500Z" />
+        <g transform="translate(800 176)">
+          <path d="M-92 10L0-64 92 10V136H-92Z" fill="#fffaf2" /><path d="M-116 18L0-78 116 18 100 36 0-46-100 36Z" fill="#d9462f" />
+          <rect x="-24" y="56" width="48" height="80" rx="24" fill="#0a3d3a" /><rect x="38" y="44" width="34" height="34" rx="8" fill="#9fd9c6" /><rect x="-72" y="44" width="34" height="34" rx="8" fill="#9fd9c6" />
+          <g class="vi-lamp scrub"><rect x="38" y="44" width="34" height="34" rx="8" fill="#ffd76a" /><rect x="-72" y="44" width="34" height="34" rx="8" fill="#ffd76a" /><rect x="-24" y="56" width="48" height="80" rx="24" fill="#ffd76a" /><path d="M-24 136L-84 250H84L24 136Z" fill="#ffd76a" opacity=".22" /></g>
+          <path d="M-8-22h16v14H22V8H8v14H-8V8h-14V-8H-8Z" fill="#d9462f" transform="translate(0 12) scale(.8)" />
+        </g>
+        <path fill="#0a3d3a" d="M0 500V430C300 350 560 470 900 410S1380 380 1600 440V500Z" />
+      </svg>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="Tu mascota en <em>buenas manos</em>, de día y de noche." /></p></div>
+  </div>
+</section>

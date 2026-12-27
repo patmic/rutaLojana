@@ -1,0 +1,25 @@
+---
+/** The husk opens: six leaves fall around the tamal, one after another. */
+import Split from '../../components/Split.astro';
+const leaves = [
+  { a: 74, k: 0, c: '#b98a24' }, { a: -76, k: 0.6, c: '#c4952c' }, { a: 46, k: 1.4, c: '#d3a63a' },
+  { a: -48, k: 2, c: '#dcb14a' }, { a: 18, k: 2.8, c: '#e8c566' }, { a: -20, k: 3.2, c: '#f0d27c' },
+];
+const veins = [-34, -22, -11, 0, 11, 22, 34];
+---
+<section class="moment moment--pin ta-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <div class="ta-open">
+        {leaves.map((l) => (
+          <svg class="ta-leaf scrub" style={`--a:${l.a}deg;--k:${l.k}`} viewBox="-100 -400 200 400" preserveAspectRatio="none">
+            <path d="M0 -4C70 -70 104 -210 62 -320C46 -362 22 -386 0 -398C-22 -386 -46 -362 -62 -320C-104 -210 -70 -70 0 -4Z" fill={l.c} />
+            {veins.map((v) => <path d={`M0 -8C${v * 1.5} -110 ${v * 2.2} -230 ${v * 0.5} -388`} fill="none" stroke="#7a5510" stroke-opacity="0.3" stroke-width="1.6" />)}
+          </svg>
+        ))}
+        <div class="ta-dish scrub"></div>
+      </div>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="El tamal de la mañana, el café de la tarde y <em>la conversa de siempre</em>." /></p></div>
+  </div>
+</section>

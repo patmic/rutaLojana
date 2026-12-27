@@ -1,0 +1,31 @@
+---
+/** Four storeys drop into place, one on top of the other. */
+import Split from '../../components/Split.astro';
+const H = 104, GAP = 26;
+---
+<section class="moment moment--pin le-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <svg class="le-tower" viewBox="-340 -640 680 820">
+        {[0, 1, 2, 3].map((k) => (
+          <g transform={`translate(0 ${-k * (H + GAP)})`}>
+            <g class="le-storey scrub" style={`--k:${k}`}>
+              <path d={`M-300 ${-H}L0 ${150 - H}V150L-300 0Z`} fill="#0c0d0a" />
+              <path d={`M300 ${-H}L0 ${150 - H}V150L300 0Z`} fill="#23290f" />
+              <path d={`M0 ${-150 - H}L300 ${-H} 0 ${150 - H}-300 ${-H}Z`} fill="#3a4418" />
+              <path d={`M0 ${-128 - H}L256 ${-H} 0 ${128 - H}-256 ${-H}Z`} fill="none" stroke="#c8f031" stroke-width="3" />
+              <g transform="matrix(1 .5 0 1 -300 0)">
+                <text x="22" y="-16" font-family="Anybody Variable, Impact, sans-serif" font-weight="900" font-size="92" fill="#c8f031">{k + 1}</text>
+                {[0, 1, 2].map((i) => <rect x={118 + i * 58} y="-82" width="44" height="58" fill="#c8f031" fill-opacity={0.22 + ((i + k) % 3) * 0.24} />)}
+              </g>
+              <g transform="matrix(1 -.5 0 1 0 150)">
+                {[0, 1, 2, 3].map((i) => <rect x={26 + i * 66} y="-82" width="50" height="58" fill="#c8f031" fill-opacity={0.12 + ((i * 2 + k) % 4) * 0.16} />)}
+              </g>
+            </g>
+          </g>
+        ))}
+      </svg>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="Cuatro pisos para <em>subir de nivel</em>." /></p></div>
+  </div>
+</section>

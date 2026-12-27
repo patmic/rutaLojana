@@ -1,0 +1,54 @@
+---
+/**
+ * A 3D model that turns on by itself. model-viewer and the model are fetched about two screens
+ * before the stage, so the first load stays light and the model is ready on arrival.
+ */
+/** full: the stage fills a window of its own, so every drag turns the model and none scrolls the page. */
+interface Props { src: string; alt: string; full?: boolean; }
+const { src, alt, full = false } = Astro.props;
+---
+<div class="m3d__stage" data-src={src} data-alt={alt} data-touch={full ? 'none' : 'pan-y'}>
+  <div class="m3d__orbit" aria-hidden="true"></div>
+  <p class="m3d__status" aria-live="polite">Cargando modelo 3D…</p>
+</div>
+
+<script>
+  import { loadModelViewer } from '../scripts/viewers';
+
+  async function mount(stage: HTMLElement) {
+    const status = stage.querySelector('.m3d__status');
+    try {
+      await loadModelViewer();
+    } catch {
+      if (status) status.textContent = 'No se pudo cargar el 3D. Revisa tu conexión.';
+      return;
+    }
+    const mv = document.createElement('model-viewer');
+    mv.setAttribute('src', stage.dataset.src!);
+    mv.setAttribute('alt', stage.dataset.alt!);
+    mv.setAttribute('loading', 'eager'); // model-viewer would otherwise wait until it is on screen
+    mv.setAttribute('camera-controls', '');
+    mv.setAttribute('auto-rotate', '');
+    mv.setAttribute('auto-rotate-delay', '0');
+    mv.setAttribute('rotation-per-second', '45deg');
+    mv.setAttribute('interaction-prompt', 'none');
+    mv.setAttribute('ar', '');
+    mv.setAttribute('shadow-intensity', '1');
+    mv.setAttribute('touch-action', stage.dataset.touch!);
+    mv.addEventListener('load', () => { mv.removeAttribute('style'); stage.replaceChildren(mv); }, { once: true });
+    mv.addEventListener('error', () => { mv.remove(); if (status) status.textContent = 'No se pudo cargar el 3D. Revisa tu conexión.'; }, { once: true });
+    mv.style.position = 'absolute';
+    mv.style.opacity = '0';
+    stage.append(mv);
+  }
+
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      mount(e.target as HTMLElement);
+    }),
+    { rootMargin: '200% 0px' }, // about two screens ahead: ready before the visitor gets there
+  );
+  document.querySelectorAll<HTMLElement>('.m3d__stage').forEach((s) => io.observe(s));
+</script>

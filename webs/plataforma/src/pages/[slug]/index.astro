@@ -1,0 +1,104 @@
+---
+/**
+ * One page per tenant. The rubro decides the sections; the theme decides the look. Rendered on each
+ * visit, so what the owner saves in the panel shows at once.
+ */
+import Site from '../../layouts/Site.astro';
+import Hero from '../../components/Hero.astro';
+import Catalog from '../../components/Catalog.astro';
+import Extras from '../../components/Extras.astro';
+import Model3D from '../../components/Model3D.astro';
+import Tour from '../../components/Tour.astro';
+import Lookbook from '../../components/Lookbook.astro';
+import Maker from '../../components/Maker.astro';
+import Order from '../../components/Order.astro';
+import Visit from '../../components/Visit.astro';
+import Icon from '../../components/Icon.astro';
+import { liveTenant } from '../../server/saas/live';
+import { notice } from '../../server/saas/notice.ts';
+import { whatsappHref } from '../../lib/links';
+import { RUBRO_CONFIG } from '../../rubros';
+import { MOMENTS, OVERLAYS, THEMES } from '../../themes/registry';
+import Split from '../../components/Split.astro';
+
+export const prerender = false;
+
+const live = liveTenant(Astro.params.slug);
+if (live?.view !== 'visible') return notice(live);
+Astro.response.headers.set('cache-control', 'no-cache');
+const t = live.tenant;
+const theme = THEMES[t.theme];
+if (!theme) throw new Error(`Unknown theme "${t.theme}" for tenant ${t.slug}`);
+const Moment = MOMENTS[t.theme];
+const Overlay = OVERLAYS[t.theme];
+const cfg = RUBRO_CONFIG[t.rubro];
+const main = t.locations[0];
+// Every stand-in photo on the page, once, for the licence credits in the footer.
+const allPhotos = [
+  t.photos.hero,
+  ...t.photos.gallery,
+  ...t.catalog.categories.flatMap((c) => c.items.map((i) => i.photo)),
+  ...(t.tour?.scenes ?? []),
+  ...(t.lookbook?.looks.map((l) => l.photo) ?? []),
+  t.maker?.photo,
+].filter((p): p is NonNullable<typeof p> => !!p?.credit);
+const credits = [...new Map(allPhotos.map((p) => [p.src, p])).values()];
+---
+<Site tenant={t} themeColor={theme.themeColor}>
+  <header class="topbar">
+    <a class="topbar__name" href="#top">{t.shortName ?? t.name}</a>
+    <nav aria-label="Principal">
+      {t.lookbook && <a href="#trajes">Trajes</a>}
+      {t.maker && <a href="#sastre">El sastre</a>}
+      <a href="#menu">{t.catalog.title ?? cfg.catalogTitle}</a>
+      {t.events.length > 0 && <a href="#agenda">Agenda</a>}
+      {t.model3d && <a href="#ver-3d"><span class="wide">Ver en </span>3D</a>}
+      {t.tour && <a href="#recorrido"><span class="wide">Recorrido </span>360°</a>}
+      <a href="#visitanos">Visítanos</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <Hero tenant={t} variant={theme.hero} kicker={theme.kicker ?? t.cuisine[0] ?? cfg.catalogTitle} />
+    {cfg.sections.map((s) => {
+      if (s === 'catalog') return (
+        <>
+          <Catalog tenant={t} />
+          {Moment && <Moment tenant={t} />}
+          {!Moment && theme.statement && (
+            <section class="statement" aria-hidden="true">
+              <div class="wrap"><p><Split text={theme.statement(t)} /></p></div>
+            </section>
+          )}
+        </>
+      );
+      if (s === 'model3d') return <Model3D tenant={t} />;
+      if (s === 'lookbook') return <Lookbook tenant={t} />;
+      if (s === 'maker') return <Maker tenant={t} />;
+      if (s === 'tour') return <Tour tenant={t} />;
+      if (s === 'visit') return <Visit tenant={t} />;
+      return <Extras tenant={t} section={s} />;
+    })}
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <strong>{t.name}</strong>
+      <span>{main.address}, Loja · <a href={`tel:${main.phone}`}>{main.phoneDisplay}</a></span>
+      {t.status === 'demo' && <span class="demo-note">Demo preparada para {t.name}. Fotos de referencia: se reemplazan por las del local.</span>}
+      {credits.length > 0 && (
+        <details class="credits">
+          <summary>Créditos de las fotos</summary>
+          <ul>{credits.map((p) => <li>{p.source ? <a href={p.source} target="_blank" rel="noopener">{p.credit}</a> : p.credit}</li>)}</ul>
+        </details>
+      )}
+    </div>
+  </footer>
+
+  {Overlay && <Overlay tenant={t} />}
+  {t.catalog.ordering && <Order tenant={t} />}
+
+  <a class="fab" href={whatsappHref(main, t.whatsappMessage)} target="_blank" rel="noopener" aria-label={`Escribir a ${t.name} por WhatsApp`}>
+    <Icon name="whatsapp" />
+  </a>
+</Site>

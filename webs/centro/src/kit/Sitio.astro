@@ -1,0 +1,154 @@
+---
+/** Document shell shared by every business: head, share tags, structured data and the small demo footer. */
+import './kit.css';
+import type { Negocio } from './tipos';
+import { ficha, wa, tieneWa } from './enlaces';
+import Icono from './Icono.astro';
+import fotos from '../data/fotos.json';
+import tours from '../data/tours.json';
+interface Props {
+  n: Negocio;
+  tours?: string[];
+}
+const { n, tours: usados = [] } = Astro.props;
+const url = `https://${n.slug}.centro.example.com/`;
+const og = `${url}og/${n.slug}.jpg`;
+const datos = {
+  '@context': 'https://schema.org',
+  '@graph': n.sedes.map((s) => ({
+    '@type': n.schema,
+    name: s.nombre ? `${n.nombre} (${s.nombre})` : n.nombre,
+    url,
+    image: og,
+    telephone: s.tel,
+    address: { '@type': 'PostalAddress', streetAddress: s.direccion, addressLocality: 'Loja', addressRegion: 'Loja', addressCountry: 'EC' },
+    geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lng },
+    hasMap: ficha(s),
+    ...(s.abre.length && { openingHours: s.abre }),
+    ...(n.redes?.length && { sameAs: n.redes.map((r) => r.url) }),
+  })),
+};
+const creditos = [
+  ...Object.entries(fotos as Record<string, { credito: string; pagina: string }>)
+    .filter(([k]) => k.startsWith(`${n.slug}/`))
+    .map(([, f]) => f),
+  ...usados.map((t) => (tours as Record<string, { credito: string; pagina: string }>)[t]),
+];
+const unicos = [...new Map(creditos.map((c) => [c.pagina, c])).values()];
+const inicial = n.nombre.replace(/^(El|La|Las|Los|Óptica|Joyería|Taller de Joyería)\s+/i, '').charAt(0);
+const icono = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='${n.color}'/><text x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='36' font-weight='700' fill='${n.tinta ?? '#fff'}'>${inicial}</text></svg>`;
+---
+
+<!doctype html>
+<html lang="es-EC">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{n.titulo}</title>
+    <meta name="description" content={n.desc} />
+    <meta name="theme-color" content={n.color} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:site_name" content={n.nombre} />
+    <meta property="og:title" content={n.titulo} />
+    <meta property="og:description" content={n.desc} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent(icono)}`} />
+    <script type="application/ld+json" set:html={JSON.stringify(datos)} />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">
+      Saltar al contenido
+    </a>
+    <slot />
+    <footer class="cierre">
+      <slot name="cierre" />
+      <div class="legal">
+        <p>Demo preparada para {n.nombre}. Aún no es su web oficial y las fotos son de referencia.</p>
+        {unicos.length > 0 && (
+          <details>
+            <summary>Créditos de las fotos</summary>
+            <ul>
+              {unicos.map((c) => (
+                <li>
+                  <a href={c.pagina} target="_blank" rel="noopener">
+                    {c.credito}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </footer>
+    {tieneWa(n) && (
+      <a class="flota fuera" href={wa(n)} target="_blank" rel="noopener" aria-label={`Escribir a ${n.nombre} por WhatsApp`}>
+        <Icono n="wa" />
+      </a>
+    )}
+    <dialog class="visor" aria-label="Foto ampliada">
+      <form method="dialog">
+        <button aria-label="Cerrar">
+          <Icono n="x" />
+        </button>
+      </form>
+      <img alt="" />
+    </dialog>
+    <script>
+      import './movimiento';
+      // Today's row in the hours table, in Loja time.
+      const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      const hoy = new Date(Date.now() - 5 * 3600_000).getUTCDay();
+      document.querySelectorAll<HTMLTableRowElement>('.horario tr').forEach((tr) => {
+        const [a, b] = tr.cells[0]
+          .textContent!.toLowerCase()
+          .split(/ a /)
+          .map((d) => DIAS.indexOf(d.trim()));
+        const fin = b ?? a;
+        if (a >= 0 && (a <= fin ? hoy >= a && hoy <= fin : hoy >= a || hoy <= fin)) tr.classList.add('hoy');
+      });
+      // Photos marked data-ampliar open full screen.
+      const visor = document.querySelector<HTMLDialogElement>('.visor')!;
+      const grande = visor.querySelector('img')!;
+      document.querySelectorAll<HTMLImageElement>('img[data-ampliar]').forEach((img) => {
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', `Ampliar foto: ${img.alt}`);
+        const abrir = () => {
+          grande.src = img.src;
+          grande.alt = img.alt;
+          visor.showModal();
+        };
+        img.addEventListener('click', abrir);
+        img.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            abrir();
+          }
+        });
+      });
+      visor.addEventListener('click', () => visor.close());
+      // Filters: [data-filtro] holds buttons with data-f; the items carry data-cat.
+      document.querySelectorAll<HTMLElement>('[data-filtro]').forEach((caja) => {
+        const botones = [...caja.querySelectorAll<HTMLButtonElement>('[data-f]')];
+        const items = [...document.querySelectorAll<HTMLElement>(`${caja.dataset.filtro} [data-cat]`)];
+        botones.forEach((b) =>
+          b.addEventListener('click', () => {
+            botones.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+            const aplicar = () =>
+              items.forEach((it) => (it.hidden = b.dataset.f !== '' && !it.dataset.cat!.split(' ').includes(b.dataset.f!)));
+            if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return aplicar();
+            // A second tap cuts the first transition short: that is fine, the filter is applied all the same.
+            document.startViewTransition(aplicar).ready.catch(() => {});
+          }),
+        );
+      });
+    </script>
+  </body>
+</html>

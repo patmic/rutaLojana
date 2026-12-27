@@ -1,0 +1,27 @@
+---
+/** Front, sleeve and collar of a jacket, chalked on pinstripe cloth in the order a tailor marks them. */
+import Split from '../../components/Split.astro';
+const front = 'M210 60C240 96 262 120 300 132L392 170C372 230 380 286 432 330C424 470 428 620 446 790C360 812 260 812 168 796C176 640 168 520 150 420C140 330 160 200 210 60Z';
+const seam = 'M224 88C250 118 270 134 304 146L376 178C360 236 368 292 418 336C410 474 414 616 430 780C350 798 264 798 184 784C190 640 184 518 166 418C158 340 172 220 224 88Z';
+const sleeve = 'M520 300C540 210 600 150 668 168C736 186 770 250 772 330C752 470 742 600 748 740L590 748C570 600 540 450 520 300Z';
+const lines = [
+  { d: front, k: 0 }, { d: seam, k: 1, c: 'ch-seam' },
+  { d: 'M210 60C170 150 150 260 206 420L168 470', k: 1.6 }, { d: 'M206 200L150 250L176 280', k: 2 },
+  { d: 'M300 470L318 640M300 470L290 640', k: 2.6, c: 'ch-seam' }, { d: 'M250 600h120v34H250z', k: 3 }, { d: 'M330 300h74', k: 3.4 },
+  { d: sleeve, k: 2.4 }, { d: 'M540 306C560 226 606 172 664 188C720 204 750 262 752 334C734 470 724 598 730 724L604 730C586 598 560 450 540 306Z', k: 3.6, c: 'ch-seam' },
+  { d: 'M660 260V640M650 280l10-20 10 20M650 620l10 20 10-20', k: 4.2, c: 'ch-pin' },
+  { d: 'M230 720V330M220 350l10-20 10 20M220 700l10 20 10-20', k: 4.4, c: 'ch-pin' },
+  { d: 'M500 90C560 50 660 50 740 84L730 130C660 104 570 104 512 136Z', k: 4 },
+  { d: 'M432 330l22-6M150 420l-22 4M446 790l20 6M520 300l-20-4M772 330l20-2', k: 5, c: 'ch-pin' },
+];
+---
+<section class="moment moment--pin ch-moment">
+  <div class="moment__stage">
+    <div class="moment__art" aria-hidden="true">
+      <svg class="ch-pattern" viewBox="100 30 710 800">
+        {lines.map((l) => <path class:list={['scrub', l.c]} style={`--k:${l.k}`} pathLength="1" d={l.d} />)}
+      </svg>
+    </div>
+    <div class="wrap"><p class="moment__text"><Split text="Un traje a medida <em>se nota</em> antes de decir hola." /></p></div>
+  </div>
+</section>

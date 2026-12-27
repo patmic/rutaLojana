@@ -1,0 +1,294 @@
+{
+  "slug": "fogon-grill",
+  "name": "Parrilladas el Fogón Grill",
+  "shortName": "El Fogón Grill",
+  "rubro": "restaurante",
+  "theme": "fogon",
+  "tagline": "Parrilladas bien servidas para toda la familia. Pídelas por WhatsApp y te las llevamos.",
+  "intro": "Porciones grandes, carne a la parrilla y ambiente de casa. Ven a la mesa, pide para llevar o recibe tu parrillada en casa.",
+  "priceRange": "$10–25",
+  "cuisine": [
+    "Parrilla",
+    "Parrilladas"
+  ],
+  "locations": [
+    {
+      "address": "José Joaquín de Olmedo (Plus code 2Q3X+HWP)",
+      "mapsQuery": "Parrilladas el Fogón Grill, José Joaquín de Olmedo, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=1114019195205699430",
+      "lat": -3.9960434,
+      "lng": -79.2001669,
+      "phone": "+59372574969",
+      "phoneDisplay": "07 257 4969",
+      "whatsappConfirmed": false,
+      "hours": [
+        {
+          "days": "Todos los días",
+          "time": "10:00 – 23:00"
+        }
+      ],
+      "openingHours": [
+        "Mo-Su 10:00-23:00"
+      ]
+    }
+  ],
+  "catalog": {
+    "intro": "Elige, pide por WhatsApp y listo. Pregunta por precios y por el tamaño de cada parrillada.",
+    "categories": [
+      {
+        "name": "De la parrilla",
+        "items": [
+          {
+            "name": "Parrilladas",
+            "description": "Porciones grandes para compartir en familia.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/fogon-grill/parrillada.webp",
+              "alt": "Tabla de parrillada con chorizos y cortes de res",
+              "credit": "Horacio Cambeiro, CC BY 3.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Chorizos_argentinos_y_cortes_de_costilla_a_la_parrilla.jpg"
+            },
+            "tags": [
+              "estrella"
+            ],
+            "details": {
+              "story": [
+                "La parrillada nació para comer en grupo: varias carnes asadas a la brasa en una sola fuente, y cada quien se sirve lo que más le gusta."
+              ],
+              "steps": [
+                "Se prende el carbón hasta que quede en brasa.",
+                "Se sazonan las carnes.",
+                "Se asan según lo que necesita cada corte.",
+                "Se sirven juntas con sus acompañados."
+              ],
+              "includes": [
+                "Res",
+                "Cerdo o pollo",
+                "Chorizo",
+                "Acompañados"
+              ]
+            },
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "Tres cuartos",
+                  "A punto",
+                  "Medio",
+                  "Bien cocida"
+                ]
+              },
+              {
+                "label": "Acompañado de",
+                "choices": [
+                  "Papas fritas",
+                  "Yuca",
+                  "Arroz",
+                  "Ensalada"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Lomo fino",
+            "description": "Jugoso y a la brasa, para los que no se conforman con poco.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/fogon-grill/lomo.webp",
+              "alt": "Corte de carne a la parrilla con papas y verduras",
+              "credit": "jeffreyw, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Mmm..._Grilled_steak_for_the_win_-_Flickr_-_jeffreyw.jpg"
+            },
+            "details": {
+              "story": [
+                "El lomo fino es de los cortes más tiernos de la res, con poca grasa. Por eso se asa a fuego vivo y no conviene pasarlo de cocción."
+              ],
+              "steps": [
+                "Se deja la carne a temperatura ambiente.",
+                "Se sazona con sal y pimienta.",
+                "Se sella y se cocina al término pedido.",
+                "Se deja reposar y se sirve."
+              ],
+              "includes": [
+                "Lomo fino de res",
+                "Sal y pimienta",
+                "Acompañado"
+              ]
+            },
+            "options": [
+              {
+                "label": "Término de la carne",
+                "choices": [
+                  "Tres cuartos",
+                  "A punto",
+                  "Medio",
+                  "Bien cocida"
+                ]
+              },
+              {
+                "label": "Acompañado de",
+                "choices": [
+                  "Papas fritas",
+                  "Yuca",
+                  "Arroz",
+                  "Ensalada"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Para acompañar",
+        "items": [
+          {
+            "name": "Cerveza",
+            "description": "Bien fría para la mesa.",
+            "photo": {
+              "src": "/photos/fogon-grill/cerveza.webp",
+              "alt": "Vaso alto de cerveza rubia y otro de cerveza oscura sobre la barra",
+              "credit": "Nemracc, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Beer_glass_microbrewery_Heimatliebe_in_Duderstadt,_Lower_Saxony,_Germany.jpg"
+            },
+            "details": {
+              "story": [
+                "La cerveza se elabora con agua, cebada malteada, lúpulo y levadura. Fría es la compañera clásica de una buena mesa."
+              ],
+              "steps": [],
+              "includes": [
+                "Cebada malteada",
+                "Lúpulo",
+                "Levadura",
+                "Agua"
+              ]
+            },
+            "options": [
+              {
+                "label": "Presentación",
+                "choices": [
+                  "Botella",
+                  "Jarra"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Cócteles",
+            "description": "Pregunta cuáles hay hoy.",
+            "details": {
+              "story": [
+                "Un cóctel mezcla licor con frutas, cítricos o siropes. La gracia está en el equilibrio entre lo dulce, lo ácido y la fuerza del trago."
+              ],
+              "steps": [
+                "Se enfría la copa o el vaso.",
+                "Se miden el licor, el jugo y el dulce.",
+                "Se agita o se revuelve con hielo.",
+                "Se sirve y se decora."
+              ],
+              "includes": [
+                "Licor",
+                "Fruta o cítricos",
+                "Hielo"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Postres",
+        "items": [
+          {
+            "name": "Postres de la casa",
+            "description": "Para el final. Consulta cuáles hay.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/fogon-grill/postre.webp",
+              "alt": "Porción de pastel de chocolate en un plato",
+              "credit": "Asok5 from Budapest, Hungary, CC BY-SA 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/File:Royal_Chocolate_dessert_(Gerbeaud).jpg"
+            },
+            "details": {
+              "story": [
+                "El postre es el cierre dulce de la comida, para quedarse un ratito más en la mesa. Las opciones van desde tortas hasta preparaciones frías con fruta."
+              ],
+              "steps": [
+                "Se prepara la base o la masa.",
+                "Se hornea o se deja enfriar, según el postre.",
+                "Se arma y se decora.",
+                "Se sirve por porciones."
+              ],
+              "includes": [
+                "Azúcar",
+                "Leche o crema",
+                "Huevos",
+                "Chocolate o fruta"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true,
+    "ordering": true
+  },
+  "features": [
+    "Delivery",
+    "Para llevar",
+    "Menú infantil",
+    "Porciones grandes"
+  ],
+  "whatsappMessage": "Hola, Fogón Grill. Quisiera hacer un pedido para llevar o a domicilio.",
+  "photos": {
+    "hero": {
+      "src": "/photos/fogon-grill/hero.webp",
+      "alt": "Parrilla con carnes, ajíes rellenos y choclo sobre las brasas",
+      "credit": "Maxd2, CC0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Asado_a.jpg",
+      "focus": "50% 55%"
+    },
+    "gallery": [
+      {
+        "src": "/photos/fogon-grill/parrilla-brasas.webp",
+        "alt": "Parrillada de carnes y chorizos sobre las brasas",
+        "credit": "Autor desconocido, CC BY-SA 2.5, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Argentinean_asado.jpg"
+      },
+      {
+        "src": "/photos/fogon-grill/parrilla-pan.webp",
+        "alt": "Carne, chorizo y pan a la parrilla",
+        "credit": "Horacio Cambeiro, CC BY-SA 3.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Grilled_Argentine_vac%C3%ADo_beef,_parrillero_chorizo_and_mignon_bread_on_a_traditional_chulengo_barbecue.jpg"
+      },
+      {
+        "src": "/photos/fogon-grill/tabla.webp",
+        "alt": "Costillas y chorizos cortados sobre una tabla de madera",
+        "credit": "Horacio Cambeiro, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Corte_de_asado_de_costilla_y_chorizo_argentino.jpg"
+      }
+    ]
+  },
+  "model3d": {
+    "title": "La parrillada, antes de pedirla",
+    "text": "Gira la parrillada y mira de qué tamaño llega a tu mesa."
+  },
+  "tour": {
+    "title": "Conoce el local antes de venir",
+    "text": "Mira las mesas y la entrada antes de llegar con la familia.",
+    "scenes": [
+      {
+        "name": "Terraza",
+        "src": "/tours/carbonero-mirador/terraza.webp",
+        "credit": "Kaitu, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Photosphere_in_Arcumeggia,_Piazza_Minoia.jpg",
+        "yaw": 150
+      },
+      {
+        "name": "Entrada",
+        "src": "/tours/carbonero-mirador/entrada.webp",
+        "credit": "Cmglee, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Cmglee_Wikimania2016_Esino_Lario_Rosa_delle_Alpi_photosphere.jpg",
+        "yaw": 25
+      }
+    ]
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "slug": "levelx-gym",
+  "name": "Levelx Gym",
+  "rubro": "gimnasio",
+  "theme": "levelx",
+  "tagline": "Cuatro pisos para entrenar a tu ritmo y subir de nivel.",
+  "intro": "Un gimnasio de cuatro pisos en Loja. Escríbenos y te contamos los planes y horarios para que empieces cuando quieras.",
+  "locations": [
+    {
+      "address": "José Ingenieros y Víctor Peñaherrera",
+      "mapsQuery": "Levelx Gym, José Ingenieros y Víctor Peñaherrera, Loja, Ecuador",
+      "mapsUrl": "https://maps.google.com/maps?cid=4088219834410903777",
+      "lat": -4.0042936,
+      "lng": -79.197582,
+      "phone": "+593996537138",
+      "phoneDisplay": "099 653 7138",
+      "whatsappConfirmed": true,
+      "hours": [
+        {
+          "days": "Horario",
+          "time": "Consulta por WhatsApp"
+        }
+      ],
+      "openingHours": []
+    }
+  ],
+  "catalog": {
+    "intro": "Pregunta por los planes y horarios vigentes al escribirnos.",
+    "categories": [
+      {
+        "name": "Planes",
+        "items": [
+          {
+            "name": "Plan mensual",
+            "description": "Acceso al gimnasio. Consulta el valor y los horarios.",
+            "featured": true,
+            "photo": {
+              "src": "/photos/levelx-gym/plan.webp",
+              "alt": "Sala de pesas amplia con rack de sentadillas, bancos y discos de colores",
+              "credit": "Santeri Viinamäki, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Weight_room_in_It%C3%A4kyl%C3%A4_20180112.jpg"
+            },
+            "details": {
+              "story": [
+                "Es la forma más práctica de entrenar con constancia: pagas por un mes y organizas tus días como mejor te quede. Va bien si quieres convertir el ejercicio en costumbre."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas qué objetivo tienes.",
+                "Te contamos el valor y los horarios vigentes.",
+                "Te inscribes y conoces el espacio.",
+                "Empiezas a entrenar y renuevas cuando quieras seguir."
+              ],
+              "includes": [
+                "Entrenamiento durante el mes",
+                "Orientación para empezar"
+              ],
+              "excludes": [
+                "Suplementos, bebidas y ropa deportiva"
+              ]
+            }
+          },
+          {
+            "name": "Pase por día",
+            "description": "Para probar antes de decidirte.",
+            "details": {
+              "story": [
+                "Un solo día para conocer el gimnasio y ver si te acomoda. Ideal si estás de paso por Loja o si quieres probar antes de decidirte."
+              ],
+              "steps": [
+                "Nos escribes para preguntar el valor y el horario del día.",
+                "Llegas con ropa cómoda, toalla y agua.",
+                "Entrenas a tu ritmo.",
+                "Si te gustó, te contamos los planes."
+              ],
+              "includes": [
+                "Acceso por un día"
+              ],
+              "excludes": [
+                "Suplementos, bebidas y toalla"
+              ]
+            },
+            "photo": {
+              "src": "/photos/levelx-gym/cardio.webp",
+              "alt": "Trotadoras alineadas junto a los ventanales del gimnasio",
+              "credit": "GhoziSeptiandri, CC BY-SA 4.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Treadmill-gym.jpg"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Entrenamiento",
+        "items": [
+          {
+            "name": "Clases grupales",
+            "description": "Consulta las clases y horarios disponibles.",
+            "details": {
+              "story": [
+                "Sesiones guiadas en las que todos entrenan al mismo tiempo. Sirven mucho si te motiva la compañía y prefieres que alguien marque el ritmo."
+              ],
+              "steps": [
+                "Preguntas qué clases hay y a qué hora.",
+                "Eliges la que va con tu nivel.",
+                "Calientas junto al grupo.",
+                "Sigues la rutina guiada, adaptando la intensidad.",
+                "Cierras con estiramiento."
+              ],
+              "includes": [
+                "Calentamiento",
+                "Rutina guiada",
+                "Estiramiento"
+              ]
+            }
+          },
+          {
+            "name": "Entrenamiento personalizado",
+            "description": "Un plan pensado para tu objetivo.",
+            "details": {
+              "story": [
+                "Un plan armado según tu punto de partida y tu meta, con acompañamiento para hacer bien cada ejercicio. Bueno para principiantes o para quien se ha estancado."
+              ],
+              "steps": [
+                "Nos escribes por WhatsApp y nos cuentas tu objetivo.",
+                "Conversamos sobre tu experiencia y cualquier lesión o molestia.",
+                "Se arma la rutina.",
+                "Entrenas con guía y correcciones de técnica.",
+                "El plan se ajusta según avanzas."
+              ],
+              "includes": [
+                "Plan según tu objetivo",
+                "Guía de técnica",
+                "Ajustes según tu avance"
+              ]
+            },
+            "photo": {
+              "src": "/photos/levelx-gym/maquinas.webp",
+              "alt": "Máquinas de poleas y remo en una sala de entrenamiento",
+              "credit": "San Francisco Foghorn, CC BY 2.0, Wikimedia Commons",
+              "source": "https://commons.wikimedia.org/wiki/Multifunctional_cable_and_row_machines_in_a_gym.jpg"
+            }
+          }
+        ]
+      }
+    ],
+    "detailPages": true
+  },
+  "features": [
+    "Edificio de 4 pisos"
+  ],
+  "whatsappMessage": "Hola, Levelx Gym. Quisiera información de planes y horarios.",
+  "photos": {
+    "hero": {
+      "src": "/photos/levelx-gym/rack.webp",
+      "alt": "Fila de mancuernas negras en el rack del gimnasio",
+      "credit": "Sterling, CC BY 3.0, Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/Gym_Dumbbells_For_Working_Out_(193383405).jpeg"
+    },
+    "gallery": [
+      {
+        "src": "/photos/levelx-gym/mancuernas.webp",
+        "alt": "Mancuernas hexagonales de goma ordenadas en su soporte",
+        "credit": "Raul Garces, CC BY-SA 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Mutiny-Gym-2.jpg"
+      },
+      {
+        "src": "/photos/levelx-gym/hero.webp",
+        "alt": "Sala de pesas con racks rojos, barras, discos y mancuernas",
+        "credit": "James Steakley, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Turner_Hall_Milwaukee_weights_room.jpg",
+        "focus": "50% 55%"
+      },
+      {
+        "src": "/photos/levelx-gym/cardio.webp",
+        "alt": "Trotadoras alineadas junto a los ventanales del gimnasio",
+        "credit": "GhoziSeptiandri, CC BY-SA 4.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Treadmill-gym.jpg"
+      },
+      {
+        "src": "/photos/levelx-gym/maquinas.webp",
+        "alt": "Máquinas de poleas y remo en una sala de entrenamiento",
+        "credit": "San Francisco Foghorn, CC BY 2.0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/Multifunctional_cable_and_row_machines_in_a_gym.jpg"
+      }
+    ]
+  },
+  "tour": {
+    "title": "Conoce el gimnasio antes de venir",
+    "text": "Gira la vista y mira cómo se siente entrar a la sala.",
+    "scenes": [
+      {
+        "name": "Sala de máquinas",
+        "src": "/tours/gimnasio/sala.webp",
+        "credit": "Sergej Majboroda (Poly Haven), CC0, Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Gym_01_16k_%E2%80%93_Panorama_(Sergej_Majboroda_via_Poly_Haven).jpg",
+        "yaw": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,487 @@
+---
+/** Óptica Martínez: the hero is the eye chart, and a slider shows what a pair of glasses does. */
+import '@fontsource-variable/lexend';
+import Sitio from '../../kit/Sitio.astro';
+import Foto from '../../kit/Foto.astro';
+import Cierre from '../../kit/Cierre.astro';
+import Icono from '../../kit/Icono.astro';
+import Abierto from '../../kit/Abierto.astro';
+import { negocio } from '../../data/negocios';
+import { num, ruta, wa } from '../../kit/enlaces';
+const n = negocio('optica-martinez');
+const [s] = n.sedes;
+const armazones = [
+  { n: 'Carey', f: 'carey' },
+  { n: 'Negro clásico', f: 'negro' },
+  { n: 'Metal redondo', f: 'metal' },
+];
+const motivos = ['Examen de la vista', 'Cambiar de armazón', 'Lentes de sol', 'Reparar mis lentes'];
+---
+
+<Sitio n={n}>
+  <header class="hero" data-p="sale">
+    <h1 aria-label="Óptica Martínez">
+      {['borrosa', 'nitida'].map((c) => (
+        <span class:list={['tabla', c]} aria-hidden="true">
+          {['Ó', 'PTI', 'CA MA', 'RTÍNEZ'].map((l, i) => (
+            <span class={`l${i + 1}`}>{l}</span>
+          ))}
+        </span>
+      ))}
+      <i class="lupa" aria-hidden="true"></i>
+    </h1>
+    <div class="hero__t">
+      <p>Si leíste todo sin acercarte, vas bien. Si no, estamos en la Simón Bolívar, entre Lourdes y Catacocha.</p>
+      <div class="hero__b">
+        <a class="btn azul" href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Agendar mi examen
+        </a>
+        <a class="btn linea" href={ruta(s)} target="_blank" rel="noopener">
+          <Icono n="pin" />
+          Cómo llegar
+        </a>
+      </div>
+      <Abierto n={n} />
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="prueba">
+      <h2>Mueve el lente</h2>
+      <div class="lente">
+        <Foto id="optica-martinez/vista" sizes="100vw" class="mal" alt="Estantería vista borrosa" />
+        <div class="bien">
+          <Foto id="optica-martinez/vista" sizes="100vw" alt="La misma estantería, nítida" />
+        </div>
+        <input type="range" min="0" max="100" value="38" aria-label="Mover el lente" />
+        <i class="aro" aria-hidden="true"></i>
+      </div>
+      <p>Así cambia una tarde de lectura, un letrero de bus o la cara de tus nietos al otro lado de la calle.</p>
+    </section>
+
+    <section class="armazones">
+      <h2>Pruébate todos</h2>
+      <ul>
+        {armazones.map((a) => (
+          <li>
+            <a href={wa(n, `Hola Óptica Martínez, me interesa un armazón ${a.n.toLowerCase()}.`)} target="_blank" rel="noopener">
+              <Foto id={`optica-martinez/${a.f}`} sizes="(min-width:900px) 33vw, 100vw" />
+              <b>{a.n}</b>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="cita">
+      <Foto id="optica-martinez/hero" sizes="(min-width:900px) 50vw, 100vw" ampliar />
+      <div>
+        <h2>Te explicamos todo con calma</h2>
+        <div class="motivo" role="group" aria-label="Motivo de la visita">
+          {motivos.map((m, i) => (
+            <button type="button" aria-pressed={i === 0 ? 'true' : 'false'}>
+              {m}
+            </button>
+          ))}
+        </div>
+        <a class="btn blanco" data-wa={num(s)} href={wa(n)} target="_blank" rel="noopener">
+          <Icono n="wa" />
+          Pedir una cita
+        </a>
+      </div>
+    </section>
+  </main>
+  <Cierre slot="cierre" n={n} titulo="Simón Bolívar, Plaza TOA" nota="Entre Lourdes y Catacocha." />
+</Sitio>
+
+<script>
+  import { dicho, elegido, elige, pon, uno } from '../../kit/cliente';
+  // The lens over the photo follows the finger.
+  const lente = uno<HTMLElement>('.lente');
+  const guia = uno<HTMLInputElement>('.lente input');
+  guia.addEventListener('input', () => {
+    lente.classList.add('en-mano');
+    lente.style.setProperty('--x', `${guia.value}%`);
+  });
+
+  const motivos = uno('.motivo');
+  const pinta = () => pon(uno('.cita [data-wa]'), `Hola Óptica Martínez, quisiera una cita para: ${dicho(elegido(motivos))}.`);
+  elige(motivos, pinta);
+  pinta();
+</script>
+
+<style is:global>
+  :root {
+    --azul: #0b4fd6;
+    --ne: #0a0f1c;
+    --cielo: #dbe9ff;
+    --boton: var(--azul);
+    --boton-tinta: #fff;
+    --radio: 20px;
+    --legal: var(--ne);
+    --legal-tinta: #b8c4dc;
+    --cierre: #fff;
+    --cierre-tinta: var(--ne);
+    --pin: var(--azul);
+    --pin-tinta: #fff;
+  }
+  body {
+    font-family: 'Lexend Variable', sans-serif;
+    font-weight: 350;
+    background: #fff;
+    color: var(--ne);
+  }
+  h1,
+  h2 {
+    font-weight: 600;
+    letter-spacing: -0.05em;
+  }
+  .btn {
+    border-radius: 14px;
+    font-weight: 550;
+  }
+  .azul,
+  .ir {
+    background: var(--azul);
+    color: #fff;
+  }
+  .blanco {
+    background: #fff;
+    color: var(--azul);
+  }
+  .linea {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  /* The first screen is an eye chart; --u is its unit, so it fits whole on any screen. */
+  .hero h1 {
+    --u: min(1vw, 0.47svh);
+    --r: calc(var(--u) * 17);
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-align: center;
+  }
+  .hero h1 span {
+    display: block;
+  }
+  .l1 {
+    font-size: calc(var(--u) * 46);
+    line-height: 1.04;
+  }
+  .l2 {
+    font-size: calc(var(--u) * 23);
+    line-height: 1.02;
+    letter-spacing: 0.26em;
+    margin-right: -0.26em;
+  }
+  .l3 {
+    font-size: calc(var(--u) * 13);
+    line-height: 1.3;
+    letter-spacing: 0.3em;
+    margin-right: -0.3em;
+  }
+  .l4 {
+    font-size: calc(var(--u) * 7.6);
+    line-height: 1.7;
+    letter-spacing: 0.5em;
+    margin-right: -0.5em;
+  }
+  /* A lens goes down the chart line by line and leaves it in focus. */
+  .hero .borrosa {
+    position: absolute;
+    inset: 0;
+    filter: blur(calc(var(--u) * 2.4));
+    opacity: 0;
+  }
+  .lupa {
+    position: absolute;
+    left: 20%;
+    top: 20%;
+    width: calc(var(--r) * 2);
+    height: calc(var(--r) * 2);
+    margin: calc(var(--r) * -1);
+    border: calc(var(--u) * 1.8) solid var(--azul);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .borrosa {
+      animation: nublada 3.8s backwards;
+    }
+    .nitida {
+      animation: enfoca 3.8s cubic-bezier(0.45, 0, 0.25, 1) backwards;
+    }
+    .lupa {
+      animation: baja 3.8s cubic-bezier(0.45, 0, 0.25, 1) backwards;
+    }
+  }
+  @keyframes nublada {
+    0%,
+    78% {
+      opacity: 0.55;
+    }
+  }
+  @keyframes enfoca {
+    0% {
+      clip-path: circle(calc(var(--r) * 0.96) at 50% 20%);
+    }
+    22% {
+      clip-path: circle(calc(var(--r) * 0.96) at 20% 58%);
+    }
+    42% {
+      clip-path: circle(calc(var(--r) * 0.96) at 84% 58%);
+    }
+    60% {
+      clip-path: circle(calc(var(--r) * 0.96) at 26% 86%);
+    }
+    78% {
+      clip-path: circle(calc(var(--r) * 0.96) at 78% 88%);
+    }
+    100% {
+      clip-path: circle(140% at 78% 88%);
+    }
+  }
+  @keyframes baja {
+    0% {
+      opacity: 1;
+      left: 50%;
+      top: 20%;
+    }
+    22% {
+      left: 20%;
+      top: 58%;
+    }
+    42% {
+      left: 84%;
+      top: 58%;
+    }
+    60% {
+      left: 26%;
+      top: 86%;
+    }
+    78% {
+      opacity: 1;
+      left: 78%;
+      top: 88%;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      left: 78%;
+      top: 88%;
+      transform: scale(3);
+    }
+  }
+  @media (orientation: landscape) {
+    .hero {
+      grid-template: minmax(0, 1fr) / 1.25fr 1fr;
+      column-gap: 4vw;
+    }
+    .hero h1 {
+      --u: min(0.46vw, 0.76svh);
+      margin-left: var(--lado);
+    }
+    .hero__t {
+      grid-area: 1 / 2;
+      align-self: center;
+      padding-left: 0;
+    }
+  }
+  @property --x {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 38%;
+  }
+  .prueba {
+    background: var(--cielo);
+    padding: 76px 0;
+  }
+  .prueba h2,
+  .armazones h2,
+  .cita h2 {
+    font-size: clamp(2.7rem, 12vw, 6.6rem);
+    line-height: 0.95;
+  }
+  .prueba h2,
+  .prueba p {
+    padding: 0 var(--lado);
+  }
+  .prueba p {
+    font-size: 1.12rem;
+    line-height: 1.55;
+  }
+  .lente {
+    --x: 38%;
+    --r: min(33vw, 210px);
+    position: relative;
+    height: 104vw;
+    max-height: 660px;
+    margin: 28px 0 24px;
+    overflow: hidden;
+  }
+  .lente .marco {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  /* The lens crosses the photo once when it arrives; then it is in the hand of the visitor. */
+  .mueve .lente:not(.en-mano) {
+    transition: --x 2.2s 0.3s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .mueve .lente:has(.marco:not(.visto)) {
+    --x: 96%;
+  }
+  .mal {
+    filter: blur(9px);
+    transform: scale(1.06);
+  }
+  .bien {
+    position: absolute;
+    inset: 0;
+    clip-path: circle(var(--r) at var(--x) 50%);
+  }
+  .aro {
+    position: absolute;
+    left: var(--x);
+    top: 50%;
+    width: calc(var(--r) * 2 + 20px);
+    height: calc(var(--r) * 2 + 20px);
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 12px solid var(--ne);
+    pointer-events: none;
+  }
+  .lente input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 2;
+    margin: 0;
+    touch-action: pan-y;
+  }
+  .lente input:focus-visible ~ .aro {
+    outline: 4px solid var(--azul);
+    outline-offset: 3px;
+  }
+
+  .armazones {
+    padding: 78px 0 64px;
+  }
+  .armazones h2 {
+    padding: 0 20px;
+  }
+  .armazones ul {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 82vw;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 20px;
+    padding: 28px 20px 10px;
+    scrollbar-width: none;
+  }
+  .armazones li {
+    scroll-snap-align: start;
+  }
+  .armazones .marco {
+    height: 86vw;
+  }
+  .armazones b {
+    display: block;
+    font-size: 1.4rem;
+    font-weight: 550;
+    letter-spacing: -0.03em;
+    padding: 14px 2px;
+  }
+
+  .cita {
+    background: var(--azul);
+    color: #fff;
+  }
+  .cita .marco {
+    height: 68vw;
+  }
+  .cita > div {
+    padding: 48px 20px 76px;
+  }
+  .motivo {
+    display: grid;
+    gap: 8px;
+    margin: 26px 0;
+  }
+  .motivo button {
+    min-height: 54px;
+    text-align: left;
+    padding: 0 18px;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
+    font-weight: 450;
+  }
+  .motivo [aria-pressed='true'] {
+    background: var(--ne);
+    box-shadow: none;
+  }
+  .cita .btn {
+    width: 100%;
+  }
+
+  @media (min-width: 900px) {
+    .prueba {
+      padding: 110px 0 100px;
+    }
+    .prueba h2,
+    .prueba p {
+      padding: 0 var(--lado);
+    }
+    .prueba p {
+      font-size: 1.3rem;
+      max-width: 44em;
+    }
+    .lente {
+      --r: 15vw;
+      height: 40vw;
+      max-height: none;
+    }
+    .armazones {
+      padding: 120px var(--lado);
+    }
+    .armazones h2 {
+      padding: 0;
+    }
+    .armazones ul {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      padding: 44px 0 0;
+      overflow: visible;
+    }
+    .armazones .marco {
+      height: 28vw;
+    }
+    .cita {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+    .cita .marco {
+      height: 100%;
+      min-height: 720px;
+    }
+    .cita > div {
+      padding: 60px max(32px, 5vw);
+    }
+    .cita .btn {
+      width: auto;
+    }
+    .cita h2 {
+      font-size: clamp(3.2rem, 5vw, 5.4rem);
+    }
+  }
+</style>

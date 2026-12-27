@@ -1,0 +1,41 @@
+@startuml 09-monitoreo
+!include _estilo.iuml
+title Monitoreo y bitácora\n<size:11>Bocetos 1 y 7</size>
+left to right direction
+
+component "Webs y portal" as webs
+component "API Gateway\ny servicios" as apis
+component "Observabilidad" as obs
+database "Eventos y alertas" as db
+
+package "Consola del superadministrador" {
+  component "Matriz de estado\nnegocio por módulo" as matriz
+  component "Eventos en vivo\ny trazas" as eventos
+  component "Alertas por\ntasa de errores" as alertas
+}
+
+package "Vista del dueño" {
+  component "Bitácora del dueño\nqué pasó en su negocio" as bitacora <<idea>>
+  component "Reporte" as reporte <<idea>>
+}
+
+actor "Superadministrador" as super
+actor "Dueño" as dueno
+
+webs --> obs : errores y tiempos
+apis --> obs : peticiones
+obs --> db
+db --> matriz
+db --> eventos
+db --> alertas
+db --> bitacora
+bitacora --> reporte
+
+matriz --> super
+eventos --> super
+alertas --> super
+bitacora --> dueno
+reporte --> dueno
+
+$leyenda()
+@enduml

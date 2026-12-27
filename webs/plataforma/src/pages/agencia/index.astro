@@ -1,0 +1,63 @@
+---
+/** The agency's console: every business, how it stands and what needs attention first. */
+import Panel from '../../layouts/Panel.astro';
+import { getTenants } from '../../lib/tenants';
+import { currentUser, homeOf } from '../../server/saas/http.ts';
+import { getBusiness, standing, visibility } from '../../server/saas/business.ts';
+import { listUsers } from '../../server/saas/accounts.ts';
+import { ACCOUNT, day, PLAN, STATUS } from '../../server/saas/words.ts';
+
+export const prerender = false;
+
+const user = currentUser(Astro.cookies);
+if (!user) return Astro.redirect('/panel/');
+if (user.role !== 'agencia') return Astro.redirect(homeOf(user));
+
+const users = listUsers();
+const all = getTenants().map((t) => {
+  const b = getBusiness(t.slug, t.status);
+  const owners = users.filter((u) => u.tenant === t.slug && !u.disabled);
+  return { t, b, state: standing(b), ended: visibility(b) === 'vencida', owners };
+}).sort((a, b) => a.t.name.localeCompare(b.t.name));
+
+const active = all.filter((x) => x.b.status === 'activo');
+const owing = active.filter((x) => x.state !== 'al-dia');
+const FILTERS = [
+  { id: '', label: 'Todos', rows: all },
+  { id: 'activo', label: 'Activos', rows: active },
+  { id: 'cobrar', label: 'Por cobrar', rows: owing },
+  { id: 'demo', label: 'Demos', rows: all.filter((x) => x.b.status === 'demo') },
+  { id: 'suspendido', label: 'Suspendidos', rows: all.filter((x) => x.b.status === 'suspendido') },
+];
+const filter = FILTERS.find((f) => f.id === (Astro.url.searchParams.get('ver') ?? '')) ?? FILTERS[0];
+const monthly = active.reduce((n, x) => n + x.b.monthlyCents, 0) / 100;
+---
+<Panel title="Consola de la agencia">
+  <header class="top"><div class="top__in" style="max-width:1180px"><h1>Consola</h1><span class="soft small">{user.name}</span><button class="icon" type="button" data-exit aria-label="Salir"><svg class="ico"><use href="#i-exit" /></svg></button></div></header>
+  <main class="wide">
+    <p><strong class="num">${monthly.toFixed(2)}</strong> al mes de {active.length} {active.length === 1 ? 'negocio activo' : 'negocios activos'}. {owing.length ? `${owing.length} por cobrar.` : active.length ? 'Todos al día.' : ''}</p>
+    <nav class="filters" aria-label="Filtrar negocios">
+      {FILTERS.map((f) => <a href={f.id ? `?ver=${f.id}` : './'} aria-current={f === filter ? 'page' : undefined}>{f.label} <span class="num">{f.rows.length}</span></a>)}
+    </nav>
+    {filter.rows.length ? (
+      <table class="table">
+        <thead><tr><th scope="col">Negocio</th><th scope="col">Estado</th><th scope="col">Plan</th><th scope="col">Cuenta</th><th scope="col">Acceso del dueño</th></tr></thead>
+        <tbody>
+          {filter.rows.map(({ t, b, state, ended, owners }) => (
+            <tr>
+              <th scope="row"><a href={`/agencia/${t.slug}/`}>{t.name}</a></th>
+              <td><span class={`tag ${STATUS[b.status].tone}`}>{ended ? 'Demo vencida' : STATUS[b.status].label}</span></td>
+              <td class="soft">{b.status === 'demo' ? 'Muestra todo' : `${PLAN[b.plan]} · $${(b.monthlyCents / 100).toFixed(2)}`}</td>
+              <td>{b.status === 'demo' ? <span class="soft">{b.demoUntil ? `Hasta el ${day(b.demoUntil)}` : 'Sin fecha límite'}</span> : <span class={`tag ${ACCOUNT[state].tone}`}>{ACCOUNT[state].label}{b.paidUntil && ` · ${day(b.paidUntil)}`}</span>}</td>
+              <td class="soft">{!owners.length ? 'Sin cuenta' : owners.some((o) => o.active) ? 'Activo' : 'Falta que entre'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : <p class="empty">No hay negocios en esta lista.</p>}
+  </main>
+</Panel>
+<script>
+  import { send } from '../../scripts/send';
+  document.querySelector('[data-exit]')!.addEventListener('click', async () => { const r = await send('/api/panel/salir/', {}); if (r.ok) location.href = r.data.path; });
+</script>

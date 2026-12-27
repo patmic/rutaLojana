@@ -1,0 +1,137 @@
+---
+/**
+ * 360° tour. The viewer (Pannellum, served from our own files) and the panoramas load only after a tap.
+ * Drag to look around; phones with a gyroscope also get "Mover con el teléfono".
+ */
+import Icono from './Icono.astro';
+interface Props {
+  escenas: { nombre: string; id: string; yaw?: number }[];
+  class?: string;
+}
+const { escenas, class: clase } = Astro.props;
+const [primera] = escenas;
+---
+
+<div
+  class:list={['tour', clase]}
+  data-escenas={JSON.stringify(escenas.map((e) => ({ nombre: e.nombre, src: `/tours/${e.id}.webp`, yaw: e.yaw ?? 0 })))}
+>
+  <div class="tour__marco">
+    <img
+      src={`/tours/${primera.id}-p.webp`}
+      alt={`Vista de ejemplo: ${primera.nombre.toLowerCase()}`}
+      width="1200"
+      height="750"
+      loading="lazy"
+      decoding="async"
+    />
+    <button type="button" class="tour__entrar">
+      <Icono n="giro" />
+      <span>Entrar al recorrido</span>
+    </button>
+  </div>
+  <div class="tour__barra" hidden>
+    {escenas.length > 1 &&
+      escenas.map((e, i) => (
+        <button type="button" data-escena={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+          {e.nombre}
+        </button>
+      ))}
+    <button type="button" class="tour__giro" hidden>
+      Mover con el teléfono
+    </button>
+  </div>
+  <p class="tour__nota">Recorrido de muestra. Aquí va el de tu local, grabado en 360°.</p>
+</div>
+<script>
+  type Visor = {
+    loadScene(id: string): void;
+    startOrientation(): void;
+    stopOrientation(): void;
+    isOrientationSupported(): boolean;
+    isOrientationActive(): boolean;
+    on(ev: string, cb: () => void): void;
+  };
+  const w = window as unknown as { pannellum?: { viewer(el: HTMLElement, cfg: unknown): Visor } };
+  const cargar = () =>
+    w.pannellum
+      ? Promise.resolve()
+      : new Promise<void>((ok, mal) => {
+          const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/visor/pannellum.css' });
+          const js = Object.assign(document.createElement('script'), {
+            src: '/visor/pannellum.js',
+            onload: () => ok(),
+            onerror: () => mal(),
+          });
+          document.head.append(css, js);
+        });
+  document.querySelectorAll<HTMLElement>('.tour').forEach((tour) => {
+    const marco = tour.querySelector<HTMLElement>('.tour__marco')!;
+    const entrar = tour.querySelector<HTMLButtonElement>('.tour__entrar')!;
+    const barra = tour.querySelector<HTMLElement>('.tour__barra')!;
+    const giro = tour.querySelector<HTMLButtonElement>('.tour__giro')!;
+    const texto = entrar.querySelector('span')!;
+    const escenas: { nombre: string; src: string; yaw: number }[] = JSON.parse(tour.dataset.escenas!);
+    entrar.addEventListener('click', async () => {
+      entrar.disabled = true;
+      texto.textContent = 'Cargando…';
+      try {
+        await cargar();
+      } catch {
+        entrar.disabled = false;
+        texto.textContent = 'Reintentar';
+        return;
+      }
+      const pano = Object.assign(document.createElement('div'), { className: 'tour__pano' });
+      marco.replaceChildren(pano);
+      // The viewer cannot change scene while another one is still loading: the bar waits for it.
+      barra.inert = true;
+      const visor = w.pannellum!.viewer(pano, {
+        default: {
+          firstScene: '0',
+          autoLoad: true,
+          sceneFadeDuration: 500,
+          showZoomCtrl: false,
+          compass: false,
+          mouseZoom: false,
+          autoRotate: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : -3,
+          strings: { loadingLabel: 'Cargando…', genericWebGLError: 'Este navegador no puede mostrar el recorrido.' },
+        },
+        scenes: Object.fromEntries(
+          escenas.map((e, i) => [
+            i,
+            { type: 'equirectangular', panorama: e.src, hfov: innerWidth < 700 ? 82 : 100, yaw: e.yaw, pitch: -4 },
+          ]),
+        ),
+      });
+      const rotulo = () => (giro.textContent = visor.isOrientationActive() ? 'Mover con el dedo' : 'Mover con el teléfono');
+      visor.on('load', () => {
+        giro.hidden = !visor.isOrientationSupported() || !matchMedia('(pointer: coarse)').matches;
+        barra.hidden = escenas.length < 2 && giro.hidden;
+        barra.inert = false;
+        rotulo();
+      });
+      visor.on('error', () => (barra.inert = false));
+      giro.addEventListener('click', async () => {
+        if (visor.isOrientationActive()) {
+          visor.stopOrientation();
+          return rotulo();
+        }
+        // iPhone asks for permission, and only from a tap.
+        const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+        if (D.requestPermission && (await D.requestPermission().catch(() => 'denied')) !== 'granted')
+          return void (giro.textContent = 'Sin permiso: mueve con el dedo');
+        visor.startOrientation();
+        setTimeout(rotulo, 300);
+      });
+      tour.querySelectorAll<HTMLButtonElement>('[data-escena]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (barra.inert) return;
+          barra.inert = true;
+          visor.loadScene(b.dataset.escena!);
+          tour.querySelectorAll('[data-escena]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        }),
+      );
+    });
+  });
+</script>

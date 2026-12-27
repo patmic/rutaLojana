@@ -1,0 +1,8 @@
+[Unit]
+Description=Webs guard: traffic, quotas and backups
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/webs-guardia/guardia.py tick
+TimeoutStartSec=300
+Nice=10
