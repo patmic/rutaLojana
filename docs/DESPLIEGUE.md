@@ -46,6 +46,15 @@ location / {
 }
 ```
 
+Si ese proxy es un contenedor, no ve `127.0.0.1`. La primera vez indica su red de Docker y apúntalo a
+`http://ruta-lojana:80`:
+
+```sh
+PROXY_NETWORK=red-del-proxy bash herramientas/desplegar.sh
+```
+
+Cada contenedor tiene un tope de memoria, para no afectar a lo demás que corra en el servidor.
+
 ## Actualizar
 
 ```sh
@@ -53,6 +62,13 @@ git pull && bash herramientas/desplegar.sh
 ```
 
 Compila, aplica las migraciones nuevas y reemplaza los contenedores. Los datos quedan.
+
+Para cambiar las cuentas o la dirección:
+
+```sh
+bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo que envía los códigos
+bash herramientas/desplegar.sh --dominio app.ejemplo.com  # antes, crea su registro DNS y su sitio en el proxy
+```
 
 ## Dominio propio de un negocio
 
@@ -106,6 +122,7 @@ El script ya las escribe. Quien tenga un `.env` anterior debe agregar las dos pr
 | `MEDIA_QUOTA_MB` | Espacio para archivos de cada negocio | 500 |
 | `CUSTOMER_SESSION_DAYS` | Cuánto dura la sesión del cliente | 30 |
 | `EDGE_PORT` | Puerto de la dirección única | 4100 |
+| `PROXY_NETWORK` | Red de Docker del proxy, si es un contenedor | `edge` queda solo en su red |
 
 ## Si algo falla
 

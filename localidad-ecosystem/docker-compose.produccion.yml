@@ -8,6 +8,9 @@
 # profile "https" trae Caddy con certificados automáticos.
 #
 # No levanta Prometheus, Loki, Grafana ni el buzón de pruebas.
+#
+# Cada contenedor tiene un tope de memoria: si uno falla, no deja sin recursos a lo
+# demás que corra en el servidor.
 
 x-logs: &logs
   logging:
@@ -20,12 +23,15 @@ x-private: &private
   <<: *logs
   profiles: [produccion]
   ports: !reset []
+  mem_limit: 256m
 
 x-env: &env
   ENVIRONMENT: production
 
 services:
-  postgres: *private
+  postgres:
+    <<: *private
+    mem_limit: 1g
   db-migrate:
     profiles: [produccion]
   api-gateway:
@@ -58,6 +64,7 @@ services:
     environment: *env
   media-service:
     <<: *private
+    mem_limit: 1g # abre fotos de 360 completas para reducirlas
     environment: *env
   observability-service:
     <<: *private
@@ -76,6 +83,7 @@ services:
   edge:
     <<: *logs
     profiles: [produccion]
+    mem_limit: 256m
     environment:
       APP_URL: ${APP_URL}
       APP_HOST: ${APP_HOST:?Falta APP_HOST, por ejemplo app.ejemplo.com}
@@ -84,6 +92,7 @@ services:
     <<: *logs
     image: caddy:2-alpine
     restart: unless-stopped
+    mem_limit: 256m
     networks: [localidad]
     profiles: [https]
     environment:
