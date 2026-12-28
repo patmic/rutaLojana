@@ -36,6 +36,7 @@ erDiagram
     float longitude
     text status "active, suspended, closed"
     jsonb opening_hours
+    text short_name "para lugares angostos"
     text category "rubro"
     text website_url "su web propia"
   }

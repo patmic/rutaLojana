@@ -6,7 +6,7 @@ import {
   type WalkRoute,
 } from "@localidad/api-sdk";
 import { cx, Empty, LoadError, Skeleton, toast, type useAsync } from "@localidad/design-system";
-import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
+import { inkOn, RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
 import { ArrowLeft, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -14,7 +14,7 @@ import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
 import { AccountLink, Brand, Tabs } from "./App";
 import { MapBar } from "./MapBar";
-import { openHref, prepareOpening } from "./open";
+import { openHref, prepareOpening, shortName } from "./open";
 import { SidePanel, type PanelMode } from "./Panel";
 import { Rewards } from "./Rewards";
 import type { PanelPage } from "./route";
@@ -239,11 +239,22 @@ export function Atlas({
   const backLink = (
     <a
       href={`#/${from.current}`}
-      className="flex min-h-12 items-center gap-2 rounded-xl px-2 text-base font-semibold hover:bg-ink/5"
+      className="flex min-h-12 items-center shrink-0 gap-2 rounded-xl px-2 text-base font-semibold hover:bg-ink/5"
     >
       <ArrowLeft aria-hidden="true" className="size-5" />
-      {from.current === "mapa" ? "Volver a la ruta" : `Volver a ${from.current}`}
+      Volver
     </a>
+  );
+  // El nombre va en la esquina, donde siempre se ve y no tapa la página del negocio.
+  const here = page === "n" && sites.data?.find((s) => s.tenant_id === param);
+  const siteName = here && (
+    <strong
+      title={here.display_name}
+      className="ml-3 min-w-0 rounded-2xl px-3.5 py-1.5 font-heading text-base font-bold leading-[1.15]"
+      style={{ background: here.color, color: inkOn(here.color) }}
+    >
+      <span className="line-clamp-2 text-balance break-words text-center">{shortName(here)}</span>
+    </strong>
   );
   const name = account.customer?.name.split(" ")[0];
   const scroller = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
@@ -331,7 +342,7 @@ export function Atlas({
             page === "n" ? (
               <>
                 {backLink}
-                <AccountLink name={name} className="hover:bg-ink/5" />
+                {siteName}
               </>
             ) : (
               <>
@@ -373,9 +384,9 @@ export function Atlas({
             >
               {page === "n" ? (
                 <>
-                  <div className="flex items-center justify-between px-2">
+                  <div className="flex min-h-15 items-center justify-between py-1.5 pl-2 pr-3">
                     {backLink}
-                    <AccountLink name={name} />
+                    {siteName}
                   </div>
                   <div className="flex min-h-0 flex-1">{frame}</div>
                 </>
@@ -436,7 +447,7 @@ function toPins(walk: Walk | undefined, found: Stop[]): MapPin[] {
         id: s.tenant_id,
         latitude: s.latitude,
         longitude: s.longitude,
-        label: s.display_name,
+        label: shortName(s),
         color: s.color,
         icon: <SiteIcon site={s} />,
         number: number || undefined,

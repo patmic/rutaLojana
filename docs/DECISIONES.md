@@ -5,6 +5,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | Cada negocio puede tener un nombre corto, de hasta 24 letras. Sin él se usa el completo, y la pantalla lo corta en dos líneas (migración 021) | Micha |
 | 2026-12-28 | El mapa nunca se cierra: rutas, pedidos, premios y la página del negocio se abren en un panel a su lado. Solo la cuenta ocupa toda la pantalla | Micha |
 | 2026-12-28 | La página del negocio va en un marco (`iframe`) de la misma dirección: conserva su tema y sus módulos, y volver no recarga el mapa | Micha |
 | 2026-12-28 | Las rutas por antojo, `cafe` y `brasa`, son datos del servidor como las de zona. La ruta propia se arma en el navegador, con distancia aproximada | Micha |

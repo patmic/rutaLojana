@@ -1998,10 +1998,11 @@ components:
         routes: { type: array, items: { $ref: "#/components/schemas/WalkRoute" } }
     SiteSummary:
       type: object
-      required: [tenant_id, display_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules, template_id, image_url, opening_hours, locations, promoted, category, website_url]
+      required: [tenant_id, display_name, short_name, subtitle, color, contact_phone, domain, address, latitude, longitude, modules, template_id, image_url, opening_hours, locations, promoted, category, website_url]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
+        short_name: { type: string, description: "Para lugares angostos. Vacío: se usa display_name" }
         subtitle: { type: string }
         color: { type: string }
         contact_phone: { type: [string, "null"] }
@@ -2019,10 +2020,11 @@ components:
         website_url: { type: [string, "null"] }
     Site:
       type: object
-      required: [tenant_id, display_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules, opening_hours, locations, category, website_url]
+      required: [tenant_id, display_name, short_name, template_id, contact_phone, address, latitude, longitude, theme, content, modules, opening_hours, locations, category, website_url]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
+        short_name: { type: string, description: "Para lugares angostos. Vacío: se usa display_name" }
         template_id: { type: string }
         contact_phone: { type: [string, "null"] }
         address: { type: string }
@@ -2210,10 +2212,11 @@ components:
     TenantStatus: { type: string, enum: [active, suspended, closed] }
     Tenant:
       type: object
-      required: [tenant_id, display_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules, opening_hours, category, website_url]
+      required: [tenant_id, display_name, short_name, contact_name, contact_email, contact_phone, domain, address, latitude, longitude, template_id, status, created_at, modules, opening_hours, category, website_url]
       properties:
         tenant_id: { type: string }
         display_name: { type: string }
+        short_name: { type: string, description: "Para lugares angostos. Vacío: se usa display_name" }
         contact_name: { type: string }
         contact_email: { type: string }
         contact_phone: { type: [string, "null"] }
@@ -2260,6 +2263,7 @@ components:
       required: [display_name, contact_name, contact_email, contact_phone, address, latitude, longitude]
       properties:
         display_name: { type: string }
+        short_name: { type: string, maxLength: 24, description: "Si falta, se conserva el guardado" }
         contact_name: { type: string }
         contact_email: { type: string }
         contact_phone: { type: [string, "null"] }

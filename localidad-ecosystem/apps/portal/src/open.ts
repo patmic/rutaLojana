@@ -4,6 +4,9 @@ import { siteUrl, smallUrl, type SiteSummary } from "@localidad/api-sdk";
 export const openHref = (site: Pick<SiteSummary, "tenant_id">, view = "") =>
   `#/n/${site.tenant_id}${view ? `/${view}` : ""}`;
 
+/** El nombre para lugares angostos: el corto que puso el negocio, o el completo. */
+export const shortName = (site: SiteSummary) => site.short_name || site.display_name;
+
 /** Su página, que se carga dentro del panel. */
 export const frameUrl = (site: SiteSummary, view = "") => siteUrl(site) + (view ? `#${view}` : "");
 

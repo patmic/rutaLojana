@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { shortName } from "./open";
 import { metersText, walkingTime, type Walk } from "./walk";
 
 const dark = "pointer-events-auto rounded-2xl bg-[#0f1d1a] text-white shadow-float";
@@ -203,7 +204,7 @@ function Guide({
             Parada {at + 1} de {walk.stops.length}
             {at > 0 && `, a ${walkingTime(stop.meters)} de la anterior`}
           </p>
-          <p className="truncate font-heading text-xl font-bold">{site.display_name}</p>
+          <p className="truncate font-heading text-xl font-bold">{shortName(site)}</p>
         </div>
         <button
           type="button"

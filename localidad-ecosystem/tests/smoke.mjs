@@ -831,6 +831,21 @@ step("superAdmin: alta, módulos, dominio, suspensión y baja", async () => {
   const domain = `prueba-${run}.example.com`;
   await ok("PUT", `/api/tenants/${id}/domain`, { ...sup, body: { domain: `www.${domain}` } });
   assert.equal((await ok("GET", `/api/public/resolve?host=${domain}`)).tenant_id, id);
+  // El nombre corto lo pone el negocio, y quien no lo envía no lo borra.
+  const profile = (extra) => {
+    const { display_name, contact_name, contact_email, contact_phone, address } = body;
+    const base = { display_name, contact_name, contact_email, contact_phone, address };
+    return { token: admin, body: { ...base, latitude: null, longitude: null, ...extra } };
+  };
+  const short = async () => (await ok("GET", "/api/public/site", { tenant: id })).short_name;
+  assert.equal(await short(), "");
+  await ok("PUT", `/api/tenants/${id}/profile`, profile({ short_name: " Prueba ñ " }));
+  assert.equal(await short(), "Prueba ñ");
+  await ok("PUT", `/api/tenants/${id}/profile`, profile());
+  assert.equal(await short(), "Prueba ñ");
+  await denied(422, "PUT", `/api/tenants/${id}/profile`, profile({ short_name: "x".repeat(25) }));
+  await ok("PUT", `/api/tenants/${id}/profile`, profile({ short_name: "" }));
+  assert.equal(await short(), "");
   const evil = structuredClone({ theme: d.theme, content: d.content });
   evil.theme.colors.primary = "red;} body{display:none";
   await denied(422, "PUT", `/api/tenants/${id}/config`, { token: admin, body: evil });
