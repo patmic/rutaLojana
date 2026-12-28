@@ -37,7 +37,7 @@
   border-radius: 0.9rem;
 }
 
-/* El punto toca la calle: la gota nace de abajo y el nombre cuelga del lado. */
+/* El punto toca la calle: la gota nace de abajo y el nombre va encima. */
 .rl-pin {
   position: relative;
   display: grid;
@@ -68,8 +68,9 @@
 }
 .rl-pin-name {
   position: absolute;
-  top: 0.55rem;
-  left: calc(100% + 0.1rem);
+  bottom: calc(100% + 0.1rem);
+  left: 50%;
+  translate: -50% 0;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
   background: #fff;
@@ -88,6 +89,10 @@
 .rl-map[data-tone="night"] .rl-pin-name {
   background: #1b2925;
   color: #eef4f1;
+}
+/* La gota y el círculo terminan a distinta altura. */
+.rl-pin[data-number] .rl-pin-name {
+  bottom: calc(100% - 0.6rem);
 }
 .rl-map-names .rl-pin-name,
 .rl-pin[data-selected] .rl-pin-name {
@@ -143,18 +148,6 @@
   margin-top: 1.4rem;
   border-width: 2.5px;
   font-size: 0.8rem;
-}
-.rl-pin[data-number] .rl-pin-name {
-  top: 1.1rem;
-  left: calc(100% - 0.3rem);
-}
-/* El nombre de la elegida va encima y centrado: así no se sale de la pantalla. */
-.rl-pin[data-selected] .rl-pin-name,
-.rl-pin[data-number][data-selected] .rl-pin-name {
-  top: auto;
-  bottom: calc(100% - 0.6rem);
-  left: 50%;
-  translate: -50% 0;
 }
 .rl-pin[data-number][data-selected] .rl-pin-drop,
 .rl-pin[data-number][data-featured] .rl-pin-drop {

@@ -37,11 +37,14 @@ function Control({
 export function SidePanel({
   mode,
   onMode,
+  onPeek,
   header,
   children,
 }: {
   mode: PanelMode;
   onMode: (m: PanelMode) => void;
+  /** Se asomó o se fue: lo que flota en el mapa le deja su lugar. */
+  onPeek: (on: boolean) => void;
   header: ReactNode;
   children: ReactNode;
 }) {
@@ -54,6 +57,7 @@ export function SidePanel({
     setPeek(false);
     return () => clearTimeout(leaving.current);
   }, [mode]);
+  useEffect(() => onPeek(peek), [peek]);
   const show = () => {
     clearTimeout(leaving.current);
     if (hidden) setPeek(true);
@@ -87,7 +91,7 @@ export function SidePanel({
         )}
       >
         <div className="flex items-center gap-1 px-4 pt-3">
-          <div className="flex min-w-0 flex-1 items-center justify-between">{header}</div>
+          <div className="flex min-h-12 min-w-0 flex-1 items-center justify-between">{header}</div>
           <Control
             label={mode === "wide" ? "Volver al tamaño normal" : "Ampliar a toda la pantalla"}
             icon={mode === "wide" ? Minimize2 : Maximize2}

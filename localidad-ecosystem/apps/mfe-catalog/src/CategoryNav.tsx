@@ -42,7 +42,7 @@ export function CategoryNav({ categories }: { categories: MenuCategory[] }) {
     >
       <div
         ref={row}
-        className="relative flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]"
+        className="relative flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]"
       >
         {categories.map((c) => {
           const id = categoryId(c);
@@ -53,7 +53,7 @@ export function CategoryNav({ categories }: { categories: MenuCategory[] }) {
               aria-current={id === active || undefined}
               onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start" })}
               className={cx(
-                "min-h-12 shrink-0 rounded-full px-5 font-semibold transition-[transform,background-color,color] duration-150 ease-ui active:scale-[0.97]",
+                "min-h-11 shrink-0 rounded-full px-4.5 font-semibold transition-[transform,background-color,color] duration-150 ease-ui active:scale-[0.97]",
                 id === active
                   ? "bg-primary text-on-primary"
                   : "border border-line bg-surface text-ink",

@@ -5,6 +5,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | La página del negocio que sigue se prepara antes de abrirla, y se guardan tres a la vez: el cambio es un fundido. Una visita se cuenta solo cuando la página se ve | Micha |
+| 2026-12-28 | En el celular, el pedido va en la barra de abajo junto a las secciones. No se agregan más barras fijas | Micha |
 | 2026-12-28 | Cada negocio puede tener un nombre corto, de hasta 24 letras. Sin él se usa el completo, y la pantalla lo corta en dos líneas (migración 021) | Micha |
 | 2026-12-28 | El mapa nunca se cierra: rutas, pedidos, premios y la página del negocio se abren en un panel a su lado. Solo la cuenta ocupa toda la pantalla | Micha |
 | 2026-12-28 | La página del negocio va en un marco (`iframe`) de la misma dirección: conserva su tema y sus módulos, y volver no recarga el mapa | Micha |

@@ -23,27 +23,44 @@ import { metersText, walkingTime, type Walk } from "./walk";
 const dark = "pointer-events-auto rounded-2xl bg-[#0f1d1a] text-white shadow-float";
 const press = "transition-transform duration-150 ease-ui active:scale-[0.97]";
 
+/** Un ícono. En computadora, su nombre sale al pasar el mouse. */
 function Tool({
   label,
+  on,
   onClick,
   children,
 }: {
   label: string;
+  /** Encendido: queda a la vista cómo apagarlo. */
+  on?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
+  const open = "group-hover/tool:grid-cols-[1fr] group-focus-visible/tool:grid-cols-[1fr]";
   return (
     <button
       type="button"
       aria-label={label}
-      title={label}
+      aria-pressed={on}
       onClick={onClick}
       className={cx(
-        "pointer-events-auto grid size-12 place-items-center rounded-full bg-surface text-ink shadow-float",
+        "group/tool pointer-events-auto flex h-12 min-w-12 items-center justify-center rounded-full px-3.5 text-base font-semibold shadow-float",
+        on ? "bg-[#0f1d1a] text-white" : "bg-surface text-ink",
         press,
       )}
     >
       {children}
+      <span
+        aria-hidden="true"
+        className={cx(
+          "hidden transition-[grid-template-columns] duration-300 ease-ui motion-reduce:transition-none lg:grid",
+          on ? "grid-cols-[1fr]" : `grid-cols-[0fr] ${open}`,
+        )}
+      >
+        <span className="overflow-hidden whitespace-nowrap">
+          <span className="pl-2">{label}</span>
+        </span>
+      </span>
     </button>
   );
 }
@@ -56,6 +73,7 @@ export function MapBar({
   tone,
   seeingAll,
   search,
+  account,
   onClearSearch,
   onRoutes,
   onStart,
@@ -74,6 +92,8 @@ export function MapBar({
   seeingAll: boolean;
   /** Lo que se está buscando en toda la ciudad. */
   search: string;
+  /** La cuenta, en la esquina. */
+  account?: ReactNode;
   onClearSearch: () => void;
   onRoutes: () => void;
   onStart: () => void;
@@ -142,36 +162,25 @@ export function MapBar({
       )}
       <div className="ml-auto flex flex-col items-end gap-2 lg:flex-row">
         {walk && (
-          <button
-            type="button"
-            aria-pressed={seeingAll}
-            aria-label={seeingAll ? "Regresar" : "Ver toda la ruta"}
-            title={seeingAll ? "Regresar" : "Ver toda la ruta"}
-            onClick={onOverview}
-            className={cx(
-              "pointer-events-auto flex min-h-12 min-w-12 items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-semibold shadow-float lg:px-4",
-              seeingAll ? "bg-[#0f1d1a] text-white" : "bg-surface text-ink",
-              press,
-            )}
-          >
+          <Tool label={seeingAll ? "Regresar" : "Toda la ruta"} on={seeingAll} onClick={onOverview}>
             {seeingAll ? (
-              <Undo2 aria-hidden="true" className="size-5" />
+              <Undo2 aria-hidden="true" className="size-5 shrink-0" />
             ) : (
-              <Route aria-hidden="true" className="size-5" />
+              <Route aria-hidden="true" className="size-5 shrink-0" />
             )}
-            <span className="hidden lg:inline">{seeingAll ? "Regresar" : "Toda la ruta"}</span>
-          </button>
+          </Tool>
         )}
-        <Tool label="Ver dónde estoy" onClick={onLocate}>
-          <LocateFixed aria-hidden="true" className="size-5" />
+        <Tool label="Dónde estoy" onClick={onLocate}>
+          <LocateFixed aria-hidden="true" className="size-5 shrink-0" />
         </Tool>
         <Tool label={tone === "day" ? "Modo nocturno" : "Modo de día"} onClick={onTone}>
           {tone === "day" ? (
-            <Moon aria-hidden="true" className="size-5" />
+            <Moon aria-hidden="true" className="size-5 shrink-0" />
           ) : (
-            <Sun aria-hidden="true" className="size-5" />
+            <Sun aria-hidden="true" className="size-5 shrink-0" />
           )}
         </Tool>
+        {account}
       </div>
     </div>
   );
