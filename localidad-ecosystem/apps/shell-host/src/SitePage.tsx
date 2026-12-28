@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Hero } from "./Hero";
-import { OrderBar } from "./OrderBar";
+import { OrderTab } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
 import { Stars } from "./Stars";
 import { useView, type View } from "./view";
@@ -53,6 +53,7 @@ export function SitePage({ session }: { session: SiteSession }) {
   useDemand(session, view);
   useTopOnChange(view);
   useEffect(() => preloadModules(session), [session]);
+  useEffect(() => tellReady(session), [session]);
 
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
@@ -68,10 +69,15 @@ export function SitePage({ session }: { session: SiteSession }) {
   );
 
   return (
-    <div className="min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom))] [--shell-header:3.75rem] lg:pb-10">
-      {embedded && !desktop ? (
-        <Island name={site.display_name} overHero={home} />
-      ) : (
+    <div
+      className={cx(
+        "min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10",
+        embedded && !desktop ? "[--shell-header:0rem]" : "[--shell-header:3.75rem]",
+      )}
+    >
+      {/* En la app, el nombre y la cuenta van arriba, fuera del marco. En pantalla
+          ancha quedan las secciones, que en el celular van abajo. */}
+      {(!embedded || desktop) && (
         <Header session={session} overHero={home}>
           <Tabs tabs={shown} view={view} session={session} />
         </Header>
@@ -99,7 +105,7 @@ export function SitePage({ session }: { session: SiteSession }) {
         <div
           className={cx(
             "mx-auto w-full px-4",
-            home ? "pt-12" : "pt-6 lg:pt-10",
+            home ? "pt-8 lg:pt-12" : "pt-6 lg:pt-10",
             split
               ? "grid max-w-7xl grid-cols-[minmax(0,1fr)_25rem] items-start gap-10"
               : "max-w-3xl",
@@ -158,9 +164,11 @@ export function SitePage({ session }: { session: SiteSession }) {
       </footer>
 
       <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        {home && orders && <OrderBar session={session} />}
-        <div className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-          <Tabs tabs={shown} view={view} session={session} />
+        <div className="flex items-center border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+          <div className="min-w-0 flex-1">
+            <Tabs tabs={shown} view={view} session={session} />
+          </div>
+          {orders && <OrderTab session={session} current={view === "pedido"} />}
         </div>
       </div>
       <SignInSheet session={session} />
@@ -193,43 +201,6 @@ function Section({
       </h2>
       {children}
     </section>
-  );
-}
-
-/**
- * El nombre completo del negocio en una burbuja que acompaña al bajar. Sobre la
- * portada ya se lee en grande: aparece cuando ese título sale de la pantalla.
- */
-function Island({ name, overHero }: { name: string; overHero: boolean }) {
-  const [passed, setPassed] = useState(false);
-  useEffect(() => {
-    const title = overHero && document.querySelector("h1");
-    if (!title) return;
-    const observer = new IntersectionObserver(([e]) => setPassed(!e!.isIntersecting));
-    observer.observe(title);
-    return () => observer.disconnect();
-  }, [overHero]);
-  const shown = !overHero || passed;
-  return (
-    <header
-      className={cx(
-        "pointer-events-none inset-x-0 top-0 z-30 flex h-(--shell-header) items-center justify-center px-4 transition-colors duration-200",
-        overHero ? "fixed" : "sticky",
-        overHero && passed && "bg-background",
-      )}
-    >
-      <a
-        href="#carta"
-        tabIndex={shown ? undefined : -1}
-        aria-hidden={!shown || undefined}
-        className={cx(
-          "max-w-full text-balance rounded-3xl bg-primary px-6 py-2 text-center font-heading text-lg font-bold leading-[1.1] text-on-primary shadow-float transition-[scale,opacity] duration-300 ease-ui motion-reduce:transition-none",
-          shown ? "pointer-events-auto" : "scale-50 opacity-0",
-        )}
-      >
-        {name}
-      </a>
-    </header>
   );
 }
 
@@ -273,16 +244,18 @@ function Header({
               <ArrowLeft aria-hidden="true" className="size-5" /> Mapa
             </a>
           )}
-          <a
-            href="#carta"
-            className={cx(
-              "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.2] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
-              !solid && "pointer-events-none opacity-0",
-            )}
-            tabIndex={solid ? undefined : -1}
-          >
-            {site.display_name}
-          </a>
+          {!embedded && (
+            <a
+              href="#carta"
+              className={cx(
+                "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.2] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
+                !solid && "pointer-events-none opacity-0",
+              )}
+              tabIndex={solid ? undefined : -1}
+            >
+              {site.display_name}
+            </a>
+          )}
           <div
             className={cx(
               "mx-auto hidden lg:block",
@@ -346,7 +319,7 @@ function Tabs({
   session: SiteSession;
 }) {
   if (shown.length < 2) return null;
-  const active = view === "pedido" ? "carta" : view;
+  const active = view;
   return (
     <nav aria-label="Secciones" className="flex lg:gap-1">
       {shown.map(({ key, label, icon: Icon }) => (
@@ -395,10 +368,41 @@ function useTopOnChange(view: View) {
   }, [view]);
 }
 
+/** Avisa a la app que la portada ya está pintada, con su letra y su foto. */
+function tellReady(session: SiteSession) {
+  if (!embedded) return;
+  let live = true;
+  const photo = document.querySelector<HTMLImageElement>("section img");
+  const slow = new Promise((done) => setTimeout(done, 1500));
+  const painted = Promise.all([
+    document.fonts.load(`700 48px "${session.site.theme.fonts.heading}"`).catch(() => {}),
+    photo?.decode().catch(() => {}),
+  ]);
+  void Promise.race([painted, slow]).then(() =>
+    requestAnimationFrame(() => {
+      if (live) window.parent.postMessage({ type: "rl:lista" }, "*");
+    }),
+  );
+  return () => {
+    live = false;
+  };
+}
+
 /** Una visita por pestaña y, de cada sección, una sola cuenta. */
 function useDemand(session: SiteSession, view: View) {
   const sent = useRef(new Set<string>());
+  // La app prepara la página antes de abrirla: eso todavía no es una visita.
+  const [seen, setSeen] = useState(!embedded);
   useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.source === window.parent && (e.data as { type?: string } | null)?.type === "rl:visible")
+        setSeen(true);
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, []);
+  useEffect(() => {
+    if (!seen) return;
     const once = (kind: "visit" | "reserve" | "loyalty") => {
       const key = `rl:visto:${session.tenantId}:${kind}`;
       if (sent.current.has(key) || sessionStorage.getItem(key)) return;
@@ -413,5 +417,5 @@ function useDemand(session: SiteSession, view: View) {
     } catch {
       // Sin almacenamiento no se cuenta: mejor eso que contar de más.
     }
-  }, [session, view]);
+  }, [session, view, seen]);
 }

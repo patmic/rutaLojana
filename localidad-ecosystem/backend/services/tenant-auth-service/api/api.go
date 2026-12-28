@@ -176,6 +176,7 @@ func loadAccess(ctx context.Context, tx pgx.Tx, id string) (accessInfo, error) {
 type siteSummary struct {
 	TenantID    string   `json:"tenant_id" db:"tenant_id"`
 	DisplayName string   `json:"display_name" db:"display_name"`
+	ShortName   string   `json:"short_name" db:"short_name"`
 	Subtitle    string   `json:"subtitle" db:"subtitle"`
 	Color       string   `json:"color" db:"color"`
 	Phone       *string  `json:"contact_phone" db:"contact_phone"`
@@ -225,7 +226,7 @@ func (a *API) resolve(w http.ResponseWriter, r *http.Request) error {
 
 func (a *API) publicSites(w http.ResponseWriter, r *http.Request) error {
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]siteSummary, error) {
-		return db.List[siteSummary](ctx, tx, `SELECT t.tenant_id::text, t.display_name,
+		return db.List[siteSummary](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.short_name,
 			coalesce(c.content #>> '{hero,subtitle}', '') AS subtitle, coalesce(c.theme #>> '{colors,primary}', '') AS color,
 			t.contact_phone, t.domain, t.address, t.latitude, t.longitude,
 			ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules,
@@ -245,6 +246,7 @@ type siteModule struct {
 type site struct {
 	TenantID    string       `json:"tenant_id" db:"tenant_id"`
 	DisplayName string       `json:"display_name" db:"display_name"`
+	ShortName   string       `json:"short_name" db:"short_name"`
 	TemplateID  string       `json:"template_id" db:"template_id"`
 	Phone       *string      `json:"contact_phone" db:"contact_phone"`
 	Address     string       `json:"address" db:"address"`
@@ -266,7 +268,7 @@ func (a *API) publicSite(w http.ResponseWriter, r *http.Request) error {
 		if err := requireActive(ctx, tx, id); err != nil {
 			return site{}, err
 		}
-		return db.One[site](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.template_id, t.contact_phone, t.address, t.latitude, t.longitude, t.category, t.website_url, c.theme, c.content,
+		return db.One[site](ctx, tx, `SELECT t.tenant_id::text, t.display_name, t.short_name, t.template_id, t.contact_phone, t.address, t.latitude, t.longitude, t.category, t.website_url, c.theme, c.content,
 			t.opening_hours, `+locationsJSON+`,
 			(SELECT coalesce(jsonb_agg(jsonb_build_object('key', m.module_key, 'name', m.name, 'settings', tm.settings) ORDER BY m.position), '[]')
 			   FROM tenancy.tenant_modules tm JOIN tenancy.modules m USING (module_key)
@@ -467,6 +469,7 @@ func validEmail(s string) bool {
 type tenant struct {
 	TenantID     string    `json:"tenant_id" db:"tenant_id"`
 	DisplayName  string    `json:"display_name" db:"display_name"`
+	ShortName    string    `json:"short_name" db:"short_name"`
 	ContactName  string    `json:"contact_name" db:"contact_name"`
 	ContactEmail string    `json:"contact_email" db:"contact_email"`
 	ContactPhone *string   `json:"contact_phone" db:"contact_phone"`
@@ -484,7 +487,7 @@ type tenant struct {
 	OpeningHours hours.Week `json:"opening_hours" db:"opening_hours"`
 }
 
-const tenantCols = `t.tenant_id::text, t.display_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.category, t.website_url, t.template_id, t.status, t.created_at, t.opening_hours,
+const tenantCols = `t.tenant_id::text, t.display_name, t.short_name, t.contact_name, t.contact_email, t.contact_phone, t.domain, t.address, t.latitude, t.longitude, t.category, t.website_url, t.template_id, t.status, t.created_at, t.opening_hours,
 	ARRAY(SELECT module_key FROM tenancy.tenant_modules m WHERE m.tenant_id = t.tenant_id AND enabled ORDER BY module_key) AS modules`
 
 func (a *API) listTenants(w http.ResponseWriter, r *http.Request) error {
@@ -507,7 +510,9 @@ func (a *API) listTemplates(w http.ResponseWriter, r *http.Request) error {
 }
 
 type profile struct {
-	DisplayName  string   `json:"display_name"`
+	DisplayName string `json:"display_name"`
+	// Sin este dato, el que ya estaba guardado se conserva.
+	ShortName    *string  `json:"short_name"`
 	ContactName  string   `json:"contact_name"`
 	ContactEmail string   `json:"contact_email"`
 	ContactPhone *string  `json:"contact_phone"`
@@ -522,6 +527,12 @@ func (p *profile) validate() error {
 	p.DisplayName, p.ContactName = strings.TrimSpace(p.DisplayName), strings.TrimSpace(p.ContactName)
 	if p.DisplayName == "" || p.ContactName == "" || len(p.DisplayName) > 120 {
 		return httpx.Invalid("Hacen falta el nombre del negocio y el de su contacto.")
+	}
+	if p.ShortName != nil {
+		short := strings.TrimSpace(*p.ShortName)
+		if p.ShortName = &short; utf8.RuneCountInString(short) > 24 {
+			return httpx.Invalid("El nombre corto admite hasta 24 letras.")
+		}
 	}
 	if !validEmail(p.ContactEmail) {
 		return httpx.Invalid("El correo de contacto no es válido.")
@@ -575,9 +586,9 @@ func (a *API) createTenant(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return respond(a, w, r, scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (detail, error) {
-		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.tenants (tenant_id, display_name, contact_name, contact_email, contact_phone, template_id, address, latitude, longitude, category, website_url)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, in.TenantID, in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone,
-			in.TemplateID, in.Address, in.Latitude, in.Longitude, in.Category, in.WebsiteURL); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.tenants (tenant_id, display_name, contact_name, contact_email, contact_phone, template_id, address, latitude, longitude, category, website_url, short_name)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce($12, ''))`, in.TenantID, in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone,
+			in.TemplateID, in.Address, in.Latitude, in.Longitude, in.Category, in.WebsiteURL, in.ShortName); err != nil {
 			return detail{}, err
 		}
 		if _, err := tx.Exec(ctx, `SELECT tenancy.clone_template($1)`, in.TenantID); err != nil {
@@ -709,8 +720,8 @@ func (a *API) setProfile(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return a.change(w, r, `UPDATE tenancy.tenants SET display_name = $2, contact_name = $3, contact_email = $4, contact_phone = $5,
-		address = $6, latitude = $7, longitude = $8, category = $9, website_url = $10 WHERE tenant_id = $1`,
-		in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone, in.Address, in.Latitude, in.Longitude, in.Category, in.WebsiteURL)
+		address = $6, latitude = $7, longitude = $8, category = $9, website_url = $10, short_name = coalesce($11, short_name) WHERE tenant_id = $1`,
+		in.DisplayName, in.ContactName, in.ContactEmail, in.ContactPhone, in.Address, in.Latitude, in.Longitude, in.Category, in.WebsiteURL, in.ShortName)
 }
 
 func (a *API) setConfig(w http.ResponseWriter, r *http.Request) error {

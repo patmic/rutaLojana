@@ -86,6 +86,12 @@ export function inkOn(hex: string) {
 
 const lineOf = (route?: MapRoute) => route?.legs.flat() ?? [];
 const DRAW_MS = 1700;
+/** Rumbo del mapa. Al caminar gira un poco hacia donde se va, sin perder el norte. */
+const HEADING = -24;
+const SWAY = 20;
+const lean = (to: number) => HEADING + Math.max(-SWAY, Math.min(SWAY, turn(HEADING, to) * 0.3));
+/** Lo que tarda la cámara en acortar dos tercios de la distancia a su meta. */
+const CHASE_MS = 170;
 
 /** Mapa de los negocios y de la ruta que se camina entre ellos. */
 export function RouteMap({
@@ -186,7 +192,8 @@ export function RouteMap({
   const follow = () => {
     const c = chase.current;
     cancelAnimationFrame(c.frame);
-    const step = () => {
+    let last = performance.now();
+    const step = (now: number) => {
       const m = map.current;
       if (!m || !c.to) return;
       const here = m.getCenter();
@@ -198,13 +205,15 @@ export function RouteMap({
         pitch: m.getPitch(),
         pad: { ...live.current.padding, ...m.getPadding() },
       });
-      const k = calm() ? 1 : 0.11;
+      // Por tiempo y no por cuadro: igual de suave en cualquier pantalla.
+      const k = calm() ? 1 : 1 - Math.exp(-Math.min(64, Math.max(1, now - last)) / CHASE_MS);
+      last = now;
       const spin = turn(from.bearing, c.to.bearing);
       from.lng += (c.to.lng - from.lng) * k;
       from.lat += (c.to.lat - from.lat) * k;
       from.zoom += (c.to.zoom - from.zoom) * k;
       from.pitch += (c.to.pitch - from.pitch) * k;
-      from.bearing += spin * (calm() ? 1 : k * 0.75);
+      from.bearing += spin * k;
       const free = live.current.padding;
       for (const side of sides) from.pad[side] += (free[side] - from.pad[side]) * k;
       m.jumpTo({
@@ -247,7 +256,7 @@ export function RouteMap({
       padding: room,
       maxZoom: 15.8,
       pitch: small ? 24 : 42,
-      bearing: r ? -24 : -14,
+      bearing: r ? HEADING : -14,
       duration: calm() ? 0 : 1100,
     });
   };
@@ -296,10 +305,10 @@ export function RouteMap({
       look("stop");
       const arrival = (i: number) => {
         const leg = r.legs[Math.max(1, i)];
-        if (!leg || leg.length < 2) return m.getBearing();
-        return i
-          ? bearingOf(pointAt(leg, 0.55), leg.at(-1)!)
-          : bearingOf(leg[0]!, pointAt(leg, 0.6));
+        if (!leg || leg.length < 2) return HEADING;
+        return lean(
+          i ? bearingOf(pointAt(leg, 0.55), leg.at(-1)!) : bearingOf(leg[0]!, pointAt(leg, 0.6)),
+        );
       };
       let here = r.points[a]!;
       let lower = 0;
@@ -307,7 +316,7 @@ export function RouteMap({
         const way = r.legs.slice(a + 1, b + 1).flat();
         if (way.length > 1) {
           here = pointAt(way, f);
-          lower = Math.sin(Math.PI * f) * Math.min(1.1, lengthOf(way) / 420);
+          lower = Math.sin(Math.PI * f) * Math.min(0.7, lengthOf(way) / 600);
         }
       }
       const start = arrival(a);

@@ -1929,6 +1929,8 @@ export interface components {
     SiteSummary: {
       tenant_id: string;
       display_name: string;
+      /** @description Para lugares angostos. Vacío: se usa display_name */
+      short_name: string;
       subtitle: string;
       color: string;
       contact_phone: string | null;
@@ -1948,6 +1950,8 @@ export interface components {
     Site: {
       tenant_id: string;
       display_name: string;
+      /** @description Para lugares angostos. Vacío: se usa display_name */
+      short_name: string;
       template_id: string;
       contact_phone: string | null;
       address: string;
@@ -2110,6 +2114,8 @@ export interface components {
     Tenant: {
       tenant_id: string;
       display_name: string;
+      /** @description Para lugares angostos. Vacío: se usa display_name */
+      short_name: string;
       contact_name: string;
       contact_email: string;
       contact_phone: string | null;
@@ -2150,6 +2156,8 @@ export interface components {
     };
     TenantProfileInput: {
       display_name: string;
+      /** @description Si falta, se conserva el guardado */
+      short_name?: string;
       contact_name: string;
       contact_email: string;
       contact_phone: string | null;

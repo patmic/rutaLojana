@@ -6,6 +6,7 @@ import { orNull } from "./shared";
 
 export const emptyProfile = {
   display_name: "",
+  short_name: "",
   contact_name: "",
   contact_email: "",
   contact_phone: "",
@@ -19,6 +20,7 @@ export type Profile = typeof emptyProfile;
 
 export const profileOf = (t: Tenant): Profile => ({
   display_name: t.display_name,
+  short_name: t.short_name,
   contact_name: t.contact_name,
   contact_email: t.contact_email,
   contact_phone: t.contact_phone ? localPhone(t.contact_phone) : "",
@@ -45,6 +47,7 @@ export function ProfileFields({
   const text = (
     key:
       | "display_name"
+      | "short_name"
       | "contact_name"
       | "contact_email"
       | "contact_phone"
@@ -58,6 +61,12 @@ export function ProfileFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <TextField label="Nombre del negocio" required maxLength={120} {...text("display_name")} />
+      <TextField
+        label="Nombre corto"
+        hint="Para la barra de arriba en el celular. Si lo dejas vacío, se usa el nombre completo."
+        maxLength={24}
+        {...text("short_name")}
+      />
       <TextField
         label="Tipo de negocio"
         placeholder="Barbería"

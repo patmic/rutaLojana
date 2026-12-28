@@ -1,27 +1,115 @@
-import type { SiteSummary } from "@localidad/api-sdk";
-import { Empty } from "@localidad/design-system";
-import { inkOn } from "@localidad/map-kit";
-import { useState } from "react";
+import { smallUrl, type SiteSummary } from "@localidad/api-sdk";
+import { cx, Empty } from "@localidad/design-system";
+import { useEffect, useRef, useState } from "react";
 import { frameUrl } from "./open";
-import { Cover } from "./SiteCard";
+
+/** La que se ve, la que viene y la anterior. */
+const KEEP = 3;
+const FADE_MS = 320;
+/** Si la página no avisa que está lista, se muestra igual. */
+const PATIENCE_MS = 2500;
+
+const thrifty = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 /**
- * La página del negocio dentro del panel. Va en un marco porque trae su propio
- * tema y sus módulos, y así el mapa de al lado no se vuelve a cargar.
+ * Las páginas de los negocios, dentro del panel. Van en marcos porque cada una
+ * trae su propio tema y sus módulos, y así el mapa no se vuelve a cargar.
+ *
+ * La siguiente se prepara antes de que la pidan y la anterior queda detrás hasta
+ * que la nueva está pintada: el cambio es un fundido, sin pantallas a medias.
  */
-export function SiteFrame({
-  id,
+export function SiteFrames({
+  active,
   view,
+  next,
+  patience,
   sites,
 }: {
-  id: string;
+  /** El negocio abierto; sin valor, el panel muestra otra cosa. */
+  active?: string;
   view: string;
+  /** El que probablemente se abra después. */
+  next?: string;
+  /** Cuánto esperar, en milisegundos, antes de prepararlo. */
+  patience: number;
   sites?: SiteSummary[];
 }) {
-  const [ready, setReady] = useState(false);
-  const site = sites?.find((s) => s.tenant_id === id);
-  if (!sites) return null;
-  if (!site)
+  const list = useRef<{ id: string; src: string }[]>([]);
+  const frames = useRef(new Map<string, HTMLIFrameElement>());
+  const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
+  const [warm, setWarm] = useState<string>();
+  // El que ya terminó de aparecer: hasta entonces, detrás sigue el anterior.
+  const [settled, setSettled] = useState<string>();
+  const siteOf = (id?: string) => sites?.find((s) => s.tenant_id === id);
+
+  const created = useRef<string>(undefined);
+  const add = (id: string | undefined, section: string) => {
+    const site = siteOf(id);
+    if (!site || list.current.some((f) => f.id === id)) return;
+    list.current = [...list.current, { id: site.tenant_id, src: frameUrl(site, section) }];
+    created.current = id;
+  };
+  add(active, view);
+  add(warm, "");
+  while (list.current.length > KEEP) {
+    const old = list.current.find((f) => ![active, warm, settled].includes(f.id));
+    if (!old) break;
+    list.current = list.current.filter((f) => f !== old);
+  }
+  const alive = list.current.map((f) => f.id).join();
+  useEffect(() => {
+    setReady((r) => new Set([...r].filter((id) => alive.split(",").includes(id))));
+  }, [alive]);
+
+  const isReady = !!active && ready.has(active);
+  useEffect(() => {
+    if (!active) return;
+    if (!isReady) return;
+    // La página cuenta la visita solo cuando de verdad se ve.
+    frames.current.get(active)?.contentWindow?.postMessage({ type: "rl:visible" }, "*");
+    const timer = setTimeout(() => setSettled(active), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [active, isReady]);
+
+  // Una página que ya estaba abierta va a la sección que se pidió.
+  useEffect(() => {
+    const site = siteOf(active);
+    if (!site) return;
+    if (created.current === active) {
+      created.current = undefined;
+      if (list.current.find((f) => f.id === active)?.src === frameUrl(site, view)) return;
+    }
+    const url = new URL(frameUrl(site, view || "carta"), location.href).href;
+    frames.current.get(active!)?.contentWindow?.location.replace(url);
+  }, [active, view]);
+
+  // Se prepara con la abierta ya lista y el equipo desocupado: no estorba al mapa.
+  useEffect(() => {
+    if (!next || thrifty() || (active && !isReady)) return;
+    let idle = 0;
+    const timer = setTimeout(() => {
+      if ("requestIdleCallback" in window)
+        idle = requestIdleCallback(() => setWarm(next), { timeout: 2000 });
+      else setWarm(next);
+    }, patience);
+    return () => {
+      clearTimeout(timer);
+      if (idle) cancelIdleCallback(idle);
+    };
+  }, [next, active, isReady, patience]);
+
+  const markReady = (id: string) => setReady((r) => (r.has(id) ? r : new Set([...r, id])));
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type !== "rl:lista") return;
+      for (const [id, f] of frames.current) if (f.contentWindow === e.source) markReady(id);
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, []);
+
+  const site = siteOf(active);
+  if (active && sites && !site)
     return (
       <div className="p-5">
         <Empty title="Este negocio no está disponible">
@@ -31,22 +119,56 @@ export function SiteFrame({
         </Empty>
       </div>
     );
+  const image = site && smallUrl(site.image_url);
   return (
-    <div className="relative min-h-0 flex-1" style={{ background: ready ? undefined : site.color }}>
-      <iframe
-        title={site.display_name}
-        src={frameUrl(site, view)}
-        allow="fullscreen; camera; geolocation; accelerometer; gyroscope"
-        onLoad={() => setReady(true)}
-        className="absolute inset-0 size-full"
-      />
-      {!ready && (
-        <div className="absolute inset-0" style={{ color: inkOn(site.color) }} role="status">
-          <Cover site={site} className="h-3/5" />
-          <p className="p-5 font-heading text-3xl font-bold leading-tight">{site.display_name}</p>
-          <span className="sr-only">Abriendo</span>
+    <div className="absolute inset-0 overflow-hidden bg-background">
+      {site && !isReady && settled !== active && (
+        <div
+          key={active}
+          role="status"
+          className="absolute inset-0 z-1 bg-background transition-opacity duration-200 starting:opacity-0"
+        >
+          {/* La misma portada, en el mismo lugar que tendrá en su página. */}
+          <div
+            className="relative h-[76%] max-h-[46rem] min-h-[30rem] overflow-hidden"
+            style={{ background: site.color }}
+          >
+            {image && (
+              <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+            )}
+            <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/35 via-50% to-black/10" />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-16 border-t border-line bg-surface" />
+          <span className="sr-only">Abriendo {site.display_name}</span>
         </div>
       )}
+      {list.current.map(({ id, src }) => {
+        const on = id === active;
+        const behind = !on && id === settled && !!active;
+        return (
+          <iframe
+            key={id}
+            ref={(el) => {
+              if (el) frames.current.set(id, el);
+              else frames.current.delete(id);
+            }}
+            title={siteOf(id)?.display_name}
+            src={src}
+            allow="fullscreen; camera; geolocation; accelerometer; gyroscope"
+            onLoad={() => setTimeout(() => markReady(id), PATIENCE_MS)}
+            inert={!on}
+            aria-hidden={!on || undefined}
+            tabIndex={on ? undefined : -1}
+            className={cx(
+              "absolute inset-0 size-full",
+              on && "z-2 transition-opacity duration-300 ease-out motion-reduce:transition-none",
+              on && !isReady && "opacity-0",
+              // Fuera de la pantalla sus animaciones se detienen solas.
+              !on && !behind && "translate-x-[200%] opacity-0",
+            )}
+          />
+        );
+      })}
     </div>
   );
 }

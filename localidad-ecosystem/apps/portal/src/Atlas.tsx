@@ -6,7 +6,7 @@ import {
   type WalkRoute,
 } from "@localidad/api-sdk";
 import { cx, Empty, LoadError, Skeleton, toast, type useAsync } from "@localidad/design-system";
-import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
+import { inkOn, RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
 import { ArrowLeft, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
@@ -14,13 +14,13 @@ import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
 import { AccountLink, Brand, Tabs } from "./App";
 import { MapBar } from "./MapBar";
-import { openHref, prepareOpening } from "./open";
+import { openHref, prepareOpening, shortName } from "./open";
 import { SidePanel, type PanelMode } from "./Panel";
 import { Rewards } from "./Rewards";
 import type { PanelPage } from "./route";
 import { Routes, type RoutesView } from "./Routes";
 import { SiteCard, SiteIcon } from "./SiteCard";
-import { SiteFrame } from "./SiteFrame";
+import { SiteFrames } from "./SiteFrame";
 import { useTone } from "./tone";
 import { useMine, type Mine } from "./useMine";
 import { buildWalks, MY_WALK, myWalk, type Stop, type Walk } from "./walk";
@@ -103,6 +103,7 @@ export function Atlas({
   const [mode, setMode] = useState<PanelMode>(() => read<PanelMode>(PANEL_KEY) ?? "open");
   // En el celular, la lista de rutas es una hoja que se abre sobre el mapa.
   const [sheet, setSheet] = useState(false);
+  const [peek, setPeek] = useState(false);
   const mine = useMine(account, `${page}/${param}`);
 
   useEffect(() => write(STOP_KEY, stopId, visit), [stopId]);
@@ -137,8 +138,6 @@ export function Atlas({
     found.find((s) => s.site.tenant_id === wanted)?.site.tenant_id ??
     (walk ? found[0]?.site.tenant_id : undefined);
   const at = Math.max(0, walk?.stops.findIndex((s) => s.site.tenant_id === selected) ?? 0);
-  const select = (id: string) => (walk ? setStopId(id) : setHit(id));
-
   const open = (id: string, replace = false) => {
     const site = sites.data?.find((s) => s.tenant_id === id);
     if (!site) return;
@@ -146,6 +145,12 @@ export function Atlas({
     if (mode === "hidden") setMode("open");
     if (replace) location.replace(openHref(site));
     else location.hash = openHref(site);
+  };
+  const select = (id: string) => {
+    if (walk) setStopId(id);
+    else setHit(id);
+    // Con un negocio abierto al lado, el panel y el mapa hablan siempre del mismo.
+    if (desktop && page === "n" && id !== param) open(id, true);
   };
   const chooseWalk = (id: string) => {
     setRouteId(id);
@@ -168,12 +173,6 @@ export function Atlas({
     // En computadora caben los dos: el negocio en el panel y el camino en el mapa.
     if (desktop && selected) open(selected);
   };
-  const step = (i: number) => {
-    const id = walk!.stops[i]!.site.tenant_id;
-    setStopId(id);
-    if (page === "n") open(id, true);
-  };
-
   // Para volver de un negocio a la sección desde la que se abrió.
   const from = useRef<Exclude<PanelPage, "n">>("mapa");
   if (page !== "n") from.current = page;
@@ -189,7 +188,7 @@ export function Atlas({
   const padding = useMemo(
     () =>
       desktop
-        ? { top: 90, bottom: 310, left: panel, right: 0 }
+        ? { top: guiding ? 170 : 110, bottom: 310, left: panel, right: 0 }
         : { top: guiding ? 180 : 150, bottom: 345, left: 0, right: 0 },
     [desktop, panel, guiding],
   );
@@ -227,7 +226,19 @@ export function Atlas({
       onSaveMine={saveMine}
     />
   );
-  const frame = page === "n" && <SiteFrame key={param} id={param} view={view} sites={sites.data} />;
+  // La página que sigue se prepara antes: la parada elegida, o la próxima si ya se
+  // está dentro de un negocio o caminando la ruta.
+  const upcoming =
+    walk && (page === "n" || (guiding && desktop)) ? walk.stops[at + 1]?.site.tenant_id : selected;
+  const frames = (
+    <SiteFrames
+      active={page === "n" ? param : undefined}
+      view={page === "n" ? view : ""}
+      next={upcoming}
+      patience={1600}
+      sites={sites.data}
+    />
+  );
   const content =
     page === "pedidos" ? (
       <Activity account={account} sites={sites.data ?? []} />
@@ -239,11 +250,25 @@ export function Atlas({
   const backLink = (
     <a
       href={`#/${from.current}`}
-      className="flex min-h-12 items-center gap-2 rounded-xl px-2 text-base font-semibold hover:bg-ink/5"
+      className="flex min-h-12 items-center shrink-0 gap-2 rounded-xl px-2 text-base font-semibold hover:bg-ink/5"
     >
       <ArrowLeft aria-hidden="true" className="size-5" />
-      {from.current === "mapa" ? "Volver a la ruta" : `Volver a ${from.current}`}
+      Volver
     </a>
+  );
+  // El nombre va en la esquina, donde siempre se ve y no tapa la página del negocio.
+  const lastSite = useRef<string>(undefined);
+  if (page === "n") lastSite.current = param;
+  const here = sites.data?.find((s) => s.tenant_id === lastSite.current);
+  const siteName = here && (
+    <strong
+      key={here.tenant_id}
+      title={here.display_name}
+      className="ml-3 min-w-0 transition-opacity duration-300 starting:opacity-0 rounded-2xl px-3.5 py-1.5 font-heading text-base font-bold leading-[1.15]"
+      style={{ background: here.color, color: inkOn(here.color) }}
+    >
+      <span className="line-clamp-2 text-balance break-words text-center">{shortName(here)}</span>
+    </strong>
   );
   const name = account.customer?.name.split(" ")[0];
   const scroller = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
@@ -254,7 +279,12 @@ export function Atlas({
   return (
     <div
       className="fixed inset-0 overflow-hidden [--rl-map-credits:1rem] lg:[--rl-map-credits:3.5rem]"
-      style={{ "--panel-size": `${PANEL_REM}rem`, "--panel": `${panel}px` } as CSSProperties}
+      style={
+        {
+          "--panel-size": `${PANEL_REM}rem`,
+          "--panel": peek ? "var(--panel-size)" : `${panel}px`,
+        } as CSSProperties
+      }
     >
       <div inert={wide || over} className="absolute inset-0">
         {!noMap && (
@@ -298,11 +328,19 @@ export function Atlas({
             tone={tone}
             seeingAll={seeingAll}
             search={search.trim()}
+            account={
+              desktop && (
+                <AccountLink
+                  name={name}
+                  className="pointer-events-auto min-h-12 bg-surface shadow-float"
+                />
+              )
+            }
             onClearSearch={() => setSearch("")}
             onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
             onStart={start}
             onStop={() => setGuiding(false)}
-            onStep={step}
+            onStep={(i) => select(walk!.stops[i]!.site.tenant_id)}
             onTone={toggleTone}
             onOverview={() => map.current?.overview()}
             onLocate={() => map.current?.locate()}
@@ -327,30 +365,41 @@ export function Atlas({
         <SidePanel
           mode={mode}
           onMode={setMode}
+          onPeek={setPeek}
           header={
             page === "n" ? (
               <>
                 {backLink}
-                <AccountLink name={name} className="hover:bg-ink/5" />
+                {siteName}
               </>
             ) : (
               <>
                 <Brand />
-                <AccountLink name={name} className="hover:bg-ink/5" />
+                {wide && <AccountLink name={name} className="hover:bg-ink/5" />}
               </>
             )
           }
         >
-          {page === "n" ? (
-            <div className="mt-3 flex min-h-0 flex-1">{frame}</div>
-          ) : (
-            <>
-              <Tabs current={page} className="mx-5 my-3 rounded-2xl bg-ink/6 p-1" />
-              <main key={page} className={scroller}>
-                <div className={cx("px-5 pb-8 pt-2", wide && "mx-auto max-w-3xl")}>{content}</div>
-              </main>
-            </>
-          )}
+          <div className="relative mt-3 flex min-h-0 flex-1 flex-col overflow-hidden">
+            {page !== "n" && (
+              <>
+                <Tabs current={page} className="mx-5 mb-3 rounded-2xl bg-ink/6 p-1" />
+                <main
+                  key={page}
+                  className={cx(scroller, "transition-opacity duration-200 starting:opacity-0")}
+                >
+                  <div className={cx("px-5 pb-8 pt-2", wide && "mx-auto max-w-3xl")}>{content}</div>
+                </main>
+              </>
+            )}
+            {/* Queda montado: al volver a un negocio, sigue como estaba. */}
+            <div
+              inert={page !== "n"}
+              className={cx("absolute inset-0", page !== "n" && "invisible translate-x-full")}
+            >
+              {frames}
+            </div>
+          </div>
         </SidePanel>
       ) : (
         <>
@@ -362,45 +411,38 @@ export function Atlas({
               className="absolute inset-0 z-20 bg-black/30"
             />
           )}
-          {over && (
-            <main
-              className={cx(
-                "absolute inset-x-0 z-30 flex flex-col bg-background",
-                page === "n"
-                  ? "inset-y-0 pt-[env(safe-area-inset-top)]"
-                  : "bottom-[calc(4rem+env(safe-area-inset-bottom))] top-[18dvh] rounded-t-2xl shadow-float",
-              )}
-            >
-              {page === "n" ? (
-                <>
-                  <div className="flex items-center justify-between px-2">
-                    {backLink}
-                    <AccountLink name={name} />
-                  </div>
-                  <div className="flex min-h-0 flex-1">{frame}</div>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={closeSheet}
-                    className="mr-2 mt-1 flex min-h-12 items-center gap-2 self-end px-3 text-base font-semibold"
-                  >
-                    <X aria-hidden="true" className="size-5" /> Cerrar
-                  </button>
-                  <div className={scroller}>
-                    <div className="px-5 pb-8">{content}</div>
-                  </div>
-                </>
-              )}
+          {over && page !== "n" && (
+            <main className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] top-[18dvh] z-30 flex flex-col rounded-t-2xl bg-background shadow-float transition-[translate] duration-300 ease-[var(--rl-ease-drawer)] starting:translate-y-full motion-reduce:transition-none">
+              <button
+                type="button"
+                onClick={closeSheet}
+                className="mr-2 mt-1 flex min-h-12 items-center gap-2 self-end px-3 text-base font-semibold"
+              >
+                <X aria-hidden="true" className="size-5" /> Cerrar
+              </button>
+              <div className={scroller}>
+                <div className="px-5 pb-8">{content}</div>
+              </div>
             </main>
           )}
-          {page !== "n" && (
-            <Tabs
-              current={page}
-              className="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
-            />
-          )}
+          {/* El negocio sube desde abajo y, al volver, baja: el mapa siempre estuvo ahí. */}
+          <div
+            inert={page !== "n"}
+            className={cx(
+              "absolute inset-0 z-40 flex flex-col bg-background pt-[env(safe-area-inset-top)] transition-[translate,visibility] duration-350 ease-[var(--rl-ease-drawer)] motion-reduce:transition-none",
+              page !== "n" && "invisible translate-y-full",
+            )}
+          >
+            <div className="flex min-h-13 items-center justify-between py-1 pl-2 pr-3">
+              {backLink}
+              {siteName}
+            </div>
+            <div className="relative min-h-0 flex-1">{frames}</div>
+          </div>
+          <Tabs
+            current={page}
+            className="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+          />
         </>
       )}
     </div>
@@ -436,7 +478,7 @@ function toPins(walk: Walk | undefined, found: Stop[]): MapPin[] {
         id: s.tenant_id,
         latitude: s.latitude,
         longitude: s.longitude,
-        label: s.display_name,
+        label: shortName(s),
         color: s.color,
         icon: <SiteIcon site={s} />,
         number: number || undefined,
@@ -471,6 +513,9 @@ function Carousel({
   const frame = useRef(0);
   const shown = useRef<string>(undefined);
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Hacia dónde va la fila por su cuenta. Mientras no llegue, nada más se elige. */
+  const heading = useRef<string>(undefined);
+  const byHand = () => (heading.current = undefined);
   const at = found.findIndex((s) => s.site.tenant_id === selected);
 
   // La elegida pasa al centro, venga del mapa, de la lista o de una flecha.
@@ -486,6 +531,7 @@ function Carousel({
       const i = walk.stops.findIndex((s) => s.site.tenant_id === selected);
       map.current?.walk(i, i, 0);
     }
+    heading.current = Math.abs(ul.scrollLeft - left) < 2 ? undefined : selected;
     ul.scrollTo({ left, behavior: first || calm() ? "instant" : "smooth" });
   }, [selected, walk, map]);
   useEffect(
@@ -533,6 +579,8 @@ function Carousel({
     clearTimeout(rest.current);
     rest.current = setTimeout(() => {
       const near = found[Math.round(x)]!.site.tenant_id;
+      if (heading.current && near !== heading.current) return;
+      byHand();
       if (near === shown.current) return;
       shown.current = near;
       onSelect(near);
@@ -554,6 +602,9 @@ function Carousel({
       </button>
       <ul
         ref={row}
+        onPointerDown={byHand}
+        onTouchStart={byHand}
+        onWheel={byHand}
         onScroll={() => (frame.current ||= requestAnimationFrame(follow))}
         className="pointer-events-auto relative flex snap-x snap-mandatory items-end gap-4 overflow-x-auto px-[calc(50%-var(--card)/2)] pb-4 pt-6 [--card:min(84vw,21rem)] [scrollbar-width:none]"
       >
