@@ -11,6 +11,7 @@ import {
   Navigation,
   Play,
   Route,
+  Search,
   Sun,
   Undo2,
   X,
@@ -105,8 +106,12 @@ export function MapBar({
                 </span>
               )}
             </span>
-            <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
-            <span className="sr-only">Cambiar ruta</span>
+            {search ? (
+              <Search aria-hidden="true" className="size-5 shrink-0" />
+            ) : (
+              <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
+            )}
+            <span className="sr-only">{search ? "Volver a la búsqueda" : "Cambiar ruta"}</span>
           </button>
           {search && (
             <button

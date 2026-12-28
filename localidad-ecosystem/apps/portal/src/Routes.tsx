@@ -75,7 +75,7 @@ function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={label}
-        className="min-h-13 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-base placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+        className="min-h-13 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-base placeholder:text-muted focus-visible:-outline-offset-2 focus-visible:outline-2 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
@@ -108,7 +108,7 @@ function Stops({
   const booked = walk?.stops.filter((s) => mine.booked.has(s.site.tenant_id)).length ?? 0;
   return (
     <div className="grid grid-cols-1 gap-4">
-      <SearchBox value={search} onChange={onSearch} label="Busca un negocio o un antojo" />
+      <SearchBox value={search} onChange={onSearch} label="Negocio o antojo" />
       {walk && !searching && (
         <div>
           <div className="flex items-center justify-between gap-3">
