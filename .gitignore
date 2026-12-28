@@ -3,3 +3,6 @@
 .env
 .env.*
 !.env.example
+
+# Lo que no puede ser público: ventas, precios y datos del servidor. Solo en la PC de cada uno.
+/privado/

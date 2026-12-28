@@ -5,6 +5,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | Los dos trabajan en `develop`. `main` recibe solo versiones estables, por pull request. Reemplaza a una rama por función | Micha |
+| 2026-12-28 | `rutaLojana` es la única carpeta de trabajo; el proyecto aparte de las webs se deja de usar | Micha |
 | 2026-12-27 | El ingreso del negocio se llama `admin` y tiene dos perfiles: Despachos (pedido, cocina y entrega) y Gerente (personaliza el negocio). Al superAdmin no se le valora el perfil | patmic |
 | 2026-12-27 | El equipo suma el puesto de despacho. Salón y cocina siguen, y la cocina ya no confirma ni cobra | patmic |
 | 2026-12-27 | La sesión del cliente queda abierta en su celular: 365 días que se alargan con las visitas. Otro código, solo en un equipo nuevo o al cerrar sesión | patmic |
