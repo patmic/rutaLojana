@@ -1,20 +1,38 @@
 @import "@localidad/design-system/theme.css";
 @source "./";
 
-/* La ficha tocada crece hasta ser la portada del negocio. */
-@view-transition {
-  navigation: auto;
+/* De noche: los mismos nombres de color, para el panel y lo que flota en el mapa. */
+:root[data-tone="night"] {
+  color-scheme: dark;
+  --rl-primary: #6fd3ba;
+  --rl-on-primary: #06231d;
+  --rl-background: #0d1614;
+  --rl-surface: #16221f;
+  --rl-text: #eef4f1;
+  --rl-muted: #a9bbb4;
+  --rl-border: #2b3b36;
 }
-::view-transition-group(portada) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+
+/* La ficha elegida crece desde su base; las demás no cambian de tamaño. */
+.stop-card {
+  transform-origin: 50% 100%;
+  transition: transform 320ms var(--rl-ease);
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 240ms;
+.stop-card[data-selected] {
+  transform: scale(1.07);
+}
+.side-panel {
+  transition:
+    translate 320ms var(--rl-ease-drawer),
+    visibility 320ms;
+}
+.map-free {
+  transition: left 320ms var(--rl-ease-drawer);
 }
 @media (prefers-reduced-motion: reduce) {
-  @view-transition {
-    navigation: none;
+  .stop-card,
+  .side-panel,
+  .map-free {
+    transition: none;
   }
 }

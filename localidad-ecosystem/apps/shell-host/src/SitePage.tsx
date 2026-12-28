@@ -1,10 +1,11 @@
 import { runtimeConfig, type ModuleKey } from "@localidad/api-sdk";
-import { cx, Toaster } from "@localidad/design-system";
+import { buttonClass, cx, Toaster } from "@localidad/design-system";
 import { Logo } from "@localidad/design-system/logo";
 import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
   ArrowLeft,
   CalendarDays,
+  ExternalLink,
   Gift,
   LayoutGrid,
   UserRound,
@@ -18,6 +19,11 @@ import { preloadModules, RemoteModule } from "./remotes";
 import { Stars } from "./Stars";
 import { useView, type View } from "./view";
 import { Visit } from "./Visit";
+
+/** Dentro del panel de la app, que ya trae su botón de volver y el mapa al lado. */
+const embedded = window.parent !== window;
+/** Lo que lleva al portal sale del marco. */
+const portalTarget = embedded ? "_top" : undefined;
 
 const viewModule: Record<View, ModuleKey> = {
   carta: "catalog",
@@ -72,6 +78,18 @@ export function SitePage({ session }: { session: SiteSession }) {
           <>
             <Hero session={session} menu={menu} />
             <Stars session={session} />
+            {site.website_url && session.appUrl() === null && (
+              <div className="mx-auto max-w-7xl px-4 pt-5">
+                <a
+                  href={site.website_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonClass("secondary", "md", "w-full lg:max-w-xl")}
+                >
+                  <ExternalLink aria-hidden="true" className="size-5" /> Abrir su página web
+                </a>
+              </div>
+            )}
           </>
         )}
         <div
@@ -123,7 +141,11 @@ export function SitePage({ session }: { session: SiteSession }) {
         {site.content.notice && <p className="mb-3">{site.content.notice}</p>}
         <Logo className="mx-auto mb-3 h-16 w-auto" />
         {site.display_name} es parte de{" "}
-        <a className="font-semibold text-ink underline" href={runtimeConfig().portalUrl}>
+        <a
+          className="font-semibold text-ink underline"
+          href={runtimeConfig().portalUrl}
+          target={portalTarget}
+        >
           Ruta Lojana
         </a>
         {site.content.hero.image_url && site.content.hero.image_credit && (
@@ -189,7 +211,7 @@ function Header({
     return () => observer.disconnect();
   }, []);
   const solid = !overHero || passed;
-  const inApp = session.appUrl() === null;
+  const inApp = !embedded && session.appUrl() === null;
   const pill = cx(
     "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 font-semibold transition-[transform,background-color] duration-150 ease-ui active:scale-[0.97]",
     solid ? "hover:bg-ink/5" : "bg-black/55 text-white",
@@ -248,7 +270,11 @@ function Account({
   const app = session.appUrl();
   if (name || app)
     return (
-      <a href={app ?? `${runtimeConfig().portalUrl}#/yo`} className={className}>
+      <a
+        href={app ?? `${runtimeConfig().portalUrl}#/yo`}
+        target={portalTarget}
+        className={className}
+      >
         {icon}
         <span className="max-w-24 truncate">{name ?? "Entrar"}</span>
       </a>

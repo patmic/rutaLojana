@@ -17,7 +17,7 @@ function Message({ title, text }: { title: string; text: string }) {
     <main className="mx-auto grid min-h-dvh max-w-md content-center justify-items-start gap-4 p-6">
       <h1 className="text-3xl font-bold">{title}</h1>
       <p className="text-lg text-muted">{text}</p>
-      <a className={buttonClass()} href={runtimeConfig().portalUrl}>
+      <a className={buttonClass()} href={runtimeConfig().portalUrl} target="_top">
         Ver todos los negocios
       </a>
     </main>

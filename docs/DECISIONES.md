@@ -5,6 +5,9 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | El mapa nunca se cierra: rutas, pedidos, premios y la página del negocio se abren en un panel a su lado. Solo la cuenta ocupa toda la pantalla | Micha |
+| 2026-12-28 | La página del negocio va en un marco (`iframe`) de la misma dirección: conserva su tema y sus módulos, y volver no recarga el mapa | Micha |
+| 2026-12-28 | Además de las rutas de la ciudad hay rutas por antojo y una propia. Se arman en el navegador y unen las paradas en línea directa, porque la base guarda cada negocio en una sola ruta | Micha |
 | 2026-12-28 | Los dos trabajan en `develop`. `main` recibe solo versiones estables, por pull request. Reemplaza a una rama por función | Micha |
 | 2026-12-28 | `rutaLojana` es la única carpeta de trabajo; el proyecto aparte de las webs se deja de usar | Micha |
 | 2026-12-27 | El ingreso del negocio se llama `admin` y tiene dos perfiles: Despachos (pedido, cocina y entrega) y Gerente (personaliza el negocio). Al superAdmin no se le valora el perfil | patmic |

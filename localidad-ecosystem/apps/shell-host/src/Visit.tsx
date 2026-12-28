@@ -50,18 +50,8 @@ export function Visit({ session }: { session: SiteSession }) {
           <PlaceInfo key={i} place={p} onDirections={() => session.demand("directions")} />
         ))}
       </div>
-      {(links.length > 0 || site.website_url) && (
+      {links.length > 0 && (
         <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-          {site.website_url && session.appUrl() === null && (
-            <a
-              href={site.website_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center font-semibold underline"
-            >
-              Su página web
-            </a>
-          )}
           {links.map(([key, url]) => (
             <a
               key={key}
