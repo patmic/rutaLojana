@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/mail"
@@ -57,8 +58,11 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/auth/demo", httpx.Handler(a.demoProfiles))
 	r.Method("POST", "/api/auth/demo", httpx.Handler(a.demoLogin))
 	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
-	r.Method("POST", "/api/auth/customer/code", httpx.Handler(a.sendCode))
-	r.Method("POST", "/api/auth/customer/verify", httpx.Handler(a.verifyCode))
+	r.Method("POST", "/api/auth/customer/register", httpx.Handler(a.registerCustomer))
+	r.Method("POST", "/api/auth/customer/recover", httpx.Handler(a.recoverCustomer))
+	r.Method("POST", "/api/auth/customer/link", httpx.Handler(a.readLink))
+	r.Method("POST", "/api/auth/customer/accept", httpx.Handler(a.acceptLink))
+	r.Method("POST", "/api/auth/customer/login", httpx.Handler(a.loginCustomer))
 	r.Method("POST", "/api/auth/customer/google", httpx.Handler(a.googleLogin))
 
 	r.Group(func(r chi.Router) {
@@ -441,10 +445,13 @@ func (a *API) changePassword(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func hashPassword(p string) (string, error) {
+// hashPassword es para las cuentas de administración y del equipo.
+func hashPassword(p string) (string, error) { return hashSecret(p, 10) }
+
+func hashSecret(p string, shortest int) (string, error) {
 	// bcrypt ignora lo que pase de 72 bytes, así que se rechaza en lugar de truncar.
-	if len(p) < 10 || len(p) > 72 {
-		return "", httpx.Invalid("La contraseña debe tener entre 10 y 72 caracteres.")
+	if len(p) < shortest || len(p) > 72 {
+		return "", httpx.Invalid(fmt.Sprintf("La contraseña debe tener entre %d y 72 caracteres.", shortest))
 	}
 	h, err := bcrypt.GenerateFromPassword([]byte(p), bcrypt.DefaultCost)
 	return string(h), err

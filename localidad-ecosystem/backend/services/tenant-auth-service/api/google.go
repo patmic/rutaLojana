@@ -147,8 +147,8 @@ func (a *API) googleConfig(w http.ResponseWriter, _ *http.Request) error {
 	return nil
 }
 
-// googleLogin inicia sesión con la cuenta de Google. Es la misma cuenta que la del
-// código: las une el correo. La primera vez pide el celular.
+// googleLogin inicia sesión con la cuenta de Google. Es la misma cuenta que la de la
+// contraseña: las une el correo. La primera vez pide el celular.
 func (a *API) googleLogin(w http.ResponseWriter, r *http.Request) error {
 	if a.google.ClientID == "" {
 		return httpx.NewError(http.StatusNotFound, "not_found", "El ingreso con Google está apagado.")
@@ -164,34 +164,19 @@ func (a *API) googleLogin(w http.ResponseWriter, r *http.Request) error {
 	g, err := a.google.verify(r.Context(), in.Credential)
 	if errors.Is(err, errGoogleKeys) {
 		slog.ErrorContext(r.Context(), "no se pudo comprobar el ingreso con Google", "error", err.Error())
-		return httpx.NewError(http.StatusBadGateway, "google_unavailable", "No pudimos comprobar tu cuenta con Google. Entra con un código a tu correo.")
+		return httpx.NewError(http.StatusBadGateway, "google_unavailable", "No pudimos comprobar tu cuenta con Google. Entra con tu correo y contraseña.")
 	}
 	email := strings.ToLower(strings.TrimSpace(g.Email))
 	if err != nil || !validEmail(email) {
 		return httpx.NewError(http.StatusUnauthorized, "invalid_google", "Tu ingreso con Google no es válido o ya venció. Intenta de nuevo.")
 	}
 	if !g.ownsEmail() {
-		return httpx.NewError(http.StatusConflict, "email_code_required", "Confirma este correo con un código para entrar.")
+		return httpx.NewError(http.StatusConflict, "password_required", "Google no administra este correo. Crea tu cuenta con una contraseña.")
 	}
 	if strings.TrimSpace(in.Name) == "" {
 		in.Name = g.Name
 	}
-	tenantID := r.Header.Get(httpx.TenantHeader)
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
-		if tenantID != "" {
-			if err := requireActive(ctx, tx, tenantID); err != nil {
-				return tokenResponse{}, err
-			}
-		}
-		c, err := findOrCreateCustomer(ctx, tx, email, in.Name, in.Phone)
-		if err != nil {
-			return tokenResponse{}, err
-		}
-		if tenantID != "" {
-			if _, err := visit(ctx, tx, tenantID, c.ID); err != nil {
-				return tokenResponse{}, err
-			}
-		}
-		return a.customerSession(c)
+		return a.enter(ctx, tx, r.Header.Get(httpx.TenantHeader), email, in.Name, in.Phone)
 	})
 }

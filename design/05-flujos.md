@@ -125,20 +125,32 @@ flowchart TD
   A[Quiere pedir, reservar o ver un cupón] --> B{¿Sesión abierta<br/>en este navegador?}
   B -- Sí --> Z[Continúa]
   B -- No --> G{¿Google o correo?}
-  G -- Google --> E
-  G -- Correo --> C[Escribe su correo]
-  C --> D[Recibe un código de 6 números]
-  D --> E{¿Primera vez<br/>en Ruta Lojana?}
-  E -- Sí --> F[Escribe nombre y celular;<br/>con Google, el nombre ya está]
-  E -- No --> Z
+  G -- Google --> P{¿Primera vez<br/>en Ruta Lojana?}
+  P -- Sí --> Q[Escribe su celular;<br/>el nombre ya está]
+  P -- No --> Z
+  Q --> Z
+  G -- Correo --> K{¿Tiene cuenta?}
+  K -- Sí --> L[Escribe correo y contraseña]
+  L --> Z
+  K -- No --> C[Crear cuenta:<br/>correo y contraseña]
+  C --> D[Recibe un correo<br/>para aceptar su cuenta]
+  D --> F[Abre el enlace; escribe<br/>nombre y celular, y acepta]
   F --> Z
 ```
 
-Google y el código abren la misma cuenta: las une el correo. Si Google no administra ese correo (no es de Gmail ni de
-una organización de Google), se confirma con el código. El botón no sale dentro de Instagram o Facebook, porque Google
-no deja entrar desde ahí.
+La aceptación es una sola vez; no hay códigos. El enlace vence en 24 horas y sirve una vez. Abrirlo no acepta nada
+hasta tocar el botón, porque algunos correos revisan los enlaces por su cuenta. Al aceptar, vuelve al negocio desde
+el que se registró, con su pedido guardado si usa el mismo navegador.
 
-La sesión queda abierta y se alarga sola con las visitas, una vez al día. Se pide otro código en un equipo nuevo, al
+**Olvidé mi contraseña** envía un enlace para elegir otra. También sirve a las cuentas creadas antes de que hubiera
+contraseñas. Si alguien se registra con un correo que ya tiene cuenta, la contraseña no cambia: llega ese mismo enlace
+al dueño del correo.
+
+Google y la contraseña abren la misma cuenta: las une el correo. Si Google no administra ese correo (no es de Gmail ni
+de una organización de Google), se crea la cuenta con una contraseña. El botón no sale dentro de Instagram o Facebook,
+porque Google no deja entrar desde ahí.
+
+La sesión queda abierta y se alarga sola con las visitas, una vez al día. La contraseña se pide en un equipo nuevo, al
 cerrar sesión o después de 365 días sin entrar (`CUSTOMER_SESSION_DAYS`).
 
 En la dirección única, la sesión sirve en el portal y en todos los negocios. Si cada pieza se abre en su

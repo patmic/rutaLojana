@@ -202,11 +202,28 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
         default: { $ref: "#/components/responses/Error" }
-  /api/auth/customer/code:
+  /api/auth/customer/register:
     post:
       tags: [Cuentas]
-      operationId: sendCustomerCode
-      summary: "Envía al correo el código de acceso del cliente"
+      operationId: registerCustomer
+      summary: "Envía al correo el enlace para aceptar la cuenta"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalTenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CustomerCredentials" } }
+      responses:
+        "202":
+          description: Aceptado
+          content: { application/json: { schema: { $ref: "#/components/schemas/LinkSent" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/recover:
+    post:
+      tags: [Cuentas]
+      operationId: recoverCustomer
+      summary: "Envía al correo el enlace para elegir otra contraseña"
       security: []
       parameters:
         - $ref: "#/components/parameters/OptionalTenantId"
@@ -217,20 +234,54 @@ paths:
       responses:
         "202":
           description: Aceptado
-          content: { application/json: { schema: { $ref: "#/components/schemas/CodeSent" } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/LinkSent" } } }
         default: { $ref: "#/components/responses/Error" }
-  /api/auth/customer/verify:
+  /api/auth/customer/link:
     post:
       tags: [Cuentas]
-      operationId: verifyCustomerCode
-      summary: "Comprueba el código; responde profile_required si la cuenta es nueva"
+      operationId: readCustomerLink
+      summary: "Qué falta para usar el enlace del correo, sin gastarlo"
       security: []
       parameters:
         - $ref: "#/components/parameters/OptionalTenantId"
       requestBody:
         required: true
         content:
-          application/json: { schema: { $ref: "#/components/schemas/VerifyCodeInput" } }
+          application/json: { schema: { $ref: "#/components/schemas/LinkInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/LinkInfo" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/accept:
+    post:
+      tags: [Cuentas]
+      operationId: acceptCustomerLink
+      summary: "Acepta la cuenta o cambia la contraseña, y entra. El enlace sirve una vez"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalTenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/AcceptLinkInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/auth/customer/login:
+    post:
+      tags: [Cuentas]
+      operationId: loginCustomer
+      summary: "Entra con correo y contraseña; responde email_unconfirmed si falta aceptar la cuenta"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalTenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CustomerCredentials" } }
       responses:
         "200":
           description: Correcto
@@ -257,7 +308,7 @@ paths:
     post:
       tags: [Cuentas]
       operationId: refreshCustomer
-      summary: "Renueva la sesión del cliente sin pedir otro código"
+      summary: "Renueva la sesión del cliente sin pedir la contraseña"
       security: [{ bearer: [] }]
       responses:
         "200":
@@ -2018,17 +2069,36 @@ components:
       required: [email]
       properties:
         email: { type: string }
-    CodeSent:
+    CustomerCredentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    LinkSent:
       type: object
       required: [resend_after]
       properties:
         resend_after: { type: integer }
-    VerifyCodeInput:
+    LinkInput:
       type: object
-      required: [email, code]
+      required: [token]
+      properties:
+        token: { type: string }
+    LinkInfo:
+      type: object
+      required: [email, tenant_id, needs_password, needs_profile]
       properties:
         email: { type: string }
-        code: { type: string }
+        tenant_id: { type: [string, "null"] }
+        needs_password: { type: boolean }
+        needs_profile: { type: boolean }
+    AcceptLinkInput:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
+        password: { type: string }
         name: { type: string }
         phone: { type: string }
     GoogleSettings:

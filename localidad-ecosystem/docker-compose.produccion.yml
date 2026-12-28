@@ -45,7 +45,7 @@ services:
     <<: *private
     environment:
       <<: *env
-      SMTP_ADDR: ${SMTP_ADDR:?Falta el servidor de correo que envía los códigos}
+      SMTP_ADDR: ${SMTP_ADDR:?Falta el servidor de correo que envía los enlaces de las cuentas}
       SMTP_FROM: ${SMTP_FROM:?Falta el remitente de los correos}
   catalog-service:
     <<: *private

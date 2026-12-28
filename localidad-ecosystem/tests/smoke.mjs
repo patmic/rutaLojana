@@ -62,25 +62,31 @@ const until = async (check, what) => {
 const login = (email, password) =>
   ok("POST", "/api/auth/login", { body: { email, password } }).then((s) => s.access_token);
 
+const PASSWORD = `clave-${run}`;
+
+/** Enlace del correo más reciente que recibió esa persona. */
+async function mailedToken(email, subject) {
+  const query = encodeURIComponent(`to:${email} subject:"${subject}"`);
+  const id = await until(async () => {
+    const found = await fetch(`${MAIL}/api/v1/search?query=${query}`);
+    return (await found.json()).messages?.[0]?.ID;
+  }, `llegó el correo: ${subject}`);
+  const text = (await (await fetch(`${MAIL}/api/v1/message/${id}`)).json()).Text;
+  return text.match(/#\/aceptar\/([\w-]+)/)[1];
+}
+
+/** Se registra con correo y contraseña y acepta la cuenta desde el correo. */
 async function customer(tenant, email) {
-  await ok("POST", "/api/auth/customer/code", { tenant, body: { email } }, 202);
-  let code;
-  for (let i = 0; i < 20 && !code; i++) {
-    const found = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
-    code = (await found.json()).messages?.[0]?.Subject.match(/^\d{6}/)?.[0];
-    if (!code) await sleep(150);
-  }
-  assert.ok(code, "llegó el correo con el código");
-  const bad = code === "000000" ? "111111" : "000000";
-  await denied(401, "POST", "/api/auth/customer/verify", { tenant, body: { email, code: bad } });
-  const incomplete = await call("POST", "/api/auth/customer/verify", {
-    tenant,
-    body: { email, code },
+  await ok(
+    "POST",
+    "/api/auth/customer/register",
+    { tenant, body: { email, password: PASSWORD } },
+    202,
+  );
+  const token = await mailedToken(email, "Acepta tu cuenta");
+  const session = await ok("POST", "/api/auth/customer/accept", {
+    body: { token, name: "Cliente Prueba", phone: "+593990001234" },
   });
-  assert.equal(incomplete.data.code, "profile_required");
-  const body = { email, code, name: "Cliente Prueba", phone: "+593990001234" };
-  const session = await ok("POST", "/api/auth/customer/verify", { tenant, body });
-  await denied(401, "POST", "/api/auth/customer/verify", { tenant, body });
   return session.access_token;
 }
 
@@ -169,7 +175,8 @@ step("traza, CORS y encabezados del gateway", async () => {
   for (const [path, method] of [
     ["/api/auth/visitor", "POST"],
     ["/api/auth/login", "POST"],
-    ["/api/auth/customer/code", "POST"],
+    ["/api/auth/customer/register", "POST"],
+    ["/api/auth/customer/login", "POST"],
     ["/api/auth/customer/google", "POST"],
     ["/api/telemetry", "POST"],
     ["/api/catalog/menu", "GET"],
@@ -294,7 +301,42 @@ step("promociones con vigencia", async () => {
   await ok("DELETE", `/api/promos/${p.promotion_id}`, auth, 204);
 });
 
-step("cliente: código por correo y cuenta única", async () => {
+step("cliente: contraseña y aceptación por correo", async () => {
+  const email = `clave-${run}@prueba.test`;
+  const auth = (path, body, status = 200) =>
+    ok("POST", `/api/auth/customer/${path}`, { tenant: T, body }, status);
+  const code = async (path, body) =>
+    (await call("POST", `/api/auth/customer/${path}`, { tenant: T, body })).data.code;
+  await auth("register", { email, password: "corta" }, 422);
+  await auth("register", { email, password: PASSWORD }, 202);
+  assert.equal(await code("register", { email, password: PASSWORD }), "link_recently_sent");
+  assert.equal(await code("login", { email, password: PASSWORD }), "email_unconfirmed");
+  assert.equal(await code("login", { email, password: "otra-clave" }), "invalid_credentials");
+  const token = await mailedToken(email, "Acepta tu cuenta");
+  assert.equal(await code("link", { token: "no-existe" }), "invalid_link");
+  const info = await auth("link", { token });
+  assert.deepEqual(info, { email, tenant_id: T, needs_password: false, needs_profile: true });
+  assert.equal(await code("accept", { token }), "profile_required");
+  await auth("accept", { token, name: "Cliente Prueba", phone: "+593990001234" });
+  assert.equal(await code("accept", { token }), "invalid_link", "el enlace sirve una vez");
+  assert.equal(
+    (await auth("login", { email: email.toUpperCase(), password: PASSWORD })).role,
+    "customer",
+  );
+
+  // Registrarse con un correo que ya tiene cuenta no le cambia la contraseña.
+  await auth("register", { email, password: "de-un-extraño" }, 202);
+  assert.equal(await code("login", { email, password: "de-un-extraño" }), "invalid_credentials");
+  const reset = await mailedToken(email, "Elige tu contraseña");
+  assert.ok((await auth("link", { token: reset })).needs_password);
+  await auth("accept", { token: reset }, 422);
+  await auth("accept", { token: reset, password: `nueva-${run}` });
+  assert.equal(await code("login", { email, password: PASSWORD }), "invalid_credentials");
+  const again = await auth("login", { email, password: `nueva-${run}` });
+  await ok("DELETE", "/api/auth/customer/me", { token: again.access_token }, 204);
+});
+
+step("cliente: cuenta única", async () => {
   s.email = `cliente-${run}@prueba.test`;
   s.customer = await customer(T, s.email);
   const mine = await ok("GET", `/api/tenants/${T}/customers`, { token: s.tamal });

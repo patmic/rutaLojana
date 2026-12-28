@@ -17,7 +17,7 @@ privada de Docker.
 | Servidor Linux | 2 núcleos, 4 GB de memoria y 20 GB de disco. Compilar pide más que atender |
 | Docker | Con Compose 2.24 o posterior: `docker compose version` |
 | Un dominio | Un registro DNS tipo A, por ejemplo `app`, hacia la dirección del servidor |
-| Un correo que envíe | Los clientes entran con un código. Con Gmail: verificación en dos pasos y una contraseña de aplicación |
+| Un correo que envíe | Los clientes aceptan su cuenta y recuperan su contraseña desde un correo. Con Gmail: verificación en dos pasos y una contraseña de aplicación |
 
 ## Primera vez
 
@@ -27,7 +27,7 @@ bash herramientas/desplegar.sh            # el servidor ya tiene nginx o Caddy
 bash herramientas/desplegar.sh --https    # no tiene: Caddy usa los puertos 80 y 443
 ```
 
-Pregunta el dominio, el correo y la contraseña del superAdmin, y la cuenta que envía los códigos. Crea las demás
+Pregunta el dominio, el correo y la contraseña del superAdmin, y la cuenta que envía los correos. Crea las demás
 claves al azar en `localidad-ecosystem/.env`, que solo lee quien lo corrió. No muestra ninguna. Para guardarlas
 fuera del repositorio: `RUTA_ENV=/ruta/al/archivo`, siempre la misma al actualizar y al respaldar.
 
@@ -75,13 +75,13 @@ Compila, aplica las migraciones nuevas y reemplaza los contenedores. Los datos q
 Para cambiar las cuentas o la dirección:
 
 ```sh
-bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo que envía los códigos
+bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo de la plataforma
 bash herramientas/desplegar.sh --dominio app.ejemplo.com  # antes, crea su registro DNS y su sitio en el proxy
 ```
 
 ## Entrar con Google
 
-Sin configurar, el botón no aparece y los clientes entran con el código. Para activarlo, una sola vez, con la cuenta
+Sin configurar, el botón no aparece y los clientes entran con correo y contraseña. Para activarlo, una sola vez, con la cuenta
 de Google de la plataforma en [console.cloud.google.com](https://console.cloud.google.com):
 
 1. Crea un proyecto y abre **Google Auth Platform**. Completa la marca: nombre "Ruta Lojana", correo de contacto,
@@ -143,9 +143,9 @@ El script ya las escribe. Quien tenga un `.env` anterior debe agregar las dos pr
 | Variable | Para qué | Si falta |
 | --- | --- | --- |
 | `DB_PASSWORD_LOYALTY`, `DB_PASSWORD_MEDIA` | Claves de los servicios de premios y de archivos | No arranca |
-| `APP_URL`, `APP_HOST` | Dirección y dominio de la app | Obligatorias en producción |
-| `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Quién envía los códigos | En desarrollo, el buzón de pruebas |
-| `GOOGLE_CLIENT_ID` | Botón "Continuar con Google" | No aparece; se entra con el código |
+| `APP_URL`, `APP_HOST` | Dirección y dominio de la app. Los enlaces de los correos usan `APP_URL` | Obligatorias en producción |
+| `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Quién envía los correos de las cuentas | En desarrollo, el buzón de pruebas |
+| `GOOGLE_CLIENT_ID` | Botón "Continuar con Google" | No aparece; se entra con correo y contraseña |
 | `ACME_EMAIL` | Avisos sobre los certificados, con `--https` | Sin avisos |
 | `TRUSTED_PROXIES` | Redes de los proxies propios, para contar bien a cada persona | Redes privadas de Docker |
 | `MEDIA_QUOTA_MB` | Espacio para archivos de cada negocio | 500 |
@@ -158,7 +158,7 @@ El script ya las escribe. Quien tenga un `.env` anterior debe agregar las dos pr
 
 | Síntoma | Revisa |
 | --- | --- |
-| No llega el código al correo | `docker logs` de `tenant-auth-service`. Gmail rechaza la contraseña normal: pide la de aplicación |
+| No llega el correo para aceptar la cuenta | `docker logs` de `tenant-auth-service`. Gmail rechaza la contraseña normal: pide la de aplicación |
 | No aparece el botón de Google | Falta `GOOGLE_CLIENT_ID`, o la página se abrió dentro de Instagram o Facebook, donde Google no deja entrar |
 | Google dice que el origen no está permitido | La dirección de la app no está en los orígenes autorizados del cliente |
 | "Demasiadas peticiones" a todos a la vez | El proxy no envía `X-Forwarded-For` |

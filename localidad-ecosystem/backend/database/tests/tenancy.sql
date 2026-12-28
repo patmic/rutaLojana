@@ -15,10 +15,10 @@ BEGIN
       ('uno@rls.test', 'Uno', '+593990000201'), ('dos@rls.test', 'Dos', '+593990000202') RETURNING customer_id, email)
   INSERT INTO tenancy.tenant_customers (tenant_id, customer_id)
     SELECT CASE email WHEN 'uno@rls.test' THEN 'tamal-lojano' ELSE 'el-fogon' END, customer_id FROM c;
-  INSERT INTO tenancy.login_codes (email, code_hash, expires_at) VALUES ('uno@rls.test', 'x', now());
+  INSERT INTO tenancy.customer_links (token_hash, email, tenant_id, expires_at) VALUES ('x', 'uno@rls.test', 'tamal-lojano', now());
   PERFORM set_config('app.role', '', true);
   ASSERT (SELECT array_agg(name) FROM tenancy.customers WHERE email IN ('uno@rls.test', 'dos@rls.test')) = ARRAY['Uno'], 'solo debe ver a sus clientes';
-  ASSERT (SELECT count(*) FROM tenancy.login_codes) = 0, 'un negocio no debe ver códigos';
+  ASSERT (SELECT count(*) FROM tenancy.customer_links) = 0, 'un negocio no debe ver enlaces de acceso';
 
   -- El administrador de un negocio no crea negocios ni cambia el estado del suyo.
   BEGIN

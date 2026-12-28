@@ -7,7 +7,7 @@
 #
 # Para cambiar algo de una instalación que ya existe:
 #
-#   bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo que envía los códigos
+#   bash herramientas/desplegar.sh --cuentas                  # superAdmin y correo de la plataforma
 #   bash herramientas/desplegar.sh --dominio app.ejemplo.com  # dirección de la app
 #   bash herramientas/desplegar.sh --google ID                # botón "Continuar con Google"
 #
@@ -63,7 +63,7 @@ ask_accounts() {
     [[ "$SUPERADMIN_PASSWORD" == "$again" ]] || { echo "No coinciden."; exit 1; }
   fi
   (( ${#SUPERADMIN_PASSWORD} >= 12 )) || { echo "La contraseña necesita al menos 12 caracteres."; exit 1; }
-  echo "Los clientes entran con un código que llega a su correo. ¿Quién lo envía?"
+  echo "Los clientes aceptan su cuenta desde un correo. ¿Quién lo envía?"
   echo "Con Gmail hace falta una contraseña de aplicación, no la de siempre."
   ask SMTP_ADDR "Servidor de correo y puerto" "smtp.gmail.com:587"
   ask SMTP_USER "Usuario del correo"

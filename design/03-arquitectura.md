@@ -32,7 +32,7 @@ flowchart TB
   media --> db
   obs --> db
   media --> files[(Fotos, 3D y 360)]
-  auth -- códigos --> mail[Correo SMTP]
+  auth -- enlaces de acceso --> mail[Correo SMTP]
   auth -- comprueba el ingreso --> google[Google]
 ```
 

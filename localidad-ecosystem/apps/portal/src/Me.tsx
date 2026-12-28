@@ -16,7 +16,7 @@ export function Me({ account }: { account: Account }) {
         <Card className="grid gap-4">
           <p>
             Con una sola cuenta pides, reservas y juntas premios en todos los negocios. Entra con
-            Google o con tu correo.
+            Google o con tu correo y contraseña.
           </p>
           <Button onClick={() => void account.requireCustomer("Entra o crea tu cuenta.")}>
             Entrar

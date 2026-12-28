@@ -2,15 +2,9 @@ package api
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
-	"math/big"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,76 +19,6 @@ import (
 	"localidad/backend/shared/httpx"
 	"localidad/backend/shared/logging"
 )
-
-const (
-	codeTTL     = 10 * time.Minute
-	codeResend  = 45 * time.Second
-	maxAttempts = 5
-)
-
-// El hash lleva el secreto del servidor: con solo la base de datos no se puede
-// probar el millón de códigos posibles.
-func hashCode(email, code string) string {
-	mac := hmac.New(sha256.New, []byte(config.Must("JWT_SECRET")))
-	mac.Write([]byte(email + "|" + code))
-	return hex.EncodeToString(mac.Sum(nil))
-}
-
-// sendCode responde igual exista o no la cuenta, para no revelar quién es cliente.
-func (a *API) sendCode(w http.ResponseWriter, r *http.Request) error {
-	var in struct {
-		Email string `json:"email"`
-	}
-	if err := httpx.Decode(r, &in); err != nil {
-		return err
-	}
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if !validEmail(email) {
-		return httpx.Invalid("El correo no es válido.")
-	}
-	// Sin negocio, la persona entra desde el portal.
-	tenantID := r.Header.Get(httpx.TenantHeader)
-	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
-	if err != nil {
-		return err
-	}
-	code := fmt.Sprintf("%06d", n)
-	business := "Ruta Lojana"
-	err = a.db.Tx(r.Context(), asSuper, func(tx pgx.Tx) error {
-		if tenantID != "" {
-			if err := requireActive(r.Context(), tx, tenantID); err != nil {
-				return err
-			}
-			if err := tx.QueryRow(r.Context(), `SELECT display_name FROM tenancy.tenants WHERE tenant_id = $1`, tenantID).Scan(&business); err != nil {
-				return err
-			}
-		}
-		tag, err := tx.Exec(r.Context(), `INSERT INTO tenancy.login_codes (email, code_hash, expires_at)
-			VALUES ($1, $2, now() + make_interval(secs => $3))
-			ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0, sent_at = now()
-			WHERE login_codes.sent_at < now() - make_interval(secs => $4)`,
-			email, hashCode(email, code), codeTTL.Seconds(), codeResend.Seconds())
-		if err == nil && tag.RowsAffected() == 0 {
-			return httpx.NewError(http.StatusTooManyRequests, "code_recently_sent", "Ya te enviamos un código. Espera un momento antes de pedir otro.")
-		}
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	if err := a.mailer.Send(email, code+" es tu código de Ruta Lojana",
-		"Hola:\n\nTu código para entrar a "+business+" es "+code+".\nVence en 10 minutos.\n\nSi no lo pediste, ignora este correo.\n\nRuta Lojana\n"); err != nil {
-		slog.ErrorContext(r.Context(), "no se pudo enviar el correo", "error", err.Error())
-		// Sin correo no hay código que esperar: se permite reintentar enseguida.
-		_ = a.db.Tx(r.Context(), asSuper, func(tx pgx.Tx) error {
-			_, err := tx.Exec(r.Context(), `DELETE FROM tenancy.login_codes WHERE email = $1`, email)
-			return err
-		})
-		return httpx.NewError(http.StatusBadGateway, "mail_failed", "No pudimos enviar el correo. Intenta de nuevo.")
-	}
-	httpx.JSON(w, http.StatusAccepted, map[string]int{"resend_after": int(codeResend.Seconds())})
-	return nil
-}
 
 type customer struct {
 	ID        string    `json:"customer_id" db:"customer_id"`
@@ -145,64 +69,23 @@ func findOrCreateCustomer(ctx context.Context, tx pgx.Tx, email, name, phone str
 		RETURNING `+accountCols, email, name, phone)
 }
 
-// verifyCode inicia sesión. Si el correo es nuevo, pide nombre y celular sin
-// gastar el código y crea la cuenta en la segunda llamada.
-func (a *API) verifyCode(w http.ResponseWriter, r *http.Request) error {
-	var in struct {
-		Email string `json:"email"`
-		Code  string `json:"code"`
-		Name  string `json:"name"`
-		Phone string `json:"phone"`
+// enter abre la cuenta de un correo ya comprobado y anota la visita al negocio.
+func (a *API) enter(ctx context.Context, tx pgx.Tx, tenantID, email, name, phone string) (tokenResponse, error) {
+	if tenantID != "" {
+		if err := requireActive(ctx, tx, tenantID); err != nil {
+			return tokenResponse{}, err
+		}
 	}
-	if err := httpx.Decode(r, &in); err != nil {
-		return err
-	}
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	tenantID := r.Header.Get(httpx.TenantHeader)
-	wrong := httpx.NewError(http.StatusUnauthorized, "invalid_code", "El código no es correcto o ya venció.")
-
-	// El intento se cuenta en su propia transacción: si lo que sigue falla, no se
-	// deshace, y nadie puede probar códigos sin límite.
-	var hash string
-	err := a.db.Tx(r.Context(), asSuper, func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `UPDATE tenancy.login_codes SET attempts = attempts + 1
-			WHERE email = $1 AND expires_at > now() AND attempts < $2 RETURNING code_hash`, email, maxAttempts).Scan(&hash)
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return wrong
-	}
+	c, err := findOrCreateCustomer(ctx, tx, email, name, phone)
 	if err != nil {
-		return err
+		return tokenResponse{}, err
 	}
-	if !hmac.Equal([]byte(hash), []byte(hashCode(email, strings.TrimSpace(in.Code)))) {
-		return wrong
-	}
-
-	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
-		if tenantID != "" {
-			if err := requireActive(ctx, tx, tenantID); err != nil {
-				return tokenResponse{}, err
-			}
-		}
-		c, err := findOrCreateCustomer(ctx, tx, email, in.Name, in.Phone)
-		if err != nil {
+	if tenantID != "" {
+		if _, err := visit(ctx, tx, tenantID, c.ID); err != nil {
 			return tokenResponse{}, err
 		}
-		// El código se usa una sola vez, incluso con dos peticiones simultáneas.
-		tag, err := tx.Exec(ctx, `DELETE FROM tenancy.login_codes WHERE email = $1 AND code_hash = $2`, email, hash)
-		if err != nil {
-			return tokenResponse{}, err
-		}
-		if tag.RowsAffected() == 0 {
-			return tokenResponse{}, wrong
-		}
-		if tenantID != "" {
-			if _, err := visit(ctx, tx, tenantID, c.ID); err != nil {
-				return tokenResponse{}, err
-			}
-		}
-		return a.customerSession(c)
-	})
+	}
+	return a.customerSession(c)
 }
 
 type visitInfo struct {
@@ -281,7 +164,8 @@ func (a *API) deleteAccount(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	err := a.db.Tx(r.Context(), asSuper, func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `DELETE FROM tenancy.customers WHERE customer_id = $1`, id)
+		_, err := tx.Exec(r.Context(), `WITH gone AS (DELETE FROM tenancy.customers WHERE customer_id = $1 RETURNING lower(email) AS email)
+			DELETE FROM tenancy.customer_links USING gone WHERE customer_links.email = gone.email`, id)
 		return err
 	})
 	if err != nil {

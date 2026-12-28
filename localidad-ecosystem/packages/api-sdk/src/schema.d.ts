@@ -209,7 +209,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/auth/customer/code": {
+  "/api/auth/customer/register": {
     parameters: {
       query?: never;
       header?: never;
@@ -218,15 +218,15 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Envía al correo el código de acceso del cliente */
-    post: operations["sendCustomerCode"];
+    /** Envía al correo el enlace para aceptar la cuenta */
+    post: operations["registerCustomer"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/api/auth/customer/verify": {
+  "/api/auth/customer/recover": {
     parameters: {
       query?: never;
       header?: never;
@@ -235,8 +235,59 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Comprueba el código; responde profile_required si la cuenta es nueva */
-    post: operations["verifyCustomerCode"];
+    /** Envía al correo el enlace para elegir otra contraseña */
+    post: operations["recoverCustomer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Qué falta para usar el enlace del correo, sin gastarlo */
+    post: operations["readCustomerLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Acepta la cuenta o cambia la contraseña, y entra. El enlace sirve una vez */
+    post: operations["acceptCustomerLink"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/customer/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Entra con correo y contraseña; responde email_unconfirmed si falta aceptar la cuenta */
+    post: operations["loginCustomer"];
     delete?: never;
     options?: never;
     head?: never;
@@ -269,7 +320,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Renueva la sesión del cliente sin pedir otro código */
+    /** Renueva la sesión del cliente sin pedir la contraseña */
     post: operations["refreshCustomer"];
     delete?: never;
     options?: never;
@@ -1931,12 +1982,25 @@ export interface components {
     EmailInput: {
       email: string;
     };
-    CodeSent: {
+    CustomerCredentials: {
+      email: string;
+      password: string;
+    };
+    LinkSent: {
       resend_after: number;
     };
-    VerifyCodeInput: {
+    LinkInput: {
+      token: string;
+    };
+    LinkInfo: {
       email: string;
-      code: string;
+      tenant_id: string | null;
+      needs_password: boolean;
+      needs_profile: boolean;
+    };
+    AcceptLinkInput: {
+      token: string;
+      password?: string;
       name?: string;
       phone?: string;
     };
@@ -3171,7 +3235,34 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
-  sendCustomerCode: {
+  registerCustomer: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Tenant-ID"?: components["parameters"]["OptionalTenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerCredentials"];
+      };
+    };
+    responses: {
+      /** @description Aceptado */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LinkSent"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  recoverCustomer: {
     parameters: {
       query?: never;
       header?: {
@@ -3192,13 +3283,13 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CodeSent"];
+          "application/json": components["schemas"]["LinkSent"];
         };
       };
       default: components["responses"]["Error"];
     };
   };
-  verifyCustomerCode: {
+  readCustomerLink: {
     parameters: {
       query?: never;
       header?: {
@@ -3209,7 +3300,61 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["VerifyCodeInput"];
+        "application/json": components["schemas"]["LinkInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LinkInfo"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  acceptCustomerLink: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Tenant-ID"?: components["parameters"]["OptionalTenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcceptLinkInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  loginCustomer: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Tenant-ID"?: components["parameters"]["OptionalTenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerCredentials"];
       };
     };
     responses: {

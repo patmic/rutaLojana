@@ -23,7 +23,7 @@ El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso
 
 | Perfil | Dirección | Cómo entra |
 | --- | --- | --- |
-| Cliente | http://localhost:4100 | Con su correo y un código de 6 números que llega al buzón de prueba. Con `GOOGLE_CLIENT_ID` en `.env`, también con Google |
+| Cliente | http://localhost:4100 | Con su correo y contraseña. La primera vez toca **Crear cuenta** y la acepta desde el correo que llega al buzón de prueba, http://localhost:8025. Con `GOOGLE_CLIENT_ID` en `.env`, también con Google |
 | Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` y `despacho@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
 | Gerencia | http://localhost:4100/admin | Marca **Gerencia** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
 | superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |
@@ -59,7 +59,7 @@ Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despacho
 1. **Gerencia:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
 2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Con **Servirme aquí** se abre **¿Dónde te sientas?**: elige la mesa en la foto de 360 o en la lista. Hasta aquí no se pide cuenta.
 3. **Cliente:** toca **Enviar mi pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
-4. **Cliente:** copia el código del buzón de prueba. La primera vez se piden nombre y celular. Después la sesión queda abierta.
+4. **Cliente:** toca **Crear cuenta** y escribe correo y contraseña. Abre el correo en el buzón de prueba, toca el enlace, escribe nombre y celular, y **Aceptar y entrar**. Vuelve al negocio con su pedido guardado para enviarlo. Desde entonces entra solo con correo y contraseña.
 5. **Despachos:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.
 6. **Despachos:** toca **Empezar a preparar**, **Está listo** y, al darlo al cliente, **Entregado**. La pantalla **Cocina** muestra lo mismo en grande. El cliente ve cada paso al instante.
 7. **Despachos:** toca **Cobrar** y elige QR, efectivo o tarjeta. Con QR, la imagen y el total aparecen en el celular del cliente.
@@ -220,7 +220,7 @@ La web propia de cada negocio está en `webs/` y se enciende aparte. Los pasos e
 ## Antes de abrirlo al público
 
 - [ ] Publicar con `herramientas/desplegar.sh`: crea claves nuevas, apaga los datos y el acceso de demostración y deja abierta una sola dirección. Ver [DESPLIEGUE.md](../docs/DESPLIEGUE.md).
-- [ ] Conectar la cuenta de correo de Google. Hoy los códigos llegan solo al buzón de prueba.
+- [ ] Conectar la cuenta de correo de Google. Hoy los correos de aceptación llegan solo al buzón de prueba.
 - [ ] Programar los respaldos con `herramientas/respaldar.sh`.
 - [ ] Tener en cuenta que el mapa usa OpenFreeMap: es gratis y sin clave, pero no garantiza el servicio.
 

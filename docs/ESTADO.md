@@ -17,14 +17,15 @@ Nada abierto: todo está en `main`. El trabajo nuevo sale de ahí.
 | Poner el repositorio privado | patmic | GitHub lo muestra como privado; entonces entran los datos reales de las webs |
 | Probar la versión unida con la [guía](../design/02-guia-de-uso-y-pruebas.md) | patmic | Tiene comentarios o el visto bueno |
 | Conectar las webs con la app | Los dos | La web de un negocio usa los datos de la app y la abre para pedir |
-| Comprobar el correo que envía los códigos | Micha | Llega un código real desde el servidor |
+| Comprobar el correo que envía el servidor | Micha | Llega un correo real para aceptar una cuenta, y su enlace abre la app |
 | Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
 | Probar en celulares reales | Micha | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
 
 ## Hecho
 
-- **Cuenta única.** El cliente entra una vez y sirve en toda la ruta. Puede corregir sus datos o borrar su cuenta.
+- **Cuenta única.** El cliente entra con Google, o con correo y contraseña, y sirve en toda la ruta. Acepta su cuenta una
+  vez, desde un correo; no hay códigos para entrar. Puede corregir sus datos o borrar su cuenta.
 - **Rutas.** El mapa dibuja la ruta elegida, con sus paradas en orden, y la camina al pasar las fichas. Son datos:
   el superAdmin las cambia con `PUT /api/routes`, y un negocio suspendido sale solo de su ruta.
 - **Página del negocio.** Tres secciones iguales en todos: Carta, Reservar y Premios. La portada lleva directo a la
@@ -39,7 +40,7 @@ Nada abierto: todo está en `main`. El trabajo nuevo sale de ahí.
 - **Servidor.** Una sola dirección, despliegue en un comando y respaldos. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
   Hay una instalación de prueba en línea desde el 2026-12-27, con los 46 negocios de la bitácora como demostración:
   sus premios, niveles y mesas son de ejemplo. No aparece en buscadores. La cuenta del superAdmin ya existe; falta
-  comprobar que lleguen los códigos por correo. La dirección la tiene Micha.
+  comprobar que lleguen los correos para aceptar cuentas. La dirección la tiene Micha.
 - **Acceso rápido.** En desarrollo, el panel se abre con un toque por perfil.
 - **Ingreso `admin` por perfiles.** Despachos lleva el pedido de principio a fin; Gerencia personaliza el negocio. Al
   superAdmin no se le mira el perfil. La dirección es `/admin`, y `/panel` lleva ahí.
@@ -82,5 +83,6 @@ de aplicaciones.
 | Bitácora y perfil Gerencia: tipos, Go, `tests/smoke.mjs` 21 de 21, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-27 |
 | Monitoreo en `/admin`: tipos, `tests/smoke.mjs` 21 de 21, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Bajar todo con `down` y volver a subir: las 35 tablas del negocio comparadas antes y después | Iguales | PC de patmic, 2026-12-28 |
-| Correo real con el código | Sin hacer | |
+| Cuenta con contraseña y aceptación por correo: tipos, Go, `tests/smoke.mjs` 22 de 22, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
+| Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |

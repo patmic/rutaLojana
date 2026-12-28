@@ -48,6 +48,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-27 | Despachos lee el código de premios: quien cobra suma las estrellas y entrega el premio. La lista de clientes sigue sin ser suya | Micha |
 | 2026-12-27 | El cliente entra con Google o con el código al correo. Es la misma cuenta: las une el correo. El panel de los negocios sigue con contraseña | Micha |
 | 2026-12-27 | Al pedir para servirse en el local, la mesa se elige igual que en la reserva. Las reservadas no se ofrecen; las que están en uso sí, porque un grupo pide por separado | Micha |
+| 2026-12-28 | El cliente entra con correo y contraseña, sin códigos. Al crear la cuenta recibe un solo correo para aceptarla. Google sigue igual. Reemplaza al código por correo del 27 | patmic |
 
 ## Por decidir
 

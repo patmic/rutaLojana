@@ -28,7 +28,7 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 | Ingreso `admin` con perfiles Despachos y Gerencia, y equipo con puestos de despacho, salón y cocina | Implementado |
 | Cobros de la suscripción, puestos promocionados y demanda para el superAdmin | Implementado |
 | Acceso rápido por perfil, solo en modo demostración | Implementado |
-| La sesión del cliente queda abierta; otro código solo en un equipo nuevo o al cerrar sesión | Implementado |
+| La sesión del cliente queda abierta; la contraseña se pide solo en un equipo nuevo o al cerrar sesión | Implementado |
 | Negocio suspendido o de baja: gerencia en solo lectura | Implementado |
 | Bitácora de pedidos atendidos, para Despachos y Gerencia | Implementado |
 | Despliegue en un servidor y respaldos con un comando | Implementado |
@@ -74,7 +74,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | Pedidos            | El cliente arma el pedido, el negocio lo confirma y se paga en el local con QR.                         | Pedido   |
 | QR de cobro        | Cada administrador sube el QR de su negocio.                                                            | Pedido   |
 | Cuenta del cliente | Con correo y celular (para WhatsApp). Se pide para compras, servicios o promociones.                    | Pedido   |
-| Acceso del cliente | Google o un código enviado al correo, sin contraseña. La sesión queda abierta en el equipo.               | Aceptado |
+| Acceso del cliente | Google, o correo y contraseña. La cuenta se acepta una vez desde un correo. La sesión queda abierta en el equipo.               | Aceptado |
 | Cuenta única       | Una sola cuenta para toda Ruta Lojana. Cada negocio ve solo a sus propios clientes y puede bloquearlos. | Pedido   |
 | Visitantes         | Token anónimo de corta duración, limitado a ese negocio.                                                | Aceptado |
 | Móvil primero      | Todo responsive, incluidos los paneles de administración.                                               | Pedido   |
@@ -176,7 +176,7 @@ El contrato OpenAPI describe las APIs, y de él salen los tipos del `api-sdk` (a
 
 | Grupo               | Operaciones esperadas                                                            | Quién                                        |
 | ------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
-| Negocios y acceso   | Alta, suspensión, baja, plantilla, módulos, inicio de sesión y código por correo | superAdmin, administradores y clientes       |
+| Negocios y acceso   | Alta, suspensión, baja, plantilla, módulos, inicio de sesión y aceptación por correo | superAdmin, administradores y clientes       |
 | Carta y promociones | Consultar y administrar                                                          | Visitantes consultan, administradores editan |
 | Reservas y pedidos  | Crear, confirmar, cambiar estado y cobrar                                        | Clientes crean, administradores gestionan    |
 | Telemetría          | Recibir eventos y emitir el flujo en vivo (SSE)                                  | Aplicaciones envían, superAdmin consulta     |
@@ -238,10 +238,10 @@ Respondidas por patmic el 26-12-2026. La lista completa y al día está en [DECI
 | Tema                         | Decisión                                                                                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Visitantes                   | La carta y las promociones se ven sin iniciar sesión.                                                                                                              |
-| Cuenta del cliente           | Una sola para toda Ruta Lojana. Cada negocio puede bloquear a un cliente. La sesión queda abierta; se pide otro código solo en un equipo nuevo o al cerrar sesión. |
+| Cuenta del cliente           | Una sola para toda Ruta Lojana. Cada negocio puede bloquear a un cliente. La sesión queda abierta; la contraseña se pide solo en un equipo nuevo o al cerrar sesión. |
 | Cobro                        | El negocio activa el cobro, aparece el QR y el negocio marca el pago a mano.                                                                                       |
 | Negocio suspendido o de baja | No atiende al público, su administrador solo consulta y los datos se conservan.                                                                                    |
-| Correo                       | Una cuenta de Google creada para la plataforma enviará los códigos.                                                                                                |
+| Correo                       | Una cuenta de Google creada para la plataforma enviará los correos para aceptar cuentas y cambiar contraseñas.                                                                                                |
 | WhatsApp Business            | Se activará conforme avance el producto.                                                                                                                           |
 | Mapa                         | Un proveedor sin costo.                                                                                                                                            |
 | Alojamiento y dominios       | Dominios de Ruta Lojana, sobre infraestructura de Google.                                                                                                          |

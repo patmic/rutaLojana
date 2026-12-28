@@ -4,12 +4,13 @@ import { SignInSheet, useSession, type Account } from "@localidad/site-kit";
 import type { Telemetry } from "@localidad/telemetry-sdk";
 import { Gift, MapPinned, ReceiptText, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
+import { Accept } from "./Accept";
 import { Activity } from "./Activity";
 import { Explore } from "./Explore";
 import { Me } from "./Me";
 import { Privacy } from "./Privacy";
 import { Rewards } from "./Rewards";
-import { usePage, type Page } from "./route";
+import { usePage, useParam, type Page } from "./route";
 
 const tabs: { key: Page; label: string; icon: LucideIcon }[] = [
   { key: "mapa", label: "Rutas", icon: MapPinned },
@@ -21,6 +22,7 @@ const tabs: { key: Page; label: string; icon: LucideIcon }[] = [
 export function App({ account, telemetry }: { account: Account; telemetry: Telemetry }) {
   useSession(account);
   const page = usePage();
+  const param = useParam();
   const api = useMemo(
     () =>
       new ApiClient({
@@ -57,6 +59,9 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
             {page === "premios" && <Rewards account={account} sites={sites.data ?? []} />}
             {page === "yo" && <Me account={account} />}
             {page === "privacidad" && <Privacy />}
+            {page === "aceptar" && (
+              <Accept key={param} account={account} token={param} sites={sites.data ?? []} />
+            )}
           </main>
         </div>
       )}
@@ -85,7 +90,7 @@ export function Brand({ className }: { className?: string }) {
 }
 
 function Tabs({ current }: { current: Page }) {
-  const active = current === "privacidad" ? "yo" : current;
+  const active = current === "privacidad" || current === "aceptar" ? "yo" : current;
   return (
     <nav aria-label="Principal" className="flex lg:gap-1">
       {tabs.map(({ key, label, icon: Icon }) => (

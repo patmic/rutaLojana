@@ -37,7 +37,7 @@ En `/admin` se elige **Despachos** o **Gerencia**.
 | Rol | Entrada | Duración de la sesión |
 | --- | --- | --- |
 | Visitante | Token anónimo automático, para un solo negocio | Corta, se renueva sola |
-| Cliente | Google o un código enviado a su correo | 365 días, se alarga con las visitas |
+| Cliente | Google, o correo y contraseña; acepta su cuenta una vez desde un correo | 365 días, se alarga con las visitas |
 | Equipo, gerencia y superAdmin | Correo y contraseña en `/admin` | 60 minutos (`JWT_TTL_MINUTES`); se renueva mientras el panel está abierto |
 
 ## Casos especiales

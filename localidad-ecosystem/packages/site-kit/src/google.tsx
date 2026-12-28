@@ -54,7 +54,7 @@ function load(clientId: string) {
 
 /**
  * Botón oficial de Google y el separador con el correo. Si está apagado o no
- * carga, no se ve nada y queda el código.
+ * carga, no se ve nada y quedan correo y contraseña.
  */
 export function GoogleButton({
   getClientId,

@@ -30,7 +30,7 @@ export class Account extends Store {
   constructor(
     readonly telemetry: Telemetry,
     private readonly app: string,
-    /** Negocio desde el que se entra, para nombrarlo en el correo del código. */
+    /** Negocio desde el que se entra, para nombrarlo en el correo y volver a él. */
     private readonly from?: string,
   ) {
     super();
@@ -39,7 +39,10 @@ export class Account extends Store {
     addEventListener("storage", (e) => {
       if (e.key !== KEY && e.key !== null) return;
       this.customer = this.stored();
-      this.emit();
+      // Aceptó su cuenta en la pestaña del correo. Se cierra la hoja sin continuar:
+      // si no, el mismo pedido podría salir de las dos pestañas.
+      if (this.customer && this.signInReason !== null) this.finishSignIn(false);
+      else this.emit();
     });
   }
 
@@ -108,12 +111,27 @@ export class Account extends Store {
     this.finishSignIn(false);
   }
 
-  sendCode(email: string) {
-    return this.publicClient().post("/api/auth/customer/code", { email });
+  /** Envía el correo de aceptación. La cuenta se crea al abrir su enlace. */
+  register(input: { email: string; password: string }) {
+    return this.publicClient().post("/api/auth/customer/register", input);
   }
 
-  async verifyCode(input: { email: string; code: string; name?: string; phone?: string }) {
-    this.customer = save(await this.publicClient().post("/api/auth/customer/verify", input));
+  /** Envía un enlace para elegir otra contraseña. */
+  recover(email: string) {
+    return this.publicClient().post("/api/auth/customer/recover", { email });
+  }
+
+  async signIn(input: { email: string; password: string }) {
+    this.customer = save(await this.publicClient().post("/api/auth/customer/login", input));
+    this.finishSignIn(true);
+  }
+
+  readLink(token: string) {
+    return this.publicClient().post("/api/auth/customer/link", { token });
+  }
+
+  async acceptLink(input: { token: string; password?: string; name?: string; phone?: string }) {
+    this.customer = save(await this.publicClient().post("/api/auth/customer/accept", input));
     this.finishSignIn(true);
   }
 

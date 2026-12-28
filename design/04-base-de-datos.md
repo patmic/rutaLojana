@@ -78,8 +78,9 @@ erDiagram
   }
 ```
 
-`login_codes` guarda los códigos de acceso cifrados con un hash; vencen en 10 minutos y admiten 5
-intentos.
+`customers` guarda la contraseña cifrada con bcrypt; queda vacía si la persona entra con Google. `customer_links`
+guarda el hash de los enlaces enviados por correo para aceptar una cuenta o elegir otra contraseña; vencen en 24 horas
+y se borran al usarse.
 
 ## Datos de cada módulo
 

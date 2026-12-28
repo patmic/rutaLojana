@@ -70,8 +70,9 @@ func (g *Gateway) Routes(r chi.Router) {
 	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/demo", tenantAuth)
 	r.With(login).Handle("/api/auth/password", tenantAuth)
 	r.Handle("/api/auth/refresh", tenantAuth)
-	// Más holgado: los clientes de un local comparten la IP de su wifi, y cada
-	// código ya admite solo cinco intentos.
+	r.With(g.limit(g.cfg.LoginPerMinute)).Handle("/api/auth/customer/login", tenantAuth)
+	// Más holgado: los clientes de un local comparten la IP de su wifi, y aquí no
+	// se prueban contraseñas.
 	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/customer/*", tenantAuth)
 	r.With(g.telemetryTenant).Handle("/api/telemetry", observability)
 	r.With(g.telemetryTenant).Handle("/api/demand", observability)
