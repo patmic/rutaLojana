@@ -12,8 +12,9 @@ El trabajo de los dos va en `develop`. `main` queda para las versiones estables.
 
 La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo privado quedó en su PC, en `privado/`.
 
-**Ruta de café (patmic):** están listos la migración 020 y `herramientas/rutaCafe.ps1`, probados con datos de prueba.
-Faltan las cafeterías reales: el script no cambia nada mientras su lista esté vacía. Se cambió `backend/`.
+**Ruta de café (patmic):** están listos la migración 020 y `herramientas/rutaCafe.ps1`, cargados en la PC de patmic:
+17 paradas, con ubicaciones y horarios de KmCero. Ocho cafeterías de la app siguen sin ubicación confirmada.
+Las pendientes están anotadas en el script. Se cambió `backend/`.
 
 ## Siguiente
 
