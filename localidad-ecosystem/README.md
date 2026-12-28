@@ -25,7 +25,7 @@ docker compose --profile all up --build -d --wait
 ```
 
 **Todo junto, como en producción: http://localhost:4100.** El portal está en `/`, cada negocio en
-`/n/tamal-lojano`, el panel en `/admin` y el monitoreo en `/monitoreo`. Así la cuenta del cliente
+`/n/tamal-lojano` y el panel en `/admin`, donde el superAdmin tiene el monitoreo. Así la cuenta del cliente
 sirve en toda la ruta. Cada aplicación también responde sola en su puerto:
 
 | Qué                  | Dirección                                    |
@@ -33,7 +33,6 @@ sirve en toda la ruta. Cada aplicación también responde sola en su puerto:
 | Portal con el mapa   | http://localhost:4005                        |
 | Página de un negocio | http://tamal-lojano.localhost:4000           |
 | Panel                | http://localhost:4010                        |
-| Monitoreo            | http://localhost:4011                        |
 | Correos de prueba    | http://localhost:8025                        |
 | API Gateway          | http://localhost:8180                        |
 | Grafana, Prometheus  | http://localhost:3030, http://localhost:9090 |
@@ -84,8 +83,7 @@ pnpm typecheck && pnpm test
 apps/       shell-host        landing: resuelve el negocio, aplica su tema y carga sus módulos
             mfe-*             carta, promociones, reservas, pedidos y premios
             portal            app del cliente: mapa, pedidos, premios y cuenta. Se instala
-            admin-onboarding  panel de la agencia y de cada negocio, con su equipo
-            admin-monitoring  estado, trazas, latencia, errores y eventos en vivo
+            admin-onboarding  panel de la agencia, con el monitoreo en vivo, y de cada negocio, con su equipo
 packages/   design-system, theme-templates, motion-kit, map-kit, viewer-kit, site-kit, api-sdk,
             telemetry-sdk
 backend/    api-gateway, services/, shared/ (Go), openapi/, database/, infra/monitoring/

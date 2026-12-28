@@ -27,7 +27,7 @@ fondo transparente, dibujado a partir de la imagen que entregó patmic.
 
 | Archivo | Dónde se usa |
 | --- | --- |
-| [logo.svg](../localidad-ecosystem/packages/design-system/src/logo.svg) | Ingreso, panel del superAdmin, monitoreo, pie del sitio de cada negocio e ícono de esas pestañas |
+| [logo.svg](../localidad-ecosystem/packages/design-system/src/logo.svg) | Ingreso, panel del superAdmin, pie del sitio de cada negocio e ícono de esas pestañas |
 | [icono.svg](../localidad-ecosystem/apps/portal/public/icono.svg) | Portal e ícono de su pestaña. Es una copia: si cambia el logo, se cambian los dos |
 | `icono-180`, `icono-192`, `icono-512` y `icono-mascara-512` en [public](../localidad-ecosystem/apps/portal/public/) | App instalada en el celular. Se exportan del SVG |
 
@@ -77,7 +77,7 @@ Los tres estilos (`suave`, `energico`, `sutil`) están en
 | Monitoreo | Alertas, estado por negocio, gráficas, trazas y eventos |
 
 El ingreso es igual en celular y en computadora. El logo se achica cuando la pantalla es baja, para que todo quepa sin
-desplazarse desde 768 px de alto en computadora y 812 px en celular. El monitoreo usa la misma pantalla, sin perfiles.
+desplazarse desde 768 px de alto en computadora y 812 px en celular.
 
 ## Componentes
 

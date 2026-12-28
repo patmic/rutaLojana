@@ -43,7 +43,7 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 | Tamal Lojano | http://localhost:4100/n/tamal-lojano |
 | El Fogón | http://localhost:4100/n/el-fogon |
 | Panel | http://localhost:4100/admin |
-| Monitoreo | http://localhost:4100/monitoreo |
+| Monitoreo | http://localhost:4100/admin#/monitoreo, solo superAdmin |
 | Buzón de prueba | http://localhost:8025 |
 
 ## 1. Visión y actores
@@ -129,7 +129,7 @@ Los tres frentes web comparten una sola entrada. Cada petición lleva el negocio
 | ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `apps/`             | `shell-host`                                                | Detecta el negocio (dominio, subdominio o ruta), aplica su tema y carga solo sus módulos. Aísla fallos con `ErrorBoundary`. |
 | `apps/`             | `mfe-catalog`, `mfe-promos`, `mfe-reservations`, `mfe-orders`, `mfe-loyalty` | Carta, promociones, reservas, pedidos y premios. |
-| `apps/` | `admin-onboarding`, `admin-monitoring` | Panel de la agencia y de cada negocio, y monitoreo. |
+| `apps/` | `admin-onboarding` | Panel de la agencia, con el monitoreo, y de cada negocio. |
 | `apps/` | `portal` | App del cliente: mapa, pedidos, premios y cuenta. |
 | `packages/`         | `design-system`, `theme-templates`, `motion-kit`            | Componentes, plantillas JSON y animaciones.                                                                                 |
 | `packages/`         | `api-sdk`, `telemetry-sdk`                                  | Cliente HTTP tipado y envío de errores, latencia y Core Web Vitals.                                                         |

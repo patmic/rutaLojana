@@ -145,13 +145,11 @@ export interface AdminContext {
 export function AdminGate({
   app,
   title,
-  superadminOnly,
   profiles,
   children,
 }: {
   app: string;
   title: string;
-  superadminOnly?: boolean;
   /** Pide elegir Despachos o Gerencia. */
   profiles?: boolean;
   children: (ctx: AdminContext) => ReactNode;
@@ -184,26 +182,9 @@ export function AdminGate({
     [session, who],
   );
 
-  if (ctx && superadminOnly && ctx.user.role !== "superadmin") {
-    return (
-      <main className="mx-auto grid min-h-dvh max-w-sm content-center gap-4 p-6">
-        <Notice tone="warn">Este panel es solo para el superAdmin.</Notice>
-        <Button onClick={ctx.signOut}>Entrar con otra cuenta</Button>
-      </main>
-    );
-  }
   return (
     <>
-      {ctx ? (
-        children(ctx)
-      ) : (
-        <Login
-          title={title}
-          session={session}
-          superadminOnly={superadminOnly}
-          profiles={profiles}
-        />
-      )}
+      {ctx ? children(ctx) : <Login title={title} session={session} profiles={profiles} />}
       <Toaster />
     </>
   );
@@ -212,12 +193,10 @@ export function AdminGate({
 function Login({
   title,
   session,
-  superadminOnly,
   profiles,
 }: {
   title: string;
   session: AdminSession;
-  superadminOnly?: boolean;
   profiles?: boolean;
 }) {
   // Un equipo que recuerda el nombre anterior, "gerente", sigue en Gerencia.
@@ -302,11 +281,7 @@ function Login({
           Entrar
         </Button>
       </form>
-      <QuickAccess
-        session={session}
-        superadminOnly={superadminOnly}
-        profile={profiles ? profile : undefined}
-      />
+      <QuickAccess session={session} profile={profiles ? profile : undefined} />
     </main>
   );
 }
@@ -317,22 +292,14 @@ const accessProfiles: { key: AccessProfile; label: string }[] = [
 ];
 
 /** Perfiles de demostración que entran con un toque. En producción no hay ninguno. */
-function QuickAccess({
-  session,
-  superadminOnly,
-  profile,
-}: {
-  session: AdminSession;
-  superadminOnly?: boolean;
-  profile?: AccessProfile;
-}) {
+function QuickAccess({ session, profile }: { session: AdminSession; profile?: AccessProfile }) {
   const { busy, error, run } = useAction();
   // Si falla, el ingreso normal sigue disponible.
   const loaded = useAsync<DemoProfile[]>(() => session.demoProfiles(), [session]);
   const profiles = (loaded.data ?? []).filter(
     (p) =>
       p.role === "superadmin" ||
-      (!superadminOnly && p.role === (profile === "despacho" ? "tenant_staff" : "tenant_admin")),
+      p.role === (profile === "despacho" ? "tenant_staff" : "tenant_admin"),
   );
   if (profiles.length === 0) return null;
   return (

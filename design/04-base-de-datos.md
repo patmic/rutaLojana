@@ -3,6 +3,9 @@
 Una sola base PostgreSQL 16, con un esquema por servicio. Cada servicio entra con su propio
 usuario y no puede leer los esquemas de los demás.
 
+La base corre en un contenedor aparte, `postgres`, y sus datos viven en el volumen `postgres-data`. Bajar, reconstruir o
+actualizar el sistema no los toca; solo los borra `docker compose down -v` o `docker volume rm`.
+
 Este documento muestra las columnas principales. La definición exacta está en las
 [migraciones](../localidad-ecosystem/backend/database/migrations/).
 

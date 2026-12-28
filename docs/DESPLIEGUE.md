@@ -1,7 +1,7 @@
 # Poner Ruta Lojana en un servidor
 
-Todo entra por una sola dirección. El cliente abre la app en `/`, cada negocio en `/n/su-nombre`, el panel en
-`/admin` y el monitoreo en `/monitoreo`.
+Todo entra por una sola dirección. El cliente abre la app en `/`, cada negocio en `/n/su-nombre`, y el panel en
+`/admin`, donde el superAdmin tiene el monitoreo.
 
 ```text
 Internet ─ HTTPS ─ proxy del servidor ─ edge (127.0.0.1:4100) ─ portal, negocios, panel, api-gateway ─ servicios ─ PostgreSQL

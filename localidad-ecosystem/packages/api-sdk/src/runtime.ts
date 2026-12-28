@@ -4,8 +4,6 @@ export interface RuntimeConfig {
   apiUrl: string;
   portalUrl: string;
   siteUrlTemplate: string;
-  panelUrl: string;
-  monitoringUrl: string;
   remotes: Partial<Record<ModuleKey, string>>;
 }
 
@@ -29,8 +27,6 @@ export function runtimeConfig(): RuntimeConfig {
     apiUrl: absolute(c.apiUrl || "http://localhost:8180"),
     portalUrl: c.portalUrl || "http://localhost:4005",
     siteUrlTemplate: c.siteUrlTemplate || "http://{tenant}.localhost:4000",
-    panelUrl: c.panelUrl || "http://localhost:4010",
-    monitoringUrl: c.monitoringUrl || "http://localhost:4011",
     remotes: {
       catalog: absolute(c.remotes?.catalog || "http://localhost:4001/mf-manifest.json"),
       promos: absolute(c.remotes?.promos || "http://localhost:4002/mf-manifest.json"),

@@ -78,7 +78,6 @@ services:
   mfe-orders: *private
   mfe-loyalty: *private
   admin-onboarding: *private
-  admin-monitoring: *private
 
   edge:
     <<: *logs

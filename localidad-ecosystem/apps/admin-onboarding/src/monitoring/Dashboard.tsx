@@ -1,4 +1,4 @@
-import { runtimeConfig, type MonitoringEvent, type MonitoringSnapshot } from "@localidad/api-sdk";
+import type { MonitoringEvent, MonitoringSnapshot } from "@localidad/api-sdk";
 import {
   Badge,
   Button,
@@ -9,17 +9,17 @@ import {
   Skeleton,
   useAsync,
 } from "@localidad/design-system";
-import { Logo } from "@localidad/design-system/logo";
 import type { AdminContext } from "@localidad/site-kit/admin";
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Title } from "../shared";
 import { Charts } from "./Charts";
 import { Matrix } from "./Matrix";
 import { clock, health, Light, percent } from "./status";
 import { levelTone, Traces } from "./Traces";
 import { useMonitoring } from "./use-monitoring";
 
-export function Dashboard({ ctx }: { ctx: AdminContext }) {
+/** Estado de toda la plataforma en vivo. Solo lo abre el superAdmin; la API también lo impone. */
+export default function Dashboard({ ctx }: { ctx: AdminContext }) {
   const client = useMemo(() => ctx.client(), [ctx]);
   const { snapshot, events, connected } = useMonitoring(client);
   const tenants = useAsync(() => client.get("/api/tenants"), [client]);
@@ -40,86 +40,70 @@ export function Dashboard({ ctx }: { ctx: AdminContext }) {
   const matches = (x: { tenant_id: string | null }) => !tenant || x.tenant_id === tenant;
 
   return (
-    <>
-      <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
-          <a
-            href={runtimeConfig().panelUrl}
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" /> Panel
-          </a>
-          <Logo className="hidden h-10 w-auto sm:block" />
-          <h1 className="mr-auto text-xl font-bold">Monitoreo</h1>
+    <div className="grid grid-cols-1 gap-10">
+      <Title
+        actions={
           <span role="status" className="flex items-center gap-2 font-semibold">
             <Light health={connected ? "good" : "warn"} /> {connected ? "En vivo" : "Reconectando"}
           </span>
-          <Button variant="ghost" onClick={ctx.signOut}>
-            Salir
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-10 p-4 pb-16">
-        {!snapshot ? (
-          <Skeleton className="h-80" />
-        ) : (
-          <>
-            <Alerts snapshot={snapshot} name={name} />
-            <Section
-              title="Estado por negocio"
-              note="Toca un negocio para ver solo sus trazas y eventos."
+        }
+      >
+        Monitoreo
+      </Title>
+      {!snapshot ? (
+        <Skeleton className="h-80" />
+      ) : (
+        <>
+          <Alerts snapshot={snapshot} name={name} />
+          <Section
+            title="Estado por negocio"
+            note="Toca un negocio para ver solo sus trazas y eventos."
+          >
+            {active.length === 0 ? (
+              <Empty title="No hay negocios activos" />
+            ) : (
+              <Matrix tenants={active} snapshot={snapshot} selected={tenant} onSelect={setTenant} />
+            )}
+            <Services snapshot={snapshot} />
+          </Section>
+          <Section title="Latencia y errores">
+            <Charts snapshot={snapshot} />
+          </Section>
+          <div className="grid gap-5">
+            <SelectField
+              label="Trazas y eventos de"
+              fieldClass="max-w-xs"
+              value={tenant ?? ""}
+              onChange={(e) => setTenant(e.target.value || undefined)}
             >
-              {active.length === 0 ? (
-                <Empty title="No hay negocios activos" />
-              ) : (
-                <Matrix
-                  tenants={active}
-                  snapshot={snapshot}
-                  selected={tenant}
-                  onSelect={setTenant}
-                />
-              )}
-              <Services snapshot={snapshot} />
-            </Section>
-            <Section title="Latencia y errores">
-              <Charts snapshot={snapshot} />
-            </Section>
-            <div className="grid gap-5">
-              <SelectField
-                label="Trazas y eventos de"
-                fieldClass="max-w-xs"
-                value={tenant ?? ""}
-                onChange={(e) => setTenant(e.target.value || undefined)}
+              <option value="">Todos los negocios</option>
+              {active.map((t) => (
+                <option key={t.tenant_id} value={t.tenant_id}>
+                  {t.display_name}
+                </option>
+              ))}
+            </SelectField>
+            <div className="grid gap-10 xl:grid-cols-2 xl:gap-5">
+              <Section
+                title="Trazas"
+                note="El recorrido de cada petición, del navegador al servicio."
               >
-                <option value="">Todos los negocios</option>
-                {active.map((t) => (
-                  <option key={t.tenant_id} value={t.tenant_id}>
-                    {t.display_name}
-                  </option>
-                ))}
-              </SelectField>
-              <div className="grid gap-10 lg:grid-cols-2 lg:gap-5">
-                <Section
-                  title="Trazas"
-                  note="El recorrido de cada petición, del navegador al servicio."
-                >
-                  <Traces traces={snapshot.traces.filter(matches)} client={client} name={name} />
-                </Section>
-                <Section title="Eventos recientes">
-                  <Events events={events.filter(matches)} name={name} />
-                </Section>
-              </div>
+                <Traces traces={snapshot.traces.filter(matches)} client={client} name={name} />
+              </Section>
+              <Section title="Eventos recientes">
+                <Events events={events.filter(matches)} name={name} />
+              </Section>
             </div>
-            <Section
-              title="Experiencia en el navegador"
-              note="Core Web Vitals: el 75 % de las visitas está en este valor o mejor. Último día."
-            >
-              <Vitals snapshot={snapshot} name={name} />
-            </Section>
-          </>
-        )}
-      </main>
-    </>
+          </div>
+          <Section
+            title="Experiencia en el navegador"
+            note="Core Web Vitals: el 75 % de las visitas está en este valor o mejor. Último día."
+          >
+            <Vitals snapshot={snapshot} name={name} />
+          </Section>
+        </>
+      )}
+    </div>
   );
 }
 

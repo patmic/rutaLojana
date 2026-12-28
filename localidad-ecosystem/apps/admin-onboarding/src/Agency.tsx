@@ -1,7 +1,7 @@
-import { runtimeConfig } from "@localidad/api-sdk";
+import { Skeleton } from "@localidad/design-system";
 import type { AdminContext } from "@localidad/site-kit/admin";
 import { Activity, Megaphone, Search, Settings2, Store, Wallet } from "lucide-react";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Payments } from "./agency/Payments";
 import { Demand } from "./agency/Demand";
 import { FeaturedPage } from "./agency/Featured";
@@ -10,6 +10,9 @@ import { Businesses } from "./Businesses";
 import { CreateBusiness } from "./CreateBusiness";
 import { Layout, type NavItem } from "./Layout";
 
+// Los gráficos pesan: solo los descarga quien abre el monitoreo.
+const Monitoring = lazy(() => import("./monitoring/Dashboard"));
+
 const pages: Omit<NavItem, "group">[] = [
   { key: "negocios", label: "Negocios", href: "#/negocios", icon: Store },
   { key: "cobros", label: "Cobros", href: "#/cobros", icon: Wallet },
@@ -17,7 +20,7 @@ const pages: Omit<NavItem, "group">[] = [
   { key: "demanda", label: "Demanda", href: "#/demanda", icon: Search },
 ];
 
-/** Panel de Ruta Lojana: todos los negocios, sus cobros y lo que busca la gente. */
+/** Panel de Ruta Lojana: todos los negocios, sus cobros, lo que busca la gente y el monitoreo. */
 export function Agency({ ctx, page }: { ctx: AdminContext; page?: string }) {
   useEffect(() => {
     document.title = "Ruta Lojana | admin";
@@ -27,7 +30,7 @@ export function Agency({ ctx, page }: { ctx: AdminContext; page?: string }) {
     {
       key: "monitoreo",
       label: "Monitoreo",
-      href: runtimeConfig().monitoringUrl,
+      href: "#/monitoreo",
       icon: Activity,
       group: "Sistema",
     },
@@ -44,6 +47,10 @@ export function Agency({ ctx, page }: { ctx: AdminContext; page?: string }) {
         <FeaturedPage ctx={ctx} />
       ) : current === "demanda" ? (
         <Demand ctx={ctx} />
+      ) : current === "monitoreo" ? (
+        <Suspense fallback={<Skeleton className="h-80" />}>
+          <Monitoring ctx={ctx} />
+        </Suspense>
       ) : current === "cuenta" ? (
         <Password ctx={ctx} />
       ) : (

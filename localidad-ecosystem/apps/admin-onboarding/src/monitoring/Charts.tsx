@@ -121,7 +121,7 @@ export function Charts({ snapshot }: { snapshot: MonitoringSnapshot }) {
       </Empty>
     );
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2">
       <Figure
         title="Peticiones"
         note={`Cada 15 segundos, últimos ${minutes} minutos`}
@@ -226,7 +226,7 @@ export function Charts({ snapshot }: { snapshot: MonitoringSnapshot }) {
           format={percent}
         />
       </Figure>
-      <details className="rounded-card border border-line bg-surface p-4 lg:col-span-2">
+      <details className="rounded-card border border-line bg-surface p-4 xl:col-span-2">
         <summary className="cursor-pointer font-semibold">Ver los números por módulo</summary>
         <div className="overflow-x-auto">
           <table className="mt-3 w-full min-w-[34rem] text-left tabular-nums">

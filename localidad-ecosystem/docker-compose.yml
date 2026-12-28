@@ -9,8 +9,8 @@
 #   media         media-service: fotos, modelos 3D y recorridos de cada negocio
 #   frontends     portal, shell-host, los cinco microfrontends y edge
 #   edge          todo en una sola dirección, http://localhost:4100
-#   admin         admin-onboarding y admin-monitoring
-#   monitoring    observability-service, admin-monitoring, Prometheus, Loki y Grafana
+#   admin         admin-onboarding, con el monitoreo adentro
+#   monitoring    observability-service, admin-onboarding, Prometheus, Loki y Grafana
 #   all           todo
 #   produccion    lo necesario en un servidor (docker-compose.produccion.yml)
 #
@@ -59,6 +59,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-localidad}
       POSTGRES_USER: ${POSTGRES_USER:-localidad_owner}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copia .env.example como .env y define POSTGRES_PASSWORD}
+    # Los datos viven en el volumen, no en el contenedor: "down" y volver a
+    # construir los conservan. Solo los borra "down -v" o "docker volume rm".
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
@@ -377,7 +379,7 @@ services:
     healthcheck: *frontend-healthcheck
 
   # Junta todo en una sola dirección: el portal en /, cada negocio en /n/<id>,
-  # el panel en /admin y el monitoreo en /monitoreo. Así el cliente entra una vez
+  # y el panel con el monitoreo en /admin. Así el cliente entra una vez
   # y su sesión sirve en toda la ruta.
   edge:
     <<: *service
@@ -398,24 +400,12 @@ services:
     build:
       context: .
       dockerfile: apps/admin-onboarding/Dockerfile
-    profiles: [admin, all]
+    profiles: [admin, monitoring, all]
     environment:
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
       PUBLIC_SITE_URL_TEMPLATE: ${PUBLIC_SITE_URL_TEMPLATE:-http://{tenant}.localhost:4000}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_ONBOARDING_PORT:-4010}:80"
-    healthcheck: *frontend-healthcheck
-
-  admin-monitoring:
-    <<: *service
-    build:
-      context: .
-      dockerfile: apps/admin-monitoring/Dockerfile
-    profiles: [admin, monitoring, all]
-    environment:
-      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8180}
-    ports:
-      - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_MONITORING_PORT:-4011}:80"
     healthcheck: *frontend-healthcheck
 
   # --- Observabilidad ------------------------------------------------------

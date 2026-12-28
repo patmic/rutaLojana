@@ -27,7 +27,7 @@ El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso
 | Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` y `despacho@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
 | Gerencia | http://localhost:4100/admin | Marca **Gerencia** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
 | superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |
-| superAdmin, monitoreo | http://localhost:4100/monitoreo | La misma cuenta |
+| superAdmin, monitoreo | http://localhost:4100/admin | La misma cuenta, en **Monitoreo**. `/monitoreo` lleva ahí |
 
 La dirección anterior, `/panel`, lleva a `/admin`. La gerencia también puede marcar **Despachos** con su propia
 cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo no puede entrar como Gerencia.
@@ -39,7 +39,7 @@ cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo n
 | Buzón de prueba (Mailpit) | http://localhost:8025 |
 | Grafana | http://localhost:3030 |
 
-**Usa siempre el puerto 4100.** Ahí la cuenta del cliente sirve en toda la ruta. Cada pieza también abre sola en su puerto (portal 4005, sitios 4000, panel 4010, monitoreo 4011), pero el navegador las trata como sitios distintos y pide entrar en cada una.
+**Usa siempre el puerto 4100.** Ahí la cuenta del cliente sirve en toda la ruta. Cada pieza también abre sola en su puerto (portal 4005, sitios 4000, panel 4010), pero el navegador las trata como sitios distintos y pide entrar en cada una.
 
 Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl + Shift + M. Para usar dos perfiles a la vez, abre uno en una ventana de incógnito.
 
@@ -121,7 +121,7 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 
 ## 8. Monitoreo en vivo
 
-Entra al monitoreo con la cuenta del superAdmin y deja la ventana abierta mientras navegas por una landing.
+Entra a `/admin` como superAdmin, abre **Monitoreo** (en el celular, dentro de **Más**) y deja la ventana abierta mientras navegas por una landing.
 
 - **Estado por negocio:** verde es bien, amarillo es atención y rojo es falla. Un círculo vacío significa que nadie lo usó en los últimos 5 minutos.
 - **Trazas:** toca una para ver el recorrido de la petición, del navegador al gateway y al servicio, con su `X-Trace-ID`.
@@ -172,13 +172,32 @@ Falta probarlo con un dominio real y su certificado.
 
 Los perfiles son `core`, `auth`, `catalog`, `promos`, `reservations`, `orders`, `loyalty`, `media`, `edge`, `frontends`, `admin`, `monitoring` y `all`.
 
+### Bajar todo sin perder datos
+
+```powershell
+docker compose --profile all down
+docker compose --profile all up --build -d --wait
+```
+
+La base corre en su propio contenedor, `postgres`, y guarda todo en el volumen `localidad_postgres-data`. Las fotos
+están en `localidad_media-data`. Bajar borra los contenedores, no los volúmenes. **No agregues `-v`:** eso sí los borra.
+
+Para guardar una copia de la base antes de un cambio grande:
+
+```powershell
+docker compose exec -T postgres sh -c 'pg_dump -U $POSTGRES_USER -d $POSTGRES_DB -Fc -f /tmp/base.dump'
+docker compose cp postgres:/tmp/base.dump base.dump
+```
+
+Mueve `base.dump` fuera del repositorio: tiene datos de clientes.
+
 ## 12. Pruebas automáticas
 
 ```powershell
 node tests/smoke.mjs
 ```
 
-Recorre la API completa en 19 pasos y termina con “Todo correcto”. Deja clientes, pedidos y dos cuentas de prueba en la base.
+Recorre la API completa en 21 pasos y termina con “Todo correcto”. Deja clientes, pedidos y dos cuentas de prueba en la base.
 
 ```powershell
 docker compose --profile core run --rm db-migrate /database/tests/run.sh

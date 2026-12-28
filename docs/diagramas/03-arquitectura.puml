@@ -12,8 +12,7 @@ package "Frontend" {
     component "Pedidos\n(mfe-orders)" as mped
     component "Premios\n(mfe-loyalty)" as mloy
   }
-  component "Administración\n(admin-onboarding)" as adm
-  component "Monitoreo\n(admin-monitoring)" as mon
+  component "Administración\ny monitoreo\n(admin-onboarding)" as adm
 }
 
 component "API Gateway" as api
@@ -45,7 +44,6 @@ mres --> api
 mped --> api
 mloy --> api
 adm --> api
-mon --> api
 
 api --> sten
 api --> scat

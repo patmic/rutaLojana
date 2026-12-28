@@ -8,8 +8,7 @@ flowchart TB
 
   edge[edge<br/>una sola dirección] --> portal[Portal con mapa]
   edge --> shell[Sitio del negocio<br/>shell-host]
-  edge --> panel[Panel<br/>admin-onboarding]
-  edge --> monitor[Monitoreo<br/>admin-monitoring]
+  edge --> panel[Panel con monitoreo<br/>admin-onboarding]
   edge --> gw[api-gateway]
 
   shell -. carga .-> mfe[mfe-catalog, mfe-promos, mfe-reservations<br/>mfe-orders, mfe-loyalty]
@@ -47,7 +46,7 @@ y su sesión sirve en toda la ruta.
 | `/` | Portal |
 | `/n/<negocio>` | Sitio de un negocio |
 | `/admin` | Panel del negocio y del superAdmin. `/panel` lleva aquí |
-| `/monitoreo` | Monitoreo, solo superAdmin |
+| `/admin#/monitoreo` | Monitoreo, solo superAdmin. `/monitoreo` lleva aquí |
 | `/api/` | API |
 
 Cada pieza también responde sola en su puerto, para desarrollarla o revisarla aparte.
@@ -64,8 +63,7 @@ Cada pieza también responde sola en su puerto, para desarrollarla o revisarla a
 | `mfe-orders` | 4004 | Pedido, seguimiento y QR de cobro |
 | `portal` | 4005 | App del cliente: mapa, pedidos, premios y cuenta. Se puede instalar |
 | `mfe-loyalty` | 4006 | Estrellas, niveles y premios |
-| `admin-onboarding` | 4010 | Panel del superAdmin y de cada negocio con su equipo |
-| `admin-monitoring` | 4011 | Monitoreo en vivo |
+| `admin-onboarding` | 4010 | Panel del superAdmin, con el monitoreo en vivo, y de cada negocio con su equipo |
 | `api-gateway` | 8180 | Única entrada: token, permisos, CORS, límite de uso, módulos activos y clientes bloqueados |
 | `tenant-auth-service` | 8001 | Negocios, locales, equipo, plantillas, módulos, cobros, destacados y cuentas |
 | `catalog-service` | 8002 | Categorías, productos y opciones |
