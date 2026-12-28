@@ -299,7 +299,7 @@ export function Atlas({
             seeingAll={seeingAll}
             search={search.trim()}
             onClearSearch={() => setSearch("")}
-            onRoutes={() => showRoutes("rutas")}
+            onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
             onStart={start}
             onStop={() => setGuiding(false)}
             onStep={step}
@@ -410,7 +410,9 @@ export function Atlas({
     // Dentro del toque: así el celular abre el teclado de una vez.
     flushSync(() => {
       setRoutesView("paradas");
-      setSheet(true);
+      if (!desktop) setSheet(true);
+      else if (mode === "hidden") setMode("open");
+      if (page !== "mapa") location.hash = "#/mapa";
     });
     document.querySelector<HTMLInputElement>("main input[type=search]")?.focus();
   }
