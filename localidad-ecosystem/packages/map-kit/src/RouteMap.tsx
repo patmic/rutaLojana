@@ -40,7 +40,7 @@ export interface MapRoute {
 export interface RouteMapHandle {
   /** Entre las paradas a y b, una parte f del camino (0 = en a). */
   walk(a: number, b: number, f: number): void;
-  /** Toda la ruta a la vista. */
+  /** Toda la ruta a la vista. Si ya se ve toda, regresa a donde estaba. */
   overview(): void;
   /** Muestra dónde está la persona y la sigue. */
   locate(): void;
@@ -58,6 +58,8 @@ interface Props {
   padding: { top: number; bottom: number; left: number; right: number };
   /** El equipo no puede dibujar el mapa: la lista sigue funcionando. */
   onUnavailable?: () => void;
+  /** Se empezó o se dejó de ver la ruta completa. */
+  onOverview?: (on: boolean) => void;
   /** No se pudo saber dónde está la persona. */
   onLocateError?: () => void;
 }
@@ -95,17 +97,41 @@ export function RouteMap({
   tone,
   padding,
   onUnavailable,
+  onOverview,
   onLocateError,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapInstance>(null);
   const walker = useRef<Marker>(null);
   const [spots, setSpots] = useState<{ pin: MapPin; el: HTMLElement }[]>([]);
-  const live = useRef({ padding, onUnavailable, onLocateError, route, pins, tone, drawn: 0 });
-  Object.assign(live.current, { padding, onUnavailable, onLocateError, route, pins, tone });
+  const live = useRef({
+    padding,
+    onUnavailable,
+    onOverview,
+    onLocateError,
+    route,
+    pins,
+    tone,
+    drawn: 0,
+  });
+  Object.assign(live.current, {
+    padding,
+    onUnavailable,
+    onOverview,
+    onLocateError,
+    route,
+    pins,
+    tone,
+  });
   const gps = useRef<{ trigger(): boolean }>(null);
   // Lo que mira la cámara: si cambia el espacio libre, lo vuelve a encuadrar.
   const aim = useRef<"stop" | "all" | "free">("free");
+  /** Dónde estaba la cámara antes de ver la ruta completa. */
+  const before = useRef<{ aim: "stop" | "all" | "free"; camera: Camera }>(null);
+  const look = (next: "stop" | "all" | "free") => {
+    if ((aim.current === "all") !== (next === "all")) live.current.onOverview?.(next === "all");
+    aim.current = next;
+  };
   const chase = useRef<{
     frame: number;
     from: Camera | null;
@@ -209,13 +235,13 @@ export function RouteMap({
       : all.map((p) => [p.longitude, p.latitude]);
     if (spread.length === 0) return;
     stop();
-    aim.current = "all";
+    look("all");
     const bounds = new maplibregl.LngLatBounds();
     for (const p of spread) bounds.extend(p);
     const small = box.current!.clientWidth < 700;
     // fitBounds suma este espacio al que el mapa ya tiene: se descuenta.
     const now = m.getPadding();
-    const room = { ...free };
+    const room = { ...free, right: free.right + (small ? 50 : 0) };
     for (const side of sides) room[side] += (small ? 30 : 48) - (now[side] ?? 0);
     m.fitBounds(bounds, {
       padding: room,
@@ -227,14 +253,47 @@ export function RouteMap({
   };
 
   useImperativeHandle(ref, () => ({
-    overview: showAll,
+    overview() {
+      const m = map.current;
+      if (!m) return;
+      if (aim.current === "all" && before.current) {
+        const { aim: was, camera } = before.current;
+        look(was);
+        chase.current.to = was === "stop" ? camera : null;
+        m.easeTo({
+          center: [camera.lng, camera.lat],
+          zoom: camera.zoom,
+          bearing: camera.bearing,
+          pitch: camera.pitch,
+          padding: live.current.padding,
+          duration: calm() ? 0 : 900,
+        });
+        return;
+      }
+      const { lng, lat } = m.getCenter();
+      // Si la cámara iba en camino, se vuelve a su meta y no a la mitad.
+      const { to } = chase.current;
+      before.current = {
+        aim: aim.current,
+        camera: {
+          lng,
+          lat,
+          zoom: m.getZoom(),
+          bearing: m.getBearing(),
+          pitch: m.getPitch(),
+          ...(aim.current === "stop" && to),
+          pad: live.current.padding,
+        },
+      };
+      showAll();
+    },
     locate: () => void gps.current?.trigger(),
     walk(a, b, f) {
       const m = map.current;
       const r = live.current.route;
       if (!m || !r?.points[a]) return;
       m.stop();
-      aim.current = "stop";
+      look("stop");
       const arrival = (i: number) => {
         const leg = r.legs[Math.max(1, i)];
         if (!leg || leg.length < 2) return m.getBearing();
@@ -297,7 +356,7 @@ export function RouteMap({
     const byHand = (e: { originalEvent?: unknown }) => {
       if (!e.originalEvent) return;
       stop();
-      aim.current = "free";
+      look("free");
     };
     m.on("dragstart", byHand);
     m.on("zoomstart", byHand);
@@ -305,7 +364,7 @@ export function RouteMap({
     m.on("pitchstart", byHand);
     finder.on("trackuserlocationstart", () => {
       stop();
-      aim.current = "free";
+      look("free");
     });
     finder.on("error", () => live.current.onLocateError?.());
     return () => {

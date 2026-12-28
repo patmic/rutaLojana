@@ -1,7 +1,7 @@
 import type { MenuCategory, Product } from "@localidad/api-sdk";
 import { Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
 import { MotionProvider, Reveal } from "@localidad/motion-kit";
-import { useClient, useSession, type MfeProps } from "@localidad/site-kit";
+import { RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/site-kit";
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CategoryNav, categoryId } from "./CategoryNav";
@@ -17,6 +17,17 @@ export default function App({ session }: MfeProps) {
   useSession(session);
   const client = useClient(session, "mfe-catalog");
   const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
+  // Solo se califica lo que se pide aquí. Si no responden, la carta sigue igual.
+  const rated = session.has("orders");
+  const ratings = useAsync(
+    () => (rated ? client.get("/api/orders/ratings") : Promise.resolve(undefined)),
+    [client, rated],
+  );
+  useEffect(() => {
+    const refresh = () => void ratings.reload();
+    addEventListener(RATED_EVENT, refresh);
+    return () => removeEventListener(RATED_EVENT, refresh);
+  }, [ratings.reload]);
   const [search, setSearch] = useState("");
   const [choosing, setChoosing] = useState<Product>();
   const [in3d, setIn3d] = useState<Product>();
@@ -59,6 +70,7 @@ export default function App({ session }: MfeProps) {
   const many = menu.data.reduce((n, c) => n + c.products.length, 0) >= MANY;
   const card = {
     session,
+    ratings: ratings.data,
     onChoose: setChoosing,
     on3d: (p: Product) => {
       session.demand("product", p.name);

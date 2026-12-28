@@ -6,9 +6,9 @@ import {
   type OpeningHours,
   type SocialLinks,
 } from "@localidad/api-sdk";
-import { buttonClass, cx } from "@localidad/design-system";
+import { buttonClass, cx, InDevelopment } from "@localidad/design-system";
 import type { SiteSession } from "@localidad/site-kit";
-import { Navigation, Phone } from "lucide-react";
+import { Camera, Navigation, Phone } from "lucide-react";
 
 type Place = Pick<Location, "name" | "address" | "phone" | "latitude" | "longitude"> & {
   hours: OpeningHours;
@@ -50,6 +50,9 @@ export function Visit({ session }: { session: SiteSession }) {
           <PlaceInfo key={i} place={p} onDirections={() => session.demand("directions")} />
         ))}
       </div>
+      <InDevelopment title="Foto de la entrada" icon={<Camera />} className="mt-8 max-w-xl">
+        Aquí verás una foto actual de la fachada, para reconocer el local al llegar.
+      </InDevelopment>
       {links.length > 0 && (
         <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
           {links.map(([key, url]) => (

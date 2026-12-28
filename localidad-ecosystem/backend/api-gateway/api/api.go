@@ -64,6 +64,7 @@ func (g *Gateway) Routes(r chi.Router) {
 	// Handle y no Method: la consulta previa de CORS llega con OPTIONS y debe
 	// pasar por el middleware. Cada servicio rechaza los métodos que no usa.
 	r.Handle("/api/public/*", tenantAuth)
+	r.Handle("/api/public/ratings", proxy(g.cfg.OrdersURL))
 	r.Handle("/api/auth/visitor", tenantAuth)
 	login := g.limit(g.cfg.LoginPerMinute)
 	r.With(login).Handle("/api/auth/login", tenantAuth)

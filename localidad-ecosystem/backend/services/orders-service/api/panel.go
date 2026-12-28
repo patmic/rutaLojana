@@ -145,13 +145,16 @@ func (a *API) summary(w http.ResponseWriter, r *http.Request) error {
 
 type networkOrder struct {
 	TenantID string `json:"tenant_id" db:"tenant_id"`
+	// Rated dice si ya calificó a ese negocio.
+	Rated bool `json:"rated" db:"rated"`
 	Order
 }
 
 func (a *API) network(w http.ResponseWriter, r *http.Request) error {
 	scope := db.Scope{CustomerID: auth.From(r.Context()).Subject}
 	return respond(a, w, r, scope, func(ctx context.Context, tx pgx.Tx) ([]networkOrder, error) {
-		return db.List[networkOrder](ctx, tx, `SELECT tenant_id::text, `+cols+` FROM orders.orders
+		return db.List[networkOrder](ctx, tx, `SELECT tenant_id::text, EXISTS (SELECT 1 FROM orders.ratings r
+			WHERE r.tenant_id = orders.tenant_id AND r.customer_id = orders.customer_id AND r.product_id IS NULL) AS rated, `+cols+` FROM orders.orders
 			ORDER BY status IN ('paid', 'cancelled'), created_at DESC LIMIT 50`)
 	})
 }
@@ -168,6 +171,9 @@ func (a *API) forgetCustomer(w http.ResponseWriter, r *http.Request) error {
 		}
 		if open {
 			return httpx.NewError(http.StatusConflict, "order_open", "Tienes un pedido en curso. Cancélalo o espera a que termine para borrar tu cuenta.")
+		}
+		if _, err := tx.Exec(r.Context(), `DELETE FROM orders.ratings WHERE customer_id = $1`, id); err != nil {
+			return err
 		}
 		_, err := tx.Exec(r.Context(), `SELECT orders.forget_customer($1)`, id)
 		return err

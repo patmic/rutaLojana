@@ -1,9 +1,16 @@
-import { openState, sendDemand, type SiteSummary, type WalkRoute } from "@localidad/api-sdk";
+import {
+  openState,
+  sendDemand,
+  type SiteRating,
+  type SiteSummary,
+  type WalkRoute,
+} from "@localidad/api-sdk";
 import { cx, Empty, LoadError, Skeleton, toast, type useAsync } from "@localidad/design-system";
 import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
 import { AccountLink, Brand, Tabs } from "./App";
 import { MapBar } from "./MapBar";
@@ -16,7 +23,7 @@ import { SiteCard, SiteIcon } from "./SiteCard";
 import { SiteFrame } from "./SiteFrame";
 import { useTone } from "./tone";
 import { useMine, type Mine } from "./useMine";
-import { buildWalks, cravingWalks, MY_WALK, myWalk, type Stop, type Walk } from "./walk";
+import { buildWalks, MY_WALK, myWalk, type Stop, type Walk } from "./walk";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /** Palabras que la gente busca y el nombre del negocio no trae. */
@@ -67,6 +74,7 @@ export function Atlas({
   account,
   sites,
   routes,
+  ratings,
   page,
   param,
   view,
@@ -74,12 +82,14 @@ export function Atlas({
   account: Account;
   sites: Sites;
   routes: ReturnType<typeof useAsync<WalkRoute[]>>;
+  ratings?: SiteRating[];
   page: PanelPage;
   param: string;
   view: string;
 }) {
   const desktop = useDesktop();
   const map = useRef<RouteMapHandle>(null);
+  const [seeingAll, setSeeingAll] = useState(false);
   const [noMap, setNoMap] = useState(false);
   const [tone, toggleTone] = useTone();
   const [search, setSearch] = useState("");
@@ -101,7 +111,7 @@ export function Atlas({
 
   const walks = useMemo(() => {
     const all = sites.data ?? [];
-    return [...buildWalks(routes.data ?? [], all), ...cravingWalks(all), ...myWalk(myStops, all)];
+    return [...buildWalks(routes.data ?? [], all), ...myWalk(myStops, all)];
   }, [routes.data, sites.data, myStops]);
   const ready = !!sites.data && !!(routes.data || routes.error);
   const words = plain(search.trim());
@@ -110,7 +120,13 @@ export function Atlas({
   const found = useMemo((): Stop[] => {
     const all: Stop[] =
       walk?.stops ?? (sites.data ?? []).map((site) => ({ site, number: 0, meters: 0 }));
-    return all.filter((s) => (!openOnly || isOpen(s.site)) && (!words || matches(s.site, words)));
+    const kept = all.filter(
+      (s) => (!openOnly || isOpen(s.site)) && (!words || matches(s.site, words)),
+    );
+    if (!words) return kept;
+    // Primero los que llevan la palabra en su nombre.
+    const named = (s: Stop) => (plain(s.site.display_name).includes(words) ? 0 : 1);
+    return kept.sort((a, b) => named(a) - named(b));
   }, [walk, sites.data, words, openOnly]);
   const pins = useMemo(() => (ready ? toPins(walk, found) : noPins), [ready, walk, found]);
   useCountSearch(words, sites.data && found.length);
@@ -250,6 +266,7 @@ export function Atlas({
             onSelect={(id) => (id === selected ? open(id) : select(id))}
             tone={tone}
             padding={padding}
+            onOverview={setSeeingAll}
             onUnavailable={() => setNoMap(true)}
             onLocateError={() =>
               toast("No pudimos ver tu ubicación. Revisa el permiso del navegador.", "info")
@@ -261,10 +278,17 @@ export function Atlas({
           {!desktop && !guiding && (
             <div className="flex items-center justify-between">
               <Brand className="pointer-events-auto rounded-full bg-surface py-1 pl-2 pr-4 !text-lg shadow-float" />
-              <AccountLink
-                name={name}
-                className="pointer-events-auto min-h-12 bg-surface shadow-float"
-              />
+              <div className="pointer-events-auto flex gap-2">
+                <button
+                  type="button"
+                  aria-label="Buscar un negocio"
+                  onClick={openSearch}
+                  className="grid size-12 place-items-center rounded-full bg-surface shadow-float transition-transform duration-150 ease-ui active:scale-[0.97]"
+                >
+                  <Search aria-hidden="true" className="size-5" />
+                </button>
+                <AccountLink name={name} className="min-h-12 bg-surface shadow-float" />
+              </div>
             </div>
           )}
           <MapBar
@@ -272,6 +296,9 @@ export function Atlas({
             at={at}
             guiding={guiding}
             tone={tone}
+            seeingAll={seeingAll}
+            search={search.trim()}
+            onClearSearch={() => setSearch("")}
             onRoutes={() => showRoutes("rutas")}
             onStart={start}
             onStop={() => setGuiding(false)}
@@ -286,6 +313,7 @@ export function Atlas({
             key={walk?.map.id ?? "todas"}
             sites={sites}
             found={found}
+            ratings={ratings}
             walk={walk}
             map={map}
             mine={mine}
@@ -301,7 +329,10 @@ export function Atlas({
           onMode={setMode}
           header={
             page === "n" ? (
-              backLink
+              <>
+                {backLink}
+                <AccountLink name={name} className="hover:bg-ink/5" />
+              </>
             ) : (
               <>
                 <Brand />
@@ -342,7 +373,10 @@ export function Atlas({
             >
               {page === "n" ? (
                 <>
-                  <div className="px-2">{backLink}</div>
+                  <div className="flex items-center justify-between px-2">
+                    {backLink}
+                    <AccountLink name={name} />
+                  </div>
                   <div className="flex min-h-0 flex-1">{frame}</div>
                 </>
               ) : (
@@ -371,6 +405,15 @@ export function Atlas({
       )}
     </div>
   );
+
+  function openSearch() {
+    // Dentro del toque: así el celular abre el teclado de una vez.
+    flushSync(() => {
+      setRoutesView("paradas");
+      setSheet(true);
+    });
+    document.querySelector<HTMLInputElement>("main input[type=search]")?.focus();
+  }
 
   function closeSheet() {
     setSheet(false);
@@ -406,6 +449,7 @@ function toPins(walk: Walk | undefined, found: Stop[]): MapPin[] {
 function Carousel({
   sites,
   found,
+  ratings,
   walk,
   map,
   mine,
@@ -414,6 +458,7 @@ function Carousel({
 }: {
   sites: Sites;
   found: Stop[];
+  ratings?: SiteRating[];
   walk?: Walk;
   map: RefObject<RouteMapHandle | null>;
   mine: Mine;
@@ -522,6 +567,7 @@ function Carousel({
                 stop={s}
                 selected={id === selected}
                 booked={mine.booked.get(id)}
+                rating={ratings?.find((r) => r.tenant_id === id)}
                 card={mine.cards.get(id)}
                 onSelect={() => onSelect(id)}
               />

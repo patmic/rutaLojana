@@ -69,9 +69,13 @@ export function SitePage({ session }: { session: SiteSession }) {
 
   return (
     <div className="min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom))] [--shell-header:3.75rem] lg:pb-10">
-      <Header session={session} overHero={home}>
-        <Tabs tabs={shown} view={view} session={session} />
-      </Header>
+      {embedded && !desktop ? (
+        <Island name={site.display_name} overHero={home} />
+      ) : (
+        <Header session={session} overHero={home}>
+          <Tabs tabs={shown} view={view} session={session} />
+        </Header>
+      )}
 
       <main>
         {home && (
@@ -192,6 +196,43 @@ function Section({
   );
 }
 
+/**
+ * El nombre completo del negocio en una burbuja que acompaña al bajar. Sobre la
+ * portada ya se lee en grande: aparece cuando ese título sale de la pantalla.
+ */
+function Island({ name, overHero }: { name: string; overHero: boolean }) {
+  const [passed, setPassed] = useState(false);
+  useEffect(() => {
+    const title = overHero && document.querySelector("h1");
+    if (!title) return;
+    const observer = new IntersectionObserver(([e]) => setPassed(!e!.isIntersecting));
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, [overHero]);
+  const shown = !overHero || passed;
+  return (
+    <header
+      className={cx(
+        "pointer-events-none inset-x-0 top-0 z-30 flex h-(--shell-header) items-center justify-center px-4 transition-colors duration-200",
+        overHero ? "fixed" : "sticky",
+        overHero && passed && "bg-background",
+      )}
+    >
+      <a
+        href="#carta"
+        tabIndex={shown ? undefined : -1}
+        aria-hidden={!shown || undefined}
+        className={cx(
+          "max-w-full text-balance rounded-3xl bg-primary px-6 py-2 text-center font-heading text-lg font-bold leading-[1.1] text-on-primary shadow-float transition-[scale,opacity] duration-300 ease-ui motion-reduce:transition-none",
+          shown ? "pointer-events-auto" : "scale-50 opacity-0",
+        )}
+      >
+        {name}
+      </a>
+    </header>
+  );
+}
+
 function Header({
   session,
   overHero,
@@ -250,7 +291,10 @@ function Header({
           >
             {children}
           </div>
-          <Account session={session} className={pill} name={customer?.name.split(" ")[0]} />
+          {/* En la app, la cuenta ya está en la fila de arriba. */}
+          {!embedded && (
+            <Account session={session} className={pill} name={customer?.name.split(" ")[0]} />
+          )}
         </div>
       </header>
     </>

@@ -123,6 +123,7 @@ function Stops({
           </div>
           <p className="mt-1 text-muted">
             {summary(walk)}
+            {walk.kind === "mia" && ". Distancia aproximada"}
             {booked > 0 && `. ${booked === 1 ? "1 reserva" : `${booked} reservas`}`}
           </p>
         </div>

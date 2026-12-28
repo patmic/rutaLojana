@@ -1,5 +1,5 @@
 /**
- * Turns the 46 stops of the board into the files that Ruta Lojana imports: one per business, plus the four routes.
+ * Turns the 46 stops of the board into the files that Ruta Lojana imports: one per business, plus the routes.
  * Usage (inside webs/centro/): WEBS_DOMINIO=<real domain> node --experimental-strip-types scripts/ruta-lojana.mjs
  * Writes ../ruta-lojana-datos/, which git ignores: it carries real phones and addresses.
  * Prices are only copied when the business already publishes them; rewards and levels are examples and say so.
@@ -11,7 +11,7 @@ import { LUJO } from '../src/data/lujo.ts';
 
 const raiz = join(import.meta.dirname, '..');
 const app = join(raiz, '../..');
-const dominio = process.env.WEBS_DOMINIO ?? 'example.com';
+const dominio = process.env.WEBS_DOMINIO;
 const salida = join(raiz, '../ruta-lojana-datos');
 const plataforma = join(raiz, '../plataforma');
 const leer = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -183,7 +183,8 @@ function negocio(slug) {
       latitude: principal.lat,
       longitude: principal.lng,
       category: n.rubro,
-      website_url: mostrador(slug),
+      // Without the real domain there is no page to link to.
+      website_url: dominio ? mostrador(slug) : null,
     },
     theme: {
       ...(!comida && { scene: '' }),
@@ -257,8 +258,9 @@ writeFileSync(join(salida, 'creditos.json'), JSON.stringify(creditos, null, 1));
 
 const RAD = Math.PI / 180;
 const largo = (l) => l.slice(1).reduce((s, b, i) => s + Math.hypot((b[0] - l[i][0]) * Math.cos(b[1] * RAD), b[1] - l[i][1]) * 111_320, 0);
-const routes = ruta.salidas.map((s) => ({
-  route_id: s.nombre.toLowerCase(),
+// The themed ones repeat businesses of the outings: the server allows it since migration 020.
+const routes = [...ruta.salidas, ...(ruta.antojos ?? [])].map((s) => ({
+  route_id: s.id ?? s.nombre.toLowerCase(),
   name: s.nombre,
   stops: s.paradas.map((tenant_id, i) => ({
     tenant_id,

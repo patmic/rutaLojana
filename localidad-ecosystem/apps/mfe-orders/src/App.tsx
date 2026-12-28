@@ -4,6 +4,7 @@ import { orderProgress, useClient, useLive, useSession, type MfeProps } from "@l
 import { useState } from "react";
 import { Cart } from "./Cart";
 import { OrderCard } from "./OrderCard";
+import { Rate } from "./Rate";
 import "./styles.css";
 
 export default function App({ session }: MfeProps) {
@@ -11,6 +12,10 @@ export default function App({ session }: MfeProps) {
   const client = useClient(session, "mfe-orders");
   const orders = useAsync(
     () => (customer ? client.get("/api/orders/mine") : Promise.resolve([])),
+    [client, customer?.access_token],
+  );
+  const ratings = useAsync(
+    () => (customer ? client.get("/api/orders/mine/ratings") : Promise.resolve([])),
     [client, customer?.access_token],
   );
   useLive(client, "/api/orders/stream", () => void orders.reload(), !!customer);
@@ -39,7 +44,17 @@ export default function App({ session }: MfeProps) {
             </h3>
             <div className="grid gap-3">
               {(showAll ? before : before.slice(0, 3)).map((o) => (
-                <OrderCard key={o.order_id} order={o} client={client} onChange={orders.reload} />
+                <OrderCard key={o.order_id} order={o} client={client} onChange={orders.reload}>
+                  {o.status === "paid" && ratings.data && (
+                    <Rate
+                      order={o}
+                      business={session.site.display_name}
+                      mine={ratings.data}
+                      client={client}
+                      onRated={ratings.reload}
+                    />
+                  )}
+                </OrderCard>
               ))}
             </div>
             {!showAll && before.length > 3 && (

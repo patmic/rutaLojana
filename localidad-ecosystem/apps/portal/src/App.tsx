@@ -33,6 +33,9 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
   // Sin rutas el mapa funciona igual, con todos los negocios a la vez.
   const routes = useAsync(() => api.get("/api/public/routes"), [api]);
 
+  // Sin calificaciones las fichas salen igual, sin estrellas.
+  const ratings = useAsync(() => api.get("/api/public/ratings"), [api]);
+
   // La cuenta tapa el mapa sin desmontarlo: al volver, todo sigue como estaba.
   const full = isFull(page);
   const under = useRef<{ page: PanelPage; param: string; view: string }>({
@@ -53,7 +56,13 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
   return (
     <>
       <div inert={full}>
-        <Atlas account={account} sites={sites} routes={routes} {...current} />
+        <Atlas
+          account={account}
+          sites={sites}
+          routes={routes}
+          ratings={ratings.data}
+          {...current}
+        />
       </div>
       {full && (
         <div ref={top} className="fixed inset-0 z-40 overflow-y-auto bg-background">

@@ -97,6 +97,9 @@ export function Activity({ account, sites }: { account: Account; sites: SiteSumm
       >
         Pedido {o.order_number}, {money(o.total, o.currency)}
         {p.active && p.help && <span className="block">{p.help}</span>}
+        {!p.active && o.status === "paid" && !o.rated && (
+          <span className="block font-semibold text-primary">Califica tu pedido</span>
+        )}
       </Row>
     );
   };

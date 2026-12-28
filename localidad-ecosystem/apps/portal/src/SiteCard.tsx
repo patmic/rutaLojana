@@ -1,5 +1,11 @@
-import { openState, smallUrl, type NetworkCard, type SiteSummary } from "@localidad/api-sdk";
-import { BusinessIcon, cx } from "@localidad/design-system";
+import {
+  openState,
+  smallUrl,
+  type NetworkCard,
+  type SiteRating,
+  type SiteSummary,
+} from "@localidad/api-sdk";
+import { BusinessIcon, cx, Stars } from "@localidad/design-system";
 import { inkOn } from "@localidad/map-kit";
 import { CalendarCheck, Gift } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -85,6 +91,7 @@ export function SiteCard({
   stop,
   selected,
   booked,
+  rating,
   card,
   onSelect,
 }: {
@@ -92,12 +99,14 @@ export function SiteCard({
   selected: boolean;
   /** Hora de su próxima reserva aquí. */
   booked?: string;
+  rating?: SiteRating;
   card?: NetworkCard;
   onSelect: () => void;
 }) {
   const { site } = stop;
   const has = (m: string) => site.modules.includes(m);
-  const menu = has("orders") ? "Carta" : "Catálogo";
+  // Tocar la ficha ya abre la carta: el botón lleva a lo que no se ve desde aquí.
+  const [label, view] = has("loyalty") ? ["Premios", "premios"] : ["Ver local", ""];
   return (
     <article
       data-selected={selected || undefined}
@@ -147,6 +156,7 @@ export function SiteCard({
             {site.display_name}
           </strong>
           <span className="line-clamp-1">{site.category || site.subtitle}</span>
+          {rating && <Stars average={rating.average} count={rating.count} />}
           <OpenNow site={site} />
           {card && card.goal && (
             <span className="flex items-center gap-1.5 text-sm">
@@ -172,14 +182,14 @@ export function SiteCard({
             </a>
           )}
           <a
-            href={openHref(site)}
+            href={openHref(site, view)}
             onClick={() => {
               onSelect();
               prepareOpening(site);
             }}
             className={cx(action, "border border-line")}
           >
-            {menu}
+            {label}
           </a>
         </div>
       </div>

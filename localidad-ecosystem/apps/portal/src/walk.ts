@@ -11,12 +11,15 @@ export interface Stop {
 export interface Walk {
   id: string;
   name: string;
-  /** De la ciudad, armada por antojo, o la que creó la persona. */
+  /** Por zona de la ciudad, por antojo, o la que creó la persona. */
   kind: "ciudad" | "antojo" | "mia";
   meters: number;
   stops: Stop[];
   map: MapRoute;
 }
+
+/** Las que juntan un mismo antojo. Las demás son por zona. */
+const cravings = new Set(["cafe", "brasa"]);
 
 /** Une las rutas con los negocios que hoy están activos y tienen ubicación. */
 export function buildWalks(routes: WalkRoute[], sites: SiteSummary[]): Walk[] {
@@ -31,7 +34,7 @@ export function buildWalks(routes: WalkRoute[], sites: SiteSummary[]): Walk[] {
       {
         id: r.route_id,
         name: r.name,
-        kind: "ciudad" as const,
+        kind: cravings.has(r.route_id) ? ("antojo" as const) : ("ciudad" as const),
         meters: stops.slice(1).reduce((n, s) => n + s.meters, 0),
         stops: stops.map((s, i) => ({ site: s.site, number: i + 1, meters: i ? s.meters : 0 })),
         map: {
@@ -79,26 +82,6 @@ function directWalk(id: string, name: string, kind: Walk["kind"], sites: SiteSum
     // Con sus paradas en el id: al cambiarlas, el mapa la dibuja otra vez.
     map: { id: `${id}:${sites.map((s) => s.tenant_id).join()}`, points, legs, direct: true },
   };
-}
-
-const cravings = [
-  { id: "antojo-cafe", name: "Ruta del café", template: "template-cafeteria" },
-  { id: "antojo-brasa", name: "Ruta de la brasa", template: "template-parrilla" },
-];
-const MIN_CRAVING = 3;
-
-/** Todos los negocios de un mismo antojo, en el orden que menos se camina. */
-export function cravingWalks(sites: SiteSummary[]): Walk[] {
-  return cravings.flatMap(({ id, name, template }) => {
-    const all = sites.filter((s) => s.template_id === template && placed(s));
-    if (all.length < MIN_CRAVING) return [];
-    const length = (list: SiteSummary[]) =>
-      list.slice(1).reduce((n, s, i) => n + metersBetween(pointOf(list[i]!), pointOf(s)), 0);
-    const best = all
-      .map((first) => nearestFirst(first, all))
-      .reduce((a, b) => (length(b) < length(a) ? b : a));
-    return [directWalk(id, name, "antojo", best)];
-  });
 }
 
 export const MY_WALK = "mi-ruta";

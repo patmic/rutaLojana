@@ -1370,6 +1370,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/public/ratings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Calificación de cada negocio. Sin votos, el negocio no aparece */
+    get: operations["listSiteRatings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/ratings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Calificación del negocio y de cada plato */
+    get: operations["listRatings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/mine/ratings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Lo que calificó el cliente en este negocio */
+    get: operations["listMyRatings"];
+    /** Califica el negocio o un plato; pide haber pagado un pedido. Responde not_ordered si falta */
+    put: operations["rate"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/orders/tables": {
     parameters: {
       query?: never;
@@ -2324,6 +2376,22 @@ export interface components {
       /** Format: date-time */
       paid_at: string | null;
     };
+    SiteRating: {
+      tenant_id: string;
+      average: number;
+      count: number;
+    };
+    Rating: {
+      /** @description null es la calificación del negocio */
+      product_id: string | null;
+      average: number;
+      count: number;
+    };
+    OwnRating: {
+      /** @description null es la calificación del negocio */
+      product_id: string | null;
+      stars: number;
+    };
     LoggedOrder: components["schemas"]["Order"] & {
       steps: components["schemas"]["LogStep"][];
     };
@@ -2905,6 +2973,8 @@ export interface components {
     };
     NetworkOrder: components["schemas"]["Order"] & {
       tenant_id: string;
+      /** @description Si ya calificó a ese negocio */
+      rated: boolean;
     };
   };
   responses: {
@@ -5357,6 +5427,100 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listSiteRatings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRating"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listRatings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Rating"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listMyRatings: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnRating"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  rate: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OwnRating"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnRating"][];
         };
       };
       default: components["responses"]["Error"];

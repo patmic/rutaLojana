@@ -17,6 +17,9 @@ export const longDate = (iso: string) =>
     month: "long",
   });
 
+/** Avisa a la carta que cambió una calificación. */
+export const RATED_EVENT = "rl:calificado";
+
 export const people = (n: number) => (n === 1 ? "1 persona" : `${n} personas`);
 
 export interface OrderProgress {

@@ -146,6 +146,7 @@
   left: calc(100% - 0.3rem);
 }
 /* El nombre de la elegida va encima y centrado: así no se sale de la pantalla. */
+.rl-pin[data-selected] .rl-pin-name,
 .rl-pin[data-number][data-selected] .rl-pin-name {
   top: auto;
   bottom: calc(100% - 0.6rem);

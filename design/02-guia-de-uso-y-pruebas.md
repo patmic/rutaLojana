@@ -67,6 +67,15 @@ Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despacho
 
 El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio.
 
+### Calificar
+
+1. **Cliente:** con el pedido entregado y pagado, abre **Pedidos** en el portal y toca **Califica tu pedido**.
+2. En **¿Cómo estuvo?**, toca de 1 a 5 estrellas para el negocio y para cada plato. Se guarda al tocar y se puede cambiar.
+3. Vuelve a la carta: el plato ya muestra el promedio. En el mapa y la lista, la tarjeta del negocio muestra el suyo.
+
+Donde nadie votó dice **Sin votos**. Los seis negocios de demostración traen votos ficticios, cargados con
+[`calificaciones.sql`](../herramientas/demo/calificaciones.sql); los de la bitácora son reales y empiezan sin votos.
+
 ### Bitácora de pedidos
 
 Con **Despachos** o **Gerencia**, abre **Bitácora** en el menú. En el celular, Gerencia la encuentra en **Más**.

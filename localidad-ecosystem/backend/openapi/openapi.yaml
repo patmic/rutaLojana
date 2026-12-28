@@ -1444,6 +1444,59 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/public/ratings:
+    get:
+      tags: [Pedidos]
+      operationId: listSiteRatings
+      summary: "Calificación de cada negocio. Sin votos, el negocio no aparece"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/SiteRating" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/ratings:
+    get:
+      tags: [Pedidos]
+      operationId: listRatings
+      summary: "Calificación del negocio y de cada plato"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Rating" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine/ratings:
+    get:
+      tags: [Pedidos]
+      operationId: listMyRatings
+      summary: "Lo que calificó el cliente en este negocio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OwnRating" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Pedidos]
+      operationId: rate
+      summary: "Califica el negocio o un plato; pide haber pagado un pedido. Responde not_ordered si falta"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OwnRating" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OwnRating" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/orders/tables:
     get:
       tags: [Pedidos]
@@ -2455,6 +2508,26 @@ components:
         ready_by: { type: [string, "null"], format: date-time }
         ready_at: { type: [string, "null"], format: date-time }
         paid_at: { type: [string, "null"], format: date-time }
+    SiteRating:
+      type: object
+      required: [tenant_id, average, count]
+      properties:
+        tenant_id: { type: string }
+        average: { type: number }
+        count: { type: integer }
+    Rating:
+      type: object
+      required: [product_id, average, count]
+      properties:
+        product_id: { type: [string, "null"], description: "null es la calificación del negocio" }
+        average: { type: number }
+        count: { type: integer }
+    OwnRating:
+      type: object
+      required: [product_id, stars]
+      properties:
+        product_id: { type: [string, "null"], description: "null es la calificación del negocio" }
+        stars: { type: integer, minimum: 1, maximum: 5 }
     LoggedOrder:
       allOf:
         - $ref: "#/components/schemas/Order"
@@ -3127,6 +3200,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/Order"
         - type: object
-          required: [tenant_id]
+          required: [tenant_id, rated]
           properties:
             tenant_id: { type: string }
+            rated: { type: boolean, description: "Si ya calificó a ese negocio" }

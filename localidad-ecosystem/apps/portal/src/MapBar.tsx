@@ -1,9 +1,10 @@
 import { directionsUrl } from "@localidad/api-sdk";
-import { cx } from "@localidad/design-system";
+import { cx, InDevelopment, Sheet } from "@localidad/design-system";
 import type { MapTone } from "@localidad/map-kit";
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   ChevronDown,
   LocateFixed,
   Moon,
@@ -11,9 +12,10 @@ import {
   Play,
   Route,
   Sun,
+  Undo2,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { metersText, walkingTime, type Walk } from "./walk";
 
 const dark = "pointer-events-auto rounded-2xl bg-[#0f1d1a] text-white shadow-float";
@@ -50,6 +52,9 @@ export function MapBar({
   at,
   guiding,
   tone,
+  seeingAll,
+  search,
+  onClearSearch,
   onRoutes,
   onStart,
   onStop,
@@ -63,6 +68,11 @@ export function MapBar({
   at: number;
   guiding: boolean;
   tone: MapTone;
+  /** El mapa muestra la ruta completa. */
+  seeingAll: boolean;
+  /** Lo que se está buscando en toda la ciudad. */
+  search: string;
+  onClearSearch: () => void;
   onRoutes: () => void;
   onStart: () => void;
   onStop: () => void;
@@ -87,7 +97,7 @@ export function MapBar({
           >
             <span className="min-w-0 leading-tight">
               <strong className="block truncate font-heading text-lg font-bold">
-                {walk?.name ?? "Toda la ciudad"}
+                {walk?.name ?? (search ? `"${search}"` : "Toda la ciudad")}
               </strong>
               {walk && (
                 <span className="block whitespace-nowrap text-sm text-white/80">
@@ -98,6 +108,18 @@ export function MapBar({
             <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
             <span className="sr-only">Cambiar ruta</span>
           </button>
+          {search && (
+            <button
+              type="button"
+              onClick={onClearSearch}
+              className={cx(
+                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-4 text-base font-semibold",
+                press,
+              )}
+            >
+              <X aria-hidden="true" className="size-4" /> Quitar búsqueda
+            </button>
+          )}
           {walk && (
             <button
               type="button"
@@ -112,11 +134,27 @@ export function MapBar({
           )}
         </div>
       )}
-      <div className="ml-auto flex gap-2">
+      <div className="ml-auto flex flex-col items-end gap-2 lg:flex-row">
         {walk && (
-          <Tool label="Ver la ruta completa" onClick={onOverview}>
-            <Route aria-hidden="true" className="size-5" />
-          </Tool>
+          <button
+            type="button"
+            aria-pressed={seeingAll}
+            aria-label={seeingAll ? "Regresar" : "Ver toda la ruta"}
+            title={seeingAll ? "Regresar" : "Ver toda la ruta"}
+            onClick={onOverview}
+            className={cx(
+              "pointer-events-auto flex min-h-12 min-w-12 items-center justify-center gap-2 whitespace-nowrap rounded-full text-base font-semibold shadow-float lg:px-4",
+              seeingAll ? "bg-[#0f1d1a] text-white" : "bg-surface text-ink",
+              press,
+            )}
+          >
+            {seeingAll ? (
+              <Undo2 aria-hidden="true" className="size-5" />
+            ) : (
+              <Route aria-hidden="true" className="size-5" />
+            )}
+            <span className="hidden lg:inline">{seeingAll ? "Regresar" : "Toda la ruta"}</span>
+          </button>
         )}
         <Tool label="Ver dónde estoy" onClick={onLocate}>
           <LocateFixed aria-hidden="true" className="size-5" />
@@ -146,6 +184,7 @@ function Guide({
 }) {
   const stop = walk.stops[at]!;
   const { site } = stop;
+  const [front, setFront] = useState(false);
   const last = at === walk.stops.length - 1;
   const button = cx(
     "flex min-h-12 items-center justify-center gap-2 rounded-xl px-2.5 text-base sm:px-3.5 font-semibold",
@@ -161,6 +200,16 @@ function Guide({
           </p>
           <p className="truncate font-heading text-xl font-bold">{site.display_name}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setFront(true)}
+          className={cx(
+            "flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-base font-semibold hover:bg-white/10",
+            press,
+          )}
+        >
+          <Camera aria-hidden="true" className="size-5" /> Entrada
+        </button>
         <button
           type="button"
           aria-label="Terminar el recorrido"
@@ -206,6 +255,17 @@ function Guide({
           {!last && <ArrowRight aria-hidden="true" className="size-5" />}
         </button>
       </div>
+      <Sheet open={front} title="¿Cuál es la entrada?" onClose={() => setFront(false)}>
+        <div className="grid gap-4 pb-2">
+          <p className="text-lg">
+            <strong>{site.display_name}</strong>
+            {site.address && <span className="block text-muted">{site.address}</span>}
+          </p>
+          <InDevelopment title="Foto de la entrada" icon={<Camera />}>
+            Aquí verás una foto actual de la fachada, para reconocer el local al llegar.
+          </InDevelopment>
+        </div>
+      </Sheet>
     </section>
   );
 }

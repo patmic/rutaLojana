@@ -11,7 +11,7 @@ import {
 } from "@localidad/design-system";
 import { longDate, orderProgress, time } from "@localidad/site-kit";
 import { Check, CookingPot, Send, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 const steps: { label: string; icon: LucideIcon }[] = [
   { label: "Enviado", icon: Send },
@@ -23,10 +23,13 @@ export function OrderCard({
   order: o,
   client,
   onChange,
+  children,
 }: {
   order: Order;
   client: ApiClient;
   onChange: () => Promise<void>;
+  /** Al pie de un pedido cerrado. */
+  children?: ReactNode;
 }) {
   const p = orderProgress(o);
   const { busy, error, run } = useAction();
@@ -54,6 +57,7 @@ export function OrderCard({
         </div>
         {items}
         <p className="font-bold tabular-nums">{money(o.total, o.currency)}</p>
+        {children}
       </article>
     );
 

@@ -75,6 +75,20 @@ el número de mesa. Si no, la elige en la foto de 360 o en la lista, igual que e
 Cada paso del cobro y de la cocina queda en la bitácora con su hora y quién lo dio. El pedido pasa a la bitácora al
 estar pagado y entregado, o al cancelarse.
 
+## Calificación
+
+```mermaid
+flowchart TD
+  A[Pedido pagado] --> B[El cliente toca de 1 a 5 estrellas]
+  B --> C[Voto del negocio]
+  B --> D[Voto de cada plato que pidió]
+  C --> E[Promedio en la tarjeta del portal]
+  D --> F[Promedio en la carta]
+```
+
+Solo califica quien pagó un pedido en ese negocio, y solo los platos que pidió. Cada persona tiene un voto y puede
+cambiarlo. Un negocio que no recibe pedidos por la app todavía no se puede calificar: su tarjeta dice "Sin votos".
+
 ## Reserva
 
 ```mermaid

@@ -79,6 +79,12 @@ Los tres estilos (`suave`, `energico`, `sutil`) están en
 El ingreso es igual en celular y en computadora. El logo se achica cuando la pantalla es baja, para que todo quepa sin
 desplazarse desde 768 px de alto en computadora y 812 px en celular.
 
+## Calificación con estrellas
+
+Cinco estrellas doradas, iguales en todos los negocios, con el promedio y el número de votos: **4,6 (39)**. La última
+se llena en parte. Sin votos van vacías y dice **Sin votos**: nunca se muestra un promedio que nadie dio. Para calificar
+son botones de 49 px, cómodos con el dedo. El componente es `Stars`, y `StarInput` para votar.
+
 ## Componentes
 
 Botones, campos, tarjetas, avisos y paneles están en

@@ -31,6 +31,7 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 | La sesión del cliente queda abierta; la contraseña se pide solo en un equipo nuevo o al cerrar sesión | Implementado |
 | Negocio suspendido o de baja: gerencia en solo lectura | Implementado |
 | Bitácora de pedidos atendidos, para Despachos y Gerencia | Implementado |
+| Calificación de los clientes, de 1 a 5 estrellas, en las tarjetas de los negocios y en cada plato | Implementado |
 | Despliegue en un servidor y respaldos con un comando | Implementado |
 | Web propia para cada negocio, en [`webs/`](../webs/README.md) | Implementada; sus datos siguen aparte |
 | Pago en línea, WhatsApp automático y entregas a domicilio | Para después |

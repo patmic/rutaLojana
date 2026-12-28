@@ -5,7 +5,7 @@ const sections: { title: string; text: string[] }[] = [
   {
     title: "Qué guardamos",
     text: [
-      "Tu correo, nombre y celular, tus pedidos, tus reservas y tus estrellas. Nada más.",
+      "Tu correo, nombre y celular, tus pedidos, tus reservas, tus estrellas y tus calificaciones. Nada más.",
       "No guardamos números de tarjeta. Entras con Google o con tu correo y una contraseña, que guardamos cifrada: nadie puede leerla. De Google recibimos solo tu nombre, tu correo y tu foto, y la foto no la guardamos.",
     ],
   },
@@ -13,6 +13,7 @@ const sections: { title: string; text: string[] }[] = [
     title: "Quién los ve",
     text: [
       "Cada negocio ve solo a los clientes que le pidieron, le reservaron o tienen su tarjeta de estrellas. Usa tu nombre y celular para atenderte.",
+      "De tus calificaciones solo se muestra el promedio de todos: nadie ve cuál fue la tuya.",
       "No vendemos tus datos ni los usamos para publicidad.",
     ],
   },
@@ -25,7 +26,7 @@ const sections: { title: string; text: string[] }[] = [
   {
     title: "Tus derechos",
     text: [
-      "Puedes corregir tus datos o borrar tu cuenta cuando quieras, en la pestaña Yo. Al borrarla, quitamos tu nombre, correo y celular de los pedidos y reservas anteriores.",
+      "Puedes corregir tus datos o borrar tu cuenta cuando quieras, en la pestaña Yo. Al borrarla, quitamos tu nombre, correo y celular de los pedidos y reservas anteriores, y tus calificaciones.",
     ],
   },
 ];

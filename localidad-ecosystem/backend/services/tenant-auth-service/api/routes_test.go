@@ -11,8 +11,12 @@ func TestValidateRoutes(t *testing.T) {
 	if ok[0].Name != "Norte" || ok[0].Stops[0].Path == nil {
 		t.Error("el nombre se recorta y un camino vacío queda como lista")
 	}
+	dos := []route{{ID: "norte", Name: "Norte", Stops: []routeStop{stop("a-uno")}}, {ID: "cafe", Name: "Café", Stops: []routeStop{stop("a-uno")}}}
+	if err := validateRoutes(dos); err != nil {
+		t.Errorf("un negocio puede estar en dos rutas: %v", err)
+	}
 	for name, bad := range map[string][]route{
-		"negocio repetido": {{ID: "norte", Name: "Norte", Stops: []routeStop{stop("a-uno")}}, {ID: "sur", Name: "Sur", Stops: []routeStop{stop("a-uno")}}},
+		"negocio repetido": {{ID: "norte", Name: "Norte", Stops: []routeStop{stop("a-uno"), stop("a-uno")}}},
 		"sin nombre":       {{ID: "norte", Name: " "}},
 		"identificador":    {{ID: "Norte 1", Name: "Norte"}},
 		"fuera del mapa":   {{ID: "norte", Name: "Norte", Stops: []routeStop{stop("a-uno", [2]float64{-3.99, -179.2})}}},

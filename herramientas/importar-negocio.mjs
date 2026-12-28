@@ -4,6 +4,9 @@
 //
 //   node herramientas/importar-negocio.mjs herramientas/demo/*.json
 //
+// Con --sin-pisar, un negocio que ya está completo no se toca, y al que le falta algo
+// conserva la portada que tenga con foto.
+//
 // Un archivo con "routes" cambia las rutas del mapa: va al final, cuando sus negocios
 // ya existen.
 //
@@ -20,7 +23,9 @@ const {
   RUTA_CLAVE,
   CLAVE_NEGOCIO,
 } = process.env;
-const files = process.argv.slice(2).flatMap((a) =>
+const args = process.argv.slice(2);
+const keep = args.includes("--sin-pisar");
+const files = args.filter((a) => a !== "--sin-pisar").flatMap((a) =>
   // PowerShell no expande el asterisco.
   basename(a).startsWith("*")
     ? readdirSync(dirname(a))
@@ -82,6 +87,15 @@ async function importBusiness(path, b) {
 
   // ---- Negocio
   const found = await api("GET", `/api/tenants/${id}`, { allow: [404] });
+  const hero =
+    keep && found.data?.content?.hero?.image_url ? found.data.content.hero : null;
+  if (hero) {
+    const areas = b.spaces ? await get("/api/reservations/areas", id) : [];
+    if (!b.spaces || areas.some((a) => a.panorama_url)) {
+      console.log("  ya estaba completo: no se cambia");
+      return;
+    }
+  }
   if (found.status === 404) {
     const password = CLAVE_NEGOCIO ?? randomBytes(9).toString("base64url");
     const admin_email = b.admin_email ?? b.profile.contact_email;
@@ -150,7 +164,7 @@ async function importBusiness(path, b) {
         fonts: { ...theme.fonts, ...b.theme?.fonts },
       },
       content: {
-        hero: {
+        hero: hero ?? {
           title: b.hero.title,
           subtitle: b.hero.subtitle,
           image_url: await upload(b.hero.photo, "photo"),
@@ -337,4 +351,4 @@ if (routes) {
     console.error(`  no se guardaron las rutas: ${e.message}`);
   }
 }
-process.exit(failed ? 1 : 0);
+process.exitCode = failed ? 1 : 0;

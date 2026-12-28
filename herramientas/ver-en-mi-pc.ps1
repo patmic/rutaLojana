@@ -1,10 +1,12 @@
 ﻿<#
 .SYNOPSIS
-  Abre Ruta Lojana en esta PC, en http://localhost:4100, con seis negocios de ejemplo.
+  Abre Ruta Lojana en esta PC, en http://localhost:4100, con los negocios de ejemplo y las rutas del mapa.
 .DESCRIPTION
   Solo necesita Docker Desktop encendido. Completa las claves que falten en
-  localidad-ecosystem\.env sin cambiar las que ya están, arranca todo y carga los ejemplos.
-  Se puede repetir: no borra datos.
+  localidad-ecosystem\.env sin cambiar las que ya están, arranca todo y carga lo que falte: seis
+  negocios ficticios, los de la bitácora y las cuatro rutas.
+  Se puede repetir: un negocio completo no se toca. La primera vez, las visitas y búsquedas de los
+  seis ficticios se reemplazan por un mes de actividad inventada.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File herramientas\ver-en-mi-pc.ps1
 #>
@@ -95,23 +97,39 @@ foreach ($n in 1..60) {
 }
 if ($null -eq $sitios) { docker @compose ps -a; Stop-Con 'Algo no arrancó. Mira en la tabla cuál no dice "healthy".' }
 
-# --- Negocios de ejemplo: una sola vez, sin instalar Node ---------------------
-if ($sitios -notmatch 'cafe-neblina') {
-  Write-Host "`nCargo los seis negocios de ejemplo."
+# --- Negocios y rutas: solo lo que falte, sin instalar Node -------------------
+function Import-Negocios([string]$Carpeta, [string]$Archivos) {
   $env:RUTA_CORREO = Get-Valor 'SUPERADMIN_EMAIL'
   $env:RUTA_CLAVE = Get-Valor 'SUPERADMIN_PASSWORD'
   $env:CLAVE_NEGOCIO = Get-Valor 'DEMO_ADMIN_PASSWORD'
   $edge = "$(docker @compose ps -q edge)".Trim()
   docker run --rm --network "container:$edge" -e RUTA_URL=http://localhost -e RUTA_CORREO -e RUTA_CLAVE -e CLAVE_NEGOCIO `
-    -v "${raiz}/herramientas:/h:ro" node:22-alpine node /h/importar-negocio.mjs '/h/demo/*.json'
-  $cargado = $LASTEXITCODE -eq 0
+    -v "${raiz}/herramientas:/h:ro" -v "${Carpeta}:/datos:ro" node:22-alpine node /h/importar-negocio.mjs --sin-pisar $Archivos | Out-Host
+  $bien = $LASTEXITCODE -eq 0
   Remove-Item Env:RUTA_CORREO, Env:RUTA_CLAVE, Env:CLAVE_NEGOCIO
-  if ($cargado) {
+  return $bien
+}
+
+if ($sitios -notmatch 'cafe-neblina') {
+  Write-Host "`nCargo los seis negocios de ejemplo."
+  if (Import-Negocios "$raiz/herramientas/demo" '/datos/*.json') {
     docker @compose cp ../herramientas/demo/actividad.sql postgres:/tmp/actividad.sql
-    docker @compose exec -T postgres sh -c 'psql -q -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/actividad.sql' | Out-Null
+    docker @compose cp ../herramientas/demo/calificaciones.sql postgres:/tmp/calificaciones.sql
+    docker @compose exec -T postgres sh -c 'psql -q -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/actividad.sql -f /tmp/calificaciones.sql' | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Host 'Los negocios están, pero no se cargó la actividad de ejemplo.' -ForegroundColor Yellow }
   }
   else { Write-Host 'La app funciona, pero no se cargaron los ejemplos. El detalle está arriba.' -ForegroundColor Yellow }
+}
+
+# Sin rutas, el mapa no muestra el menú de Norte, Miradores, Sur y Centro.
+$rutas = (Invoke-WebRequest "$url/api/public/routes" -TimeoutSec 30 -UseBasicParsing).Content
+if ($rutas -notmatch 'route_id') {
+  Write-Host "`nCargo los negocios de la bitácora y las cuatro rutas."
+  docker run --rm -v "${raiz}/webs:/r/webs" -v "${raiz}/herramientas:/r/herramientas:ro" -w /r/webs/centro `
+    node:22-alpine node --experimental-strip-types --no-warnings scripts/ruta-lojana.mjs
+  if ($LASTEXITCODE -ne 0 -or -not (Import-Negocios "$raiz/webs/ruta-lojana-datos" '/datos/*.json')) {
+    Write-Host 'La app funciona, pero no se cargaron las rutas. El detalle está arriba.' -ForegroundColor Yellow
+  }
 }
 
 Write-Host "`nLista: $url" -ForegroundColor Green
