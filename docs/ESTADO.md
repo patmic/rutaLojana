@@ -86,5 +86,6 @@ de aplicaciones.
 | Monitoreo en `/admin`: tipos, `tests/smoke.mjs` 21 de 21, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Bajar todo con `down` y volver a subir: las 35 tablas del negocio comparadas antes y después | Iguales | PC de patmic, 2026-12-28 |
 | Cuenta con contraseña y aceptación por correo: tipos, Go, `tests/smoke.mjs` 22 de 22, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
+| `ver-en-mi-pc.ps1` desde cero: seis ejemplos, los de la bitácora, cuatro rutas y reserva en 360. Otra vez encima: no cambia ningún negocio | Pasa | PC de patmic, 2026-12-28 |
 | Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |

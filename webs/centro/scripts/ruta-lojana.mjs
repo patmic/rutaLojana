@@ -11,7 +11,7 @@ import { LUJO } from '../src/data/lujo.ts';
 
 const raiz = join(import.meta.dirname, '..');
 const app = join(raiz, '../..');
-const dominio = process.env.WEBS_DOMINIO ?? 'example.com';
+const dominio = process.env.WEBS_DOMINIO;
 const salida = join(raiz, '../ruta-lojana-datos');
 const plataforma = join(raiz, '../plataforma');
 const leer = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -183,7 +183,8 @@ function negocio(slug) {
       latitude: principal.lat,
       longitude: principal.lng,
       category: n.rubro,
-      website_url: mostrador(slug),
+      // Without the real domain there is no page to link to.
+      website_url: dominio ? mostrador(slug) : null,
     },
     theme: {
       ...(!comida && { scene: '' }),

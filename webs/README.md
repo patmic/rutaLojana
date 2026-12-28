@@ -35,7 +35,8 @@ llevan teléfonos y direcciones. Desde `webs/centro/`:
 node --experimental-strip-types scripts/ruta-lojana.mjs
 ```
 
-La variable `WEBS_DOMINIO` pone el dominio real en los enlaces.
+La variable `WEBS_DOMINIO` pone el dominio real en los enlaces; sin ella, los negocios quedan sin enlace a su web.
+En una PC, `herramientas/ver-en-mi-pc.ps1` hace este paso y la carga cuando faltan las rutas.
 
 ## Pruebas
 
