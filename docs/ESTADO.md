@@ -97,6 +97,7 @@ de aplicaciones.
 | Cuenta con contraseña y aceptación por correo: tipos, Go, `tests/smoke.mjs` 22 de 22, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Mapa con panel, a 390 px y 1536 px, con datos públicos y sin enviar nada: volver de un negocio, de la cuenta y de pedidos deja el mapa igual | Pasa | PC de Micha, 2026-12-28 |
 | Panel unido a las calificaciones y a la ruta de café: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 390 px | Pasa | PC de Micha, 2026-12-28 |
+| Versión con el panel, publicada con las migraciones 018 a 020 y seis rutas: mapa y reservas abren a 390 px | Pasa | Servidor, 2026-12-28 |
 | Reservar y entrar con la cuenta dentro del panel, y seguir la ubicación | Sin hacer | |
 | `ver-en-mi-pc.ps1` desde cero: seis ejemplos, los de la bitácora, cuatro rutas y reserva en 360. Otra vez encima: no cambia ningún negocio | Pasa | PC de patmic, 2026-12-28 |
 | Calificaciones: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
