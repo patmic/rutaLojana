@@ -7,10 +7,14 @@ Al terminar, tu IA y la del otro leen las mismas reglas y el mismo estado.
 En PowerShell, dentro de la carpeta donde guardas tus proyectos:
 
 ```powershell
-git clone https://github.com/patmic/rutaLojana.git
+git clone -b develop https://github.com/patmic/rutaLojana.git
 ```
 
-Si ya lo tienes, no lo clones otra vez: entra a esa carpeta y sigue.
+Si ya lo tienes, no lo clones otra vez: entra a esa carpeta y pásate a la rama de trabajo.
+
+```powershell
+git fetch origin; git switch develop; git pull
+```
 
 ## 2. Revisar e instalar lo que falta
 
@@ -48,6 +52,9 @@ Con Docker Desktop encendido, desde la raíz del repositorio:
 ```powershell
 powershell -ExecutionPolicy Bypass -File herramientas\ver-en-mi-pc.ps1
 ```
+
+Repítelo después de traer cambios: `git pull` trae el código, pero la app sigue mostrando la versión anterior hasta
+que se vuelve a compilar. También carga las fotos de 360; sin ellas, la mesa se elige solo en una lista.
 
 Abre http://localhost:4100 con seis negocios de ejemplo. Otras formas de arrancar están en el [README](../../localidad-ecosystem/README.md#arranque). El archivo `.env` lo crea cada
 persona en su PC y nunca se sube.

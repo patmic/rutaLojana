@@ -17,3 +17,6 @@ shots/
 
 # Private local notes
 /docs/reunion/
+
+# Negocios reales preparados para la app: los genera centro/scripts/ruta-lojana.mjs
+/ruta-lojana-datos/

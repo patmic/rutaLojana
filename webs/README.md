@@ -25,6 +25,18 @@ npm --prefix webs/centro ci
 npm --prefix webs/centro run dev -- --port 4330
 ```
 
+## Llevar los negocios a la app
+
+`centro/scripts/ruta-lojana.mjs` convierte los 46 negocios de la bitácora en archivos para
+[`importar-negocio.mjs`](../herramientas/README.md). Los deja en `webs/ruta-lojana-datos/`, que Git ignora porque
+llevan teléfonos y direcciones. Desde `webs/centro/`:
+
+```sh
+node --experimental-strip-types scripts/ruta-lojana.mjs
+```
+
+La variable `WEBS_DOMINIO` pone el dominio real en los enlaces.
+
 ## Pruebas
 
 ```sh
@@ -37,4 +49,5 @@ npm --prefix webs/centro run build
 
 **Todavía no se publica desde aquí.** Mientras el repositorio sea público, el dominio, la dirección del
 servidor y las notas de las visitas llevan valores de ejemplo (`example.com`). Publicar así reemplazaría la
-configuración real de las webs que están en línea. Los valores reales los tiene Michael en su PC.
+configuración real de las webs que están en línea. Los valores reales los tiene Micha en su PC, en `privado/`,
+que Git ignora.

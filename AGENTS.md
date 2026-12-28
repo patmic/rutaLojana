@@ -12,15 +12,23 @@ La desarrollan dos personas en dos computadoras, cada una con su IA. Ninguna IA 
 
 ## Antes de cambiar algo
 
-1. Trae lo último de `main` y lee [`docs/ESTADO.md`](docs/ESTADO.md) y [`docs/DECISIONES.md`](docs/DECISIONES.md).
-2. Trabaja en una rama propia que salga de `main`. Nunca subas cambios directo a `main`.
-3. Al terminar, actualiza esos dos archivos en la misma rama y abre un pull request.
+1. Ponte en `develop`, trae lo último y lee [`docs/ESTADO.md`](docs/ESTADO.md) y [`docs/DECISIONES.md`](docs/DECISIONES.md).
+2. Trabaja en `develop`. Es la rama de los dos.
+3. Al terminar, actualiza esos dos archivos, trae otra vez lo último y sube a `develop` el mismo día.
+
+| Rama | Para qué | Quién la cambia |
+| --- | --- | --- |
+| `develop` | El trabajo de cada día | Los dos, directo |
+| `main` | Solo versiones estables | Un pull request de `develop` a `main`, cuando los dos la probaron |
+
+Nunca subas cambios directo a `main` ni fuerces una subida. Si algo grande va a dejar `develop` sin funcionar
+varios días, usa una rama corta que salga de `develop` y vuelva a ella.
 
 En Claude Code, `/empezar` y `/cerrar` hacen esos pasos.
 
 ## La arquitectura se respeta
 
-`main` define la arquitectura. Una función nueva se adapta a ella; no se reescribe ni se rodea.
+El repositorio define la arquitectura. Una función nueva se adapta a ella; no se reescribe ni se rodea.
 
 Esta tabla es de la app:
 
@@ -63,7 +71,7 @@ Se puede tocar la zona del otro. Avísalo en `ESTADO.md` y en el pull request.
 - Con "reducir movimiento" activado, la app funciona igual y sin animaciones.
 - Lo pesado (3D, 360, mapa) se descarga cuando hace falta, no al abrir.
 
-## Comprobar antes de abrir un pull request
+## Comprobar antes de subir
 
 Desde `localidad-ecosystem/`:
 
@@ -78,13 +86,14 @@ node tests/smoke.mjs
 La segunda necesita el entorno levantado. Si cambiaste Go, corre también las pruebas de Go; si cambiaste
 SQL, las de aislamiento. Los comandos están en el [README](localidad-ecosystem/README.md#pruebas).
 Si cambiaste las webs, corre las de [`webs/`](webs/README.md#pruebas).
-Si algo no se pudo probar, dilo en el pull request.
+Si algo no se pudo probar, dilo en `ESTADO.md`.
 
 ## Nunca
 
 - Claves, contraseñas o `.env` en el repositorio.
 - Mientras el repositorio sea público: precios, teléfonos, fotos de negocios reales, datos del servidor o
   conversaciones. Las webs ya traen el contacto que cada negocio publica; no agregues nada más.
+  Lo que sea privado va en `privado/`, que Git ignora.
 - Reseñas, premios, cifras o precios inventados.
 
 ## Estilo

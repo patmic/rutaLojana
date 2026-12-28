@@ -2,13 +2,15 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-27, patmic.
+**Última actualización:** 2026-12-28, Micha.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
 ## En curso
 
-Nada abierto: todo está en `main`. El trabajo nuevo sale de ahí.
+El trabajo de los dos va en `develop`. `main` queda para las versiones estables.
+
+La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo privado quedó en su PC, en `privado/`.
 
 ## Siguiente
 
