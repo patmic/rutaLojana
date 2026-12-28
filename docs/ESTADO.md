@@ -12,6 +12,9 @@ El trabajo de los dos va en `develop`. `main` queda para las versiones estables.
 
 La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo privado quedó en su PC, en `privado/`.
 
+**Ruta de café (patmic):** están listos la migración 020 y `herramientas/rutaCafe.ps1`, probados con datos de prueba.
+Faltan las cafeterías reales: el script no cambia nada mientras su lista esté vacía. Se cambió `backend/`.
+
 ## Siguiente
 
 | Qué | Quién | Listo cuando |

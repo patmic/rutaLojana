@@ -48,13 +48,14 @@ BEGIN
   INSERT INTO tenancy.subscriptions (tenant_id, monthly_price) VALUES ('tamal-lojano', 1), ('el-fogon', 1)
     ON CONFLICT (tenant_id) DO NOTHING;
   INSERT INTO tenancy.locations (tenant_id, name) VALUES ('el-fogon', 'Local de prueba');
-  -- Las rutas son del superAdmin, y un negocio está en una sola.
+  -- Las rutas son del superAdmin, y un negocio puede estar en varias, una vez en cada una.
   DELETE FROM tenancy.routes;
   INSERT INTO tenancy.routes (route_id, name) VALUES ('prueba-norte', 'Prueba norte'), ('prueba-sur', 'Prueba sur');
   INSERT INTO tenancy.route_stops (tenant_id, route_id, position) VALUES ('el-fogon', 'prueba-norte', 1);
+  INSERT INTO tenancy.route_stops (tenant_id, route_id, position) VALUES ('el-fogon', 'prueba-sur', 1);
   BEGIN
-    INSERT INTO tenancy.route_stops (tenant_id, route_id, position) VALUES ('el-fogon', 'prueba-sur', 1);
-    RAISE EXCEPTION 'un negocio quedó en dos rutas';
+    INSERT INTO tenancy.route_stops (tenant_id, route_id, position) VALUES ('el-fogon', 'prueba-sur', 2);
+    RAISE EXCEPTION 'un negocio quedó dos veces en una ruta';
   EXCEPTION WHEN unique_violation THEN NULL; END;
   PERFORM set_config('app.role', '', true);
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);

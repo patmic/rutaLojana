@@ -52,6 +52,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-27 | Al pedir para servirse en el local, la mesa se elige igual que en la reserva. Las reservadas no se ofrecen; las que están en uso sí, porque un grupo pide por separado | Micha |
 | 2026-12-28 | El cliente entra con correo y contraseña, sin códigos. Al crear la cuenta recibe un solo correo para aceptarla. Google sigue igual. Reemplaza al código por correo del 27 | patmic |
 | 2026-12-28 | Los clientes califican con 1 a 5 estrellas el negocio y los platos de un pedido pagado. Un voto por persona, que puede cambiar. Los negocios reales empiezan sin votos | patmic |
+| 2026-12-28 | Un negocio puede estar en su ruta de zona y además en una temática, como la del café. Antes solo podía estar en una (migración 020) | patmic |
 
 ## Por decidir
 

@@ -53,8 +53,8 @@ func validateRoutes(routes []route) error {
 	if len(routes) > maxRoutes {
 		return httpx.Invalid("Son demasiadas rutas.")
 	}
-	seen := map[string]bool{}
 	for i := range routes {
+		seen := map[string]bool{}
 		rt := &routes[i]
 		rt.Name = strings.TrimSpace(rt.Name)
 		if !routeIDRe.MatchString(rt.ID) || rt.Name == "" || len(rt.Name) > 40 || len(rt.Stops) > maxStops {
@@ -63,7 +63,7 @@ func validateRoutes(routes []route) error {
 		for j := range rt.Stops {
 			s := &rt.Stops[j]
 			if seen[s.TenantID] {
-				return httpx.Invalid("Un negocio no puede estar dos veces en las rutas: " + s.TenantID + ".")
+				return httpx.Invalid("Un negocio no puede estar dos veces en una ruta: " + s.TenantID + ".")
 			}
 			seen[s.TenantID] = true
 			if s.Path == nil {
