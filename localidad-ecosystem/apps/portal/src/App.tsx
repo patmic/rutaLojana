@@ -2,27 +2,25 @@ import { ApiClient, runtimeConfig } from "@localidad/api-sdk";
 import { cx, Toaster, useAsync } from "@localidad/design-system";
 import { SignInSheet, useSession, type Account } from "@localidad/site-kit";
 import type { Telemetry } from "@localidad/telemetry-sdk";
-import { Gift, MapPinned, ReceiptText, UserRound, type LucideIcon } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { ArrowLeft, Gift, MapPinned, ReceiptText, UserRound, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
 import { Accept } from "./Accept";
-import { Activity } from "./Activity";
-import { Explore } from "./Explore";
+import { Atlas } from "./Atlas";
 import { Me } from "./Me";
 import { Privacy } from "./Privacy";
-import { Rewards } from "./Rewards";
-import { usePage, useParam, type Page } from "./route";
+import { isFull, usePage, useParam, useSubview, type PanelPage } from "./route";
 
-const tabs: { key: Page; label: string; icon: LucideIcon }[] = [
+const tabs: { key: Exclude<PanelPage, "n">; label: string; icon: LucideIcon }[] = [
   { key: "mapa", label: "Rutas", icon: MapPinned },
   { key: "pedidos", label: "Pedidos", icon: ReceiptText },
   { key: "premios", label: "Premios", icon: Gift },
-  { key: "yo", label: "Yo", icon: UserRound },
 ];
 
 export function App({ account, telemetry }: { account: Account; telemetry: Telemetry }) {
   useSession(account);
   const page = usePage();
   const param = useParam();
+  const view = useSubview();
   const api = useMemo(
     () =>
       new ApiClient({
@@ -34,37 +32,49 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
   const sites = useAsync(() => api.get("/api/public/sites"), [api]);
   // Sin rutas el mapa funciona igual, con todos los negocios a la vez.
   const routes = useAsync(() => api.get("/api/public/routes"), [api]);
+
   // Sin calificaciones las fichas salen igual, sin estrellas.
   const ratings = useAsync(() => api.get("/api/public/ratings"), [api]);
+
+  // La cuenta tapa el mapa sin desmontarlo: al volver, todo sigue como estaba.
+  const full = isFull(page);
+  const under = useRef<{ page: PanelPage; param: string; view: string }>({
+    page: "mapa",
+    param: "",
+    view: "",
+  });
+  if (!isFull(page)) under.current = { page, param, view };
+  const { current } = under;
+  const back = `#/${[current.page, current.param, current.view].filter(Boolean).join("/")}`;
+
+  const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Con llaves: en Chrome reciente scrollTo devuelve una promesa, no una limpieza.
-    void scrollTo({ top: 0 });
+    void top.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [page]);
 
-  const nav = <Tabs current={page} />;
   return (
     <>
-      {/* El mapa queda montado: al volver sigue donde estaba. */}
-      <div hidden={page !== "mapa"}>
-        <Explore
+      <div inert={full}>
+        <Atlas
+          account={account}
           sites={sites}
           routes={routes}
           ratings={ratings.data}
-          nav={nav}
-          visible={page === "mapa"}
+          {...current}
         />
       </div>
-      {page !== "mapa" && (
-        <div className="mx-auto max-w-2xl px-4 pb-32 pt-[max(1.5rem,env(safe-area-inset-top))] lg:pt-28">
-          <div className="hidden lg:fixed lg:inset-x-0 lg:top-0 lg:z-20 lg:block lg:border-b lg:border-line lg:bg-background">
-            <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-              <Brand />
-              {nav}
+      {full && (
+        <div ref={top} className="fixed inset-0 z-40 overflow-y-auto bg-background">
+          <div className="sticky top-0 z-10 border-b border-line bg-background pt-[env(safe-area-inset-top)]">
+            <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-2">
+              <a href={back} className="flex min-h-12 items-center gap-2 font-semibold">
+                <ArrowLeft aria-hidden="true" className="size-5" /> Volver al mapa
+              </a>
+              <img src="/icono.svg" alt="Ruta Lojana" className="h-10 w-auto" />
             </div>
           </div>
-          <main>
-            {page === "pedidos" && <Activity account={account} sites={sites.data ?? []} />}
-            {page === "premios" && <Rewards account={account} sites={sites.data ?? []} />}
+          <main className="mx-auto max-w-2xl px-4 pb-16 pt-8">
             {page === "yo" && <Me account={account} />}
             {page === "privacidad" && <Privacy />}
             {page === "aceptar" && (
@@ -73,9 +83,6 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
           </main>
         </div>
       )}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {nav}
-      </div>
       <SignInSheet session={account} />
       <Toaster />
     </>
@@ -87,7 +94,7 @@ export function Brand({ className }: { className?: string }) {
     <a
       href="#/mapa"
       className={cx(
-        "flex items-center gap-2.5 font-heading text-xl font-extrabold tracking-tight text-primary",
+        "flex items-center gap-2 whitespace-nowrap font-heading text-xl font-extrabold tracking-tight text-primary",
         className,
       )}
     >
@@ -97,26 +104,41 @@ export function Brand({ className }: { className?: string }) {
   );
 }
 
-function Tabs({ current }: { current: Page }) {
-  const active = current === "privacidad" || current === "aceptar" ? "yo" : current;
+/** La cuenta va junto a la marca: no es una sección más. */
+export function AccountLink({ name, className }: { name?: string; className?: string }) {
   return (
-    <nav aria-label="Principal" className="flex lg:gap-1">
+    <a
+      href="#/yo"
+      className={cx(
+        "flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-semibold",
+        className,
+      )}
+    >
+      <UserRound aria-hidden="true" className="size-5" />
+      <span className="max-w-24 truncate">{name ?? "Yo"}</span>
+    </a>
+  );
+}
+
+export function Tabs({ current, className }: { current: PanelPage; className?: string }) {
+  return (
+    <nav aria-label="Principal" className={cx("flex", className)}>
       {tabs.map(({ key, label, icon: Icon }) => (
         <a
           key={key}
           href={`#/${key}`}
-          aria-current={key === active ? "page" : undefined}
+          aria-current={key === current ? "page" : undefined}
           className={cx(
-            "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-3.5",
-            key === active
-              ? "text-primary lg:bg-primary lg:text-on-primary"
-              : "text-muted lg:hover:bg-ink/5",
+            "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-12 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:rounded-xl lg:text-base",
+            key === current
+              ? "text-primary lg:bg-surface lg:text-ink"
+              : "text-muted lg:hover:text-ink",
           )}
         >
           <span
             className={cx(
-              "rounded-full px-4 py-1 transition-colors duration-200 lg:p-0",
-              key === active && "bg-primary/12 lg:bg-transparent",
+              "rounded-full px-4 py-1 lg:p-0",
+              key === current && "bg-primary/12 lg:bg-transparent",
             )}
           >
             <Icon aria-hidden="true" className="size-6 lg:size-5" />

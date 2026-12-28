@@ -22,7 +22,7 @@ erDiagram
   tenants ||--o| subscriptions : "lo que paga"
   tenants ||--o{ subscription_payments : ""
   routes ||--o{ route_stops : "paradas en orden"
-  tenants ||--o| route_stops : "está en una sola ruta"
+  tenants ||--o{ route_stops : "está en una o varias rutas"
   tenants ||--o{ featured : "puestos promocionados"
   tenants ||--o{ tenant_status_log : historial
   tenants ||--o{ tenant_customers : ""

@@ -182,7 +182,7 @@ function Row({
     <li>
       <a
         href={openHref(site, view)}
-        onClick={(e) => prepareOpening(site, e.currentTarget)}
+        onClick={() => prepareOpening(site)}
         className={`${box} transition-transform duration-150 ease-ui active:scale-[0.985]`}
       >
         {body}

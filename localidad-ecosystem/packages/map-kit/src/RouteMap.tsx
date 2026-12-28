@@ -33,11 +33,17 @@ export interface MapRoute {
   points: LngLat[];
   /** legs[i] es el camino a pie desde la parada anterior. El primero está vacío. */
   legs: LngLat[][];
+  /** El camino por las calles no se conoce: une las paradas con puntos. */
+  direct?: boolean;
 }
 
 export interface RouteMapHandle {
   /** Entre las paradas a y b, una parte f del camino (0 = en a). */
   walk(a: number, b: number, f: number): void;
+  /** Toda la ruta a la vista. Si ya se ve toda, regresa a donde estaba. */
+  overview(): void;
+  /** Muestra dónde está la persona y la sigue. */
+  locate(): void;
 }
 
 interface Props {
@@ -52,6 +58,10 @@ interface Props {
   padding: { top: number; bottom: number; left: number; right: number };
   /** El equipo no puede dibujar el mapa: la lista sigue funcionando. */
   onUnavailable?: () => void;
+  /** Se empezó o se dejó de ver la ruta completa. */
+  onOverview?: (on: boolean) => void;
+  /** No se pudo saber dónde está la persona. */
+  onLocateError?: () => void;
 }
 
 interface Camera {
@@ -60,7 +70,10 @@ interface Camera {
   zoom: number;
   bearing: number;
   pitch: number;
+  pad: Props["padding"];
 }
+
+const sides = ["top", "bottom", "left", "right"] as const;
 
 /** Tinta con más contraste sobre el color del negocio, según WCAG. */
 export function inkOn(hex: string) {
@@ -84,14 +97,46 @@ export function RouteMap({
   tone,
   padding,
   onUnavailable,
+  onOverview,
+  onLocateError,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapInstance>(null);
   const walker = useRef<Marker>(null);
   const [spots, setSpots] = useState<{ pin: MapPin; el: HTMLElement }[]>([]);
-  const live = useRef({ padding, onUnavailable, route, tone, drawn: 0 });
-  Object.assign(live.current, { padding, onUnavailable, route, tone });
-  const chase = useRef<{ frame: number; from: Camera | null; to: Camera | null }>({
+  const live = useRef({
+    padding,
+    onUnavailable,
+    onOverview,
+    onLocateError,
+    route,
+    pins,
+    tone,
+    drawn: 0,
+  });
+  Object.assign(live.current, {
+    padding,
+    onUnavailable,
+    onOverview,
+    onLocateError,
+    route,
+    pins,
+    tone,
+  });
+  const gps = useRef<{ trigger(): boolean }>(null);
+  // Lo que mira la cámara: si cambia el espacio libre, lo vuelve a encuadrar.
+  const aim = useRef<"stop" | "all" | "free">("free");
+  /** Dónde estaba la cámara antes de ver la ruta completa. */
+  const before = useRef<{ aim: "stop" | "all" | "free"; camera: Camera }>(null);
+  const look = (next: "stop" | "all" | "free") => {
+    if ((aim.current === "all") !== (next === "all")) live.current.onOverview?.(next === "all");
+    aim.current = next;
+  };
+  const chase = useRef<{
+    frame: number;
+    from: Camera | null;
+    to: Omit<Camera, "pad"> | null;
+  }>({
     frame: 0,
     from: null,
     to: null,
@@ -116,8 +161,12 @@ export function RouteMap({
         drawn < 1 ? Math.max(drawn, 0.0001) : 2,
         none,
       ] as never;
+    const direct = !!live.current.route?.direct;
     m.setPaintProperty("walk", "line-gradient", upTo(palettes[t].walk));
     m.setPaintProperty("walk-edge", "line-gradient", upTo(palettes[t].walkEdge));
+    m.setPaintProperty("walk", "line-opacity", direct ? 0 : 1);
+    m.setPaintProperty("walk-edge", "line-opacity", direct ? 0 : 1);
+    m.setPaintProperty("walk-direct", "line-opacity", direct ? drawn : 0);
   };
   const setLine = () => {
     const points = lineOf(live.current.route);
@@ -147,6 +196,7 @@ export function RouteMap({
         zoom: m.getZoom(),
         bearing: m.getBearing(),
         pitch: m.getPitch(),
+        pad: { ...live.current.padding, ...m.getPadding() },
       });
       const k = calm() ? 1 : 0.11;
       const spin = turn(from.bearing, c.to.bearing);
@@ -155,14 +205,17 @@ export function RouteMap({
       from.zoom += (c.to.zoom - from.zoom) * k;
       from.pitch += (c.to.pitch - from.pitch) * k;
       from.bearing += spin * (calm() ? 1 : k * 0.75);
+      const free = live.current.padding;
+      for (const side of sides) from.pad[side] += (free[side] - from.pad[side]) * k;
       m.jumpTo({
         center: [from.lng, from.lat],
         zoom: from.zoom,
         bearing: from.bearing,
         pitch: from.pitch,
-        padding: live.current.padding,
+        padding: from.pad,
       });
       const pending =
+        sides.some((side) => Math.abs(free[side] - from.pad[side]) > 0.5) ||
         Math.abs(c.to.lng - from.lng) + Math.abs(c.to.lat - from.lat) > 1e-6 ||
         Math.abs(c.to.zoom - from.zoom) > 0.002 ||
         Math.abs(c.to.pitch - from.pitch) > 0.1 ||
@@ -172,12 +225,75 @@ export function RouteMap({
     c.frame = requestAnimationFrame(step);
   };
 
+  /** Encuadra la ruta, o todos los negocios si no hay una. */
+  const showAll = () => {
+    const m = map.current;
+    const { route: r, pins: all, padding: free } = live.current;
+    if (!m) return;
+    const spread: LngLat[] = r
+      ? [...r.points, ...lineOf(r)]
+      : all.map((p) => [p.longitude, p.latitude]);
+    if (spread.length === 0) return;
+    stop();
+    look("all");
+    const bounds = new maplibregl.LngLatBounds();
+    for (const p of spread) bounds.extend(p);
+    const small = box.current!.clientWidth < 700;
+    // fitBounds suma este espacio al que el mapa ya tiene: se descuenta.
+    const now = m.getPadding();
+    const room = { ...free, right: free.right + (small ? 50 : 0) };
+    for (const side of sides) room[side] += (small ? 30 : 48) - (now[side] ?? 0);
+    m.fitBounds(bounds, {
+      padding: room,
+      maxZoom: 15.8,
+      pitch: small ? 24 : 42,
+      bearing: r ? -24 : -14,
+      duration: calm() ? 0 : 1100,
+    });
+  };
+
   useImperativeHandle(ref, () => ({
+    overview() {
+      const m = map.current;
+      if (!m) return;
+      if (aim.current === "all" && before.current) {
+        const { aim: was, camera } = before.current;
+        look(was);
+        chase.current.to = was === "stop" ? camera : null;
+        m.easeTo({
+          center: [camera.lng, camera.lat],
+          zoom: camera.zoom,
+          bearing: camera.bearing,
+          pitch: camera.pitch,
+          padding: live.current.padding,
+          duration: calm() ? 0 : 900,
+        });
+        return;
+      }
+      const { lng, lat } = m.getCenter();
+      // Si la cámara iba en camino, se vuelve a su meta y no a la mitad.
+      const { to } = chase.current;
+      before.current = {
+        aim: aim.current,
+        camera: {
+          lng,
+          lat,
+          zoom: m.getZoom(),
+          bearing: m.getBearing(),
+          pitch: m.getPitch(),
+          ...(aim.current === "stop" && to),
+          pad: live.current.padding,
+        },
+      };
+      showAll();
+    },
+    locate: () => void gps.current?.trigger(),
     walk(a, b, f) {
       const m = map.current;
       const r = live.current.route;
       if (!m || !r?.points[a]) return;
       m.stop();
+      look("stop");
       const arrival = (i: number) => {
         const leg = r.legs[Math.max(1, i)];
         if (!leg || leg.length < 2) return m.getBearing();
@@ -220,11 +336,13 @@ export function RouteMap({
     const dot = document.createElement("div");
     dot.className = "rl-walker";
     walker.current = new maplibregl.Marker({ element: dot, pitchAlignment: "map" });
-    const gps = new maplibregl.GeolocateControl({
+    const finder = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true },
-      fitBoundsOptions: { maxZoom: 16 },
+      fitBoundsOptions: { maxZoom: 17 },
+      trackUserLocation: true,
     });
-    m.addControl(gps, "top-right");
+    m.addControl(finder, "top-right");
+    gps.current = finder;
     // Con el mapa lejos solo se ven los íconos; de cerca, también los nombres.
     const names = () => {
       const near = m.getZoom();
@@ -235,12 +353,20 @@ export function RouteMap({
     names();
     m.on("style.load", setLine);
     // Una mano sobre el mapa suelta la cámara hasta el siguiente gesto en las fichas.
-    const byHand = (e: { originalEvent?: unknown }) => e.originalEvent && stop();
+    const byHand = (e: { originalEvent?: unknown }) => {
+      if (!e.originalEvent) return;
+      stop();
+      look("free");
+    };
     m.on("dragstart", byHand);
     m.on("zoomstart", byHand);
     m.on("rotatestart", byHand);
     m.on("pitchstart", byHand);
-    gps.on("geolocate", stop);
+    finder.on("trackuserlocationstart", () => {
+      stop();
+      look("free");
+    });
+    finder.on("error", () => live.current.onLocateError?.());
     return () => {
       stop();
       map.current = null;
@@ -271,27 +397,14 @@ export function RouteMap({
     return () => markers.forEach((marker) => marker.remove());
   }, [pins]);
 
-  // Al elegir una ruta se ve completa mientras se dibuja.
+  // Al elegir una ruta se dibuja; la cámara la lleva quien la eligió, con walk().
   const everyone = pins.map((p) => p.id).join();
   const view = route ? route.id : everyone;
   useEffect(() => {
-    const m = map.current;
-    if (!m || (!route && pins.length === 0)) return;
+    if (!map.current || (!route && pins.length === 0)) return;
     stop();
     walker.current?.remove();
-    const spread: LngLat[] = route
-      ? [...route.points, ...lineOf(route)]
-      : pins.map((p) => [p.longitude, p.latitude]);
-    if (spread.length === 0) return;
-    const bounds = new maplibregl.LngLatBounds();
-    for (const p of spread) bounds.extend(p);
-    m.fitBounds(bounds, {
-      padding: extra(live.current.padding, box.current!.clientWidth < 700 ? 30 : 48),
-      maxZoom: 15.8,
-      pitch: box.current!.clientWidth < 700 ? 24 : 42,
-      bearing: route ? -24 : -14,
-      duration: calm() ? 0 : 1100,
-    });
+    if (!route) showAll();
     live.current.drawn = calm() || !route ? 1 : 0;
     setLine();
     if (!route || calm()) return;
@@ -306,6 +419,12 @@ export function RouteMap({
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [view]);
+
+  const { top, bottom, left, right } = padding;
+  useEffect(() => {
+    if (aim.current === "all") showAll();
+    else if (aim.current === "stop" && chase.current.to) follow();
+  }, [top, bottom, left, right]);
 
   useEffect(() => {
     const pin = pins.find((p) => p.id === selected);
@@ -367,10 +486,3 @@ export function RouteMap({
     </div>
   );
 }
-
-const extra = (p: Props["padding"], n: number) => ({
-  top: p.top + n,
-  bottom: p.bottom + n,
-  left: p.left + n,
-  right: p.right + n,
-});

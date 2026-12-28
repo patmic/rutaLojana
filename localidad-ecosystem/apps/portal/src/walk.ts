@@ -1,5 +1,5 @@
 import type { SiteSummary, WalkRoute } from "@localidad/api-sdk";
-import type { LngLat, MapRoute } from "@localidad/map-kit";
+import { metersBetween, type LngLat, type MapRoute } from "@localidad/map-kit";
 
 export interface Stop {
   site: SiteSummary;
@@ -11,10 +11,15 @@ export interface Stop {
 export interface Walk {
   id: string;
   name: string;
+  /** Por zona de la ciudad, por antojo, o la que creó la persona. */
+  kind: "ciudad" | "antojo" | "mia";
   meters: number;
   stops: Stop[];
   map: MapRoute;
 }
+
+/** Las que juntan un mismo antojo. Las demás son por zona. */
+const cravings = new Set(["cafe", "brasa"]);
 
 /** Une las rutas con los negocios que hoy están activos y tienen ubicación. */
 export function buildWalks(routes: WalkRoute[], sites: SiteSummary[]): Walk[] {
@@ -29,6 +34,7 @@ export function buildWalks(routes: WalkRoute[], sites: SiteSummary[]): Walk[] {
       {
         id: r.route_id,
         name: r.name,
+        kind: cravings.has(r.route_id) ? ("antojo" as const) : ("ciudad" as const),
         meters: stops.slice(1).reduce((n, s) => n + s.meters, 0),
         stops: stops.map((s, i) => ({ site: s.site, number: i + 1, meters: i ? s.meters : 0 })),
         map: {
@@ -39,6 +45,51 @@ export function buildWalks(routes: WalkRoute[], sites: SiteSummary[]): Walk[] {
       },
     ];
   });
+}
+
+const placed = (s: SiteSummary) => s.latitude !== null && s.longitude !== null;
+const pointOf = (s: SiteSummary): LngLat => [s.longitude!, s.latitude!];
+/** Por las calles se camina más que en línea recta. */
+const DETOUR = 1.3;
+
+/** Desde la primera, siempre a la más cercana que falta. */
+function nearestFirst(first: SiteSummary, rest: SiteSummary[]) {
+  const order = [first];
+  const left = rest.filter((s) => s !== first);
+  while (left.length) {
+    const here = pointOf(order.at(-1)!);
+    const far = left.map((s) => metersBetween(here, pointOf(s)));
+    order.push(...left.splice(far.indexOf(Math.min(...far)), 1));
+  }
+  return order;
+}
+
+/** Ruta sin camino guardado: las paradas se unen en línea directa. */
+function directWalk(id: string, name: string, kind: Walk["kind"], sites: SiteSummary[]): Walk {
+  const points = sites.map(pointOf);
+  const legs = points.map((p, i): LngLat[] => (i ? [points[i - 1]!, p] : []));
+  const stops = sites.map((site, i) => ({
+    site,
+    number: i + 1,
+    meters: i ? Math.round(metersBetween(points[i - 1]!, points[i]!) * DETOUR) : 0,
+  }));
+  return {
+    id,
+    name,
+    kind,
+    meters: stops.reduce((n, s) => n + s.meters, 0),
+    stops,
+    // Con sus paradas en el id: al cambiarlas, el mapa la dibuja otra vez.
+    map: { id: `${id}:${sites.map((s) => s.tenant_id).join()}`, points, legs, direct: true },
+  };
+}
+
+export const MY_WALK = "mi-ruta";
+/** La ruta de la persona: empieza en la que eligió primero. */
+export function myWalk(ids: string[], sites: SiteSummary[]): Walk[] {
+  const chosen = ids.flatMap((id) => sites.find((s) => s.tenant_id === id && placed(s)) ?? []);
+  if (chosen.length < 2) return [];
+  return [directWalk(MY_WALK, "Mi ruta", "mia", nearestFirst(chosen[0]!, chosen))];
 }
 
 export const metersText = (m: number) =>

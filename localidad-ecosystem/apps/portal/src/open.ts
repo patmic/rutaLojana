@@ -1,11 +1,17 @@
 import { siteUrl, smallUrl, type SiteSummary } from "@localidad/api-sdk";
 
+/** Abre el negocio dentro de la app, al lado del mapa. */
+export const openHref = (site: Pick<SiteSummary, "tenant_id">, view = "") =>
+  `#/n/${site.tenant_id}${view ? `/${view}` : ""}`;
+
+/** Su página, que se carga dentro del panel. */
+export const frameUrl = (site: SiteSummary, view = "") => siteUrl(site) + (view ? `#${view}` : "");
+
 /**
  * Deja lista la portada del negocio para que su página la dibuje de inmediato
- * (ver shell-host/index.html). La foto tocada crece hasta ser la portada con una
- * transición entre documentos; donde no existe, la página abre normal.
+ * (ver shell-host/index.html).
  */
-export function prepareOpening(site: SiteSummary, card: Element) {
+export function prepareOpening(site: SiteSummary) {
   try {
     sessionStorage.setItem(
       "rl:abrir",
@@ -19,11 +25,4 @@ export function prepareOpening(site: SiteSummary, card: Element) {
   } catch {
     // Sin almacenamiento: abre igual, solo sin la portada anticipada.
   }
-  for (const el of document.querySelectorAll<HTMLElement>("[data-cover]")) {
-    el.style.viewTransitionName = "";
-  }
-  const cover = card.querySelector<HTMLElement>("[data-cover]");
-  if (cover) cover.style.viewTransitionName = "portada";
 }
-
-export const openHref = (site: SiteSummary, view = "") => siteUrl(site) + (view ? `#${view}` : "");

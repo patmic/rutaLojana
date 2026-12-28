@@ -12,6 +12,10 @@ El trabajo de los dos va en `develop`. `main` queda para las versiones estables.
 
 La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo privado quedó en su PC, en `privado/`.
 
+**Ruta de café (patmic):** están listos la migración 020 y `herramientas/rutaCafe.ps1`, cargados en la PC de patmic:
+17 paradas, con ubicaciones y horarios de KmCero. Ocho cafeterías de la app siguen sin ubicación confirmada.
+Las pendientes están anotadas en el script. Se cambió `backend/`.
+
 ## Siguiente
 
 | Qué | Quién | Listo cuando |
@@ -22,6 +26,8 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
 | Comprobar el correo que envía el servidor | Micha | Llega un correo real para aceptar una cuenta, y su enlace abre la app |
 | Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
 | Probar en celulares reales | Micha | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
+| Foto de la fachada, para reconocer el local al llegar. Su lugar ya se ve, marcado "En desarrollo" | Los dos | El contrato tiene el campo, el panel la sube y la parada la muestra |
+| Reserva con el pedido incluido y su QR. Su lugar ya se ve, marcado "En desarrollo" | Los dos | El negocio lee un código y ve la mesa y lo que se pidió |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
 
 ## Hecho
@@ -30,6 +36,8 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
   vez, desde un correo; no hay códigos para entrar. Puede corregir sus datos o borrar su cuenta.
 - **Rutas.** El mapa dibuja la ruta elegida, con sus paradas en orden, y la camina al pasar las fichas. Son datos:
   el superAdmin las cambia con `PUT /api/routes`, y un negocio suspendido sale solo de su ruta.
+- **Mapa siempre a la vista.** El panel se esconde, se asoma al acercar el mouse y se
+  amplía. Hay modo nocturno, "Iniciar ruta" con sus pasos, rutas por antojo y una ruta propia guardada en el equipo.
 - **Página del negocio.** Tres secciones iguales en todos: Carta, Reservar y Premios. La portada lleva directo a la
   carta, y el código del cliente sale con un toque. Cambian colores, letra, fotos y dibujos.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
@@ -87,6 +95,9 @@ de aplicaciones.
 | Monitoreo en `/admin`: tipos, `tests/smoke.mjs` 21 de 21, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Bajar todo con `down` y volver a subir: las 35 tablas del negocio comparadas antes y después | Iguales | PC de patmic, 2026-12-28 |
 | Cuenta con contraseña y aceptación por correo: tipos, Go, `tests/smoke.mjs` 22 de 22, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
+| Mapa con panel, a 390 px y 1536 px, con datos públicos y sin enviar nada: volver de un negocio, de la cuenta y de pedidos deja el mapa igual | Pasa | PC de Micha, 2026-12-28 |
+| Panel unido a las calificaciones y a la ruta de café: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 390 px | Pasa | PC de Micha, 2026-12-28 |
+| Reservar y entrar con la cuenta dentro del panel, y seguir la ubicación | Sin hacer | |
 | `ver-en-mi-pc.ps1` desde cero: seis ejemplos, los de la bitácora, cuatro rutas y reserva en 360. Otra vez encima: no cambia ningún negocio | Pasa | PC de patmic, 2026-12-28 |
 | Calificaciones: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Correo real para aceptar una cuenta | Sin hacer | |

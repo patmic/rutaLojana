@@ -1,5 +1,13 @@
 import type { Reservation } from "@localidad/api-sdk";
-import { Badge, Button, LoadError, Notice, useAction, useAsync } from "@localidad/design-system";
+import {
+  Badge,
+  Button,
+  InDevelopment,
+  LoadError,
+  Notice,
+  useAction,
+  useAsync,
+} from "@localidad/design-system";
 import { MotionProvider } from "@localidad/motion-kit";
 import {
   isUpcoming,
@@ -12,7 +20,7 @@ import {
   useSession,
   type MfeProps,
 } from "@localidad/site-kit";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, QrCode } from "lucide-react";
 import { useState } from "react";
 import { Booking } from "./Booking";
 import "./styles.css";
@@ -77,6 +85,12 @@ export default function App({ session }: MfeProps) {
               ))}
             </ul>
           </section>
+        )}
+        {session.has("orders") && (
+          <InDevelopment title="Llega y come, sin esperar" icon={<QrCode />}>
+            Podrás agregar tu pedido a la reserva. Al llegar muestras un código y el mesero ya sabe
+            qué servirte.
+          </InDevelopment>
         )}
       </div>
     </MotionProvider>

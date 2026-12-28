@@ -5,6 +5,7 @@
 | [`preparar-pc.ps1`](preparar-pc.ps1) | Revisa qué falta para trabajar en el proyecto y pregunta antes de instalar | Tu PC, PowerShell |
 | [`ver-en-mi-pc.ps1`](ver-en-mi-pc.ps1) | Compila y abre la app, y carga lo que falte: los ejemplos, la bitácora y las rutas | Tu PC, PowerShell |
 | [`importar-negocio.mjs`](importar-negocio.mjs) | Crea o completa un negocio desde un archivo: carta con fotos, mesas, premios y promociones | Cualquiera, Node 22.12 o posterior |
+| [`rutaCafe.ps1`](rutaCafe.ps1) | Crea la Ruta de café con las cafeterías de su lista, con respaldo previo. Trae 17, con ubicación y horario | Tu PC, PowerShell |
 | [`demo/`](demo/) | Seis negocios ficticios para mostrar el sistema, con los créditos de sus fotos | |
 | [`demo/actividad.sql`](demo/actividad.sql) | Un mes de pedidos, visitas y reservas inventados. No lo uses donde haya clientes reales | |
 | [`demo/calificaciones.sql`](demo/calificaciones.sql) | Votos ficticios, solo para los seis negocios de demostración | |

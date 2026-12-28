@@ -17,11 +17,12 @@
   border-radius: min(var(--rl-radius), 0.9rem);
 }
 /* Los botones y los créditos quedan fuera de lo que tapan los paneles. */
-.rl-map .maplibregl-ctrl-top-right {
-  top: var(--rl-map-top, 0);
+.rl-map:not(.rl-map-picker) .maplibregl-ctrl-top-right {
+  /* La ubicación se pide desde los botones de la app. */
+  display: none;
 }
 .rl-map .maplibregl-ctrl-bottom-right {
-  bottom: var(--rl-map-bottom, 0);
+  bottom: calc(var(--rl-map-bottom, 0px) + var(--rl-map-credits, 0px));
 }
 .rl-map .maplibregl-ctrl-group {
   overflow: hidden;
@@ -143,6 +144,14 @@
 .rl-pin[data-number] .rl-pin-name {
   top: 1.1rem;
   left: calc(100% - 0.3rem);
+}
+/* El nombre de la elegida va encima y centrado: así no se sale de la pantalla. */
+.rl-pin[data-selected] .rl-pin-name,
+.rl-pin[data-number][data-selected] .rl-pin-name {
+  top: auto;
+  bottom: calc(100% - 0.6rem);
+  left: 50%;
+  translate: -50% 0;
 }
 .rl-pin[data-number][data-selected] .rl-pin-drop,
 .rl-pin[data-number][data-featured] .rl-pin-drop {

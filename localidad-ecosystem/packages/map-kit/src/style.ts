@@ -138,6 +138,18 @@ export function mapStyle(tone: MapTone): StyleSpecification {
         paint: { "line-width": width(2.6, 10), "line-gradient": HIDDEN_LINE },
       },
       {
+        id: "walk-direct",
+        type: "line",
+        source: "walk",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": c.walk,
+          "line-width": width(2, 7),
+          "line-dasharray": [0.1, 2],
+          "line-opacity": 0,
+        },
+      },
+      {
         id: "buildings",
         type: "fill-extrusion",
         source: "omt",

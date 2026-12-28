@@ -1,5 +1,6 @@
 export * from "./business-icon";
 export * from "./controls";
+export * from "./in-development";
 export * from "./photo";
 export * from "./rating";
 export * from "./surfaces";

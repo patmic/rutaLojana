@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from "react";
 
-export type Page = "mapa" | "pedidos" | "premios" | "yo" | "privacidad" | "aceptar";
-const pages: Page[] = ["mapa", "pedidos", "premios", "yo", "privacidad", "aceptar"];
+/** Las que van en el panel, con el mapa al lado. */
+const panelPages = ["mapa", "pedidos", "premios", "n"] as const;
+/** Las que ocupan toda la pantalla. */
+const fullPages = ["yo", "privacidad", "aceptar"] as const;
+export type PanelPage = (typeof panelPages)[number];
+export type FullPage = (typeof fullPages)[number];
+export type Page = PanelPage | FullPage;
 
 const subscribe = (cb: () => void) => {
   addEventListener("hashchange", cb);
@@ -9,12 +14,17 @@ const subscribe = (cb: () => void) => {
 };
 
 /** Rutas con # para que el portal funcione igual en cualquier servidor. */
+const useHash = () => useSyncExternalStore(subscribe, () => location.hash);
+
 export function usePage(): Page {
-  const name = useSyncExternalStore(subscribe, () => location.hash).split("/")[1];
-  return pages.find((p) => p === name) ?? "mapa";
+  const name = useHash().split("/")[1];
+  return [...panelPages, ...fullPages].find((p) => p === name) ?? "mapa";
 }
 
-/** Lo que sigue al nombre de la página, como el enlace de #/aceptar/<enlace>. */
-export function useParam() {
-  return useSyncExternalStore(subscribe, () => location.hash).split("/")[2] ?? "";
-}
+export const isFull = (p: Page): p is FullPage => fullPages.some((f) => f === p);
+
+/** Lo que sigue al nombre de la página: el enlace de #/aceptar/… o el negocio de #/n/…. */
+export const useParam = () => useHash().split("/")[2] ?? "";
+
+/** La sección del negocio: #/n/<negocio>/reservar. */
+export const useSubview = () => useHash().split("/")[3] ?? "";

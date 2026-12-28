@@ -79,7 +79,7 @@ function StampCard({ card, site }: { card: NetworkCard; site: SiteSummary }) {
   return (
     <a
       href={openHref(site, "premios")}
-      onClick={(e) => prepareOpening(site, e.currentTarget)}
+      onClick={() => prepareOpening(site)}
       className="grid gap-5 rounded-card p-5 transition-transform duration-150 ease-ui active:scale-[0.985]"
       style={
         {
@@ -136,7 +136,7 @@ function Places({ sites }: { sites: SiteSummary[] }) {
           <li key={s.tenant_id}>
             <a
               href={openHref(s, "premios")}
-              onClick={(e) => prepareOpening(s, e.currentTarget)}
+              onClick={() => prepareOpening(s)}
               className="flex min-h-12 items-center gap-2.5 rounded-full border border-line bg-surface px-4 font-semibold"
             >
               <span

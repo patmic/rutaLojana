@@ -5,6 +5,10 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | El mapa nunca se cierra: rutas, pedidos, premios y la página del negocio se abren en un panel a su lado. Solo la cuenta ocupa toda la pantalla | Micha |
+| 2026-12-28 | La página del negocio va en un marco (`iframe`) de la misma dirección: conserva su tema y sus módulos, y volver no recarga el mapa | Micha |
+| 2026-12-28 | Las rutas por antojo, `cafe` y `brasa`, son datos del servidor como las de zona. La ruta propia se arma en el navegador, con distancia aproximada | Micha |
+| 2026-12-28 | Lo que espera al servidor se muestra en su lugar con la marca "En desarrollo", sin simular que funciona | Micha |
 | 2026-12-28 | Los dos trabajan en `develop`. `main` recibe solo versiones estables, por pull request. Reemplaza a una rama por función | Micha |
 | 2026-12-28 | `rutaLojana` es la única carpeta de trabajo; el proyecto aparte de las webs se deja de usar | Micha |
 | 2026-12-27 | El ingreso del negocio se llama `admin` y tiene dos perfiles: Despachos (pedido, cocina y entrega) y Gerente (personaliza el negocio). Al superAdmin no se le valora el perfil | patmic |
@@ -52,6 +56,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-27 | Al pedir para servirse en el local, la mesa se elige igual que en la reserva. Las reservadas no se ofrecen; las que están en uso sí, porque un grupo pide por separado | Micha |
 | 2026-12-28 | El cliente entra con correo y contraseña, sin códigos. Al crear la cuenta recibe un solo correo para aceptarla. Google sigue igual. Reemplaza al código por correo del 27 | patmic |
 | 2026-12-28 | Los clientes califican con 1 a 5 estrellas el negocio y los platos de un pedido pagado. Un voto por persona, que puede cambiar. Los negocios reales empiezan sin votos | patmic |
+| 2026-12-28 | Un negocio puede estar en su ruta de zona y además en una temática, como la del café. Antes solo podía estar en una (migración 020) | patmic |
 
 ## Por decidir
 
