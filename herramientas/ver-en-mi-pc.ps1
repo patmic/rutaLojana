@@ -114,7 +114,8 @@ if ($sitios -notmatch 'cafe-neblina') {
   Write-Host "`nCargo los seis negocios de ejemplo."
   if (Import-Negocios "$raiz/herramientas/demo" '/datos/*.json') {
     docker @compose cp ../herramientas/demo/actividad.sql postgres:/tmp/actividad.sql
-    docker @compose exec -T postgres sh -c 'psql -q -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/actividad.sql' | Out-Null
+    docker @compose cp ../herramientas/demo/calificaciones.sql postgres:/tmp/calificaciones.sql
+    docker @compose exec -T postgres sh -c 'psql -q -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/actividad.sql -f /tmp/calificaciones.sql' | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Host 'Los negocios están, pero no se cargó la actividad de ejemplo.' -ForegroundColor Yellow }
   }
   else { Write-Host 'La app funciona, pero no se cargaron los ejemplos. El detalle está arriba.' -ForegroundColor Yellow }

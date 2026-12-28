@@ -1,5 +1,5 @@
-import { openState, smallUrl, type SiteSummary } from "@localidad/api-sdk";
-import { BusinessIcon, cx } from "@localidad/design-system";
+import { openState, smallUrl, type SiteRating, type SiteSummary } from "@localidad/api-sdk";
+import { BusinessIcon, cx, Stars } from "@localidad/design-system";
 import { inkOn } from "@localidad/map-kit";
 import { Footprints } from "lucide-react";
 import { openHref, prepareOpening } from "./open";
@@ -48,13 +48,16 @@ export function OpenNow({ site }: { site: SiteSummary }) {
 export function SiteCard({
   site,
   stop,
+  ratings,
   selected,
 }: {
   site: SiteSummary;
   /** Su lugar en la ruta elegida. */
   stop?: Stop;
+  ratings?: SiteRating[];
   selected?: boolean;
 }) {
+  const rating = ratings?.find((r) => r.tenant_id === site.tenant_id);
   return (
     <a
       href={openHref(site)}
@@ -82,6 +85,7 @@ export function SiteCard({
           {site.display_name}
         </strong>
         <span className="line-clamp-1 text-muted">{site.category || site.subtitle}</span>
+        {ratings && <Stars average={rating?.average} count={rating?.count} />}
         <OpenNow site={site} />
         {stop && stop.number > 1 && (
           <span className="flex items-center gap-1.5 text-sm text-muted">

@@ -1,5 +1,5 @@
-import { money, whatsappUrl, type Product } from "@localidad/api-sdk";
-import { Button, buttonClass, cx, Photo, Stepper } from "@localidad/design-system";
+import { money, whatsappUrl, type Product, type Rating } from "@localidad/api-sdk";
+import { Button, buttonClass, cx, Photo, Stars, Stepper } from "@localidad/design-system";
 import type { SiteSession } from "@localidad/site-kit";
 import { Leaf, MessageCircle, Plus, Rotate3d, Undo2 } from "lucide-react";
 import { useState } from "react";
@@ -7,13 +7,15 @@ import { useState } from "react";
 interface Props {
   product: Product;
   session: SiteSession;
+  /** Sin este dato no se muestran estrellas. */
+  ratings?: Rating[];
   /** Abre las opciones del plato. */
   onChoose: (p: Product) => void;
   on3d: (p: Product) => void;
 }
 
 /** Plato con foto. La tarjeta gira y al reverso están los ingredientes. */
-export function PhotoCard({ product: p, session, onChoose, on3d }: Props) {
+export function PhotoCard({ product: p, session, ratings, onChoose, on3d }: Props) {
   const [flipped, setFlipped] = useState(false);
   const chip =
     "inline-flex min-h-11 items-center gap-2 rounded-full bg-black/65 px-4 text-sm font-semibold text-white transition-transform duration-150 ease-ui active:scale-[0.97]";
@@ -53,6 +55,7 @@ export function PhotoCard({ product: p, session, onChoose, on3d }: Props) {
           </div>
           <div className="flex flex-1 flex-col gap-1 p-4">
             <h4 className="text-xl font-bold leading-snug">{p.name}</h4>
+            <DishStars id={p.product_id} ratings={ratings} />
             {p.description && <p className="text-muted">{p.description}</p>}
             <Tags tags={p.tags} />
             <div className="mt-auto flex min-h-12 flex-wrap items-center justify-between gap-3 pt-3">
@@ -86,11 +89,12 @@ export function PhotoCard({ product: p, session, onChoose, on3d }: Props) {
 }
 
 /** Plato sin foto: un renglón, como en una carta impresa. */
-export function Row({ product: p, session, onChoose, on3d }: Props) {
+export function Row({ product: p, session, ratings, onChoose, on3d }: Props) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-5 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-6">
       <div>
         <h4 className="text-xl font-bold leading-snug">{p.name}</h4>
+        <DishStars id={p.product_id} ratings={ratings} />
         {p.description && <p className="max-w-prose text-muted">{p.description}</p>}
         {p.ingredients.length > 0 && (
           <p className="text-muted">Lleva {p.ingredients.join(", ").toLowerCase()}.</p>
@@ -110,6 +114,12 @@ export function Row({ product: p, session, onChoose, on3d }: Props) {
   );
 }
 
+function DishStars({ id, ratings }: { id: string; ratings?: Rating[] }) {
+  if (!ratings) return null;
+  const r = ratings.find((x) => x.product_id === id);
+  return <Stars average={r?.average} count={r?.count} />;
+}
+
 function Tags({ tags }: { tags: string[] }) {
   if (tags.length === 0) return null;
   return <p className="text-sm font-semibold first-letter:uppercase">{tags.join(", ")}</p>;
@@ -125,7 +135,7 @@ function Price({ product: p, session }: { product: Product; session: SiteSession
   );
 }
 
-function Buy({ product: p, session, onChoose }: Omit<Props, "on3d">) {
+function Buy({ product: p, session, onChoose }: Omit<Props, "on3d" | "ratings">) {
   const { contact_phone } = session.site;
   if (p.price === null)
     return (

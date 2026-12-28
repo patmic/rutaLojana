@@ -43,6 +43,7 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/internal/tenants/{tenant}/customers/{customer}/paid", httpx.Handler(a.paidByCustomer))
 	r.Method("DELETE", "/internal/customers/{customer}", httpx.Handler(a.forgetCustomer))
 
+	r.Method("GET", "/api/public/ratings", httpx.Handler(a.publicRatings))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/orders", httpx.Handler(a.network))
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
@@ -53,9 +54,12 @@ func (a *API) Routes(r chi.Router) {
 		r.With(people, serve).Method("POST", "/", httpx.Handler(a.create))
 		r.Method("GET", "/settings", httpx.Handler(a.getSettings))
 		r.Method("GET", "/tables", httpx.Handler(a.tablesInUse))
+		r.Method("GET", "/ratings", httpx.Handler(a.ratings))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
 			r.Method("GET", "/mine", httpx.Handler(a.mine))
+			r.Method("GET", "/mine/ratings", httpx.Handler(a.myRatings))
+			r.Method("PUT", "/mine/ratings", httpx.Handler(a.rate))
 			r.Method("POST", "/mine/{id}/cancel", httpx.Handler(a.cancelMine))
 			r.Method("GET", "/mine/{id}/payment-qr", httpx.Handler(a.customerQR))
 		})

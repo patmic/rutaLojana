@@ -1,4 +1,10 @@
-import { openState, sendDemand, type SiteSummary, type WalkRoute } from "@localidad/api-sdk";
+import {
+  openState,
+  sendDemand,
+  type SiteRating,
+  type SiteSummary,
+  type WalkRoute,
+} from "@localidad/api-sdk";
 import { BusinessIcon, cx, Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
 import { RouteMap, toneNow, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { useDesktop } from "@localidad/site-kit";
@@ -44,11 +50,13 @@ type Sites = ReturnType<typeof useAsync<SiteSummary[]>>;
 export function Explore({
   sites,
   routes,
+  ratings,
   nav,
   visible,
 }: {
   sites: Sites;
   routes: ReturnType<typeof useAsync<WalkRoute[]>>;
+  ratings?: SiteRating[];
   nav: ReactNode;
   visible: boolean;
 }) {
@@ -114,7 +122,12 @@ export function Explore({
           onMouseEnter={() => desktop && point(s.site.tenant_id)}
           onMouseLeave={() => clearTimeout(pause.current)}
         >
-          <SiteCard site={s.site} stop={walk && s} selected={s.site.tenant_id === selected} />
+          <SiteCard
+            site={s.site}
+            stop={walk && s}
+            ratings={ratings}
+            selected={s.site.tenant_id === selected}
+          />
         </div>
       )}
     </Results>
@@ -271,6 +284,7 @@ export function Explore({
               key={walk?.id ?? "todas"}
               sites={sites}
               found={found}
+              ratings={ratings}
               walk={walk}
               map={map}
               selected={selected}
@@ -357,6 +371,7 @@ function Results({
 function Carousel({
   sites,
   found,
+  ratings,
   walk,
   map,
   selected,
@@ -364,6 +379,7 @@ function Carousel({
 }: {
   sites: Sites;
   found: Stop[];
+  ratings?: SiteRating[];
   walk?: Walk;
   map: RefObject<RouteMapHandle | null>;
   selected?: string;
@@ -434,7 +450,7 @@ function Carousel({
           data-id={s.site.tenant_id}
           className="w-[86vw] max-w-md shrink-0 snap-center"
         >
-          <SiteCard site={s.site} stop={walk && s} selected />
+          <SiteCard site={s.site} stop={walk && s} ratings={ratings} selected />
         </li>
       ))}
     </ul>

@@ -376,6 +376,31 @@ step("pedido, cobro con QR y aviso en vivo", async () => {
   await denied(404, "GET", `/api/orders/mine/${o.order_id}/payment-qr`, c);
 });
 
+step("calificaciones: solo quien pagó, un voto por persona", async () => {
+  const c = { token: s.customer, tenant: T };
+  const guest = { token: await visitor(T), tenant: T };
+  const path = "/api/orders/mine/ratings";
+  const dish = s.product.product_id;
+  const find = async (id) =>
+    (await ok("GET", "/api/orders/ratings", guest)).find((r) => r.product_id === id);
+  await denied(403, "PUT", path, { ...guest, body: { product_id: null, stars: 5 } });
+  await denied(422, "PUT", path, { ...c, body: { product_id: null, stars: 6 } });
+  await denied(409, "PUT", path, { ...c, tenant: F, body: { product_id: null, stars: 1 } });
+  const never = "00000000-0000-4000-8000-000000000000";
+  await denied(409, "PUT", path, { ...c, body: { product_id: never, stars: 1 } });
+  const votes = (await find(null))?.count ?? 0;
+  await ok("PUT", path, { ...c, body: { product_id: null, stars: 2 } });
+  await ok("PUT", path, { ...c, body: { product_id: null, stars: 4 } });
+  assert.equal((await find(null)).count, votes + 1, "cambiar el voto no suma otro");
+  await ok("PUT", path, { ...c, body: { product_id: dish, stars: 5 } });
+  assert.ok((await find(dish)).average > 0);
+  const mine = await ok("GET", path, c);
+  assert.equal(mine.find((r) => r.product_id === null).stars, 4);
+  const all = await ok("GET", "/api/public/ratings");
+  assert.equal(all.find((r) => r.tenant_id === T).count, votes + 1);
+  assert.ok((await ok("GET", "/api/me/orders", { token: s.customer })).every((o) => o.rated));
+});
+
 step("reservas: cupos y simultaneidad", async () => {
   const guest = await customer(F, `mesa-${run}@prueba.test`);
   const a = { token: s.fogon, tenant: F };

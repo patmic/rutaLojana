@@ -2,7 +2,7 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-28, Micha.
+**Última actualización:** 2026-12-28, patmic.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
@@ -34,6 +34,7 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
   carta, y el código del cliente sale con un toque. Cambian colores, letra, fotos y dibujos.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
+- **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Las estrellas salen en las tarjetas y en la carta.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
 - **Premios.** Niveles con beneficios, y estrellas por visita o por consumo, con un código de seis números que lee el negocio.
 - **Panel del negocio.** Todo lo anterior, más equipo con permisos, varios locales, horario partido, apariencia,
@@ -87,5 +88,6 @@ de aplicaciones.
 | Bajar todo con `down` y volver a subir: las 35 tablas del negocio comparadas antes y después | Iguales | PC de patmic, 2026-12-28 |
 | Cuenta con contraseña y aceptación por correo: tipos, Go, `tests/smoke.mjs` 22 de 22, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | `ver-en-mi-pc.ps1` desde cero: seis ejemplos, los de la bitácora, cuatro rutas y reserva en 360. Otra vez encima: no cambia ningún negocio | Pasa | PC de patmic, 2026-12-28 |
+| Calificaciones: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |

@@ -9,7 +9,7 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 
 | Grupo | Para qué |
 | --- | --- |
-| `/api/public/*` | Lista de negocios, tema de un sitio, dominios propios y vista previa al compartir |
+| `/api/public/*` | Lista de negocios, su calificación, tema de un sitio, dominios propios y vista previa al compartir |
 | `/api/auth/*` | Entrada de la gerencia, equipo, clientes, visitantes y demostración |
 | `/api/tenants/*` | Negocios, locales, equipo, módulos, clientes y cobros |
 | `/api/routes` | Rutas a pie y sus paradas, solo superAdmin. Se leen en `/api/public/routes` |
@@ -17,7 +17,7 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 | `/api/catalog/*` | Carta |
 | `/api/promos/*` | Promociones y cupones |
 | `/api/reservations/*` | Reservas, zonas, mesas, turnos y horario |
-| `/api/orders/*` | Pedidos, cocina, bitácora, ventas y QR de cobro |
+| `/api/orders/*` | Pedidos, cocina, bitácora, ventas, QR de cobro y calificaciones |
 | `/api/loyalty/*` | Estrellas, niveles, premios y códigos |
 | `/api/media/*` | Fotos, modelos 3D y fotos de 360 |
 | `/api/me/*` | Pedidos, reservas y premios del cliente en toda la ruta |

@@ -37,6 +37,15 @@ BEGIN
     RAISE EXCEPTION 'se pudo borrar la bitácora';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
+  -- Un voto por cliente, y otro negocio no lo ve.
+  INSERT INTO orders.ratings (tenant_id, customer_id, stars) VALUES ('tamal-lojano', o, 5);
+  BEGIN
+    INSERT INTO orders.ratings (tenant_id, customer_id, stars) VALUES ('tamal-lojano', o, 1);
+    RAISE EXCEPTION 'un cliente votó dos veces';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+  PERFORM set_config('app.tenant_id', 'el-fogon', true);
+  ASSERT (SELECT count(*) FROM orders.ratings WHERE customer_id = o) = 0, 'no debe ver votos ajenos';
+
   -- El cliente ve lo suyo en toda la ruta, y nada más.
   PERFORM set_config('app.tenant_id', '', true);
   PERFORM set_config('app.customer_id', (SELECT gen_random_uuid()::text), true);

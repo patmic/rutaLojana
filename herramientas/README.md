@@ -7,6 +7,7 @@
 | [`importar-negocio.mjs`](importar-negocio.mjs) | Crea o completa un negocio desde un archivo: carta con fotos, mesas, premios y promociones | Cualquiera, Node 22.12 o posterior |
 | [`demo/`](demo/) | Seis negocios ficticios para mostrar el sistema, con los créditos de sus fotos | |
 | [`demo/actividad.sql`](demo/actividad.sql) | Un mes de pedidos, visitas y reservas inventados. No lo uses donde haya clientes reales | |
+| [`demo/calificaciones.sql`](demo/calificaciones.sql) | Votos ficticios, solo para los seis negocios de demostración | |
 | [`desplegar.sh`](desplegar.sh) | Publica, actualiza y cambia cuentas o dominio | El servidor |
 | [`respaldar.sh`](respaldar.sh) | Copia la base y las fotos, y conserva 14 días | El servidor |
 

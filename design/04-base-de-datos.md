@@ -89,6 +89,7 @@ erDiagram
   categories ||--o{ products : ""
   orders ||--|{ order_items : ""
   orders ||--|{ order_log : "bitácora"
+  orders ||--o{ ratings : "habilita el voto"
   areas ||--o{ tables : ""
   tables ||--o{ reservations : "mesa elegida"
   members ||--o{ movements : "suma y canjea"
@@ -169,6 +170,12 @@ erDiagram
     text actor "nombre y perfil de quien lo dio"
     timestamptz logged_at
   }
+  ratings {
+    text tenant_id
+    uuid customer_id "un voto por negocio y por plato"
+    uuid product_id "vacío: califica al negocio"
+    int stars "1 a 5"
+  }
   members {
     text tenant_id PK
     uuid customer_id PK
@@ -190,13 +197,16 @@ erDiagram
 | `catalog` | `categories`, `products` |
 | `promos` | `promotions` |
 | `reservations` | `reservations`, `settings`, `areas`, `tables` |
-| `orders` | `orders`, `order_items`, `order_log`, `payment_settings`, `settings` |
+| `orders` | `orders`, `order_items`, `order_log`, `ratings`, `payment_settings`, `settings` |
 | `loyalty` | `programs`, `rewards`, `members`, `movements`, `codes` |
 | `media` | `files` (los archivos van en un volumen de Docker) |
 | `observability` | `events`, `alerts`, `demand` |
 
 La bitácora `order_log` la escribe un trigger en cada cambio de estado, y el servicio no puede corregirla ni borrarla.
 De un cliente solo se anota "Cliente".
+
+Las calificaciones (`ratings`) no son las estrellas de los premios. Hay un voto por cliente para cada negocio y para
+cada plato; votar otra vez cambia el anterior. Se borran con la cuenta, y hacia afuera solo salen promedios.
 
 Los niveles de premios están en `programs.levels`. Cuentan las estrellas ganadas en total.
 
@@ -208,7 +218,7 @@ otro servicio.
 - Toda tabla con `tenant_id` tiene Row-Level Security forzado: solo se ven las filas del negocio
   fijado en la transacción. Sin negocio fijado, no se ve ninguna.
 - Solo `tenant-auth-service` y `observability-service` pueden operar como superAdmin sobre varios
-  negocios.
+  negocios. `orders-service` lo usa solo para leer el promedio de calificación de todos.
 - El cliente ve lo suyo en todos los negocios con `app.current_customer_id()`, sin ver lo de otras
   personas.
 - El bloqueo de un cliente lo aplica el gateway antes de llegar al servicio.
