@@ -24,10 +24,11 @@ import {
   useAsync,
   useReadOnly,
 } from "@localidad/design-system";
-import { CircleCheck, Plus } from "lucide-react";
+import { CircleCheck, Plus, ScanQrCode } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { MediaField } from "../media";
+import { Scanner } from "../Scanner";
 import { dateTime, DeleteButton, Panel, Title } from "../shared";
 
 const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`);
@@ -60,7 +61,7 @@ export function Loyalty({ client, ctx }: LiveProps) {
   );
 }
 
-/** Lo que hace quien cobra: escribe el código del cliente y listo. */
+/** Lo que hace quien cobra: apunta la cámara al QR del cliente, o escribe su número. */
 function ReadCode({ client }: { client: ApiClient }) {
   const [code, setCode] = useState("");
   const [amount, setAmount] = useState("");
@@ -68,8 +69,10 @@ function ReadCode({ client }: { client: ApiClient }) {
   const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof use>>>();
   const { busy, error, run, setError } = useAction();
   const input = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(false);
   const params = { code };
-  const read = () => client.get("/api/loyalty/codes/{code}", { params });
+  const read = (value = code) =>
+    client.get("/api/loyalty/codes/{code}", { params: { code: value } });
   const use = () =>
     client.post(
       "/api/loyalty/codes/{code}/use",
@@ -118,11 +121,20 @@ function ReadCode({ client }: { client: ApiClient }) {
       hint={
         info
           ? `Tiene ${stamps(info.balance)}`
-          : "Son 6 números. El cliente los ve en Premios, con “Mostrar mi código”."
+          : "El cliente lo muestra en Premios, con “Mostrar mi QR”. Si la cámara falla, escribe sus 6 números."
       }
       className="max-w-xl"
     >
-      {!info ? (
+      {!info && scanning ? (
+        <Scanner
+          onClose={() => setScanning(false)}
+          onCode={(value) => {
+            setScanning(false);
+            setCode(value);
+            void run(async () => setInfo(await read(value)));
+          }}
+        />
+      ) : !info ? (
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -130,12 +142,20 @@ function ReadCode({ client }: { client: ApiClient }) {
             void run(async () => setInfo(await read()));
           }}
         >
+          <Button
+            className="min-h-16 text-lg"
+            onClick={() => {
+              setError(undefined);
+              setScanning(true);
+            }}
+          >
+            <ScanQrCode aria-hidden="true" className="size-7" /> Escanear QR
+          </Button>
           <input
             ref={input}
             aria-label="Código de 6 números"
             inputMode="numeric"
             autoComplete="off"
-            autoFocus
             required
             pattern="[0-9]{6}"
             maxLength={6}
@@ -148,7 +168,13 @@ function ReadCode({ client }: { client: ApiClient }) {
             className="min-h-20 w-full rounded-control border border-line bg-surface text-center text-5xl font-bold tracking-[0.25em] tabular-nums placeholder:text-ink/15"
           />
           {error && <Notice tone="bad">{error}</Notice>}
-          <Button type="submit" busy={busy} disabled={code.length !== 6} className="min-h-14">
+          <Button
+            type="submit"
+            variant="secondary"
+            busy={busy}
+            disabled={code.length !== 6}
+            className="min-h-14"
+          >
             Buscar
           </Button>
         </form>

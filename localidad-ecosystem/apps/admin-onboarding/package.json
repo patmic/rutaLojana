@@ -16,6 +16,7 @@
     "@localidad/site-kit": "workspace:*",
     "@localidad/theme-templates": "workspace:*",
     "@localidad/viewer-kit": "workspace:*",
+    "jsqr": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
