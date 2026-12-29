@@ -1,13 +1,5 @@
 import type { Reservation } from "@localidad/api-sdk";
-import {
-  Badge,
-  Button,
-  InDevelopment,
-  LoadError,
-  Notice,
-  useAction,
-  useAsync,
-} from "@localidad/design-system";
+import { Badge, Button, LoadError, Notice, useAction, useAsync } from "@localidad/design-system";
 import { MotionProvider } from "@localidad/motion-kit";
 import {
   isUpcoming,
@@ -20,12 +12,12 @@ import {
   useSession,
   type MfeProps,
 } from "@localidad/site-kit";
-import { CalendarCheck, QrCode } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { useState } from "react";
 import { Booking } from "./Booking";
 import "./styles.css";
 
-export default function App({ session }: MfeProps) {
+export default function App({ session, onReserved }: MfeProps) {
   const { customer } = useSession(session);
   const client = useClient(session, "mfe-reservations");
   const mine = useAsync(
@@ -43,13 +35,30 @@ export default function App({ session }: MfeProps) {
     .filter(isUpcoming)
     .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for));
 
+  if (onReserved)
+    return (
+      <Booking session={session} client={client} version={version} fixedPlace onDone={onReserved} />
+    );
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <div className="grid grid-cols-1 gap-10">
         {done ? (
-          <Confirmation reservation={done} onAnother={() => setDone(undefined)} />
+          <Confirmation
+            reservation={done}
+            onAnother={() => setDone(undefined)}
+            onOrder={
+              session.has("orders")
+                ? () => {
+                    session.useReservation(done);
+                    location.hash = session.cart.length ? "pedido" : "carta";
+                  }
+                : undefined
+            }
+          />
         ) : (
           <Booking
+            // Cada local tiene sus mesas y sus cupos.
+            key={session.location}
             session={session}
             client={client}
             version={version}
@@ -86,12 +95,6 @@ export default function App({ session }: MfeProps) {
             </ul>
           </section>
         )}
-        {session.has("orders") && (
-          <InDevelopment title="Llega y come, sin esperar" icon={<QrCode />}>
-            Podrás agregar tu pedido a la reserva. Al llegar muestras un código y el mesero ya sabe
-            qué servirte.
-          </InDevelopment>
-        )}
       </div>
     </MotionProvider>
   );
@@ -100,9 +103,12 @@ export default function App({ session }: MfeProps) {
 function Confirmation({
   reservation: r,
   onAnother,
+  onOrder,
 }: {
   reservation: Reservation;
   onAnother: () => void;
+  /** Dejar pedida la comida para esa hora. */
+  onOrder?: () => void;
 }) {
   return (
     <div role="status" className="grid gap-4 rounded-card bg-primary p-6 text-on-primary">
@@ -112,8 +118,19 @@ function Confirmation({
       </p>
       <p className="text-lg">
         {people(r.party_size)}
-        {r.table_label && `, ${r.table_label}`}. Te avisamos aquí cuando el negocio la confirme.
+        {r.table_label && `, ${r.table_label}`}
+        {r.location_name && `, ${r.location_name}`}. Te avisamos aquí cuando el negocio la confirme.
+        Al llegar, muestra tu QR.
       </p>
+      {onOrder && (
+        <button
+          type="button"
+          onClick={onOrder}
+          className="press min-h-14 rounded-control bg-on-primary px-5 text-[1.1rem] font-semibold text-primary"
+        >
+          Dejar mi pedido listo
+        </button>
+      )}
       <button
         type="button"
         onClick={onAnother}
@@ -145,6 +162,7 @@ function Mine({
           <p className="text-muted">
             {people(r.party_size)}
             {r.table_label && `, ${r.table_label}`}
+            {r.location_name && `, ${r.location_name}`}
           </p>
         </div>
         <Badge tone={tone}>{text}</Badge>

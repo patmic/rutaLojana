@@ -1,6 +1,7 @@
 export * from "./account";
 export * from "./media-query";
 export * from "./phone";
+export * from "./places";
 export * from "./product-options";
 export * from "./session";
 export * from "./sign-in";

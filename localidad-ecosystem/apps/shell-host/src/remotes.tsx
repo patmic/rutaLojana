@@ -60,6 +60,7 @@ export function RemoteModule({
   session,
   quiet,
   onReady,
+  onReserved,
 }: {
   moduleKey: ModuleKey;
   name: string;
@@ -67,6 +68,7 @@ export function RemoteModule({
   /** Contenido extra: mientras carga no reserva espacio. */
   quiet?: boolean;
   onReady?: () => void;
+  onReserved?: MfeProps["onReserved"];
 }) {
   const [App, setApp] = useState(() => lazyRemote(moduleKey, session));
   return (
@@ -92,7 +94,7 @@ export function RemoteModule({
         }
       >
         <div data-mfe={moduleName(moduleKey)} className="empty:hidden">
-          <App session={session} onReady={onReady} />
+          <App session={session} onReady={onReady} onReserved={onReserved} />
         </div>
       </Suspense>
     </ErrorBoundary>

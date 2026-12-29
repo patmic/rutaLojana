@@ -1,4 +1,4 @@
-import type { ApiClient, Reservation, Slot } from "@localidad/api-sdk";
+import { openState, type ApiClient, type Reservation, type Slot } from "@localidad/api-sdk";
 import {
   Button,
   cx,
@@ -13,6 +13,7 @@ import {
 } from "@localidad/design-system";
 import { longDate, people as peopleText, time, type SiteSession } from "@localidad/site-kit";
 import { TablePicker, type TableChoice } from "@localidad/viewer-kit";
+import { MapPin } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 const DAY = 86_400_000;
@@ -28,12 +29,15 @@ export function Booking({
   session,
   client,
   version,
+  fixedPlace,
   onDone,
 }: {
   session: SiteSession;
   client: ApiClient;
   /** Cambia cuando alguien reserva o cancela. */
   version: number;
+  /** Se reserva para un pedido, que ya tiene su local. */
+  fixedPlace?: boolean;
   onDone: (r: Reservation) => void;
 }) {
   const [step, setStep] = useState<Step>("time");
@@ -44,11 +48,21 @@ export function Booking({
   const [notes, setNotes] = useState("");
   const { busy, error, run, setError } = useAction();
 
-  const day = useAsync(
-    () => client.get("/api/reservations/availability", { query: { date } }),
-    [client, date],
+  const { place } = session;
+  const day = useAsync(async () => {
+    const found = await client.get("/api/reservations/availability", {
+      query: { date, ...(place.id && { location: place.id }) },
+    });
+    if (!place.id) return found;
+    // Los turnos son del negocio: en otro local, solo mientras está abierto.
+    const open = (at: string) => openState(place.opening_hours, new Date(at))?.open ?? true;
+    return { ...found, slots: found.slots.filter((s) => open(s.starts_at)) };
+  }, [client, date, place]);
+  const spaces = useAsync(
+    async () =>
+      (await client.get("/api/reservations/spaces")).filter((a) => a.location_id === place.id),
+    [client, place],
   );
-  const spaces = useAsync(() => client.get("/api/reservations/spaces"), [client]);
   useEffect(() => {
     if (version > 0) void day.reload();
   }, [version, day.reload]);
@@ -94,6 +108,7 @@ export function Booking({
         party_size: people,
         notes: notes.trim(),
         table_id: table?.id ?? null,
+        location_id: place.id,
       });
     });
     if (made) onDone(made);
@@ -106,6 +121,19 @@ export function Booking({
 
   return (
     <div className="grid grid-cols-1 gap-6">
+      {session.manyPlaces && !fixedPlace && (
+        <button
+          type="button"
+          onClick={() => session.ask("place")}
+          className="press flex min-h-14 items-center gap-3 rounded-control border border-line bg-surface px-4 text-left"
+        >
+          <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">
+            En {place.name}
+          </span>
+          <span className="font-semibold underline">Cambiar</span>
+        </button>
+      )}
       {answered("time") && slot && (
         <ul className="divide-y divide-line border-y border-line">
           <Answer onChange={() => go("time")}>
@@ -185,6 +213,12 @@ export function Booking({
               {hasTables ? "Mesa" : "Reserva"} para <strong>{peopleText(people)}</strong> el{" "}
               <strong>{longDate(slot.starts_at)}</strong> a las{" "}
               <strong>{time(slot.starts_at)}</strong>
+              {session.manyPlaces && (
+                <>
+                  {" "}
+                  en <strong>{place.name}</strong>
+                </>
+              )}
               {table?.id && (
                 <>
                   , en <strong>{table.label}</strong>
