@@ -23,15 +23,19 @@ export function SiteFrames({
   view,
   next,
   patience,
+  room,
   sites,
 }: {
   /** El negocio abierto; sin valor, el panel muestra otra cosa. */
   active?: string;
-  view: string;
+  /** La sección pedida. Sin valor, la página se está yendo: se deja como está. */
+  view?: string;
   /** El que probablemente se abra después. */
   next?: string;
   /** Cuánto esperar, en milisegundos, antes de prepararlo. */
   patience: number;
+  /** Lo que ocupan arriba a la derecha los botones del panel, en píxeles. */
+  room: number;
   sites?: SiteSummary[];
 }) {
   const list = useRef<{ id: string; src: string }[]>([]);
@@ -49,7 +53,7 @@ export function SiteFrames({
     list.current = [...list.current, { id: site.tenant_id, src: frameUrl(site, section) }];
     created.current = id;
   };
-  add(active, view);
+  add(active, view ?? "");
   add(warm, "");
   while (list.current.length > KEEP) {
     const old = list.current.find((f) => ![active, warm, settled].includes(f.id));
@@ -66,15 +70,15 @@ export function SiteFrames({
     if (!active) return;
     if (!isReady) return;
     // La página cuenta la visita solo cuando de verdad se ve.
-    frames.current.get(active)?.contentWindow?.postMessage({ type: "rl:visible" }, "*");
+    frames.current.get(active)?.contentWindow?.postMessage({ type: "rl:visible", room }, "*");
     const timer = setTimeout(() => setSettled(active), FADE_MS);
     return () => clearTimeout(timer);
-  }, [active, isReady]);
+  }, [active, isReady, room]);
 
   // Una página que ya estaba abierta va a la sección que se pidió.
   useEffect(() => {
     const site = siteOf(active);
-    if (!site) return;
+    if (!site || view === undefined) return;
     if (created.current === active) {
       created.current = undefined;
       if (list.current.find((f) => f.id === active)?.src === frameUrl(site, view)) return;
@@ -98,11 +102,29 @@ export function SiteFrames({
     };
   }, [next, active, isReady, patience]);
 
+  // La barra del navegador toma el color del negocio que se ve, y al salir, el de la app.
+  const colors = useRef(new Map<string, string>());
+  const tint = (active && colors.current.get(active)) || undefined;
+  useEffect(() => {
+    if (!tint) return;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const before = meta?.content;
+    if (meta) meta.content = tint;
+    return () => {
+      if (meta && before) meta.content = before;
+    };
+  }, [tint]);
+
   const markReady = (id: string) => setReady((r) => (r.has(id) ? r : new Set([...r, id])));
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if ((e.data as { type?: string } | null)?.type !== "rl:lista") return;
-      for (const [id, f] of frames.current) if (f.contentWindow === e.source) markReady(id);
+      const data = e.data as { type?: string; color?: string } | null;
+      if (data?.type !== "rl:lista") return;
+      for (const [id, f] of frames.current) {
+        if (f.contentWindow !== e.source) continue;
+        if (data.color && /^#[0-9a-f]{6}$/i.test(data.color)) colors.current.set(id, data.color);
+        markReady(id);
+      }
     };
     addEventListener("message", onMessage);
     return () => removeEventListener("message", onMessage);
@@ -130,7 +152,7 @@ export function SiteFrames({
         >
           {/* La misma portada, en el mismo lugar que tendrá en su página. */}
           <div
-            className="relative h-[76%] max-h-[46rem] min-h-[30rem] overflow-hidden"
+            className="relative h-[calc(100%-3.5rem)] overflow-hidden"
             style={{ background: site.color }}
           >
             {image && (
@@ -138,7 +160,7 @@ export function SiteFrames({
             )}
             <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/35 via-50% to-black/10" />
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-16 border-t border-line bg-surface" />
+
           <span className="sr-only">Abriendo {site.display_name}</span>
         </div>
       )}

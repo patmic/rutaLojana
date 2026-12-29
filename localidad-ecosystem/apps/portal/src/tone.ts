@@ -10,6 +10,9 @@ export function useTone() {
   const [tone, setTone] = useState<MapTone>(() => read<MapTone>(KEY, session) ?? toneNow());
   useLayoutEffect(() => {
     document.documentElement.dataset.tone = tone;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", tone === "night" ? "#0d1526" : "#f1f3f4");
   }, [tone]);
   const toggle = () => {
     const next = tone === "day" ? "night" : "day";

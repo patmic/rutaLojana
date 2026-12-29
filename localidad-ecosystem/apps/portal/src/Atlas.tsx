@@ -6,14 +6,24 @@ import {
   type WalkRoute,
 } from "@localidad/api-sdk";
 import { cx, Empty, LoadError, Skeleton, toast, type useAsync } from "@localidad/design-system";
-import { inkOn, RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
+import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
-import { ArrowLeft, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import {
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
 import { AccountLink, Brand, Tabs } from "./App";
-import { MapBar } from "./MapBar";
+import { Dock, DOCK, type Detent } from "./Dock";
+import { EntranceSheet, MapBar, MapTools } from "./MapBar";
 import { openHref, prepareOpening, shortName } from "./open";
 import { SidePanel, type PanelMode } from "./Panel";
 import { Rewards } from "./Rewards";
@@ -23,7 +33,7 @@ import { SiteCard, SiteIcon } from "./SiteCard";
 import { SiteFrames } from "./SiteFrame";
 import { useTone } from "./tone";
 import { useMine, type Mine } from "./useMine";
-import { buildWalks, MY_WALK, myWalk, type Stop, type Walk } from "./walk";
+import { buildWalks, metersText, MY_WALK, myWalk, walkingTime, type Stop, type Walk } from "./walk";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /** Palabras que la gente busca y el nombre del negocio no trae. */
@@ -101,8 +111,8 @@ export function Atlas({
   const [guiding, setGuiding] = useState(() => read<boolean>(GUIDE_KEY, visit) ?? false);
   const [routesView, setRoutesView] = useState<RoutesView>("paradas");
   const [mode, setMode] = useState<PanelMode>(() => read<PanelMode>(PANEL_KEY) ?? "open");
-  // En el celular, la lista de rutas es una hoja que se abre sobre el mapa.
-  const [sheet, setSheet] = useState(false);
+  /** En el celular, cuánto se ve de la hoja de abajo. */
+  const [detent, setDetent] = useState<Detent>("card");
   const [peek, setPeek] = useState(false);
   const mine = useMine(account, `${page}/${param}`);
 
@@ -153,6 +163,7 @@ export function Atlas({
     if (desktop && page === "n" && id !== param) open(id, true);
   };
   const chooseWalk = (id: string) => {
+    if (!desktop) setDetent("card");
     setRouteId(id);
     write(ROUTE_KEY, id);
     setStopId(null);
@@ -169,7 +180,7 @@ export function Atlas({
   const start = () => {
     setOpenOnly(false);
     setGuiding(true);
-    setSheet(false);
+    setDetent("card");
     // En computadora caben los dos: el negocio en el panel y el camino en el mapa.
     if (desktop && selected) open(selected);
   };
@@ -178,9 +189,14 @@ export function Atlas({
   if (page !== "n") from.current = page;
   // Al tocar una parada, su fila queda a la vista en la lista.
   useEffect(() => {
-    document
-      .querySelector(`[data-row="${CSS.escape(selected ?? "")}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const row = document.querySelector<HTMLElement>(`[data-row="${CSS.escape(selected ?? "")}"]`);
+    // Solo se mueve la lista; scrollIntoView movería también la pantalla.
+    const scroller = row?.closest<HTMLElement>("[data-scroller]");
+    if (!row || !scroller) return;
+    const a = row.getBoundingClientRect();
+    const b = scroller.getBoundingClientRect();
+    if (a.top < b.top || a.bottom > b.bottom)
+      scroller.scrollTop += a.top - b.top - (b.height - a.height) / 2;
   }, [selected]);
 
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -189,8 +205,13 @@ export function Atlas({
     () =>
       desktop
         ? { top: guiding ? 170 : 110, bottom: 310, left: panel, right: 0 }
-        : { top: guiding ? 180 : 150, bottom: 345, left: 0, right: 0 },
-    [desktop, panel, guiding],
+        : {
+            top: DOCK.top + 24,
+            bottom: DOCK.tabs + (detent === "min" ? DOCK.min : DOCK.card),
+            left: 0,
+            right: 0,
+          },
+    [desktop, panel, guiding, detent === "min"],
   );
 
   const showRoutes = (v: RoutesView) => {
@@ -199,7 +220,7 @@ export function Atlas({
     if (page !== "mapa") location.hash = "#/mapa";
     if (desktop) {
       if (mode === "hidden") setMode("open");
-    } else setSheet(true);
+    } else setDetent("full");
   };
 
   const list = (
@@ -217,25 +238,36 @@ export function Atlas({
       openOnly={openOnly}
       onOpenOnly={setOpenOnly}
       onWalk={chooseWalk}
+      compact={!desktop}
       onSelect={(id) => {
         if (id === selected && desktop) return open(id);
         select(id);
-        setSheet(false);
+        setDetent("card");
       }}
       myStops={myStops}
       onSaveMine={saveMine}
     />
   );
+  // Mientras la página vuelve a su ficha, todavía se tiene que ver.
+  const [leaving, setLeaving] = useState<string>();
+  useEffect(() => {
+    if (desktop) return setLeaving(undefined);
+    if (page === "n") return setLeaving(param);
+    const timer = setTimeout(() => setLeaving(undefined), 560);
+    return () => clearTimeout(timer);
+  }, [desktop, page, param]);
+
   // La página que sigue se prepara antes: la parada elegida, o la próxima si ya se
   // está dentro de un negocio o caminando la ruta.
   const upcoming =
     walk && (page === "n" || (guiding && desktop)) ? walk.stops[at + 1]?.site.tenant_id : selected;
   const frames = (
     <SiteFrames
-      active={page === "n" ? param : undefined}
-      view={page === "n" ? view : ""}
+      active={page === "n" ? param : leaving}
+      view={page === "n" ? view : undefined}
       next={upcoming}
       patience={1600}
+      room={desktop ? 104 : 0}
       sites={sites.data}
     />
   );
@@ -247,38 +279,68 @@ export function Atlas({
     ) : (
       list
     );
-  const backLink = (
-    <a
-      href={`#/${from.current}`}
-      className="flex min-h-12 items-center shrink-0 gap-2 rounded-xl px-2 text-base font-semibold hover:bg-ink/5"
-    >
-      <ArrowLeft aria-hidden="true" className="size-5" />
-      Volver
-    </a>
-  );
-  // El nombre va en la esquina, donde siempre se ve y no tapa la página del negocio.
-  const lastSite = useRef<string>(undefined);
-  if (page === "n") lastSite.current = param;
-  const here = sites.data?.find((s) => s.tenant_id === lastSite.current);
-  const siteName = here && (
-    <strong
-      key={here.tenant_id}
-      title={here.display_name}
-      className="ml-3 min-w-0 transition-opacity duration-300 starting:opacity-0 rounded-2xl px-3.5 py-1.5 font-heading text-base font-bold leading-[1.15]"
-      style={{ background: here.color, color: inkOn(here.color) }}
-    >
-      <span className="line-clamp-2 text-balance break-words text-center">{shortName(here)}</span>
-    </strong>
-  );
   const name = account.customer?.name.split(" ")[0];
   const scroller = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
   const wide = desktop && mode === "wide";
-  // En el celular, lo que no es la ruta se abre encima.
-  const over = !desktop && (sheet || page !== "mapa");
+  // Pedidos y premios usan la misma hoja, abierta; bajarla devuelve al mapa.
+  const shownDetent: Detent = page === "pedidos" || page === "premios" ? "full" : detent;
+  const moveDock = (d: Detent) => {
+    setDetent(d);
+    if (page !== "mapa" && page !== "n" && d !== "full") location.hash = "#/mapa";
+  };
+  useEffect(() => {
+    if (page === "mapa") setDetent((d) => (from.current === "mapa" ? d : "card"));
+  }, [page]);
 
+  // La página del negocio trae su propio botón de volver.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === "rl:volver")
+        location.hash = `#/${from.current}`;
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, []);
+
+  // La ficha elegida es la puerta del negocio: de su foto sale y a ella vuelve.
+  const layer = useRef<HTMLDivElement>(null);
+  // Se deja medida apenas la ficha se detiene: así la apertura parte de su foto.
+  useEffect(() => {
+    if (desktop) return;
+    const timer = setTimeout(openFrom, 560);
+    addEventListener("resize", openFrom);
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("resize", openFrom);
+    };
+  }, [desktop, selected, detent, page, sites.data]);
+  const openFrom = () => {
+    const photo = document.querySelector("article[data-selected] [data-photo]");
+    const b = photo?.getBoundingClientRect();
+    if (!b?.width || b.left < 0 || b.right > innerWidth) return;
+    layer.current?.style.setProperty(
+      "--from",
+      `inset(${b.top}px ${innerWidth - b.right}px ${innerHeight - b.bottom}px ${b.left}px round 1.35rem)`,
+    );
+  };
+
+  const carousel = (
+    <Carousel
+      key={walk?.map.id ?? "todas"}
+      sites={sites}
+      found={found}
+      ratings={ratings}
+      walk={walk}
+      map={map}
+      mine={mine}
+      walking={guiding}
+      selected={selected}
+      onSelect={select}
+    />
+  );
   return (
     <div
-      className="fixed inset-0 overflow-hidden [--rl-map-credits:1rem] lg:[--rl-map-credits:3.5rem]"
+      className="fixed inset-0 overflow-clip [--rl-map-credits:0.75rem] lg:[--rl-map-credits:3.5rem]"
       style={
         {
           "--panel-size": `${PANEL_REM}rem`,
@@ -286,7 +348,7 @@ export function Atlas({
         } as CSSProperties
       }
     >
-      <div inert={wide || over} className="absolute inset-0">
+      <div inert={wide || (!desktop && page === "n")} className="absolute inset-0">
         {!noMap && (
           <RouteMap
             ref={map}
@@ -303,62 +365,79 @@ export function Atlas({
             }
           />
         )}
-        <div className="map-free pointer-events-none absolute right-0 top-0 z-10 grid grid-cols-1 gap-2.5 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] left-(--panel) lg:p-4">
-          {/* Al caminar, el celular deja solo los pasos y el mapa. */}
-          {!desktop && !guiding && (
-            <div className="flex items-center justify-between">
-              <Brand className="pointer-events-auto rounded-full bg-surface py-1 pl-2 pr-4 !text-lg shadow-float" />
-              <div className="pointer-events-auto flex gap-2">
-                <button
-                  type="button"
-                  aria-label="Buscar un negocio"
-                  onClick={openSearch}
-                  className="grid size-12 place-items-center rounded-full bg-surface shadow-float transition-transform duration-150 ease-ui active:scale-[0.97]"
-                >
-                  <Search aria-hidden="true" className="size-5" />
-                </button>
-                <AccountLink name={name} className="min-h-12 bg-surface shadow-float" />
-              </div>
+        {desktop ? (
+          <>
+            <div className="map-free pointer-events-none absolute right-0 top-0 z-10 p-4 left-(--panel)">
+              <MapBar
+                walk={walk}
+                at={at}
+                guiding={guiding}
+                tone={tone}
+                seeingAll={seeingAll}
+                search={search.trim()}
+                account={
+                  <AccountLink
+                    name={name}
+                    className="pointer-events-auto min-h-12 bg-surface shadow-float"
+                  />
+                }
+                onClearSearch={() => setSearch("")}
+                onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
+                onStart={start}
+                onStop={() => setGuiding(false)}
+                onStep={(i) => select(walk!.stops[i]!.site.tenant_id)}
+                onTone={toggleTone}
+                onOverview={() => map.current?.overview()}
+                onLocate={() => map.current?.locate()}
+              />
             </div>
-          )}
-          <MapBar
-            walk={walk}
-            at={at}
-            guiding={guiding}
-            tone={tone}
-            seeingAll={seeingAll}
-            search={search.trim()}
-            account={
-              desktop && (
-                <AccountLink
-                  name={name}
-                  className="pointer-events-auto min-h-12 bg-surface shadow-float"
-                />
-              )
-            }
-            onClearSearch={() => setSearch("")}
-            onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
-            onStart={start}
-            onStop={() => setGuiding(false)}
-            onStep={(i) => select(walk!.stops[i]!.site.tenant_id)}
-            onTone={toggleTone}
-            onOverview={() => map.current?.overview()}
-            onLocate={() => map.current?.locate()}
-          />
-        </div>
-        <div className="map-free pointer-events-none absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] right-0 z-10 left-(--panel) lg:bottom-0">
-          <Carousel
-            key={walk?.map.id ?? "todas"}
-            sites={sites}
-            found={found}
-            ratings={ratings}
-            walk={walk}
-            map={map}
-            mine={mine}
-            selected={selected}
-            onSelect={select}
-          />
-        </div>
+            <div className="map-free pointer-events-none absolute bottom-0 right-0 z-10 left-(--panel)">
+              {carousel}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-1 bg-linear-to-b from-background via-background/80 via-55% to-transparent pb-7 pl-3 pr-2 pt-[max(0.4rem,env(safe-area-inset-top))]">
+              <Brand className="pointer-events-auto mr-auto min-h-12" />
+              <button
+                type="button"
+                aria-label="Buscar un negocio"
+                onClick={openSearch}
+                className="press pointer-events-auto grid size-11 place-items-center rounded-full"
+              >
+                <Search aria-hidden="true" className="size-6" />
+              </button>
+              <a
+                href="#/yo"
+                aria-label={name ? `Tu cuenta, ${name}` : "Tu cuenta"}
+                className="press pointer-events-auto grid size-11 place-items-center"
+              >
+                {name ? (
+                  <span className="grid size-9 place-items-center rounded-full bg-primary font-heading text-lg text-on-primary">
+                    {name[0]!.toUpperCase()}
+                  </span>
+                ) : (
+                  <UserRound aria-hidden="true" className="size-6" />
+                )}
+              </a>
+            </div>
+            <div
+              className="above-dock absolute right-3 z-10"
+              style={{
+                bottom: `calc(${DOCK.tabs + (detent === "min" ? DOCK.min : DOCK.card) + 12}px + env(safe-area-inset-bottom))`,
+              }}
+            >
+              <MapTools
+                walk={!!walk}
+                tone={tone}
+                seeingAll={seeingAll}
+                onTone={toggleTone}
+                onOverview={() => map.current?.overview()}
+                onLocate={() => map.current?.locate()}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {desktop ? (
@@ -366,25 +445,25 @@ export function Atlas({
           mode={mode}
           onMode={setMode}
           onPeek={setPeek}
+          bare={page === "n"}
           header={
-            page === "n" ? (
-              <>
-                {backLink}
-                {siteName}
-              </>
-            ) : (
-              <>
-                <Brand />
-                {wide && <AccountLink name={name} className="hover:bg-ink/5" />}
-              </>
-            )
+            <>
+              <Brand />
+              {wide && <AccountLink name={name} className="hover:bg-ink/5" />}
+            </>
           }
         >
-          <div className="relative mt-3 flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div
+            className={cx(
+              "relative flex min-h-0 flex-1 flex-col overflow-hidden",
+              page !== "n" && "mt-3",
+            )}
+          >
             {page !== "n" && (
               <>
-                <Tabs current={page} className="mx-5 mb-3 rounded-2xl bg-ink/6 p-1" />
+                <Tabs current={page} className="mx-5 mb-3 rounded-full bg-ink/6 p-1" />
                 <main
+                  data-scroller
                   key={page}
                   className={cx(scroller, "transition-opacity duration-200 starting:opacity-0")}
                 >
@@ -403,46 +482,60 @@ export function Atlas({
         </SidePanel>
       ) : (
         <>
-          {over && page !== "n" && (
-            <button
-              type="button"
-              aria-label="Volver al mapa"
-              onClick={() => closeSheet()}
-              className="absolute inset-0 z-20 bg-black/30"
-            />
-          )}
-          {over && page !== "n" && (
-            <main className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] top-[18dvh] z-30 flex flex-col rounded-t-2xl bg-background shadow-float transition-[translate] duration-300 ease-[var(--rl-ease-drawer)] starting:translate-y-full motion-reduce:transition-none">
-              <button
-                type="button"
-                onClick={closeSheet}
-                className="mr-2 mt-1 flex min-h-12 items-center gap-2 self-end px-3 text-base font-semibold"
-              >
-                <X aria-hidden="true" className="size-5" /> Cerrar
-              </button>
-              <div className={scroller}>
-                <div className="px-5 pb-8">{content}</div>
-              </div>
-            </main>
-          )}
-          {/* El negocio sube desde abajo y, al volver, baja: el mapa siempre estuvo ahí. */}
-          <div
-            inert={page !== "n"}
-            className={cx(
-              "absolute inset-0 z-40 flex flex-col bg-background pt-[env(safe-area-inset-top)] transition-[translate,visibility] duration-350 ease-[var(--rl-ease-drawer)] motion-reduce:transition-none",
-              page !== "n" && "invisible translate-y-full",
-            )}
+          <Dock
+            detent={shownDetent}
+            onDetent={moveDock}
+            progress={guiding && walk ? (at + 1) / walk.stops.length : undefined}
+            header={
+              page === "mapa" || page === "n" ? (
+                <DockHeader
+                  walk={walk}
+                  at={at}
+                  guiding={guiding}
+                  search={search.trim()}
+                  onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
+                  onClearSearch={() => setSearch("")}
+                  onStart={start}
+                  onStop={() => setGuiding(false)}
+                  onNext={() =>
+                    at + 1 < walk!.stops.length
+                      ? select(walk!.stops[at + 1]!.site.tenant_id)
+                      : setGuiding(false)
+                  }
+                />
+              ) : (
+                <>
+                  <h1 className="flex-1 text-[1.75rem] leading-none">
+                    {page === "pedidos" ? "Pedidos y reservas" : "Tus premios"}
+                  </h1>
+                  <a
+                    href="#/mapa"
+                    aria-label="Volver al mapa"
+                    className="press grid size-11 place-items-center rounded-full"
+                  >
+                    <X aria-hidden="true" className="size-6" />
+                  </a>
+                </>
+              )
+            }
+            peek={carousel}
           >
-            <div className="flex min-h-13 items-center justify-between py-1 pl-2 pr-3">
-              {backLink}
-              {siteName}
-            </div>
-            <div className="relative min-h-0 flex-1">{frames}</div>
-          </div>
+            <main key={page === "n" ? from.current : page} className="px-4 pb-6 pt-1">
+              {page === "n" ? list : content}
+            </main>
+          </Dock>
           <Tabs
             current={page}
-            className="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+            className="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-background pb-[env(safe-area-inset-bottom)]"
           />
+          <div
+            ref={layer}
+            inert={page !== "n"}
+            data-closed={page !== "n" || undefined}
+            className="site-layer absolute inset-0 z-40 bg-background"
+          >
+            {frames}
+          </div>
         </>
       )}
     </div>
@@ -452,16 +545,11 @@ export function Atlas({
     // Dentro del toque: así el celular abre el teclado de una vez.
     flushSync(() => {
       setRoutesView("paradas");
-      if (!desktop) setSheet(true);
+      if (!desktop) setDetent("full");
       else if (mode === "hidden") setMode("open");
       if (page !== "mapa") location.hash = "#/mapa";
     });
     document.querySelector<HTMLInputElement>("main input[type=search]")?.focus();
-  }
-
-  function closeSheet() {
-    setSheet(false);
-    if (page !== "mapa") location.hash = "#/mapa";
   }
 }
 
@@ -497,6 +585,7 @@ function Carousel({
   walk,
   map,
   mine,
+  walking,
   selected,
   onSelect,
 }: {
@@ -506,6 +595,7 @@ function Carousel({
   walk?: Walk;
   map: RefObject<RouteMapHandle | null>;
   mine: Mine;
+  walking: boolean;
   selected?: string;
   onSelect: (id: string) => void;
 }) {
@@ -542,7 +632,7 @@ function Carousel({
     [],
   );
 
-  const message = "pointer-events-auto mx-auto mb-4 w-[min(86vw,21rem)] rounded-2xl bg-surface p-3";
+  const message = "pointer-events-auto mx-3 mb-3 rounded-2xl bg-surface p-3 lg:mx-auto lg:w-90";
   if (sites.error && !sites.data)
     return (
       <div className={message}>
@@ -552,7 +642,7 @@ function Carousel({
   if (!sites.data)
     return (
       <div className={message}>
-        <Skeleton className="h-48" />
+        <Skeleton className="h-25 lg:h-40" />
       </div>
     );
   if (found.length === 0)
@@ -606,7 +696,7 @@ function Carousel({
         onTouchStart={byHand}
         onWheel={byHand}
         onScroll={() => (frame.current ||= requestAnimationFrame(follow))}
-        className="pointer-events-auto relative flex snap-x snap-mandatory items-end gap-4 overflow-x-auto px-[calc(50%-var(--card)/2)] pb-4 pt-6 [--card:min(84vw,21rem)] [scrollbar-width:none]"
+        className="pointer-events-auto relative flex touch-pan-x snap-x snap-mandatory items-end gap-2.5 overflow-x-auto px-[calc(50%-var(--card)/2)] pb-3 pt-1 [--card:calc(100vw-2.75rem)] [scrollbar-width:none] sm:[--card:22rem] lg:gap-4 lg:pb-4 lg:pt-6 lg:[--card:22.5rem]"
       >
         {found.map((s) => {
           const id = s.site.tenant_id;
@@ -619,6 +709,7 @@ function Carousel({
               <SiteCard
                 stop={s}
                 selected={id === selected}
+                walking={walking}
                 booked={mine.booked.get(id)}
                 rating={ratings?.find((r) => r.tenant_id === id)}
                 card={mine.cards.get(id)}
@@ -648,4 +739,106 @@ function useCountSearch(words: string, results: number | undefined) {
     const timer = setTimeout(() => sendDemand(results ? "search" : "search_empty", words), 1500);
     return () => clearTimeout(timer);
   }, [words, results]);
+}
+
+/** Lo que dice la hoja del celular: la ruta, la búsqueda o la parada en la que se va. */
+function DockHeader({
+  walk,
+  at,
+  guiding,
+  search,
+  onRoutes,
+  onClearSearch,
+  onStart,
+  onStop,
+  onNext,
+}: {
+  walk?: Walk;
+  at: number;
+  guiding: boolean;
+  search: string;
+  onRoutes: () => void;
+  onClearSearch: () => void;
+  onStart: () => void;
+  onStop: () => void;
+  onNext: () => void;
+}) {
+  const [front, setFront] = useState(false);
+  const round = "press grid size-11 shrink-0 place-items-center rounded-full";
+  const main =
+    "press flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#d23d1f] px-4 font-semibold text-white";
+  if (walk && guiding) {
+    const stop = walk.stops[at]!;
+    const last = at === walk.stops.length - 1;
+    return (
+      <>
+        <button
+          type="button"
+          aria-label="Terminar el recorrido"
+          onClick={onStop}
+          className={cx(round, "-ml-2.5")}
+        >
+          <X aria-hidden="true" className="size-6" />
+        </button>
+        <p className="min-w-0 flex-1 leading-tight" aria-live="polite">
+          <strong className="block truncate font-heading text-[1.3rem] leading-none">
+            <span className="sr-only">Parada </span>
+            {at + 1} de {walk.stops.length}
+          </strong>
+          <span className="block truncate text-sm text-muted">
+            {at > 0 ? `A ${walkingTime(stop.meters)} a pie` : "Empieza aquí"}
+          </span>
+        </p>
+        <button
+          type="button"
+          aria-label="Ver la entrada del local"
+          onClick={() => setFront(true)}
+          className={round}
+        >
+          <Camera aria-hidden="true" className="size-6" />
+        </button>
+        <button type="button" onClick={onNext} className={main}>
+          {last ? "Terminar" : "Siguiente"}
+          {!last && <ChevronRight aria-hidden="true" className="-mr-1.5 size-5" />}
+        </button>
+        <EntranceSheet site={stop.site} open={front} onClose={() => setFront(false)} />
+      </>
+    );
+  }
+  return (
+    <>
+      <button type="button" onClick={onRoutes} className="press min-w-0 flex-1 text-left">
+        <span className="flex items-center gap-1">
+          <strong className="truncate font-heading text-[1.55rem] leading-none">
+            {walk?.name ?? (search ? `“${search}”` : "Toda la ciudad")}
+          </strong>
+          {search ? (
+            <Search aria-hidden="true" className="size-5 shrink-0" />
+          ) : (
+            <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
+          )}
+        </span>
+        <span className="block truncate text-sm text-muted">
+          {walk
+            ? `${walk.stops.length} paradas, ${metersText(walk.meters)}, ${walkingTime(walk.meters)} a pie`
+            : "Toca para cambiar la búsqueda"}
+        </span>
+      </button>
+      {search ? (
+        <button
+          type="button"
+          onClick={onClearSearch}
+          className={cx(main, "bg-ink text-background")}
+        >
+          <X aria-hidden="true" className="size-4.5" /> Quitar
+        </button>
+      ) : (
+        walk && (
+          <button type="button" onClick={onStart} className={main}>
+            <Play aria-hidden="true" className="size-4 fill-current" /> Iniciar
+          </button>
+        )
+      )}
+    </>
+  );
 }

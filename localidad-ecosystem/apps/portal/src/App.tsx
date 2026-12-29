@@ -94,11 +94,11 @@ export function Brand({ className }: { className?: string }) {
     <a
       href="#/mapa"
       className={cx(
-        "flex items-center gap-2 whitespace-nowrap font-heading text-xl font-extrabold tracking-tight text-primary",
+        "flex items-center gap-2 whitespace-nowrap font-heading text-[1.45rem] leading-none text-ink",
         className,
       )}
     >
-      <img src="/icono.svg" alt="" className="h-11 w-auto" />
+      <img src="/icono.svg" alt="" className="h-10 w-auto" />
       Ruta Lojana
     </a>
   );
@@ -129,20 +129,20 @@ export function Tabs({ current, className }: { current: PanelPage; className?: s
           href={`#/${key}`}
           aria-current={key === current ? "page" : undefined}
           className={cx(
-            "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-12 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:rounded-xl lg:text-base",
+            "press grid min-h-(--tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-12 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:rounded-xl lg:text-base",
             key === current
               ? "text-primary lg:bg-surface lg:text-ink"
               : "text-muted lg:hover:text-ink",
           )}
         >
-          <span
+          <Icon
+            aria-hidden="true"
+            strokeWidth={key === current ? 2.4 : 2}
             className={cx(
-              "rounded-full px-4 py-1 lg:p-0",
-              key === current && "bg-primary/12 lg:bg-transparent",
+              "size-6 transition-transform duration-300 ease-ui lg:size-5",
+              key === current && "-translate-y-0.5 lg:translate-y-0",
             )}
-          >
-            <Icon aria-hidden="true" className="size-6 lg:size-5" />
-          </span>
+          />
           {label}
         </a>
       ))}

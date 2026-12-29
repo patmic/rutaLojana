@@ -1,25 +1,54 @@
 @import "@localidad/design-system/theme.css";
 @source "./";
 
-/* De noche: los mismos nombres de color, para el panel y lo que flota en el mapa. */
+/* La marca sale de su propio logo: el azul de la noche lojana, el atardecer y el oro
+   de la Puerta de la Ciudad. */
+:root {
+  --rl-primary: #17263f;
+  --rl-on-primary: #ffffff;
+  --rl-accent: #e2492a;
+  --rl-background: #f1f3f4;
+  --rl-surface: #ffffff;
+  --rl-text: #131f36;
+  --rl-muted: #55617a;
+  --rl-border: #d5dbe3;
+  --rl-radius: 1.25rem;
+  --rl-control-radius: 999px;
+  --tabs: 3.375rem;
+}
 :root[data-tone="night"] {
   color-scheme: dark;
-  --rl-primary: #6fd3ba;
-  --rl-on-primary: #06231d;
-  --rl-background: #0d1614;
-  --rl-surface: #16221f;
-  --rl-text: #eef4f1;
-  --rl-muted: #a9bbb4;
-  --rl-border: #2b3b36;
+  --rl-primary: #f6c465;
+  --rl-on-primary: #17203a;
+  --rl-accent: #ff6b45;
+  --rl-background: #0d1526;
+  --rl-surface: #172238;
+  --rl-text: #f4f1ea;
+  --rl-muted: #aab4c8;
+  --rl-border: #2a3751;
+}
+@media (max-width: 1023px) {
+  /* Doble a propósito: cada módulo trae los valores de fábrica y se carga después. */
+  :root:root {
+    --rl-size: 100%;
+  }
+}
+/* Titulares angostos y pesados: entran nombres largos sin achicar la letra. */
+:is(h1, h2, h3, .font-heading) {
+  font-weight: 800;
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
 }
 
 /* La ficha elegida crece desde su base; las demás no cambian de tamaño. */
 .stop-card {
   transform-origin: 50% 100%;
-  transition: transform 320ms var(--rl-ease);
+  transition: transform 420ms var(--rl-ease);
 }
-.stop-card[data-selected] {
-  transform: scale(1.07);
+@media (min-width: 1024px) {
+  .stop-card[data-selected] {
+    transform: scale(1.07);
+  }
 }
 .side-panel {
   transition:
@@ -29,10 +58,62 @@
 .map-free {
   transition: left 320ms var(--rl-ease-drawer);
 }
+
+/* La hoja del celular. `--seen` es cuánto se ve y `--open`, cuánto se abrió. */
+.dock {
+  translate: 0 calc(100% - var(--seen));
+  transition: translate 460ms var(--rl-ease-drawer);
+  box-shadow: 0 -10px 30px -12px rgb(10 18 36 / 0.35);
+}
+.dock[data-drag] {
+  transition: none;
+}
+.dock-peek {
+  opacity: calc(1 - var(--open, 0) * 2.4);
+}
+.dock-list {
+  opacity: calc(var(--open, 0) * 1.8 - 0.5);
+}
+.dock:not([data-drag]) :is(.dock-peek, .dock-list) {
+  transition: opacity 320ms ease;
+}
+/* La hoja ya trae el título arriba. */
+.dock [data-page-title] {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .rl-map .maplibregl-ctrl-bottom-right {
+    right: auto;
+    left: 0;
+  }
+}
+.above-dock {
+  transition: bottom 460ms var(--rl-ease-drawer);
+}
+
+/* El negocio nace de la foto de su ficha: se abre desde ahí y vuelve a ella. */
+.site-layer {
+  clip-path: inset(0 round 0);
+  transition:
+    clip-path 520ms var(--rl-ease-drawer),
+    opacity 90ms linear,
+    visibility 520ms;
+}
+.site-layer[data-closed] {
+  clip-path: var(--from, inset(100% 0 0 0));
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0ms, 340ms, 0ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stop-card,
   .side-panel,
-  .map-free {
-    transition: none;
+  .map-free,
+  .dock,
+  .dock :is(.dock-peek, .dock-list),
+  .above-dock,
+  .site-layer {
+    transition: none !important;
   }
 }
