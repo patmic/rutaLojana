@@ -7,6 +7,9 @@
 // Con --sin-pisar, un negocio que ya está completo no se toca, y al que le falta algo
 // conserva la portada que tenga con foto.
 //
+// Con --solo-tema se cambian los colores y las letras de los negocios que ya existen y
+// nada más: ni textos, ni fotos, ni carta, ni rutas.
+//
 // Un archivo con "routes" cambia las rutas del mapa: va al final, cuando sus negocios
 // ya existen.
 //
@@ -25,7 +28,8 @@ const {
 } = process.env;
 const args = process.argv.slice(2);
 const keep = args.includes("--sin-pisar");
-const files = args.filter((a) => a !== "--sin-pisar").flatMap((a) =>
+const onlyTheme = args.includes("--solo-tema");
+const files = args.filter((a) => !a.startsWith("--")).flatMap((a) =>
   // PowerShell no expande el asterisco.
   basename(a).startsWith("*")
     ? readdirSync(dirname(a))
@@ -75,6 +79,23 @@ const types = {
 };
 
 const allModules = ["catalog", "promos", "reservations", "orders", "loyalty"];
+
+const mix = (theme, own) => ({
+  ...theme,
+  ...own,
+  colors: { ...theme.colors, ...own?.colors },
+  fonts: { ...theme.fonts, ...own?.fonts },
+});
+
+async function updateTheme(b) {
+  const id = b.tenant_id;
+  const found = await api("GET", `/api/tenants/${id}`, { allow: [404] });
+  if (found.status === 404) return console.log("  no existe: no se cambia");
+  const { theme, content } = found.data;
+  await api("PUT", `/api/tenants/${id}/config`, {
+    body: { theme: mix(theme, b.theme), content },
+  });
+}
 
 async function importBusiness(path, b) {
   const id = b.tenant_id;
@@ -157,12 +178,7 @@ async function importBusiness(path, b) {
   const { theme } = (await api("GET", `/api/tenants/${id}`)).data;
   await api("PUT", `/api/tenants/${id}/config`, {
     body: {
-      theme: {
-        ...theme,
-        ...b.theme,
-        colors: { ...theme.colors, ...b.theme?.colors },
-        fonts: { ...theme.fonts, ...b.theme?.fonts },
-      },
+      theme: mix(theme, b.theme),
       content: {
         hero: hero ?? {
           title: b.hero.title,
@@ -335,7 +351,8 @@ for (const f of files.filter((f) => basename(f) !== "creditos.json")) {
   console.log(basename(f, ".json"));
   try {
     const data = JSON.parse(readFileSync(f, "utf8"));
-    if (data.routes) routes = data;
+    if (data.routes) routes = onlyTheme ? undefined : data;
+    else if (onlyTheme) await updateTheme(data);
     else await importBusiness(f, data);
   } catch (e) {
     failed++;

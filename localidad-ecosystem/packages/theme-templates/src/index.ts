@@ -1,4 +1,5 @@
 import type { Theme } from "@localidad/api-sdk";
+import { displayFonts, fontSpec } from "./fonts";
 import cafeteria from "../templates/template-cafeteria.json";
 import dulceria from "../templates/template-dulceria.json";
 import gastronomia from "../templates/template-gastronomia.json";
@@ -8,31 +9,26 @@ import parrilla from "../templates/template-parrilla.json";
 
 export const templates = [gastronomia, parrilla, cafeteria, mirador, dulceria, mesa];
 
+export * from "./fonts";
+
 /** Tipografías que ofrece el panel. Todas existen en Google Fonts. */
 export const fontOptions = [
-  "Fraunces",
-  "Nunito Sans",
-  "Oswald",
-  "Inter",
-  "DM Serif Display",
-  "DM Sans",
-  "Playfair Display",
-  "Lora",
-  "Poppins",
-  "Montserrat",
-  "Bebas Neue",
-  "Karla",
-  "Syne",
-  "Figtree",
-  "Gloock",
-  "Cormorant Garamond",
-  "Mulish",
-  "Bricolage Grotesque",
-  "Atkinson Hyperlegible Next",
-];
-
-/** Estas familias solo tienen un peso; pedir otros devuelve un error. */
-const singleWeight = new Set(["Bebas Neue", "DM Serif Display", "Gloock"]);
+  ...new Set([
+    ...Object.keys(displayFonts),
+    "Nunito Sans",
+    "Oswald",
+    "Inter",
+    "DM Sans",
+    "Playfair Display",
+    "Lora",
+    "Poppins",
+    "Montserrat",
+    "Figtree",
+    "Cormorant Garamond",
+    "Mulish",
+    "Atkinson Hyperlegible Next",
+  ]),
+].sort();
 
 const vars = {
   primary: "--rl-primary",
@@ -56,6 +52,17 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
     root.style.setProperty(name, theme.colors[key as keyof typeof vars]);
   }
   root.style.setProperty("--rl-radius", theme.radius);
+  // Un negocio de formas redondas tiene botones redondos; uno recto, rectos.
+  const round = parseFloat(theme.radius);
+  root.style.setProperty(
+    "--rl-control-radius",
+    round >= 1.4 ? "999px" : `${Math.min(round, 0.9)}rem`,
+  );
+  const display = fontSpec(theme.fonts.heading);
+  root.dataset.brand = "";
+  root.style.setProperty("--rl-heading-weight", String(display.weight));
+  root.style.setProperty("--rl-heading-case", display.upper ? "uppercase" : "none");
+  root.style.setProperty("--rl-heading-tracking", `${display.tracking ?? 0}em`);
   root.style.setProperty("--rl-font-heading", `"${theme.fonts.heading}"`);
   root.style.setProperty("--rl-font-body", `"${theme.fonts.body}"`);
 }
@@ -66,13 +73,21 @@ export function isDark(hex: string) {
   return (r! * 299 + g! * 587 + b! * 114) / 1000 < 110;
 }
 
+/** Color con carácter, ni blanco ni gris: puede llenar media pantalla por sí solo. */
+export function isVivid(hex: string) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(...c) - Math.min(...c) > 60;
+}
+
 export function loadFonts(theme: Theme) {
-  const families = [...new Set([theme.fonts.heading, theme.fonts.body])];
-  const query = families
-    .map((f) => {
-      const family = `family=${encodeURIComponent(f).replaceAll("%20", "+")}`;
-      return singleWeight.has(f) ? family : `${family}:wght@400;600;700`;
-    })
+  const { heading, body } = theme.fonts;
+  const weights = new Map([[body, new Set([400, 600, 700])]]);
+  weights.set(heading, (weights.get(heading) ?? new Set()).add(fontSpec(heading).weight));
+  const query = [...weights]
+    .map(
+      ([f, w]) =>
+        `family=${encodeURIComponent(f).replaceAll("%20", "+")}:wght@${[...w].sort((a, b) => a - b).join(";")}`,
+    )
     .join("&");
   const href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
   let link = document.querySelector<HTMLLinkElement>("link[data-rl-fonts]");
