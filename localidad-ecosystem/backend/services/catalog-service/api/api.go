@@ -64,6 +64,8 @@ type Product struct {
 	Ingredients []string        `json:"ingredients" db:"ingredients"`
 	ModelURL    *string         `json:"model_url" db:"model_url"`
 	ImageCredit string          `json:"image_credit" db:"image_credit"`
+	// Locales donde no hay: identificadores, o "principal".
+	AbsentAt []string `json:"absent_at" db:"absent_at"`
 }
 
 // Option es una pregunta del plato, como "Término de la carne".
@@ -99,6 +101,8 @@ type productInput struct {
 	Ingredients []string `json:"ingredients"`
 	ModelURL    *string  `json:"model_url"`
 	ImageCredit string   `json:"image_credit"`
+	// Sin valor, se deja como está: no todos los programas lo conocen.
+	AbsentAt []string `json:"absent_at"`
 }
 
 func (in *categoryInput) validate() error {
@@ -129,6 +133,14 @@ func (in *productInput) validate() error {
 	}
 	if len(in.ImageCredit) > 200 {
 		return httpx.Invalid("El crédito de la foto admite hasta 200 caracteres.")
+	}
+	if len(in.AbsentAt) > 50 {
+		return httpx.Invalid("Son demasiados locales.")
+	}
+	for _, p := range in.AbsentAt {
+		if p == "" || len(p) > 40 {
+			return httpx.Invalid("Uno de los locales no es válido.")
+		}
 	}
 	if in.Tags == nil {
 		in.Tags = []string{}
@@ -190,7 +202,7 @@ func cleanOptions(in []Option) ([]Option, error) {
 
 const categoryCols = `category_id::text, name, description, position, is_active`
 const productCols = `product_id::text, category_id::text, name, description, price::float8 AS price,
-	currency::text, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit`
+	currency::text, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit, absent_at`
 
 func (a *API) scope(r *http.Request) db.Scope {
 	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
@@ -263,10 +275,10 @@ func (a *API) createProduct(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return one[Product](a, w, r, http.StatusCreated, `INSERT INTO catalog.products
-		(tenant_id, category_id, name, description, price, image_url, tags, position, is_available, options, ingredients, model_url, image_credit)
-		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+productCols,
+		(tenant_id, category_id, name, description, price, image_url, tags, position, is_available, options, ingredients, model_url, image_credit, absent_at)
+		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, '{}'::text[])) RETURNING `+productCols,
 		auth.Tenant(r), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable,
-		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit)
+		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit, in.AbsentAt)
 }
 
 func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) error {
@@ -276,10 +288,11 @@ func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) error {
 	}
 	return one[Product](a, w, r, http.StatusOK, `UPDATE catalog.products SET category_id = $2, name = $3, description = $4,
 		price = $5::float8, image_url = $6, tags = $7, position = $8, is_available = $9,
-		options = $10, ingredients = $11, model_url = $12, image_credit = $13
+		options = $10, ingredients = $11, model_url = $12, image_credit = $13,
+		absent_at = coalesce($14, absent_at)
 		WHERE product_id = $1 RETURNING `+productCols,
 		chi.URLParam(r, "id"), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable,
-		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit)
+		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit, in.AbsentAt)
 }
 
 func (a *API) remove(table, key string) httpx.Handler {

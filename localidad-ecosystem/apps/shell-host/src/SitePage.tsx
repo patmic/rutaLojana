@@ -15,8 +15,9 @@ import { Bar, Title } from "./Bar";
 import { embedded, goBack, portalTarget, useStage } from "./embed";
 import { Hero } from "./Hero";
 import { OrderPill } from "./OrderBar";
+import { PlaceButton, SiteSheets } from "./PlaceSheet";
 import { preloadModules, RemoteModule } from "./remotes";
-import { useTrail, useView, type View } from "./view";
+import { usePlaceInPage, useView, type View } from "./view";
 import { Visit } from "./Visit";
 
 const viewModule: Record<View, ModuleKey> = {
@@ -53,7 +54,7 @@ export function SitePage({ session }: { session: SiteSession }) {
   const split = desktop && orders && (view === "carta" || view === "pedido");
   const home = view === "carta" || split;
   // Con el pedido al lado de la carta, las dos son una misma sección.
-  useTrail(split ? "carta" : view);
+  usePlaceInPage(split ? "carta" : view);
   const names: Record<View, string> = {
     carta: menu,
     reservar: orders ? "Reserva tu mesa" : "Reserva tu visita",
@@ -138,6 +139,7 @@ export function SitePage({ session }: { session: SiteSession }) {
           <Tabs tabs={shown} view={view} session={session} />
         </div>
       </div>
+      <SiteSheets session={session} />
       <SignInSheet session={session} />
       <Toaster />
     </div>
@@ -207,7 +209,8 @@ function Header({
         >
           {inApp && (
             <button type="button" onClick={goBack} className={pill}>
-              <ArrowLeft aria-hidden="true" className="size-5" /> Volver
+              <ArrowLeft aria-hidden="true" className="size-5" />
+              <span className="whitespace-nowrap">Ruta Lojana</span>
             </button>
           )}
           {
@@ -222,6 +225,16 @@ function Header({
               {site.display_name}
             </a>
           }
+          {session.manyPlaces && (
+            <PlaceButton
+              session={session}
+              floating={!solid}
+              className={cx(
+                "max-w-64 shrink-0",
+                solid && "min-h-11 rounded-full border border-line px-3.5",
+              )}
+            />
+          )}
           <div
             className={cx(
               "mx-auto hidden lg:block",

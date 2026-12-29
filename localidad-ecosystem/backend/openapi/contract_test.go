@@ -49,7 +49,7 @@ func TestRoutesMatchContract(t *testing.T) {
 		catalog.New(nil, tokens).Routes,
 		promos.New(nil, tokens).Routes,
 		reservations.New(nil, tokens, nil).Routes,
-		orders.New(nil, tokens, nil, "").Routes,
+		orders.New(nil, tokens, nil, "", "").Routes,
 		loyalty.New(nil, tokens, nil, "").Routes,
 		media.New(nil, tokens, "", 0).Routes,
 		observability.New(nil, tokens, nil, observability.Config{}).Routes,

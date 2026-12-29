@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** Las que van en el panel, con el mapa al lado. */
-const panelPages = ["mapa", "pedidos", "premios", "n"] as const;
+const panelPages = ["mapa", "pedidos", "reservas", "premios", "n"] as const;
 /** Las que ocupan toda la pantalla. */
 const fullPages = ["yo", "privacidad", "aceptar"] as const;
 export type PanelPage = (typeof panelPages)[number];

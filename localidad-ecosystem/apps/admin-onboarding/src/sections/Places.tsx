@@ -87,14 +87,14 @@ function Profile({ client, tenant, onTenant }: SectionProps) {
   );
 }
 
-function Locations({ client, tenant }: SectionProps) {
+function Locations({ client, tenant, onTenant }: SectionProps) {
   const params = { tenant: tenant.tenant_id };
   const list = useAsync(() => client.get("/api/tenants/{tenant}/locations", { params }), [client]);
   const [editing, setEditing] = useState<Location | "new">();
   return (
     <Panel
       title="Otros locales"
-      hint="Si atiendes en más de un lugar. Todos comparten la misma carta."
+      hint="Si atiendes en más de un lugar. La carta es la misma, y en Menú marcas qué no hay en cada uno."
       actions={
         <Button variant="secondary" size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" /> Local
@@ -137,6 +137,8 @@ function Locations({ client, tenant }: SectionProps) {
             onDone={async (text) => {
               setEditing(undefined);
               toast(text);
+              // Las demás secciones también cambian: mesas, pedidos y menú son por local.
+              onTenant(await client.get("/api/tenants/{tenant}", { params }));
               await list.reload();
             }}
           />

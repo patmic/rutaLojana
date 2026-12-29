@@ -2,7 +2,7 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-28, patmic.
+**Última actualización:** 2026-12-28, Micha.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
@@ -16,10 +16,13 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
 17 paradas, con ubicaciones y horarios de KmCero. Ocho cafeterías de la app siguen sin ubicación confirmada.
 Las pendientes están anotadas en el script. Se cambió `backend/`.
 
-**Rediseño para el celular (Micha):** listo en la rama `feat/lujo-app`, sin publicar. Cambia el mapa, las fichas, la
-página de los negocios, las reservas y los premios. Cambia `backend/`: la migración 022 y un código del
-cliente que sirve en toda la ruta. Al publicarlo hay que cargar el aspecto de los
-46 negocios con `importar-negocio.mjs --solo-tema`.
+**Rediseño para el celular (Micha):** publicado el 2026-12-28 en la instalación de prueba, con la migración 022 y el
+aspecto de los 46 negocios. Falta probarlo en celulares reales, sobre todo el QR con la cámara de un negocio.
+
+**Locales, pedidos y reservas (Micha):** listo en `develop` y `main`, con la migración 023. Falta publicarlo en la
+instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su local, y pedidos consulta a reservas.
+
+**Ruta del café en la instalación de prueba:** muestra 5 paradas, no las 17 de `rutaCafe.ps1`. Falta cargarlas ahí.
 
 ## Siguiente
 
@@ -33,7 +36,6 @@ cliente que sirve en toda la ruta. Al publicarlo hay que cargar el aspecto de lo
 | Probar en celulares reales | Micha | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
 | Firmar la app de Android y publicarla en Google Play. Ya se arma una de prueba | Micha | Se instala desde la tienda y abre sin la barra del navegador |
 | Foto de la fachada, para reconocer el local al llegar. Su lugar ya se ve, marcado "En desarrollo" | Los dos | El contrato tiene el campo, el panel la sube y la parada la muestra |
-| Reserva con el pedido incluido y su QR. Su lugar ya se ve, marcado "En desarrollo" | Los dos | El negocio lee un código y ve la mesa y lo que se pidió |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
 
 ## Hecho
@@ -50,6 +52,12 @@ cliente que sirve en toda la ruta. Al publicarlo hay que cargar el aspecto de lo
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
 - **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Las estrellas salen en las tarjetas y en la carta.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
+- **Varios locales.** El nombre del local está siempre arriba, junto al del negocio, y se cambia ahí o en un mapa con
+  solo sus locales y la persona. Cada plato dice en cuáles no hay: allá no se ofrece ni se puede pedir. Las mesas,
+  los cupos, los pedidos y la cocina son de cada local, y sus QR impresos llevan local y mesa.
+- **Pedido para una reserva.** "Servirme aquí" pregunta si la persona ya está en el local. Si va a ir, reserva sin salir
+  del pedido y la comida queda para esa hora. Antes de enviar se confirma el local. Lo que no se envió queda como borrador.
+- **Llegada con QR.** El negocio lee el QR del cliente y ve su reserva, su mesa y su pedido; ahí lo sienta o lo cambia de mesa.
 - **Premios.** Niveles con beneficios, y estrellas por visita o por consumo, con un QR que el negocio
   lee con la cámara, o su número de seis cifras. El QR es el mismo en toda la ruta y una guía corta muestra dónde está.
 - **Panel del negocio.** Todo lo anterior, más equipo con permisos, varios locales, horario partido, apariencia,

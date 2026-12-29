@@ -627,6 +627,7 @@ type detail struct {
 	configRow
 	ModuleList []tenantModule `json:"module_list"`
 	StatusLog  []statusChange `json:"status_log"`
+	Locations  []location     `json:"locations"`
 }
 
 func loadDetail(ctx context.Context, tx pgx.Tx, id string) (d detail, err error) {
@@ -634,6 +635,9 @@ func loadDetail(ctx context.Context, tx pgx.Tx, id string) (d detail, err error)
 		return d, err
 	}
 	if d.configRow, err = db.One[configRow](ctx, tx, `SELECT theme, content FROM tenancy.tenant_configs WHERE tenant_id = $1`, id); err != nil {
+		return d, err
+	}
+	if d.Locations, err = db.List[location](ctx, tx, `SELECT `+locationCols+` FROM tenancy.locations WHERE tenant_id = $1 ORDER BY position, name`, id); err != nil {
 		return d, err
 	}
 	if d.ModuleList, err = db.List[tenantModule](ctx, tx, `SELECT m.module_key AS key, m.name, m.description,

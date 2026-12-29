@@ -108,6 +108,7 @@ erDiagram
     jsonb options "preguntas al cliente"
     text model_url "3D"
     bool is_available
+    text[] absent_at "locales donde no hay"
   }
   promotions {
     uuid promotion_id PK
@@ -124,12 +125,14 @@ erDiagram
     int party_size
     timestamptz reserved_for
     uuid table_id "opcional"
+    uuid location_id "vacío: local principal"
     text status
   }
   areas {
     uuid area_id PK
     text tenant_id
     text panorama_url "foto de 360"
+    uuid location_id "vacío: local principal"
   }
   tables {
     uuid table_id PK
@@ -154,6 +157,9 @@ erDiagram
     text kitchen_status "camino de la cocina"
     text mode "dine_in, pickup"
     text table_label
+    uuid location_id "vacío: local principal"
+    uuid reservation_id "si es para una reserva"
+    timestamptz scheduled_for "hora de esa reserva"
     text payment_method "qr, cash, card"
     numeric total
   }

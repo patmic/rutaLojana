@@ -12,6 +12,7 @@ import {
 } from "@localidad/design-system";
 import { Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { placeKey, type Place } from "@localidad/site-kit";
 import { MediaField } from "./media";
 import { DeleteButton } from "./shared";
 
@@ -28,6 +29,7 @@ export const productInput = ({
   ingredients,
   model_url,
   image_credit,
+  absent_at,
 }: Product): ProductInput => ({
   category_id,
   name,
@@ -41,6 +43,7 @@ export const productInput = ({
   ingredients,
   model_url,
   image_credit,
+  absent_at,
 });
 
 const words = (s: string) =>
@@ -54,10 +57,12 @@ export function ProductForm({
   item,
   category,
   categories,
+  places,
   next,
   onDone,
 }: {
   client: ApiClient;
+  places: Place[];
   item?: Product;
   category?: string;
   categories: Category[];
@@ -78,6 +83,7 @@ export function ProductForm({
   const [model, setModel] = useState(item?.model_url ?? null);
   const [options, setOptions] = useState<ProductOption[]>(item?.options ?? []);
   const [available, setAvailable] = useState(item?.is_available ?? true);
+  const [absent, setAbsent] = useState(item?.absent_at ?? []);
   const { busy, error, run } = useAction();
   const text = (key: keyof typeof f) => ({
     value: f[key],
@@ -98,6 +104,7 @@ export function ProductForm({
       options,
       position: Number(f.position),
       is_available: available,
+      absent_at: absent,
     };
     void run(async () => {
       if (item)
@@ -174,6 +181,24 @@ export function ProductForm({
         </div>
       </details>
       <Switch label="Hay hoy" checked={available} onChange={setAvailable} />
+      {places.length > 1 && available && (
+        <fieldset className="grid gap-1 rounded-control bg-ink/5 p-3">
+          <legend className="float-left mb-1 text-sm font-semibold">Dónde hay</legend>
+          {places.map((p) => (
+            <Switch
+              key={p.id ?? ""}
+              label={p.name}
+              checked={!absent.includes(placeKey(p.id))}
+              onChange={(on) =>
+                setAbsent((x) => [
+                  ...x.filter((k) => k !== placeKey(p.id)),
+                  ...(on ? [] : [placeKey(p.id)]),
+                ])
+              }
+            />
+          ))}
+        </fieldset>
+      )}
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="flex justify-between gap-3">
         <Button type="submit" busy={busy}>

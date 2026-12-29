@@ -56,6 +56,8 @@ interface Props {
   tone: MapTone;
   /** Espacio que tapan los paneles que flotan sobre el mapa. */
   padding: { top: number; bottom: number; left: number; right: number };
+  /** Elegir un punto lo marca, sin mover la cámara, y los nombres se ven siempre. */
+  still?: boolean;
   /** El equipo no puede dibujar el mapa: la lista sigue funcionando. */
   onUnavailable?: () => void;
   /** Se empezó o se dejó de ver la ruta completa. */
@@ -102,6 +104,7 @@ export function RouteMap({
   onSelect,
   tone,
   padding,
+  still,
   onUnavailable,
   onOverview,
   onLocateError,
@@ -118,6 +121,7 @@ export function RouteMap({
     route,
     pins,
     tone,
+    still,
     drawn: 0,
   });
   Object.assign(live.current, {
@@ -128,6 +132,7 @@ export function RouteMap({
     route,
     pins,
     tone,
+    still,
   });
   const gps = useRef<{ trigger(): boolean }>(null);
   // Lo que mira la cámara: si cambia el espacio libre, lo vuelve a encuadrar.
@@ -137,6 +142,7 @@ export function RouteMap({
   const look = (next: "stop" | "all" | "free") => {
     if ((aim.current === "all") !== (next === "all")) live.current.onOverview?.(next === "all");
     aim.current = next;
+    if (next !== "all") before.current = null;
   };
   const chase = useRef<{
     frame: number;
@@ -301,8 +307,13 @@ export function RouteMap({
       const m = map.current;
       const r = live.current.route;
       if (!m || !r?.points[a]) return;
-      m.stop();
-      look("stop");
+      // En la vista general solo camina la bolita: la cámara se queda lejos hasta que
+      // la persona toque otra vez el botón, y ahí se acerca a donde haya llegado.
+      const far = aim.current === "all" ? before.current : null;
+      if (!far) {
+        m.stop();
+        look("stop");
+      }
       const arrival = (i: number) => {
         const leg = r.legs[Math.max(1, i)];
         if (!leg || leg.length < 2) return HEADING;
@@ -322,13 +333,19 @@ export function RouteMap({
       const start = arrival(a);
       const ease = f * f * (3 - 2 * f);
       walker.current?.setLngLat(here).addTo(m);
-      chase.current.to = {
+      const to = {
         lng: here[0],
         lat: here[1],
         zoom: 16.6 - lower,
         bearing: start + turn(start, b > a ? arrival(b) : start) * ease,
         pitch: 54,
       };
+      if (far) {
+        far.aim = "stop";
+        far.camera = { ...to, pad: live.current.padding };
+        return;
+      }
+      chase.current.to = to;
       follow();
     },
   }));
@@ -355,7 +372,10 @@ export function RouteMap({
     // Con el mapa lejos solo se ven los íconos; de cerca, también los nombres.
     const names = () => {
       const near = m.getZoom();
-      box.current?.classList.toggle("rl-map-names", near > 14.9 && !live.current.route);
+      box.current?.classList.toggle(
+        "rl-map-names",
+        live.current.still || (near > 14.9 && !live.current.route),
+      );
       box.current?.classList.toggle("rl-map-far", near < 15.2);
     };
     m.on("zoom", names);
@@ -367,7 +387,8 @@ export function RouteMap({
     const byHand = (e: { originalEvent?: unknown }) => {
       if (!e.originalEvent) return;
       stop();
-      look("free");
+      // Mover el mapa con la ruta completa a la vista no la termina.
+      if (!before.current) look("free");
     };
     m.on("dragstart", byHand);
     m.on("zoomstart", byHand);
@@ -415,7 +436,7 @@ export function RouteMap({
     if (!map.current || (!route && pins.length === 0)) return;
     stop();
     walker.current?.remove();
-    if (!route) showAll();
+    if (!route || before.current) showAll();
     live.current.drawn = calm() || !route ? 1 : 0;
     setLine();
     if (!route || calm()) return;
@@ -440,7 +461,7 @@ export function RouteMap({
   useEffect(() => {
     const pin = pins.find((p) => p.id === selected);
     // Dentro de una ruta, la cámara la mueve walk().
-    if (!pin || route) return;
+    if (!pin || route || still) return;
     map.current?.flyTo({
       center: [pin.longitude, pin.latitude],
       zoom: Math.max(map.current.getZoom(), 16.4),
@@ -450,7 +471,7 @@ export function RouteMap({
       duration: calm() ? 0 : 1300,
       curve: 1.25,
     });
-  }, [selected, pins, route]);
+  }, [selected, pins, route, still]);
 
   return (
     <div

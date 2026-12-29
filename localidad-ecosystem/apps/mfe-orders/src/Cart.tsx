@@ -1,8 +1,11 @@
 import { money, openState, type ApiClient, type OrderMode } from "@localidad/api-sdk";
 import {
   Button,
+  buttonClass,
   ChoiceGroup,
+  cx,
   Notice,
+  Sheet,
   Stepper,
   TextArea,
   TextField,
@@ -10,9 +13,28 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import type { CartLine, SiteSession } from "@localidad/site-kit";
-import { Armchair, ChevronRight, ShoppingBag, Utensils } from "lucide-react";
-import { useState } from "react";
+import {
+  isUpcoming,
+  longDate,
+  missingAt,
+  people,
+  time,
+  type CartLine,
+  type SiteSession,
+} from "@localidad/site-kit";
+import {
+  Armchair,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Map as MapIcon,
+  MapPin,
+  Plus,
+  ShoppingBag,
+  Store,
+  Utensils,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { TableSheet, useTables } from "./TableSheet";
 
 export function Cart({
@@ -24,7 +46,24 @@ export function Cart({
   client: ApiClient;
   onSent: () => Promise<void>;
 }) {
-  const { cart, total, table, site } = session;
+  const { cart, total, table, site, place, reservation, customer } = session;
+  // La carta dice qué hay hoy en este local: se compara con lo que ya se eligió.
+  const menu = useAsync(() => client.get("/api/catalog/menu"), [client, session.location]);
+  const out = menu.data ? missingAt(menu.data, cart, session.location) : [];
+  const gone = new Set(out.map((l) => l.key));
+  /** Servirse en el local: ya está sentado, o va a ir y reserva. */
+  const [visit, setVisit] = useState<"here" | "later">();
+  const [confirming, setConfirming] = useState(false);
+  const mine = useAsync(
+    () =>
+      customer && session.has("reservations")
+        ? client.get("/api/reservations/mine")
+        : Promise.resolve([]),
+    [client, customer?.access_token, reservation?.reservation_id],
+  );
+  const booked = (mine.data ?? [])
+    .filter(isUpcoming)
+    .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for));
   const settings = useAsync(() => client.get("/api/orders/settings"), [client]);
   const [choice, setChoice] = useState<OrderMode>();
   const [typedTable, setTypedTable] = useState("");
@@ -36,7 +75,7 @@ export function Cart({
   // Con el QR de la mesa ya se sabe: está sentado en el local.
   const mode: OrderMode | undefined =
     choice ??
-    (table && dine_in
+    ((table || reservation) && dine_in
       ? "dine_in"
       : dine_in !== pickup
         ? dine_in
@@ -45,6 +84,12 @@ export function Cart({
         : undefined);
   const tables = useTables(session, client);
   const reserved = tables.data?.reserved(table);
+  const canBook = session.has("reservations");
+  const when = !canBook || table ? "here" : reservation ? "later" : visit;
+  const later = mode === "dine_in" && when === "later";
+  const ready =
+    out.length === 0 &&
+    (mode === "pickup" || (mode === "dine_in" && (when === "here" || (later && !!reservation))));
   const pickTable = () => {
     void tables.reload();
     setPicking(true);
@@ -57,20 +102,36 @@ export function Cart({
   };
   const chooseMode = (next: OrderMode) => {
     setChoice(next);
-    if (next === "dine_in" && !table && tables.data) pickTable();
+    if (next === "pickup") session.useReservation(null);
   };
-  const state = openState(site.opening_hours);
+  const chooseVisit = (next: "here" | "later") => {
+    setVisit(next);
+    if (next === "here") {
+      session.useReservation(null);
+      if (!table && tables.data) pickTable();
+      return;
+    }
+    session.chooseTable(null);
+    // Sin ninguna reserva todavía, se empieza de una vez.
+    if (!reservation && booked.length === 0) session.ask("booking");
+  };
+  const state = openState(place.opening_hours);
 
-  const send = async () => {
+  const review = () => {
     const app = session.appUrl("pedido");
     if (app) return location.assign(app);
+    setConfirming(true);
+  };
+  const send = async () => {
     if (!mode) return;
     if (!(await session.requireCustomer("Entra para enviar tu pedido."))) return;
     await run(async () => {
       const order = await client.post("/api/orders", {
         notes: notes.trim(),
         mode,
-        table_label: mode === "dine_in" ? table || typedTable.trim() || null : null,
+        table_label: mode === "dine_in" && !later ? table || typedTable.trim() || null : null,
+        location_id: session.location,
+        reservation_id: later ? reservation!.reservation_id : null,
         items: session.cart.map(({ product_id, quantity, options, note }) => ({
           product_id,
           quantity,
@@ -78,21 +139,74 @@ export function Cart({
           note,
         })),
       });
+      setConfirming(false);
       session.clearCart();
       setNotes("");
       toast(`Pedido ${order.order_number} enviado`);
       await onSent();
       scrollTo({ top: 0, behavior: "smooth" });
     });
+    // Si lo rechazaron porque algo se acabó, la carta de ahora dice qué.
+    void menu.reload();
   };
+  const how =
+    mode === "pickup"
+      ? "Pasas a retirarlo"
+      : later && reservation
+        ? `Te servimos el ${longDate(reservation.reserved_for)} a las ${time(reservation.reserved_for)}${reservation.table_label ? `, en ${reservation.table_label}` : ""}`
+        : table || typedTable.trim()
+          ? `Te servimos ahora en ${table || typedTable.trim()}`
+          : "Te servimos ahora en el local";
 
   return (
     <div className="grid grid-cols-1 gap-6">
       <ul className="divide-y divide-line border-y border-line">
         {cart.map((l) => (
-          <Line key={l.key} line={l} onChange={(n) => session.setLine(l.key, n)} />
+          <Line
+            key={l.key}
+            line={l}
+            out={
+              gone.has(l.key) ? (session.manyPlaces ? `No hay en ${place.name}` : "Se acabó") : ""
+            }
+            onChange={(n) => session.setLine(l.key, n)}
+          />
         ))}
+        {/* En computadora la carta está al lado. */}
+        <li className="py-3 lg:hidden">
+          <a href="#carta" className={buttonClass("secondary", "md", "w-full")}>
+            <Plus aria-hidden="true" className="size-5" /> Agregar más
+          </a>
+        </li>
       </ul>
+
+      {out.length > 0 && (
+        <div role="alert" className="grid gap-3 rounded-card border-2 border-primary p-4">
+          <p className="text-lg font-bold leading-snug">
+            {session.manyPlaces ? `En ${place.name} no hay` : "Ya no hay"}{" "}
+            {[...new Set(out.map((l) => l.name))].join(", ")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => out.forEach((l) => session.setLine(l.key, 0))}>
+              {out.length === 1 ? "Quitarlo" : "Quitar lo que no hay"}
+            </Button>
+            {session.manyPlaces && (
+              <Button variant="secondary" onClick={() => session.ask("place")}>
+                Cambiar de local
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {session.manyPlaces && (
+        <InfoRow
+          icon={<Store aria-hidden="true" className="size-6 shrink-0 text-primary" />}
+          title={`Pides en ${place.name}`}
+          text={place.address}
+          action="Cambiar"
+          onClick={() => session.ask("place")}
+        />
+      )}
 
       {(dine_in || pickup) && (
         <div>
@@ -125,10 +239,69 @@ export function Cart({
           />
         </div>
       )}
+      {mode === "dine_in" && canBook && !table && (
+        <div>
+          <h3 className="mb-2 text-lg font-bold">¿Ya estás en el local?</h3>
+          <ChoiceGroup<"here" | "later">
+            label="Ya estás en el local"
+            columns={2}
+            value={when}
+            onChange={chooseVisit}
+            options={[
+              {
+                key: "here",
+                label: "Sí, ya estoy aquí",
+                icon: <Armchair aria-hidden="true" className="size-6 shrink-0" />,
+              },
+              {
+                key: "later",
+                label: "No, quiero reservar",
+                icon: <CalendarDays aria-hidden="true" className="size-6 shrink-0" />,
+              },
+            ]}
+          />
+        </div>
+      )}
+      {later && (
+        <div className="grid gap-2.5">
+          {(reservation && !booked.some((r) => r.reservation_id === reservation.reservation_id)
+            ? [reservation, ...booked]
+            : booked
+          ).map((r) => {
+            const on = r.reservation_id === reservation?.reservation_id;
+            return (
+              <InfoRow
+                key={r.reservation_id}
+                on={on}
+                icon={
+                  on ? (
+                    <Check aria-hidden="true" className="size-6 shrink-0 text-primary" />
+                  ) : (
+                    <CalendarDays aria-hidden="true" className="size-6 shrink-0 text-muted" />
+                  )
+                }
+                title={`${longDate(r.reserved_for)}, ${time(r.reserved_for)}`}
+                text={[people(r.party_size), r.table_label, r.location_name]
+                  .filter(Boolean)
+                  .join(", ")}
+                onClick={() => session.useReservation(r)}
+              />
+            );
+          })}
+          <Button
+            variant={reservation || booked.length ? "secondary" : "primary"}
+            onClick={() => session.ask("booking")}
+          >
+            {reservation || booked.length ? "Hacer otra reserva" : "Elegir día, hora y mesa"}
+          </Button>
+        </div>
+      )}
       {mode === "dine_in" &&
+        when === "here" &&
         (table ? (
           <div className="grid gap-3">
-            <TableRow
+            <InfoRow
+              icon={<Armchair aria-hidden="true" className="size-6 shrink-0 text-primary" />}
               title={table}
               text="Te servimos aquí"
               action="Cambiar"
@@ -141,7 +314,8 @@ export function Cart({
             )}
           </div>
         ) : tables.data ? (
-          <TableRow
+          <InfoRow
+            icon={<Armchair aria-hidden="true" className="size-6 shrink-0 text-primary" />}
             title="¿En qué mesa estás?"
             text="Elígela aquí. Si todavía no te sientas, pide igual."
             onClick={pickTable}
@@ -177,37 +351,99 @@ export function Cart({
           <span>Total</span>
           <span className="tabular-nums">{money(total, cart[0]?.currency)}</span>
         </p>
-        {state && !state.open && (
+        {state && !state.open && !later && (
           <Notice tone="warn">Ahora está cerrado. {state.text}, y ahí verán tu pedido.</Notice>
         )}
-        {error && <Notice tone="bad">{error}</Notice>}
-        <Button
-          busy={busy}
-          disabled={!mode}
-          className="min-h-16 text-lg"
-          onClick={() => void send()}
-        >
-          {mode ? "Enviar mi pedido" : "Elige cómo lo quieres"}
+        <Button disabled={!ready} className="min-h-16 text-lg" onClick={review}>
+          {out.length > 0
+            ? "Quita lo que no hay para seguir"
+            : !mode
+              ? "Elige cómo lo quieres"
+              : ready
+                ? "Enviar mi pedido"
+                : later
+                  ? "Falta tu reserva"
+                  : "Dinos si ya estás en el local"}
         </Button>
         <p className="text-center text-muted">
           Pagas en el local, con QR o en efectivo.
-          {prep_minutes ? ` Suele estar listo en ${prep_minutes} minutos.` : ""}
+          {prep_minutes && !later ? ` Suele estar listo en ${prep_minutes} minutos.` : ""}
         </p>
       </div>
+      <Sheet
+        open={confirming && out.length === 0}
+        title="Confirma tu pedido"
+        onClose={() => !busy && setConfirming(false)}
+      >
+        <div className="grid gap-4">
+          <div className="grid gap-1 rounded-card bg-primary p-5 text-on-primary">
+            <p>Lo pides en</p>
+            <p className="font-heading text-[1.9rem] font-bold leading-[1.05]">
+              {session.manyPlaces ? place.name : site.display_name}
+            </p>
+            {place.address && <p className="text-lg leading-snug">{place.address}</p>}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {session.manyPlaces && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirming(false);
+                  session.ask("place");
+                }}
+              >
+                <MapPin aria-hidden="true" className="size-5" /> Cambiar
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              className={session.manyPlaces ? undefined : "col-span-2"}
+              onClick={() => {
+                setConfirming(false);
+                session.ask("map");
+              }}
+            >
+              <MapIcon aria-hidden="true" className="size-5" /> Ver en el mapa
+            </Button>
+          </div>
+          <p className="text-lg first-letter:uppercase">{how}.</p>
+          <p className="flex items-baseline justify-between border-t border-line pt-3 text-2xl font-bold">
+            <span>{session.items === 1 ? "1 producto" : `${session.items} productos`}</span>
+            <span className="tabular-nums">{money(total, cart[0]?.currency)}</span>
+          </p>
+          {error && <Notice tone="bad">{error}</Notice>}
+          <Button busy={busy} className="min-h-16 text-lg" onClick={() => void send()}>
+            Sí, enviar pedido
+          </Button>
+        </div>
+      </Sheet>
     </div>
   );
 }
 
-function Line({ line: l, onChange }: { line: CartLine; onChange: (n: number) => void }) {
+function Line({
+  line: l,
+  out,
+  onChange,
+}: {
+  line: CartLine;
+  /** Por qué no se puede pedir. Vacío si sí hay. */
+  out: string;
+  onChange: (n: number) => void;
+}) {
   return (
     <li className="flex items-center justify-between gap-3 py-4">
       <div className="min-w-0">
-        <p className="text-lg font-bold leading-snug">{l.name}</p>
+        <p className={cx("text-lg font-bold leading-snug", out && "line-through")}>{l.name}</p>
         {l.options.length > 0 && (
           <p className="text-muted">{l.options.map((o) => o.choice).join(", ")}</p>
         )}
         {l.note && <p className="text-muted">“{l.note}”</p>}
-        <p className="tabular-nums">{money(l.price * l.quantity, l.currency)}</p>
+        {out ? (
+          <p className="font-semibold text-primary">{out}</p>
+        ) : (
+          <p className="tabular-nums">{money(l.price * l.quantity, l.currency)}</p>
+        )}
       </div>
       <div className="shrink-0">
         <Stepper
@@ -222,12 +458,17 @@ function Line({ line: l, onChange }: { line: CartLine; onChange: (n: number) => 
   );
 }
 
-function TableRow({
+function InfoRow({
+  icon,
+  on,
   title,
   text,
   action,
   onClick,
 }: {
+  icon: ReactNode;
+  /** Es la elegida. */
+  on?: boolean;
   title: string;
   text: string;
   action?: string;
@@ -237,18 +478,24 @@ function TableRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-16 w-full items-center gap-3 rounded-control border border-line bg-surface px-4 py-3 text-left transition-transform duration-150 ease-ui active:scale-[0.98]"
+      aria-pressed={on}
+      className={cx(
+        "flex min-h-16 w-full items-center gap-3 rounded-control border bg-surface px-4 py-3 text-left transition-transform duration-150 ease-ui active:scale-[0.98]",
+        on ? "border-2 border-primary" : "border-line",
+      )}
     >
-      <Armchair aria-hidden="true" className="size-6 shrink-0 text-primary" />
+      {icon}
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-bold leading-tight">{title}</span>
+        <span className="block text-lg font-bold leading-tight first-letter:uppercase">
+          {title}
+        </span>
         <span className="block text-sm text-muted">{text}</span>
       </span>
       {action ? (
         <span className="shrink-0 font-semibold">{action}</span>
-      ) : (
+      ) : on === undefined ? (
         <ChevronRight aria-hidden="true" className="size-6 shrink-0 text-muted" />
-      )}
+      ) : null}
     </button>
   );
 }

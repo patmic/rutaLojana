@@ -52,7 +52,10 @@ export function OrderCard({
     return (
       <article className="grid gap-2 rounded-card border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-bold first-letter:uppercase">{longDate(o.created_at)}</p>
+          <p className="font-bold first-letter:uppercase">
+            {longDate(o.created_at)}
+            {o.location_name && `, ${o.location_name}`}
+          </p>
           <Badge tone={p.tone}>{p.title}</Badge>
         </div>
         {items}
@@ -67,9 +70,15 @@ export function OrderCard({
         <p className="text-muted">
           Pedido {o.order_number}
           {o.table_label && `, ${o.table_label}`}
+          {o.location_name && `, ${o.location_name}`}
         </p>
         <h3 className="text-3xl font-bold leading-tight">{p.title}</h3>
         {p.help && <p className="mt-1 text-lg">{p.help}</p>}
+        {o.scheduled_for && (
+          <p className="mt-1 text-lg">
+            Para tu reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}.
+          </p>
+        )}
       </div>
       <ol className="grid grid-cols-3">
         {steps.map(({ label, icon: Icon }, i) => {

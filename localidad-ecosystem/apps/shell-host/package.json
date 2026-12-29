@@ -12,6 +12,7 @@
   "dependencies": {
     "@localidad/api-sdk": "workspace:*",
     "@localidad/design-system": "workspace:*",
+    "@localidad/map-kit": "workspace:*",
     "@localidad/motion-kit": "workspace:*",
     "@localidad/site-kit": "workspace:*",
     "@localidad/telemetry-sdk": "workspace:*",

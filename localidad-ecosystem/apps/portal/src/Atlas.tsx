@@ -24,6 +24,7 @@ import { Routes, type RoutesView } from "./Routes";
 import { SiteCard, SiteIcon } from "./SiteCard";
 import { SiteFrames } from "./SiteFrame";
 import { useTone } from "./tone";
+import { useDrafts } from "./useDrafts";
 import { useMine, type Mine } from "./useMine";
 import { buildWalks, metersText, MY_WALK, myWalk, walkingTime, type Stop, type Walk } from "./walk";
 
@@ -107,6 +108,7 @@ export function Atlas({
   const [detent, setDetent] = useState<Detent>("card");
   const [peek, setPeek] = useState(false);
   const mine = useMine(account, `${page}/${param}`);
+  const drafts = useDrafts(`${page}/${param}`);
 
   useEffect(() => write(STOP_KEY, stopId, visit), [stopId]);
   useEffect(() => write(GUIDE_KEY, guiding, visit), [guiding]);
@@ -291,8 +293,8 @@ export function Atlas({
     />
   );
   const content =
-    page === "pedidos" ? (
-      <Activity account={account} sites={sites.data ?? []} />
+    page === "pedidos" || page === "reservas" ? (
+      <Activity key={page} kind={page} account={account} sites={sites.data ?? []} drafts={drafts} />
     ) : page === "premios" ? (
       <Rewards account={account} sites={sites.data ?? []} />
     ) : (
@@ -301,8 +303,8 @@ export function Atlas({
   const name = account.customer?.name.split(" ")[0];
   const scroller = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
   const wide = desktop && mode === "wide";
-  // Pedidos y premios usan la misma hoja, abierta; bajarla devuelve al mapa.
-  const shownDetent: Detent = page === "pedidos" || page === "premios" ? "full" : detent;
+  // Lo de la persona usa la misma hoja, abierta; bajarla devuelve al mapa.
+  const shownDetent: Detent = page === "mapa" || page === "n" ? detent : "full";
   const moveDock = (d: Detent) => {
     setDetent(d);
     if (page !== "mapa" && page !== "n" && d !== "full") location.hash = "#/mapa";
@@ -469,7 +471,12 @@ export function Atlas({
           >
             {page !== "n" && (
               <>
-                <Tabs current={page} className="mx-5 mb-3 rounded-full bg-ink/6 p-1" />
+                <Tabs
+                  current={page}
+                  routes
+                  drafts={drafts.length > 0}
+                  className="mx-5 mb-3 rounded-2xl bg-ink/6 p-1"
+                />
                 <main
                   data-scroller
                   key={page}
@@ -515,7 +522,11 @@ export function Atlas({
               ) : (
                 <>
                   <h1 className="flex-1 text-[1.75rem] leading-none">
-                    {page === "pedidos" ? "Pedidos y reservas" : "Tus premios"}
+                    {page === "pedidos"
+                      ? "Tus pedidos"
+                      : page === "reservas"
+                        ? "Tus reservas"
+                        : "Tus premios"}
                   </h1>
                   <a
                     href="#/mapa"
@@ -535,6 +546,8 @@ export function Atlas({
           </Dock>
           <Tabs
             current={page}
+            routes={false}
+            drafts={drafts.length > 0}
             className="absolute inset-x-0 bottom-0 z-30 border-t border-line bg-background pb-[env(safe-area-inset-bottom)]"
           />
           <div

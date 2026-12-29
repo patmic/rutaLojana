@@ -527,7 +527,9 @@ func loadCode(ctx context.Context, tx pgx.Tx, code string) (c codeRow, err error
 }
 
 type codeInfo struct {
-	Code          string    `json:"code"`
+	Code string `json:"code"`
+	// Para buscar sus reservas y pedidos en este negocio.
+	CustomerID    string    `json:"customer_id"`
 	CustomerName  string    `json:"customer_name"`
 	Balance       int       `json:"balance"`
 	RewardName    *string   `json:"reward_name"`
@@ -548,7 +550,7 @@ func (a *API) readCode(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return codeInfo{}, err
 		}
-		out := codeInfo{Code: code, CustomerName: c.CustomerName, RewardName: c.RewardName, Cost: c.Cost,
+		out := codeInfo{Code: code, CustomerID: c.CustomerID, CustomerName: c.CustomerName, RewardName: c.RewardName, Cost: c.Cost,
 			NeedsAmount: c.RewardID == nil && s.EarnRule == "amount", ExpiresAt: c.ExpiresAt}
 		if out.Balance, _, err = balance(ctx, tx, c.CustomerID); err != nil {
 			return codeInfo{}, err

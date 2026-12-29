@@ -25,10 +25,12 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { longDate, normalizePhone, people, reservationStatus, time } from "@localidad/site-kit";
-import { MessageCircle, Plus } from "lucide-react";
+import { MessageCircle, Plus, ScanQrCode } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { HoursEditor } from "../HoursEditor";
+import { PlaceField, PlaceFilter, usePlaceFilter, type PlaceFilterState } from "../places";
+import { ReadCode } from "../ReadCode";
 import { isoDay, Panel, Title } from "../shared";
 import { Spaces } from "./Spaces";
 
@@ -53,15 +55,24 @@ export function Reservations(props: LiveProps) {
   const { client, tenant, ctx, reservations } = props;
   const [tab, setTab] = useState<"next" | "past" | "tables" | "hours">("next");
   const [adding, setAdding] = useState(false);
+  const [reading, setReading] = useState(false);
+  const filter = usePlaceFilter(tenant);
   const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
   const manager = ctx.user.role !== "tenant_staff";
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <Plus aria-hidden="true" className="size-5" /> Anotar reserva
-          </Button>
+          <>
+            {tenant.modules.includes("loyalty") && (
+              <Button variant="secondary" onClick={() => setReading(true)}>
+                <ScanQrCode aria-hidden="true" className="size-5" /> Leer QR
+              </Button>
+            )}
+            <Button onClick={() => setAdding(true)}>
+              <Plus aria-hidden="true" className="size-5" /> Anotar reserva
+            </Button>
+          </>
         }
       >
         Reservas
@@ -81,21 +92,27 @@ export function Reservations(props: LiveProps) {
             : []),
         ]}
       />
+      {(tab === "next" || tab === "past") && <PlaceFilter filter={filter} />}
       {tab === "next" && (
         <Agenda
           list={reservations}
+          filter={filter}
           client={client}
           business={tenant.display_name}
           areas={areas.data ?? []}
         />
       )}
-      {tab === "past" && <Past client={client} />}
+      {tab === "past" && <Past client={client} filter={filter} />}
       {tab === "tables" && <Spaces client={client} tenant={tenant} areas={areas} />}
       {tab === "hours" && <Settings client={client} />}
+      <Sheet open={reading} title="Llegó un cliente" onClose={() => setReading(false)} wide>
+        {reading && <ReadCode {...props} />}
+      </Sheet>
       <Sheet open={adding} title="Anotar una reserva" onClose={() => setAdding(false)}>
         {adding && (
           <NewReservation
             client={client}
+            filter={filter}
             areas={areas.data ?? []}
             onDone={async (r) => {
               setAdding(false);
@@ -112,18 +129,21 @@ export function Reservations(props: LiveProps) {
 /** Reservas agrupadas por día y en orden de llegada. */
 function Agenda({
   list,
+  filter,
   client,
   business,
   areas,
 }: {
   list: LiveProps["reservations"];
+  filter: PlaceFilterState;
   client: ApiClient;
   business: string;
   areas: Area[];
 }) {
   if (list.error && !list.data) return <LoadError error={list.error} retry={list.reload} />;
   if (!list.data) return <Skeleton className="h-40" />;
-  const live = list.data.filter(isLive);
+  const all = list.data.filter(isLive);
+  const live = all.filter(filter.shows);
   if (live.length === 0)
     return (
       <Empty title="No hay reservas próximas">Las que hagan en tu página aparecen aquí.</Empty>
@@ -148,8 +168,9 @@ function Agenda({
             <ul className="grid gap-3">
               {mine.map((r) => (
                 <li key={r.reservation_id}>
-                  <Row
+                  <ReservationRow
                     r={r}
+                    others={all}
                     client={client}
                     business={business}
                     areas={areas}
@@ -165,14 +186,30 @@ function Agenda({
   );
 }
 
-function Row({
+/** Mesas que otra reserva tiene a la misma hora. */
+const busyTables = (r: Reservation, others: Reservation[]) =>
+  new Set(
+    others
+      .filter(
+        (o) =>
+          o.reservation_id !== r.reservation_id &&
+          isLive(o) &&
+          o.reserved_for < (r.ends_at ?? r.reserved_for) &&
+          (o.ends_at ?? o.reserved_for) > r.reserved_for,
+      )
+      .map((o) => o.table_id),
+  );
+
+export function ReservationRow({
   r,
+  others,
   client,
   business,
   areas,
   onChange,
 }: {
   r: Reservation;
+  others: Reservation[];
   client: ApiClient;
   business: string;
   areas: Area[];
@@ -180,6 +217,8 @@ function Row({
 }) {
   const { busy, error, run } = useAction();
   const [text, tone] = reservationStatus[r.status];
+  const mine = areas.filter((a) => a.location_id === r.location_id);
+  const taken = busyTables(r, others);
   const params = { id: r.reservation_id };
   // Que llegó o que no vino se sabe el mismo día, no antes.
   const early = r.status === "confirmed" && dayOf(r) > isoDay();
@@ -205,8 +244,9 @@ function Row({
             <Badge tone={tone}>{text}</Badge>
           </span>
         </p>
+        {r.location_name && <p className="font-semibold">{r.location_name}</p>}
         {r.notes && <p className="text-muted">{r.notes}</p>}
-        {areas.some((a) => a.tables.length > 0) && (
+        {mine.some((a) => a.tables.length > 0) && (
           <label className="mt-2 inline-flex items-center gap-2">
             <span className="text-muted">Mesa</span>
             <select
@@ -225,7 +265,7 @@ function Row({
               className="min-h-11 rounded-control border border-line bg-surface px-3 font-semibold"
             >
               <option value="">Sin asignar</option>
-              {areas.map((a) => (
+              {mine.map((a) => (
                 <optgroup key={a.area_id} label={a.name}>
                   {a.tables
                     .filter((t) => t.is_active || t.table_id === r.table_id)
@@ -233,9 +273,13 @@ function Row({
                       <option
                         key={t.table_id}
                         value={t.table_id}
-                        disabled={t.seats < r.party_size && t.table_id !== r.table_id}
+                        disabled={
+                          t.table_id !== r.table_id &&
+                          (t.seats < r.party_size || taken.has(t.table_id))
+                        }
                       >
                         {t.label}, {t.seats} puestos
+                        {taken.has(t.table_id) && ", ocupada"}
                       </option>
                     ))}
                 </optgroup>
@@ -285,7 +329,7 @@ function Row({
   );
 }
 
-function Past({ client }: { client: ApiClient }) {
+function Past({ client, filter }: { client: ApiClient; filter: PlaceFilterState }) {
   const list = useAsync(
     () => client.get("/api/reservations", { query: { past: "true" } }),
     [client],
@@ -295,7 +339,7 @@ function Past({ client }: { client: ApiClient }) {
   if (list.data.length === 0) return <Empty title="Aún no hay reservas pasadas" />;
   return (
     <ul className="divide-y divide-line rounded-card border border-line bg-surface px-4">
-      {list.data.map((r) => {
+      {list.data.filter(filter.shows).map((r) => {
         const [text, tone] = reservationStatus[r.status];
         return (
           <li key={r.reservation_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
@@ -305,6 +349,7 @@ function Past({ client }: { client: ApiClient }) {
             <span className="min-w-0 flex-1">
               <strong>{r.customer_name}</strong>, {people(r.party_size)}
               {r.table_label && `, ${r.table_label}`}
+              {r.location_name && `, ${r.location_name}`}
             </span>
             <Badge tone={tone}>{text}</Badge>
           </li>
@@ -317,13 +362,17 @@ function Past({ client }: { client: ApiClient }) {
 /** Reserva de alguien que llama o pasa por el local. Queda confirmada. */
 function NewReservation({
   client,
-  areas,
+  filter,
+  areas: all,
   onDone,
 }: {
   client: ApiClient;
+  filter: PlaceFilterState;
   areas: Area[];
   onDone: (r: Reservation) => Promise<void>;
 }) {
+  const [place, setPlace] = useState(filter.current);
+  const areas = all.filter((a) => a.location_id === place);
   const [date, setDate] = useState(() => isoDay());
   const [slot, setSlot] = useState("");
   const [party, setParty] = useState(2);
@@ -333,8 +382,11 @@ function NewReservation({
   const [notes, setNotes] = useState("");
   const { busy, error, run } = useAction();
   const day = useAsync(
-    () => client.get("/api/reservations/availability", { query: { date } }),
-    [client, date],
+    () =>
+      client.get("/api/reservations/availability", {
+        query: { date, ...(place && { location: place }) },
+      }),
+    [client, date, place],
   );
   const chosen = day.data?.slots.find((s) => s.starts_at === slot);
   const submit = (e: FormEvent) => {
@@ -348,12 +400,22 @@ function NewReservation({
           customer_name: name.trim(),
           customer_phone: normalizePhone(phone),
           table_id: table || null,
+          location_id: place,
         }),
       );
     });
   };
   return (
     <form onSubmit={submit} className="grid gap-4">
+      <PlaceField
+        places={filter.places}
+        value={place}
+        onChange={(id) => {
+          setPlace(id);
+          setSlot("");
+          setTable("");
+        }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-semibold">Personas</span>
         <Stepper
