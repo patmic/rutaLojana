@@ -5,7 +5,7 @@ import { RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/si
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CategoryNav, categoryId } from "./CategoryNav";
-import { DishRow, DishSheet, Feature } from "./Dish";
+import { DishPhoto, DishRow, DishSheet } from "./Dish";
 import { OptionsSheet } from "./OptionsSheet";
 import { PhotoCard, Row } from "./ProductCard";
 import "./styles.css";
@@ -131,9 +131,6 @@ export default function App({ session }: MfeProps) {
   );
 }
 
-/** Menos fotos que estas y ninguna se destaca: todas van en renglones. */
-const FEATURE_FROM = 2;
-
 function CategorySection({
   category,
   onOpen,
@@ -147,7 +144,6 @@ function CategorySection({
   const rows = category.products.filter((p) => !p.image_url);
   const id = categoryId(category);
   const dish = { session: card.session, onChoose: card.onChoose, onOpen };
-  const feature = photos.length >= FEATURE_FROM ? photos[0] : undefined;
   return (
     <section
       id={id}
@@ -183,18 +179,25 @@ function CategorySection({
         </>
       ) : (
         <>
-          {feature && (
-            <div className="mt-4">
-              <Feature product={feature} {...dish} />
-            </div>
+          {photos.length > 0 && (
+            <ul className="-mx-4 mt-4 grid grid-cols-1 gap-1.5">
+              {photos.map((p) => (
+                <DishPhoto
+                  key={p.product_id}
+                  product={p}
+                  rating={card.ratings?.find((r) => r.product_id === p.product_id)}
+                  {...dish}
+                />
+              ))}
+            </ul>
           )}
-          <ul className={feature ? undefined : "mt-3 border-t border-line"}>
-            {[...photos, ...rows]
-              .filter((p) => p !== feature)
-              .map((p) => (
+          {rows.length > 0 && (
+            <ul className={photos.length ? undefined : "mt-3 border-t border-line"}>
+              {rows.map((p) => (
                 <DishRow key={p.product_id} product={p} {...dish} />
               ))}
-          </ul>
+            </ul>
+          )}
         </>
       )}
     </section>

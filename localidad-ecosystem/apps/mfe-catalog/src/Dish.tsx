@@ -1,7 +1,8 @@
 import { money, whatsappUrl, type Product, type Rating } from "@localidad/api-sdk";
 import { Button, buttonClass, cx, Photo, Sheet, Stars, Stepper } from "@localidad/design-system";
 import type { SiteSession } from "@localidad/site-kit";
-import { MessageCircle, Plus, Rotate3d } from "lucide-react";
+import { MessageCircle, Plus, RefreshCcw, Rotate3d } from "lucide-react";
+import { useState } from "react";
 
 interface Props {
   product: Product;
@@ -63,18 +64,57 @@ function Add({
   );
 }
 
-/** El plato que abre la categoría: su foto de borde a borde y el nombre encima. */
-export function Feature(props: Props) {
-  const { product: p, session, onOpen } = props;
+/**
+ * Un plato con su foto de borde a borde y el nombre encima. El botón de la esquina le
+ * da la vuelta: la foto se oscurece y dice qué lleva. Tocar la foto abre todo.
+ */
+export function DishPhoto(props: Props & { rating?: Rating }) {
+  const { product: p, session, onOpen, rating } = props;
+  const [turned, setTurned] = useState(false);
+  const about = !!p.description || p.ingredients.length > 0;
   return (
-    <article className="relative -mx-4 overflow-hidden text-white">
+    <li className="relative overflow-hidden text-white">
       <div className="unveil aspect-[5/4] overflow-hidden bg-ink/10">
-        <Photo url={p.image_url!} alt="" sizes="100vw" className="size-full object-cover" />
+        <Photo
+          url={p.image_url!}
+          alt=""
+          sizes="100vw"
+          className={cx(
+            "size-full object-cover transition-[scale] duration-700 ease-ui motion-reduce:transition-none",
+            turned && "scale-106",
+          )}
+        />
       </div>
       <span
         aria-hidden="true"
         className="absolute inset-0 bg-linear-to-t from-black/88 via-black/25 via-55% to-transparent"
       />
+      {about && (
+        <div
+          id={`reverso-${p.product_id}`}
+          aria-hidden={!turned}
+          className="dish-back absolute inset-0 bg-black/82 px-4 pt-3"
+          data-on={turned || undefined}
+        >
+          <p className="flex h-11 items-center pl-13 font-heading text-[1.2rem] leading-none">
+            {p.ingredients.length > 0 ? "Qué lleva" : "Qué es"}
+          </p>
+          {p.description && (
+            <p className="mt-2 line-clamp-3 text-pretty text-[1.05rem] leading-snug">
+              {p.description}
+            </p>
+          )}
+          {p.ingredients.length > 0 && (
+            <ul className="mt-2.5 flex max-h-[4.15rem] flex-wrap gap-1.5 overflow-hidden text-[0.9rem] leading-none">
+              {p.ingredients.map((name) => (
+                <li key={name} className="rounded-full border border-white/45 px-2.5 py-1.5">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
         <button
           type="button"
@@ -87,15 +127,41 @@ export function Feature(props: Props) {
           <h4 className="line-clamp-2 font-heading text-[clamp(1.4rem,6.6vw,1.9rem)] leading-[1]">
             {p.name}
           </h4>
-          <span className="mt-1.5 block text-[1.1rem] font-semibold tabular-nums">{price(p)}</span>
+          <span className="mt-1.5 flex items-center gap-3 text-[1.1rem] font-semibold tabular-nums">
+            {price(p)}
+            {rating && (
+              <Stars average={rating.average} count={rating.count} className="text-[0.95rem]" />
+            )}
+          </span>
         </button>
         <Add {...props} className="relative z-1" />
       </div>
-    </article>
+      {about && (
+        <button
+          type="button"
+          aria-expanded={turned}
+          aria-controls={`reverso-${p.product_id}`}
+          aria-label={turned ? `Volver a la foto de ${p.name}` : `Ver qué lleva ${p.name}`}
+          onClick={() => {
+            if (!turned) session.demand("product", p.name);
+            setTurned(!turned);
+          }}
+          className="press absolute left-3 top-3 z-2 grid size-11 place-items-center rounded-full bg-black/55 text-white"
+        >
+          <RefreshCcw
+            aria-hidden="true"
+            className={cx(
+              "size-5.5 transition-[rotate] duration-500 ease-ui motion-reduce:transition-none",
+              turned && "-rotate-180",
+            )}
+          />
+        </button>
+      )}
+    </li>
   );
 }
 
-/** Un plato por renglón, como en una carta impresa, con su foto a la derecha. */
+/** Un plato sin foto: un renglón, como en una carta impresa. */
 export function DishRow(props: Props) {
   const { product: p, session, onOpen } = props;
   return (
@@ -116,19 +182,7 @@ export function DishRow(props: Props) {
         )}
         <span className="mt-1.5 block font-bold tabular-nums">{price(p)}</span>
       </button>
-      {p.image_url ? (
-        <div className="relative size-26">
-          <div className="unveil size-full overflow-hidden rounded-[min(var(--rl-radius),1.1rem)] bg-ink/8">
-            <Photo url={p.image_url} alt="" sizes="7rem" className="size-full object-cover" />
-          </div>
-          <Add
-            {...props}
-            className="absolute -bottom-1.5 -right-1.5 z-1 outline-3 outline-background"
-          />
-        </div>
-      ) : (
-        <Add {...props} className="relative z-1" />
-      )}
+      <Add {...props} className="relative z-1" />
     </li>
   );
 }
