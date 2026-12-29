@@ -97,7 +97,11 @@ export function SidePanel({
           className={cx(
             "flex items-center",
             bare
-              ? "site-controls absolute right-6 top-1.5 z-10 gap-0.5 rounded-full bg-[#17203a] text-white shadow-float"
+              ? cx(
+                  "site-controls absolute right-6 z-10 -translate-y-1/2 gap-0.5 rounded-full bg-[#17203a] text-white shadow-float *:size-10",
+                  // Al centro de la barra del negocio: 56 px en el panel y 3,75rem a toda la pantalla.
+                  mode === "wide" ? "top-[1.875rem]" : "top-[28px]",
+                )
               : "gap-1 px-4 pt-3",
           )}
         >

@@ -42,7 +42,11 @@ export function useAction() {
       await action();
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      // Solo los errores del servidor traen un texto para la persona. Se miran por
+      // nombre porque cada módulo tiene su propia copia de la clase.
+      const known = e instanceof Error && e.name === "ApiError";
+      if (!known) console.error(e);
+      setError(known ? e.message : "No pudimos completar esto. Inténtalo de nuevo.");
       return false;
     } finally {
       setBusy(false);
