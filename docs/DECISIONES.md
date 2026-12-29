@@ -5,6 +5,13 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | La app de Android abre la misma dirección a pantalla completa (`localidad-ecosystem/android/`). Lo que se publica en la web se ve ahí sin actualizar la app | Micha |
+| 2026-12-28 | El código de premios se muestra como QR, con el número debajo por si la cámara falla. El panel lo lee con la cámara | Micha |
+| 2026-12-28 | Cada negocio lleva los colores y las letras de su web (`webs/centro/src/data/identidades.json`). Reemplaza los colores generados a partir de uno solo | Micha |
+| 2026-12-28 | En el celular, el mapa ocupa más de media pantalla y lo demás va en una hoja que se arrastra. Reemplaza el panel lateral, que queda para pantallas anchas | Micha |
+| 2026-12-28 | En el celular, la portada y el cierre de cada negocio caben en una pantalla, y el texto base es de 16 px. En pantallas anchas sigue más grande | Micha |
+| 2026-12-28 | Las estrellas de calificación solo se ven cuando ya hay votos | Micha |
+| 2026-12-28 | La plataforma usa los colores del logo: azul marino, atardecer y dorado. El nombre de un negocio nunca va en una pastilla | Micha |
 | 2026-12-28 | La página del negocio que sigue se prepara antes de abrirla, y se guardan tres a la vez: el cambio es un fundido. Una visita se cuenta solo cuando la página se ve | Micha |
 | 2026-12-28 | En el celular, el pedido va en la barra de abajo junto a las secciones. No se agregan más barras fijas | Micha |
 | 2026-12-28 | Cada negocio puede tener un nombre corto, de hasta 24 letras. Sin él se usa el completo, y la pantalla lo corta en dos líneas (migración 021) | Micha |

@@ -16,6 +16,10 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
 17 paradas, con ubicaciones y horarios de KmCero. Ocho cafeterías de la app siguen sin ubicación confirmada.
 Las pendientes están anotadas en el script. Se cambió `backend/`.
 
+**Rediseño para el celular (Micha):** listo en la rama `feat/lujo-app`, sin publicar. Cambia el mapa, las fichas, la
+página de los negocios, las reservas y los premios. No toca `backend/`. Al publicarlo hay que cargar el aspecto de los
+46 negocios con `importar-negocio.mjs --solo-tema`.
+
 ## Siguiente
 
 | Qué | Quién | Listo cuando |
@@ -26,6 +30,7 @@ Las pendientes están anotadas en el script. Se cambió `backend/`.
 | Comprobar el correo que envía el servidor | Micha | Llega un correo real para aceptar una cuenta, y su enlace abre la app |
 | Dirección definitiva de la app | Los dos | El dominio apunta al servidor y se corre `desplegar.sh --dominio` |
 | Probar en celulares reales | Micha | El mapa y el 360 van fluidos en un Android modesto y en un iPhone |
+| Firmar la app de Android y publicarla en Google Play. Ya se arma una de prueba | Micha | Se instala desde la tienda y abre sin la barra del navegador |
 | Foto de la fachada, para reconocer el local al llegar. Su lugar ya se ve, marcado "En desarrollo" | Los dos | El contrato tiene el campo, el panel la sube y la parada la muestra |
 | Reserva con el pedido incluido y su QR. Su lugar ya se ve, marcado "En desarrollo" | Los dos | El negocio lee un código y ve la mesa y lo que se pidió |
 | Piloto | Los dos | Dos o tres negocios reales reciben pedidos |
@@ -36,15 +41,16 @@ Las pendientes están anotadas en el script. Se cambió `backend/`.
   vez, desde un correo; no hay códigos para entrar. Puede corregir sus datos o borrar su cuenta.
 - **Rutas.** El mapa dibuja la ruta elegida, con sus paradas en orden, y la camina al pasar las fichas. Son datos:
   el superAdmin las cambia con `PUT /api/routes`, y un negocio suspendido sale solo de su ruta.
-- **Mapa siempre a la vista.** El panel se esconde, se asoma al acercar el mouse y se
-  amplía. Hay modo nocturno, "Iniciar ruta" con sus pasos, rutas por antojo y una ruta propia guardada en el equipo.
+- **Mapa siempre a la vista.** En pantallas anchas el panel se esconde, se asoma al acercar el mouse y se
+  amplía; en el celular es una hoja que se arrastra. Hay modo nocturno, "Iniciar ruta" con sus pasos, rutas por antojo y una ruta propia guardada en el equipo.
 - **Página del negocio.** Tres secciones iguales en todos: Carta, Reservar y Premios. La portada lleva directo a la
-  carta, y el código del cliente sale con un toque. Cambian colores, letra, fotos y dibujos.
+  carta, y el código del cliente sale con un toque. Cada negocio lleva los colores y las letras de su propia web.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
 - **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Las estrellas salen en las tarjetas y en la carta.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
-- **Premios.** Niveles con beneficios, y estrellas por visita o por consumo, con un código de seis números que lee el negocio.
+- **Premios.** Niveles con beneficios, y estrellas por visita o por consumo, con un QR que el negocio
+  lee con la cámara, o su número de seis cifras.
 - **Panel del negocio.** Todo lo anterior, más equipo con permisos, varios locales, horario partido, apariencia,
   clientes con bloqueo y resultados.
 - **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra.
