@@ -1,6 +1,7 @@
 export * from "./business-icon";
 export * from "./controls";
 export * from "./in-development";
+export * from "./lockup";
 export * from "./photo";
 export * from "./rating";
 export * from "./surfaces";
@@ -9,3 +10,4 @@ export * from "./stamps";
 export * from "./toast";
 export * from "./error-boundary";
 export * from "./use-async";
+export * from "./words";

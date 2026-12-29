@@ -18,21 +18,21 @@ export function InDevelopment({
     <section
       aria-label={title}
       className={cx(
-        "grid gap-3 rounded-card border-2 border-dashed border-muted/50 p-5",
+        "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 border-y border-line py-3.5",
         className,
       )}
     >
-      <span className="inline-flex items-center gap-2 justify-self-start rounded-full bg-amber-100 px-3 py-1.5 text-sm font-semibold leading-none text-amber-950">
-        <Hammer aria-hidden="true" className="size-4" /> En desarrollo
+      <span aria-hidden="true" className="pt-0.5 text-muted [&>svg]:size-8">
+        {icon}
       </span>
-      <div className="flex items-start gap-4">
-        <span aria-hidden="true" className="shrink-0 text-muted [&>svg]:size-12">
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="font-heading text-xl font-bold leading-tight">{title}</p>
-          <div className="mt-1 text-muted">{children}</div>
-        </div>
+      <div>
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[1.05rem] font-bold leading-tight">
+          {title}
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[0.72rem] font-semibold leading-none text-amber-950">
+            <Hammer aria-hidden="true" className="size-3" /> En desarrollo
+          </span>
+        </p>
+        <div className="mt-1 text-[0.92rem] leading-snug text-muted">{children}</div>
       </div>
     </section>
   );
