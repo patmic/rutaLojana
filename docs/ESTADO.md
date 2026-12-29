@@ -17,7 +17,8 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
 Las pendientes están anotadas en el script. Se cambió `backend/`.
 
 **Rediseño para el celular (Micha):** listo en la rama `feat/lujo-app`, sin publicar. Cambia el mapa, las fichas, la
-página de los negocios, las reservas y los premios. No toca `backend/`. Al publicarlo hay que cargar el aspecto de los
+página de los negocios, las reservas y los premios. Cambia `backend/`: la migración 022 y un código del
+cliente que sirve en toda la ruta. Al publicarlo hay que cargar el aspecto de los
 46 negocios con `importar-negocio.mjs --solo-tema`.
 
 ## Siguiente
@@ -50,7 +51,7 @@ página de los negocios, las reservas y los premios. No toca `backend/`. Al publ
 - **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Las estrellas salen en las tarjetas y en la carta.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
 - **Premios.** Niveles con beneficios, y estrellas por visita o por consumo, con un QR que el negocio
-  lee con la cámara, o su número de seis cifras.
+  lee con la cámara, o su número de seis cifras. El QR es el mismo en toda la ruta y una guía corta muestra dónde está.
 - **Panel del negocio.** Todo lo anterior, más equipo con permisos, varios locales, horario partido, apariencia,
   clientes con bloqueo y resultados.
 - **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra.
@@ -112,3 +113,4 @@ de aplicaciones.
 | Calificaciones: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |
+| Código QR de toda la ruta (migración 022): tipos, Go, `tests/smoke.mjs` 24 de 24, aislamiento, y pantallas a 360 px y 1536 px | Pasa | PC de Micha, 2026-12-28 |

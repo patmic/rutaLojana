@@ -5,6 +5,10 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | El cliente tiene un solo QR para toda la ruta, que suma estrellas en el negocio que lo lea. Se abre desde la esquina de arriba en cualquier pantalla. Canjear un premio sigue pidiendo el código de ese negocio (migración 022) | Micha |
+| 2026-12-28 | Un negocio solo ve el código exacto que le muestran, mientras esté vigente: no puede listar clientes de otros. Los de la ruta empiezan de 5 a 9 y los de un negocio, de 0 a 4 | Micha |
+| 2026-12-28 | En el celular, la barra de abajo tiene solo tres íconos y el pedido flota encima. Reemplaza al pedido dentro de la barra | Micha |
+| 2026-12-28 | En el celular, cada plato con foto se ve en grande. Un botón en la esquina le da la vuelta y dice qué lleva | Micha y patmic |
 | 2026-12-28 | La app de Android abre la misma dirección a pantalla completa (`localidad-ecosystem/android/`). Lo que se publica en la web se ve ahí sin actualizar la app | Micha |
 | 2026-12-28 | El código de premios se muestra como QR, con el número debajo por si la cámara falla. El panel lo lee con la cámara | Micha |
 | 2026-12-28 | Cada negocio lleva los colores y las letras de su web (`webs/centro/src/data/identidades.json`). Reemplaza los colores generados a partir de uno solo | Micha |
