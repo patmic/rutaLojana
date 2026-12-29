@@ -2150,6 +2150,7 @@ export interface components {
       website_url: string | null;
     };
     TenantDetail: components["schemas"]["Tenant"] & {
+      locations: components["schemas"]["Location"][];
       theme: components["schemas"]["Theme"];
       content: components["schemas"]["Content"];
       module_list: components["schemas"]["TenantModule"][];
@@ -2259,6 +2260,8 @@ export interface components {
       ingredients: string[];
       model_url: string | null;
       image_credit: string;
+      /** @description Locales donde no hay: location_id o principal */
+      absent_at: string[];
     };
     ProductInput: {
       category_id: string;
@@ -2273,6 +2276,8 @@ export interface components {
       ingredients?: string[];
       model_url?: string | null;
       image_credit?: string;
+      /** @description Locales donde no hay: location_id o principal */
+      absent_at?: string[];
     };
     MenuCategory: components["schemas"]["Category"] & {
       products: components["schemas"]["Product"][];
@@ -2352,6 +2357,10 @@ export interface components {
       table_label: string | null;
       /** Format: date-time */
       ends_at: string | null;
+      /** @description null es el local principal */
+      location_id: string | null;
+      /** @description Vacío si el negocio tiene un solo local */
+      location_name: string;
     };
     ReservationInput: {
       /** Format: date-time */
@@ -2361,6 +2370,8 @@ export interface components {
       customer_name?: string;
       customer_phone?: string;
       table_id?: string | null;
+      /** @description null es el local principal */
+      location_id?: string | null;
     };
     ReservationStatusInput: {
       status: components["schemas"]["ReservationStatus"];
@@ -2400,6 +2411,16 @@ export interface components {
       ready_at: string | null;
       /** Format: date-time */
       paid_at: string | null;
+      /** @description null es el local principal */
+      location_id: string | null;
+      /** @description Vacío si el negocio tiene un solo local */
+      location_name: string;
+      reservation_id: string | null;
+      /**
+       * Format: date-time
+       * @description Hora de la reserva a la que se unió
+       */
+      scheduled_for: string | null;
     };
     SiteRating: {
       tenant_id: string;
@@ -2453,6 +2474,10 @@ export interface components {
       mode?: components["schemas"]["OrderMode"];
       table_label?: string | null;
       customer_name?: string;
+      /** @description null es el local principal */
+      location_id?: string | null;
+      /** @description Reserva propia: pone el local, la mesa y la hora */
+      reservation_id?: string | null;
     };
     OrderInputItem: {
       product_id: string;
@@ -2731,6 +2756,8 @@ export interface components {
       credit: string;
       initial_yaw: number;
       position: number;
+      /** @description null es el local principal */
+      location_id: string | null;
       tables: components["schemas"]["DiningTable"][];
     };
     AreaInput: {
@@ -2739,6 +2766,8 @@ export interface components {
       credit?: string;
       initial_yaw?: number;
       position?: number;
+      /** @description null es el local principal */
+      location_id?: string | null;
     };
     DiningTable: {
       table_id: string;
@@ -2883,6 +2912,7 @@ export interface components {
     };
     LoyaltyCodeInfo: {
       code: string;
+      customer_id: string;
       customer_name: string;
       balance: number;
       reward_name: string | null;
@@ -4727,6 +4757,7 @@ export interface operations {
     parameters: {
       query: {
         date: string;
+        location?: string;
       };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
@@ -4775,6 +4806,7 @@ export interface operations {
     parameters: {
       query?: {
         past?: string;
+        customer?: string;
       };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
@@ -5229,7 +5261,9 @@ export interface operations {
   };
   listOrders: {
     parameters: {
-      query?: never;
+      query?: {
+        customer?: string;
+      };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };
@@ -5553,7 +5587,9 @@ export interface operations {
   };
   listTablesInUse: {
     parameters: {
-      query?: never;
+      query?: {
+        location?: string;
+      };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };

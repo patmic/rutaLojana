@@ -116,7 +116,10 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 - **Menú:** productos y servicios con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
 - **Clientes:** quienes entraron, con un botón que abre WhatsApp. Bloquear impide pedir y reservar solo en ese negocio.
 - **Apariencia:** título, colores, letra y animación, con vista previa.
-- **Locales y horarios:** datos, mapa, horario partido y otros locales.
+- **Locales y horarios:** datos, mapa, horario partido y otros locales. Con más de uno, en Menú se toca el local donde
+  no hay un plato, cada zona de mesas es de un local, y Pedidos, Cocina y Reservas se filtran por local.
+- **QR para imprimir:** en Reservas, Mesas. Hay uno por mesa y uno de la carta, por cada local.
+- **Leer QR:** en Reservas o en Premios. Muestra la reserva, la mesa y el pedido de quien llega.
 - **Promociones:** ofertas y cupones con fecha de inicio y de fin.
 - **Equipo:** cuentas de despacho, de salón (pedidos, reservas y premios) y de cocina (solo su pantalla). Ninguna ve las ventas ni cambia la configuración.
 

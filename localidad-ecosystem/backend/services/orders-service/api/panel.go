@@ -213,10 +213,15 @@ type tablesInUse struct {
 // comparte mesa y cada persona envía su propio pedido.
 func (a *API) tablesInUse(w http.ResponseWriter, r *http.Request) error {
 	var out tablesInUse
+	var place *string // sin ?location= es el local principal
+	if v := r.URL.Query().Get("location"); v != "" {
+		place = &v
+	}
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
 		out, err = db.One[tablesInUse](r.Context(), tx, `SELECT coalesce(array_agg(DISTINCT table_label), '{}') AS tables
 			FROM orders.orders WHERE table_label IS NOT NULL AND status IN ('pending', 'confirmed', 'payment')
-			AND created_at > now() - interval '4 hours'`)
+			AND location_id IS NOT DISTINCT FROM $1::uuid AND reservation_id IS NULL
+			AND created_at > now() - interval '4 hours'`, place)
 		return err
 	})
 	if err != nil {

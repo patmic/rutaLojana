@@ -258,6 +258,7 @@ async function importBusiness(path, b) {
             credit: creditOf(a.panorama),
             initial_yaw: a.initial_yaw ?? 0,
             position,
+            location_id: old?.location_id ?? null,
           },
         },
       );

@@ -1019,6 +1019,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/TenantId"
         - { name: date, in: query, required: true, schema: { type: string } }
+        - { name: location, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: Correcto
@@ -1062,6 +1063,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/TenantId"
         - { name: past, in: query, required: false, schema: { type: string } }
+        - { name: customer, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: Correcto
@@ -1329,6 +1331,7 @@ paths:
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
+        - { name: customer, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: Correcto
@@ -1505,6 +1508,7 @@ paths:
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
+        - { name: location, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: Correcto
@@ -2246,8 +2250,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/Tenant"
         - type: object
-          required: [theme, content, module_list, status_log]
+          required: [theme, content, module_list, status_log, locations]
           properties:
+            locations: { type: array, items: { $ref: "#/components/schemas/Location" } }
             theme: { $ref: "#/components/schemas/Theme" }
             content: { $ref: "#/components/schemas/Content" }
             module_list: { type: array, items: { $ref: "#/components/schemas/TenantModule" } }
@@ -2359,7 +2364,7 @@ components:
         is_active: { type: boolean }
     Product:
       type: object
-      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit]
+      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit, absent_at]
       properties:
         product_id: { type: string }
         category_id: { type: string }
@@ -2376,6 +2381,7 @@ components:
         ingredients: { type: array, items: { type: string } }
         model_url: { type: [string, "null"] }
         image_credit: { type: string }
+        absent_at: { type: array, items: { type: string }, description: "Locales donde no hay: location_id o principal" }
     ProductInput:
       type: object
       required: [category_id, name, description, price, image_url, tags, position, is_available]
@@ -2392,6 +2398,7 @@ components:
         ingredients: { type: array, items: { type: string } }
         model_url: { type: [string, "null"] }
         image_credit: { type: string }
+        absent_at: { type: array, items: { type: string }, description: "Locales donde no hay: location_id o principal" }
     MenuCategory:
       allOf:
         - $ref: "#/components/schemas/Category"
@@ -2460,7 +2467,7 @@ components:
     ReservationStatus: { type: string, enum: [pending, confirmed, seated, completed, cancelled, no_show] }
     Reservation:
       type: object
-      required: [reservation_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, created_at, table_id, table_label, ends_at]
+      required: [reservation_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, created_at, table_id, table_label, ends_at, location_id, location_name]
       properties:
         reservation_id: { type: string }
         customer_name: { type: string }
@@ -2474,6 +2481,8 @@ components:
         table_id: { type: [string, "null"] }
         table_label: { type: [string, "null"] }
         ends_at: { type: [string, "null"], format: date-time }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
+        location_name: { type: string, description: "Vacío si el negocio tiene un solo local" }
     ReservationInput:
       type: object
       required: [reserved_for, party_size, notes]
@@ -2484,6 +2493,7 @@ components:
         customer_name: { type: string }
         customer_phone: { type: string }
         table_id: { type: [string, "null"] }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
     ReservationStatusInput:
       type: object
       required: [status]
@@ -2503,7 +2513,7 @@ components:
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
     Order:
       type: object
-      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at]
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for]
       properties:
         order_id: { type: string }
         order_number: { type: integer }
@@ -2523,6 +2533,10 @@ components:
         ready_by: { type: [string, "null"], format: date-time }
         ready_at: { type: [string, "null"], format: date-time }
         paid_at: { type: [string, "null"], format: date-time }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
+        location_name: { type: string, description: "Vacío si el negocio tiene un solo local" }
+        reservation_id: { type: [string, "null"] }
+        scheduled_for: { type: [string, "null"], format: date-time, description: "Hora de la reserva a la que se unió" }
     SiteRating:
       type: object
       required: [tenant_id, average, count]
@@ -2577,6 +2591,8 @@ components:
         mode: { $ref: "#/components/schemas/OrderMode" }
         table_label: { type: [string, "null"] }
         customer_name: { type: string }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
+        reservation_id: { type: [string, "null"], description: "Reserva propia: pone el local, la mesa y la hora" }
     OrderInputItem:
       type: object
       required: [product_id, quantity]
@@ -2868,7 +2884,7 @@ components:
         price: { type: number }
     Area:
       type: object
-      required: [area_id, name, panorama_url, credit, initial_yaw, position, tables]
+      required: [area_id, name, panorama_url, credit, initial_yaw, position, tables, location_id]
       properties:
         area_id: { type: string }
         name: { type: string }
@@ -2876,6 +2892,7 @@ components:
         credit: { type: string }
         initial_yaw: { type: number }
         position: { type: integer }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
         tables: { type: array, items: { $ref: "#/components/schemas/DiningTable" } }
     AreaInput:
       type: object
@@ -2886,6 +2903,7 @@ components:
         credit: { type: string }
         initial_yaw: { type: number }
         position: { type: integer }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
     DiningTable:
       type: object
       required: [table_id, area_id, label, seats, note, yaw, pitch, is_active, position]
@@ -3067,9 +3085,10 @@ components:
         reward_id: { type: [string, "null"] }
     LoyaltyCodeInfo:
       type: object
-      required: [code, customer_name, balance, reward_name, cost, needs_amount, already_earned, expires_at]
+      required: [code, customer_name, balance, reward_name, cost, needs_amount, already_earned, expires_at, customer_id]
       properties:
         code: { type: string }
+        customer_id: { type: string }
         customer_name: { type: string }
         balance: { type: integer }
         reward_name: { type: [string, "null"] }

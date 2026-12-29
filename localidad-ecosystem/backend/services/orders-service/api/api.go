@@ -29,11 +29,13 @@ type API struct {
 	tokens     *auth.Tokens
 	hub        *sse.Hub
 	catalogURL string
-	client     *http.Client
+	// Confirma de quién es una reserva y a qué hora.
+	reservationsURL string
+	client          *http.Client
 }
 
-func New(d *db.DB, t *auth.Tokens, h *sse.Hub, catalogURL string) *API {
-	return &API{d, t, h, catalogURL, &http.Client{Timeout: 5 * time.Second}}
+func New(d *db.DB, t *auth.Tokens, h *sse.Hub, catalogURL, reservationsURL string) *API {
+	return &API{d, t, h, catalogURL, reservationsURL, &http.Client{Timeout: 5 * time.Second}}
 }
 
 func CustomerTopic(tenantID, customerID string) string { return tenantID + "/" + customerID }
@@ -116,10 +118,18 @@ type Order struct {
 	ReadyBy       *time.Time `json:"ready_by" db:"ready_by"`
 	ReadyAt       *time.Time `json:"ready_at" db:"ready_at"`
 	PaidAt        *time.Time `json:"paid_at" db:"paid_at"`
+
+	// null es el local principal. El nombre queda como era al pedir.
+	LocationID   *string `json:"location_id" db:"location_id"`
+	LocationName string  `json:"location_name" db:"location_name"`
+	// Solo si se pidió para servirse en una reserva: la hora de esa reserva.
+	ReservationID *string    `json:"reservation_id" db:"reservation_id"`
+	ScheduledFor  *time.Time `json:"scheduled_for" db:"scheduled_for"`
 }
 
 const cols = `order_id::text, order_number, customer_name, customer_phone, status, total::float8 AS total, currency::text,
 	notes, created_at, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at,
+	location_id::text, location_name, reservation_id::text, scheduled_for,
 	(SELECT coalesce(jsonb_agg(jsonb_build_object('item_id', i.item_id, 'product_id', i.product_id, 'name', i.name,
 	'unit_price', i.unit_price, 'quantity', i.quantity, 'options', i.options, 'note', i.note) ORDER BY i.item_id), '[]')
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`
@@ -134,7 +144,11 @@ type product struct {
 	Price    *float64 `json:"price"`
 	Currency string   `json:"currency"`
 	Options  []option `json:"options"`
+	AbsentAt []string `json:"absent_at"`
 }
+
+// mainPlace nombra al local principal, que no tiene identificador.
+const mainPlace = "principal"
 
 type option struct {
 	Name     string `json:"name"`
@@ -181,27 +195,58 @@ func (p product) choose(picked []choice) ([]Chosen, int64, error) {
 	return out, total, nil
 }
 
-// products consulta la carta con el mismo token y la misma traza del cliente.
-// Los precios salen siempre de aquí, nunca de lo que envía el navegador.
-func (a *API) products(r *http.Request) (map[string]product, error) {
-	unavailable := httpx.NewError(http.StatusServiceUnavailable, "service_unavailable", "No pudimos consultar la carta. Intenta de nuevo.")
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, a.catalogURL+"/api/catalog/menu", nil)
+// ask consulta a otro servicio con el mismo token y la misma traza del cliente.
+func (a *API) ask(r *http.Request, url string, out any) error {
+	unavailable := httpx.NewError(http.StatusServiceUnavailable, "service_unavailable", "No pudimos revisar tu pedido. Intenta de nuevo.")
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	for _, h := range []string{"Authorization", httpx.TenantHeader, httpx.TraceHeader} {
 		req.Header.Set(h, r.Header.Get(h))
 	}
 	res, err := a.client.Do(req)
 	if err != nil {
-		return nil, unavailable
+		return unavailable
 	}
 	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(out) != nil {
+		return unavailable
+	}
+	return nil
+}
+
+type reservation struct {
+	ID          string    `json:"reservation_id"`
+	Status      string    `json:"status"`
+	ReservedFor time.Time `json:"reserved_for"`
+	EndsAt      time.Time `json:"ends_at"`
+	TableLabel  *string   `json:"table_label"`
+	LocationID  *string   `json:"location_id"`
+}
+
+// reservation busca una reserva vigente entre las del propio cliente.
+func (a *API) reservation(r *http.Request, id string) (reservation, error) {
+	var mine []reservation
+	if err := a.ask(r, a.reservationsURL+"/api/reservations/mine", &mine); err != nil {
+		return reservation{}, err
+	}
+	for _, m := range mine {
+		if m.ID == id && slices.Contains([]string{"pending", "confirmed", "seated"}, m.Status) && m.EndsAt.After(time.Now()) {
+			return m, nil
+		}
+	}
+	return reservation{}, httpx.NewError(http.StatusConflict, "reservation_unavailable", "Esa reserva ya no está vigente. Elige otra o reserva de nuevo.")
+}
+
+// products lee la carta. Los precios salen siempre de aquí, nunca de lo que envía
+// el navegador.
+func (a *API) products(r *http.Request) (map[string]product, error) {
 	var menu []struct {
 		Products []product `json:"products"`
 	}
-	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&menu) != nil {
-		return nil, unavailable
+	if err := a.ask(r, a.catalogURL+"/api/catalog/menu", &menu); err != nil {
+		return nil, err
 	}
 	out := map[string]product{}
 	for _, c := range menu {
@@ -212,15 +257,39 @@ func (a *API) products(r *http.Request) (map[string]product, error) {
 	return out, nil
 }
 
+// missing nombra lo que ese local no tiene, para que la persona lo quite o cambie de local.
+func missing(menu map[string]product, ids []string, place *string) error {
+	at := mainPlace
+	if place != nil {
+		at = *place
+	}
+	var names []string
+	for _, id := range ids {
+		p, ok := menu[id]
+		if !ok {
+			return httpx.NewError(http.StatusConflict, "product_unavailable", "Un producto de tu pedido ya no está disponible. Revisa la carta.")
+		}
+		if slices.Contains(p.AbsentAt, at) && !slices.Contains(names, p.Name) {
+			names = append(names, p.Name)
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	return httpx.NewError(http.StatusConflict, "product_unavailable", "En este local no hay: "+strings.Join(names, ", ")+". Quítalo o elige otro local.")
+}
+
 const maxOpenOrders = 3
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Notes        string  `json:"notes"`
-		Mode         string  `json:"mode"`
-		TableLabel   *string `json:"table_label"`
-		CustomerName string  `json:"customer_name"`
-		Items        []struct {
+		Notes         string  `json:"notes"`
+		Mode          string  `json:"mode"`
+		TableLabel    *string `json:"table_label"`
+		CustomerName  string  `json:"customer_name"`
+		LocationID    *string `json:"location_id"`
+		ReservationID *string `json:"reservation_id"`
+		Items         []struct {
 			ProductID string   `json:"product_id"`
 			Quantity  int      `json:"quantity"`
 			Options   []choice `json:"options"`
@@ -243,8 +312,28 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			return httpx.Invalid("El nombre de la mesa admite hasta 20 caracteres.")
 		}
 	}
+	c := auth.From(r.Context())
+	// Con una reserva, el local, la mesa y la hora son los de ella.
+	var scheduled *time.Time
+	if in.ReservationID != nil {
+		if c.Role != auth.Customer {
+			return httpx.Invalid("Solo el cliente une su pedido a su reserva.")
+		}
+		booked, err := a.reservation(r, *in.ReservationID)
+		if err != nil {
+			return err
+		}
+		in.Mode, in.LocationID, in.TableLabel, scheduled = "dine_in", booked.LocationID, booked.TableLabel, &booked.ReservedFor
+	}
 	menu, err := a.products(r)
 	if err != nil {
+		return err
+	}
+	wanted := make([]string, len(in.Items))
+	for i, it := range in.Items {
+		wanted[i] = it.ProductID
+	}
+	if err := missing(menu, wanted, in.LocationID); err != nil {
 		return err
 	}
 	var cents int64
@@ -253,10 +342,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var quantities []int32
 	currency := "USD"
 	for _, it := range in.Items {
-		p, ok := menu[it.ProductID]
-		if !ok {
-			return httpx.NewError(http.StatusConflict, "product_unavailable", "Un producto de tu pedido ya no está disponible. Revisa la carta.")
-		}
+		p := menu[it.ProductID]
 		if it.Quantity < 1 || it.Quantity > 99 || len(it.Note) > 200 {
 			return httpx.Invalid("La cantidad de cada producto debe estar entre 1 y 99, y su nota admite 200 caracteres.")
 		}
@@ -275,7 +361,6 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		currency = p.Currency
 	}
 
-	c := auth.From(r.Context())
 	customerID, name, phone, status := &c.Subject, c.Name, c.Phone, "pending"
 	if c.Role != auth.Customer {
 		// Lo anota el equipo en el local: nace confirmado y pasa a la cocina.
@@ -310,12 +395,13 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `INSERT INTO orders.orders
-			(tenant_id, order_number, customer_id, customer_name, customer_phone, total, currency, notes, mode, table_label, status, confirmed_at, ready_by)
+			(tenant_id, order_number, customer_id, customer_name, customer_phone, total, currency, notes, mode, table_label, status, confirmed_at, ready_by,
+			location_id, reservation_id, scheduled_for)
 			VALUES ($1, $2, $3, $4, $5, $6::float8, $7, $8, $9, $10, $11,
-				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END)
+				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END, $13, $14, $15)
 			RETURNING order_id::text`,
 			auth.Tenant(r), number, customerID, name, phone, float64(cents)/100, currency, in.Notes,
-			in.Mode, in.TableLabel, status, s.PrepMinutes).Scan(&id); err != nil {
+			in.Mode, in.TableLabel, status, s.PrepMinutes, in.LocationID, in.ReservationID, scheduled).Scan(&id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity, options, note)
@@ -352,8 +438,13 @@ func (a *API) mine(w http.ResponseWriter, r *http.Request) error {
 		auth.From(r.Context()).Subject)
 }
 
-// list devuelve primero los pedidos en curso y después los cerrados recientes.
+// list devuelve primero los pedidos en curso y después los cerrados recientes. Con
+// ?customer=, solo los que esa persona tiene en curso.
 func (a *API) list(w http.ResponseWriter, r *http.Request) error {
+	if who := r.URL.Query().Get("customer"); who != "" {
+		return a.query(w, r, `SELECT `+cols+` FROM orders.orders WHERE customer_id = $1
+			AND status IN ('pending', 'confirmed', 'payment') ORDER BY created_at LIMIT 10`, who)
+	}
 	return a.query(w, r, `SELECT `+cols+` FROM orders.orders
 		ORDER BY status IN ('paid', 'cancelled'), created_at DESC LIMIT 200`)
 }
@@ -381,8 +472,8 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 	// Cobrado después de mostrar el QR es un pago por QR, salvo que digan otra cosa.
 	return a.update(w, r, `UPDATE orders.orders SET status = $2,
 		payment_method = CASE WHEN $2 = 'paid' THEN coalesce($3, CASE WHEN status = 'payment' THEN 'qr' END) ELSE payment_method END,
-		ready_by = CASE WHEN $2 = 'confirmed' AND status = 'pending' THEN now() + make_interval(mins =>
-			coalesce((SELECT prep_minutes FROM orders.settings), 20)) ELSE ready_by END
+		ready_by = CASE WHEN $2 = 'confirmed' AND status = 'pending' THEN greatest(scheduled_for, now() + make_interval(mins =>
+			coalesce((SELECT prep_minutes FROM orders.settings), 20))) ELSE ready_by END
 		WHERE order_id = $1`, chi.URLParam(r, "id"), in.Status, in.PaymentMethod)
 }
 
