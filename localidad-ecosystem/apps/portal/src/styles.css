@@ -117,3 +117,130 @@
     transition: none !important;
   }
 }
+
+/* La guía del QR: todo se oscurece menos la esquina. */
+.pass-spot {
+  box-shadow:
+    0 0 0 3px #f6c465,
+    0 0 0 200vmax rgb(8 13 26 / 0.74);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pass-spot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 3px solid #f6c465;
+    border-radius: inherit;
+    animation: pass-ring 1.8s ease-out infinite;
+  }
+  .pass-won {
+    animation: pass-won 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .pass-demo * {
+    animation: 4.5s ease-in-out infinite;
+  }
+  .pass-demo .demo-tap {
+    animation-name: demo-tap;
+  }
+  .pass-demo .demo-qr {
+    animation-name: demo-qr;
+  }
+  .pass-demo .demo-scan {
+    animation-name: demo-scan;
+  }
+  .pass-demo .demo-star {
+    animation-name: demo-star;
+  }
+  .pass-demo .demo-qr * {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-tap,
+  .demo-scan {
+    display: none;
+  }
+}
+@keyframes pass-ring {
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+@keyframes pass-won {
+  from {
+    opacity: 0;
+    rotate: -40deg;
+    scale: 0.4;
+  }
+}
+@keyframes demo-tap {
+  0%,
+  6% {
+    opacity: 0;
+    scale: 1.6;
+  }
+  13% {
+    opacity: 1;
+    scale: 0.8;
+  }
+  22%,
+  100% {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+@keyframes demo-qr {
+  0%,
+  17% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  27%,
+  92% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes demo-scan {
+  0%,
+  34% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  38% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  54% {
+    opacity: 1;
+    translate: 0 3.2rem;
+  }
+  58%,
+  100% {
+    opacity: 0;
+    translate: 0 3.2rem;
+  }
+}
+@keyframes demo-star {
+  0%,
+  57% {
+    opacity: 0;
+    scale: 0.3;
+    translate: -2.5rem 0.75rem;
+  }
+  68%,
+  92% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}

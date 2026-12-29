@@ -231,3 +231,16 @@
     }
   }
 }
+
+/* El código QR se arma en diagonal. */
+@media (prefers-reduced-motion: no-preference) {
+  .qr {
+    mask: linear-gradient(135deg, #000 40%, #0000 60%) 100% 100% / 260% 260%;
+    animation: qr-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes qr-in {
+  to {
+    mask-position: 0 0;
+  }
+}

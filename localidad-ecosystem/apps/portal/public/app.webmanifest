@@ -33,6 +33,10 @@
   ],
   "shortcuts": [
     {
+      "name": "Mi QR",
+      "url": "/#/qr"
+    },
+    {
       "name": "Mis pedidos",
       "url": "/#/pedidos"
     },

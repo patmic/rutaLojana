@@ -8,16 +8,7 @@ import {
 import { cx, Empty, LoadError, Skeleton, toast, type useAsync } from "@localidad/design-system";
 import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
-import {
-  Camera,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  Search,
-  UserRound,
-  X,
-} from "lucide-react";
+import { Camera, ChevronDown, ChevronLeft, ChevronRight, Play, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
@@ -26,6 +17,7 @@ import { Dock, DOCK, type Detent } from "./Dock";
 import { EntranceSheet, MapBar, MapTools } from "./MapBar";
 import { openHref, prepareOpening, shortName } from "./open";
 import { SidePanel, type PanelMode } from "./Panel";
+import { PassDoor } from "./Pass";
 import { Rewards } from "./Rewards";
 import type { PanelPage } from "./route";
 import { Routes, type RoutesView } from "./Routes";
@@ -407,19 +399,7 @@ export function Atlas({
               >
                 <Search aria-hidden="true" className="size-6" />
               </button>
-              <a
-                href="#/yo"
-                aria-label={name ? `Tu cuenta, ${name}` : "Tu cuenta"}
-                className="press pointer-events-auto grid size-11 place-items-center"
-              >
-                {name ? (
-                  <span className="grid size-9 place-items-center rounded-full bg-primary font-heading text-lg text-on-primary">
-                    {name[0]!.toUpperCase()}
-                  </span>
-                ) : (
-                  <UserRound aria-hidden="true" className="size-6" />
-                )}
-              </a>
+              <PassDoor name={name} />
             </div>
             <div
               className="above-dock absolute right-3 z-10"

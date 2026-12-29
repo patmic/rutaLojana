@@ -2,7 +2,7 @@ import { cx, Words } from "@localidad/design-system";
 import type { SiteSession } from "@localidad/site-kit";
 import { ArrowLeft, QrCode } from "lucide-react";
 import { useEffect, useState } from "react";
-import { goBack } from "./embed";
+import { embedded, goBack } from "./embed";
 
 /**
  * Barra de arriba en el celular y en el panel. Sobre la portada solo flotan los
@@ -84,7 +84,7 @@ export function Bar({
       {session.has("loyalty") && !room && (
         <button
           type="button"
-          aria-label="Mostrar mi código"
+          aria-label="Mostrar mi QR"
           onClick={() => showCode(session)}
           className={cx(button, "pointer-events-auto")}
         >
@@ -96,6 +96,8 @@ export function Bar({
 }
 
 export function showCode(session: SiteSession) {
+  // En la app el QR es uno solo para toda la ruta, y se abre encima de lo que se ve.
+  if (embedded) return window.parent.postMessage({ type: "rl:qr" }, "*");
   const app = session.appUrl("premios");
   if (app) return location.assign(app);
   session.showCode();

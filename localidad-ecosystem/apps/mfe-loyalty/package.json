@@ -16,8 +16,7 @@
     "@localidad/site-kit": "workspace:*",
     "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "uqr": "catalog:"
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@localidad/build-config": "workspace:*",

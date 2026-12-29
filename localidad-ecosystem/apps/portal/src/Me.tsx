@@ -1,9 +1,10 @@
 import { Button, Card, Notice, TextField, toast, useAction } from "@localidad/design-system";
 import { localPhone, normalizePhone, type Account } from "@localidad/site-kit";
-import { ChevronRight, LogOut, ShieldCheck, Smartphone } from "lucide-react";
+import { ChevronRight, LogOut, QrCode, ShieldCheck, Smartphone } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Install, useInstall } from "./install";
 import { Page } from "./Page";
+import { replayGuide } from "./Pass";
 
 export function Me({ account }: { account: Account }) {
   const { customer } = account;
@@ -38,6 +39,17 @@ export function Me({ account }: { account: Account }) {
             <span className="flex-1">Cómo cuidamos tus datos</span>
             <ChevronRight aria-hidden="true" className="size-6 text-muted" />
           </a>
+        </li>
+        <li>
+          <button
+            type="button"
+            onClick={replayGuide}
+            className="flex min-h-16 w-full items-center gap-3 px-4 text-left font-semibold"
+          >
+            <QrCode aria-hidden="true" className="size-6" />
+            <span className="flex-1">Cómo mostrar mi QR</span>
+            <ChevronRight aria-hidden="true" className="size-6 text-muted" />
+          </button>
         </li>
         {customer && (
           <li>

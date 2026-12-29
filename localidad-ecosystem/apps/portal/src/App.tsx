@@ -2,11 +2,12 @@ import { ApiClient, runtimeConfig } from "@localidad/api-sdk";
 import { cx, Toaster, useAsync } from "@localidad/design-system";
 import { SignInSheet, useSession, type Account } from "@localidad/site-kit";
 import type { Telemetry } from "@localidad/telemetry-sdk";
-import { ArrowLeft, Gift, MapPinned, ReceiptText, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Gift, MapPinned, QrCode, ReceiptText, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Accept } from "./Accept";
 import { Atlas } from "./Atlas";
 import { Me } from "./Me";
+import { PassGuide, PassSheet } from "./Pass";
 import { Privacy } from "./Privacy";
 import { isFull, usePage, useParam, useSubview, type PanelPage } from "./route";
 
@@ -43,9 +44,26 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
     param: "",
     view: "",
   });
-  if (!isFull(page)) under.current = { page, param, view };
+  const passOpen = page === "qr";
+  if (!isFull(page) && page !== "qr") under.current = { page, param, view };
   const { current } = under;
   const back = `#/${[current.page, current.param, current.view].filter(Boolean).join("/")}`;
+
+  // Cerrar el QR deja la pantalla de antes. Si la app se abrió en él, va al mapa.
+  const inside = useRef(false);
+  useEffect(() => {
+    if (!passOpen) inside.current = true;
+  }, [passOpen]);
+  const closePass = () => (inside.current ? history.back() : location.replace(back));
+  // La página de un negocio también lo pide, desde su esquina.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === location.origin && (e.data as { type?: string } | null)?.type === "rl:qr")
+        location.hash = "#/qr";
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, []);
 
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -83,6 +101,8 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
           </main>
         </div>
       )}
+      <PassSheet account={account} sites={sites.data ?? []} open={passOpen} onClose={closePass} />
+      <PassGuide ready={page === "mapa" && !!sites.data} />
       <SignInSheet session={account} />
       <Toaster />
     </>
@@ -104,18 +124,20 @@ export function Brand({ className }: { className?: string }) {
   );
 }
 
-/** La cuenta va junto a la marca: no es una sección más. */
+/** La cuenta, con el QR, va junto a la marca: no es una sección más. */
 export function AccountLink({ name, className }: { name?: string; className?: string }) {
   return (
     <a
-      href="#/yo"
+      href="#/qr"
+      data-pass-door
+      aria-label={name ? `Tu QR y tu cuenta, ${name}` : "Tu QR y tu cuenta"}
       className={cx(
         "flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-semibold",
         className,
       )}
     >
-      <UserRound aria-hidden="true" className="size-5" />
-      <span className="max-w-24 truncate">{name ?? "Yo"}</span>
+      <QrCode aria-hidden="true" className="size-5" />
+      <span className="max-w-24 truncate">{name ?? "Mi QR"}</span>
     </a>
   );
 }
