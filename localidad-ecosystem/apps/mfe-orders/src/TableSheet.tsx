@@ -17,13 +17,16 @@ const find = (areas: Area[], label: string | null) =>
 
 /** Mesas del local y cómo están ahora. Null si el negocio no las registró. */
 export function useTables(session: SiteSession, client: ApiClient) {
+  const place = session.location;
   return useAsync<Tables | null>(async () => {
     if (!session.has("reservations")) return null;
-    const areas = await client.get("/api/reservations/spaces");
+    const areas = (await client.get("/api/reservations/spaces")).filter(
+      (a) => a.location_id === place,
+    );
     if (!areas.length) return null;
     const [now, orders] = await Promise.all([
       client.get("/api/reservations/now"),
-      client.get("/api/orders/tables"),
+      client.get("/api/orders/tables", { query: place ? { location: place } : {} }),
     ]);
     const taken = now.taken_tables;
     return {
@@ -35,7 +38,7 @@ export function useTables(session: SiteSession, client: ApiClient) {
         return !!t && taken.includes(t.table_id);
       },
     };
-  }, [session, client]);
+  }, [session, client, place]);
 }
 
 /** La misma elección de mesa que en las reservas, para el pedido de ahora. */

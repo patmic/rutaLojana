@@ -22,7 +22,9 @@ import {
 import { Panorama, type Spot } from "@localidad/viewer-kit";
 import { MapPinPlus, Pencil, Plus, QrCode } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import type { Place } from "@localidad/site-kit";
 import { MediaField } from "../media";
+import { PlaceField, tenantPlaces } from "../places";
 import { TableCodes } from "../TableCodes";
 import { DeleteButton, Panel, type SectionProps } from "../shared";
 
@@ -50,6 +52,7 @@ export function Spaces({
   if (areas.error && !areas.data) return <LoadError error={areas.error} retry={areas.reload} />;
   if (!areas.data) return <Skeleton className="h-60" />;
   const list = areas.data;
+  const places = tenantPlaces(tenant);
   return (
     <div className="grid grid-cols-1 gap-5">
       {list.length === 0 && (
@@ -59,7 +62,12 @@ export function Spaces({
         </Empty>
       )}
       {list.map((a) => (
-        <AreaPanel key={a.area_id} area={a} onEdit={setEditing} />
+        <AreaPanel
+          key={a.area_id}
+          area={a}
+          place={places.length > 1 ? places.find((p) => p.id === a.location_id)?.name : undefined}
+          onEdit={setEditing}
+        />
       ))}
       <div className="flex flex-wrap gap-2">
         <Button
@@ -68,15 +76,18 @@ export function Spaces({
         >
           <Plus aria-hidden="true" className="size-5" /> Agregar zona
         </Button>
-        {list.some((a) => a.tables.length > 0) && (
-          <Button safe variant="secondary" onClick={() => setEditing({ kind: "codes" })}>
-            <QrCode aria-hidden="true" className="size-5" /> QR para las mesas
-          </Button>
-        )}
+        <Button safe variant="secondary" onClick={() => setEditing({ kind: "codes" })}>
+          <QrCode aria-hidden="true" className="size-5" /> Imprimir QR
+        </Button>
       </div>
-      <Sheet open={editing?.kind === "codes"} title="QR para tus mesas" onClose={close} wide>
+      <Sheet open={editing?.kind === "codes"} title="QR para imprimir" onClose={close} wide>
         {editing?.kind === "codes" && (
-          <TableCodes tenant={tenant.tenant_id} name={tenant.display_name} areas={list} />
+          <TableCodes
+            tenant={tenant.tenant_id}
+            name={tenant.display_name}
+            areas={list}
+            places={places}
+          />
         )}
       </Sheet>
       <Sheet
@@ -85,7 +96,13 @@ export function Spaces({
         onClose={close}
       >
         {editing?.kind === "area" && (
-          <AreaForm client={client} item={editing.item} next={list.length} onDone={done} />
+          <AreaForm
+            client={client}
+            item={editing.item}
+            places={places}
+            next={list.length}
+            onDone={done}
+          />
         )}
       </Sheet>
       <Sheet
@@ -108,7 +125,15 @@ export function Spaces({
   );
 }
 
-function AreaPanel({ area, onEdit }: { area: Area; onEdit: (e: Editing) => void }) {
+function AreaPanel({
+  area,
+  place,
+  onEdit,
+}: {
+  area: Area;
+  place?: string;
+  onEdit: (e: Editing) => void;
+}) {
   /** Mesa que se está ubicando: una que ya existe, o "new". */
   const [placing, setPlacing] = useState<DiningTable | "new">();
   const spots = useMemo<Spot[]>(
@@ -132,7 +157,7 @@ function AreaPanel({ area, onEdit }: { area: Area; onEdit: (e: Editing) => void 
   return (
     <Panel
       title={area.name}
-      hint={`${area.tables.length} mesas, ${area.tables.reduce((n, t) => n + t.seats, 0)} puestos`}
+      hint={`${place ? `${place}: ` : ""}${area.tables.length} mesas, ${area.tables.reduce((n, t) => n + t.seats, 0)} puestos`}
       actions={
         <Button
           variant="ghost"
@@ -234,15 +259,18 @@ function AreaPanel({ area, onEdit }: { area: Area; onEdit: (e: Editing) => void 
 function AreaForm({
   client,
   item,
+  places,
   next,
   onDone,
 }: {
   client: ApiClient;
   item?: Area;
+  places: Place[];
   next: number;
   onDone: (text: string) => Promise<void>;
 }) {
   const [name, setName] = useState(item?.name ?? "");
+  const [place, setPlace] = useState(item?.location_id ?? null);
   const [panorama, setPanorama] = useState(item?.panorama_url ?? null);
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
@@ -253,6 +281,7 @@ function AreaForm({
       credit: panorama === item?.panorama_url ? item?.credit : "",
       initial_yaw: panorama === item?.panorama_url ? item?.initial_yaw : 0,
       position: item?.position ?? next,
+      location_id: place,
     };
     void run(async () => {
       if (item)
@@ -271,6 +300,7 @@ function AreaForm({
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
+      <PlaceField places={places} value={place} onChange={setPlace} />
       <MediaField
         client={client}
         kind="panorama"
@@ -318,7 +348,10 @@ function TableForm({
   at?: Placing;
   onDone: (text: string) => Promise<void>;
 }) {
-  const count = areas.reduce((n, a) => n + a.tables.length, 0);
+  // Cada local cuenta sus mesas desde la 1.
+  const count = areas
+    .filter((a) => a.location_id === area.location_id)
+    .reduce((n, a) => n + a.tables.length, 0);
   const [label, setLabel] = useState(item?.label ?? `Mesa ${count + 1}`);
   const [seats, setSeats] = useState(String(item?.seats ?? 4));
   const [note, setNote] = useState(item?.note ?? "");

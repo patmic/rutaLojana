@@ -1,7 +1,7 @@
 import type { MenuCategory, Product } from "@localidad/api-sdk";
 import { Empty, LoadError, Skeleton, useAsync, Words } from "@localidad/design-system";
 import { MotionProvider, Reveal } from "@localidad/motion-kit";
-import { RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/site-kit";
+import { isServed, RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/site-kit";
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CategoryNav, categoryId } from "./CategoryNav";
@@ -44,9 +44,13 @@ export default function App({ session }: MfeProps) {
           plain([p.name, p.description, ...p.tags, ...p.ingredients].join(" ")).includes(w),
         );
     return (menu.data ?? [])
-      .map((c) => ({ ...c, products: words ? c.products.filter(has) : c.products }))
+      .map((c) => ({
+        ...c,
+        // Cada local tiene su carta: lo que ahí no hay, no se ofrece.
+        products: c.products.filter((p) => isServed(p, session.location) && (!words || has(p))),
+      }))
       .filter((c) => c.products.length > 0);
-  }, [menu.data, words]);
+  }, [menu.data, words, session.location]);
 
   // Qué se busca en la carta, y sobre todo qué no se encuentra.
   const found = menu.data && visible.length > 0;
@@ -110,7 +114,14 @@ export default function App({ session }: MfeProps) {
           </label>
         )}
         {!words && visible.length > 1 && <CategoryNav categories={visible} />}
-        {visible.length === 0 && <Empty title="No encontramos eso">Prueba con otra palabra.</Empty>}
+        {visible.length === 0 && words && (
+          <Empty title="No encontramos eso">
+            Prueba con otra palabra{session.manyPlaces && " o mira la carta de otro local"}.
+          </Empty>
+        )}
+        {visible.length === 0 && !words && (
+          <Empty title={`Hoy no hay nada en ${session.place.name}`}>Elige otro local.</Empty>
+        )}
         <div className="grid grid-cols-1 gap-12">
           {visible.map((c) => (
             <CategorySection key={c.category_id} category={c} {...card} />

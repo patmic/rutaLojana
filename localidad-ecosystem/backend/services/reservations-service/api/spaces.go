@@ -23,6 +23,7 @@ type Area struct {
 	Credit      string  `json:"credit" db:"credit"`
 	InitialYaw  float64 `json:"initial_yaw" db:"initial_yaw"`
 	Position    int     `json:"position" db:"position"`
+	LocationID  *string `json:"location_id" db:"location_id"` // null es el local principal
 	Tables      []Table `json:"tables" db:"tables"`
 }
 
@@ -39,8 +40,8 @@ type Table struct {
 }
 
 const tableCols = `table_id::text, area_id::text, label, seats, note, yaw, pitch, is_active, position`
-const areaCols = `area_id::text, name, panorama_url, credit, initial_yaw, position,
-	(SELECT coalesce(jsonb_agg(to_jsonb(t) - 'tenant_id' ORDER BY t.position, t.label), '[]')
+const areaCols = `area_id::text, name, panorama_url, credit, initial_yaw, position, location_id::text,
+	(SELECT coalesce(jsonb_agg(to_jsonb(t) - 'tenant_id' - 'location_id' ORDER BY t.position, t.label), '[]')
 	FROM reservations.tables t WHERE t.area_id = areas.area_id) AS tables`
 
 func one[T any](a *API, w http.ResponseWriter, r *http.Request, status int, sql string, args ...any) error {
@@ -100,6 +101,7 @@ type areaInput struct {
 	Credit      string  `json:"credit"`
 	InitialYaw  float64 `json:"initial_yaw"`
 	Position    int     `json:"position"`
+	LocationID  *string `json:"location_id"`
 }
 
 func (in *areaInput) decode(r *http.Request) (err error) {
@@ -119,8 +121,8 @@ func (a *API) createArea(w http.ResponseWriter, r *http.Request) error {
 	if err := in.decode(r); err != nil {
 		return err
 	}
-	return one[Area](a, w, r, http.StatusCreated, `INSERT INTO reservations.areas (tenant_id, name, panorama_url, credit, initial_yaw, position)
-		VALUES ($1, $2, $3, $4, $5, $6) RETURNING `+areaCols, auth.Tenant(r), in.Name, in.PanoramaURL, in.Credit, in.InitialYaw, in.Position)
+	return one[Area](a, w, r, http.StatusCreated, `INSERT INTO reservations.areas (tenant_id, name, panorama_url, credit, initial_yaw, position, location_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING `+areaCols, auth.Tenant(r), in.Name, in.PanoramaURL, in.Credit, in.InitialYaw, in.Position, in.LocationID)
 }
 
 func (a *API) updateArea(w http.ResponseWriter, r *http.Request) error {
@@ -128,8 +130,8 @@ func (a *API) updateArea(w http.ResponseWriter, r *http.Request) error {
 	if err := in.decode(r); err != nil {
 		return err
 	}
-	return one[Area](a, w, r, http.StatusOK, `UPDATE reservations.areas SET name = $2, panorama_url = $3, credit = $4, initial_yaw = $5, position = $6
-		WHERE area_id = $1 RETURNING `+areaCols, chi.URLParam(r, "id"), in.Name, in.PanoramaURL, in.Credit, in.InitialYaw, in.Position)
+	return one[Area](a, w, r, http.StatusOK, `UPDATE reservations.areas SET name = $2, panorama_url = $3, credit = $4, initial_yaw = $5, position = $6, location_id = $7
+		WHERE area_id = $1 RETURNING `+areaCols, chi.URLParam(r, "id"), in.Name, in.PanoramaURL, in.Credit, in.InitialYaw, in.Position, in.LocationID)
 }
 
 type tableInput struct {
@@ -199,8 +201,9 @@ func (a *API) exec(w http.ResponseWriter, r *http.Request, sql string, args ...a
 
 // tableFree revisa la mesa que eligió el cliente. La base lo impide de todos
 // modos; aquí se responde con un mensaje claro.
-func tableFree(ctx context.Context, tx pgx.Tx, id string, party int, from, to time.Time) error {
-	t, err := db.One[Table](ctx, tx, `SELECT `+tableCols+` FROM reservations.tables WHERE table_id = $1 AND is_active`, id)
+func tableFree(ctx context.Context, tx pgx.Tx, id string, place *string, party int, from, to time.Time) error {
+	t, err := db.One[Table](ctx, tx, `SELECT `+tableCols+` FROM reservations.tables
+		WHERE table_id = $1 AND is_active AND location_id IS NOT DISTINCT FROM $2::uuid`, id, place)
 	if err != nil {
 		return err
 	}

@@ -17,9 +17,10 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { ProductOptions } from "@localidad/site-kit";
+import { isServed, ProductOptions, type Place } from "@localidad/site-kit";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { PlaceField } from "./places";
 
 interface Line {
   product: Product;
@@ -33,12 +34,18 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 /** Pedido que toma un mesero en la mesa. Entra confirmado, directo a la cocina. */
 export function NewOrder({
   client,
+  places,
+  place,
   onDone,
 }: {
   client: ApiClient;
+  places: Place[];
+  /** El que atiende este equipo. */
+  place: string | null;
   onDone: (orderNumber: number) => Promise<void>;
 }) {
   const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
+  const [at, setAt] = useState(place);
   const [lines, setLines] = useState<Line[]>([]);
   const [choosing, setChoosing] = useState<Product>();
   const [search, setSearch] = useState("");
@@ -73,6 +80,7 @@ export function NewOrder({
         mode,
         table_label: mode === "dine_in" ? table.trim() || null : null,
         customer_name: name.trim(),
+        location_id: at,
         items: lines.map((l) => ({
           product_id: l.product.product_id,
           quantity: l.quantity,
@@ -98,13 +106,16 @@ export function NewOrder({
   const found = menu.data
     .map((c) => ({
       ...c,
-      products: c.products.filter((p) => p.price !== null && plain(p.name).includes(words)),
+      products: c.products.filter(
+        (p) => p.price !== null && isServed(p, at) && plain(p.name).includes(words),
+      ),
     }))
     .filter((c) => c.products.length > 0);
 
   return (
     <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
       <div className="grid gap-4">
+        <PlaceField places={places} value={at} onChange={setAt} />
         <TextField
           label="Buscar en la carta"
           type="search"

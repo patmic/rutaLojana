@@ -2,7 +2,15 @@ import { ApiClient, runtimeConfig } from "@localidad/api-sdk";
 import { cx, Toaster, useAsync } from "@localidad/design-system";
 import { SignInSheet, useSession, type Account } from "@localidad/site-kit";
 import type { Telemetry } from "@localidad/telemetry-sdk";
-import { ArrowLeft, Gift, MapPinned, QrCode, ReceiptText, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Gift,
+  MapPinned,
+  QrCode,
+  ReceiptText,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Accept } from "./Accept";
 import { Atlas } from "./Atlas";
@@ -14,6 +22,7 @@ import { isFull, usePage, useParam, useSubview, type PanelPage } from "./route";
 const tabs: { key: Exclude<PanelPage, "n">; label: string; icon: LucideIcon }[] = [
   { key: "mapa", label: "Rutas", icon: MapPinned },
   { key: "pedidos", label: "Pedidos", icon: ReceiptText },
+  { key: "reservas", label: "Reservas", icon: CalendarDays },
   { key: "premios", label: "Premios", icon: Gift },
 ];
 
@@ -142,32 +151,52 @@ export function AccountLink({ name, className }: { name?: string; className?: st
   );
 }
 
-export function Tabs({ current, className }: { current: PanelPage; className?: string }) {
+export function Tabs({
+  current,
+  routes,
+  drafts,
+  className,
+}: {
+  current: PanelPage;
+  /** En el celular las rutas ya se abren desde la hoja del mapa. */
+  routes: boolean;
+  /** Hay un pedido sin enviar. */
+  drafts: boolean;
+  className?: string;
+}) {
   return (
     <nav aria-label="Principal" className={cx("flex", className)}>
-      {tabs.map(({ key, label, icon: Icon }) => (
-        <a
-          key={key}
-          href={`#/${key}`}
-          aria-current={key === current ? "page" : undefined}
-          className={cx(
-            "press grid min-h-(--tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-12 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:rounded-xl lg:text-base",
-            key === current
-              ? "text-primary lg:bg-surface lg:text-ink"
-              : "text-muted lg:hover:text-ink",
-          )}
-        >
-          <Icon
-            aria-hidden="true"
-            strokeWidth={key === current ? 2.4 : 2}
-            className={cx(
-              "size-6 transition-transform duration-300 ease-ui lg:size-5",
-              key === current && "-translate-y-0.5 lg:translate-y-0",
-            )}
-          />
-          {label}
-        </a>
-      ))}
+      {tabs.map(
+        ({ key, label, icon: Icon }) =>
+          (routes || key !== "mapa") && (
+            <a
+              key={key}
+              href={`#/${key}`}
+              aria-current={key === current ? "page" : undefined}
+              className={cx(
+                "press grid min-h-(--tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold relative lg:min-h-14 lg:rounded-xl lg:text-[0.85rem]",
+                key === current
+                  ? "text-primary lg:bg-surface lg:text-ink"
+                  : "text-muted lg:hover:text-ink",
+              )}
+            >
+              <Icon
+                aria-hidden="true"
+                strokeWidth={key === current ? 2.4 : 2}
+                className={cx(
+                  "size-6 transition-transform duration-300 ease-ui lg:size-5",
+                  key === current && "-translate-y-0.5 lg:translate-y-0",
+                )}
+              />
+              {key === "pedidos" && drafts && (
+                <span className="absolute left-[calc(50%+0.6rem)] top-1.5 size-2.5 rounded-full bg-[#d23d1f]">
+                  <span className="sr-only">Tienes un pedido sin enviar</span>
+                </span>
+              )}
+              {label}
+            </a>
+          ),
+      )}
     </nav>
   );
 }

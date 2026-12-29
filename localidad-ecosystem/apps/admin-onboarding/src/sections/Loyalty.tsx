@@ -28,12 +28,11 @@ import { CircleCheck, Plus, ScanQrCode } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { MediaField } from "../media";
-import { Scanner } from "../Scanner";
+import { ReadCode, stamps } from "../ReadCode";
 import { dateTime, DeleteButton, Panel, Title } from "../shared";
 
-const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`);
-
-export function Loyalty({ client, ctx }: LiveProps) {
+export function Loyalty(props: LiveProps) {
+  const { client, ctx } = props;
   const readOnly = useReadOnly();
   const [tab, setTab] = useState<"code" | "rules" | "members">(readOnly ? "members" : "code");
   const manager = ctx.user.role !== "tenant_staff";
@@ -54,174 +53,10 @@ export function Loyalty({ client, ctx }: LiveProps) {
           ]}
         />
       )}
-      {tab === "code" && <ReadCode client={client} />}
+      {tab === "code" && <ReadCode {...props} />}
       {tab === "members" && <Members client={client} manager={manager} />}
       {tab === "rules" && <Rules client={client} />}
     </div>
-  );
-}
-
-/** Lo que hace quien cobra: apunta la cámara al QR del cliente, o escribe su número. */
-function ReadCode({ client }: { client: ApiClient }) {
-  const [code, setCode] = useState("");
-  const [amount, setAmount] = useState("");
-  const [info, setInfo] = useState<Awaited<ReturnType<typeof read>>>();
-  const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof use>>>();
-  const { busy, error, run, setError } = useAction();
-  const input = useRef<HTMLInputElement>(null);
-  const [scanning, setScanning] = useState(false);
-  const params = { code };
-  const read = (value = code) =>
-    client.get("/api/loyalty/codes/{code}", { params: { code: value } });
-  const use = () =>
-    client.post(
-      "/api/loyalty/codes/{code}/use",
-      { amount: info!.needs_amount ? Number(amount) : null },
-      { params },
-    );
-  const restart = () => {
-    setCode("");
-    setAmount("");
-    setInfo(undefined);
-    setReceipt(undefined);
-    setError(undefined);
-    setTimeout(() => input.current?.focus());
-  };
-
-  if (receipt)
-    return (
-      <Panel
-        title={receipt.reward_name ? "Entrega el premio" : "Estrellas sumadas"}
-        className="max-w-xl"
-      >
-        <div role="status" className="grid gap-3">
-          <CircleCheck aria-hidden="true" className="size-14 text-primary" />
-          <p className="text-xl">
-            {receipt.reward_name ? (
-              <>
-                <strong>{receipt.reward_name}</strong> para {receipt.customer_name}.
-              </>
-            ) : (
-              <>
-                <strong>{receipt.customer_name}</strong> ganó {stamps(receipt.stamps)}.
-              </>
-            )}{" "}
-            Ahora tiene {stamps(receipt.balance)}.
-          </p>
-          <Button className="justify-self-start" onClick={restart}>
-            Leer otro código
-          </Button>
-        </div>
-      </Panel>
-    );
-
-  return (
-    <Panel
-      title={info ? info.customer_name : "Código del cliente"}
-      hint={
-        info
-          ? `Tiene ${stamps(info.balance)}`
-          : "El cliente lo muestra en Premios, con “Mostrar mi QR”. Si la cámara falla, escribe sus 6 números."
-      }
-      className="max-w-xl"
-    >
-      {!info && scanning ? (
-        <Scanner
-          onClose={() => setScanning(false)}
-          onCode={(value) => {
-            setScanning(false);
-            setCode(value);
-            void run(async () => setInfo(await read(value)));
-          }}
-        />
-      ) : !info ? (
-        <form
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => setInfo(await read()));
-          }}
-        >
-          <Button
-            className="min-h-16 text-lg"
-            onClick={() => {
-              setError(undefined);
-              setScanning(true);
-            }}
-          >
-            <ScanQrCode aria-hidden="true" className="size-7" /> Escanear QR
-          </Button>
-          <input
-            ref={input}
-            aria-label="Código de 6 números"
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            pattern="[0-9]{6}"
-            maxLength={6}
-            placeholder="000000"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value.replace(/\D/g, ""));
-              setError(undefined);
-            }}
-            className="min-h-20 w-full rounded-control border border-line bg-surface text-center text-5xl font-bold tracking-[0.25em] tabular-nums placeholder:text-ink/15"
-          />
-          {error && <Notice tone="bad">{error}</Notice>}
-          <Button
-            type="submit"
-            variant="secondary"
-            busy={busy}
-            disabled={code.length !== 6}
-            className="min-h-14"
-          >
-            Buscar
-          </Button>
-        </form>
-      ) : (
-        <form
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => setReceipt(await use()));
-          }}
-        >
-          {info.reward_name ? (
-            <p className="text-xl">
-              Quiere canjear <strong>{info.reward_name}</strong> por {stamps(info.cost ?? 0)}.
-            </p>
-          ) : info.already_earned ? (
-            <Notice tone="warn">Hoy ya recibió su estrella por visita.</Notice>
-          ) : info.needs_amount ? (
-            <TextField
-              label="¿Cuánto consumió?"
-              hint="En dólares. Las estrellas se calculan solas."
-              type="number"
-              inputMode="decimal"
-              min={0.01}
-              step="0.01"
-              required
-              autoFocus
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          ) : (
-            <p className="text-xl">Recibe 1 estrella por su visita.</p>
-          )}
-          {error && <Notice tone="bad">{error}</Notice>}
-          <div className="flex flex-wrap gap-3">
-            {(info.reward_name || !info.already_earned) && (
-              <Button type="submit" busy={busy}>
-                {info.reward_name ? "Entregar premio" : "Sumar estrellas"}
-              </Button>
-            )}
-            <Button variant="ghost" onClick={restart}>
-              Leer otro código
-            </Button>
-          </div>
-        </form>
-      )}
-    </Panel>
   );
 }
 

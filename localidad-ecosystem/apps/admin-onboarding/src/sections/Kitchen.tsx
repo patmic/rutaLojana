@@ -10,7 +10,9 @@ import {
 } from "@localidad/design-system";
 import { useEffect, useState } from "react";
 import type { LiveProps } from "../Business";
-import { Title } from "../shared";
+import { time } from "@localidad/site-kit";
+import { PlaceFilter, usePlaceFilter } from "../places";
+import { isoDay, Title } from "../shared";
 import { Items } from "./Orders";
 
 const steps: {
@@ -38,17 +40,20 @@ const steps: {
 ];
 
 /** Pantalla de la cocina: letra grande, un botón por pedido y el tiempo a la vista. */
-export function Kitchen({ client, orders }: LiveProps) {
+export function Kitchen({ client, orders, tenant }: LiveProps) {
+  const filter = usePlaceFilter(tenant);
   const now = useNow();
   useAwake();
   if (orders.error && !orders.data) return <LoadError error={orders.error} retry={orders.reload} />;
   if (!orders.data) return <Skeleton className="h-60" />;
   const list = orders.data
-    .filter((o) => o.status !== "pending" && o.status !== "cancelled")
-    .sort((a, b) => (a.confirmed_at ?? "").localeCompare(b.confirmed_at ?? ""));
+    .filter((o) => o.status !== "pending" && o.status !== "cancelled" && filter.shows(o))
+    // Lo de una reserva entra en la fila a su hora, no cuando lo pidieron.
+    .sort((a, b) => turn(a).localeCompare(turn(b)));
   return (
     <div className="grid gap-5">
       <Title>Cocina</Title>
+      <PlaceFilter filter={filter} />
       <div className="grid items-start gap-6 md:grid-cols-3 md:gap-4">
         {steps.map((s) => {
           const mine = list.filter((o) => o.kitchen_status === s.status);
@@ -81,6 +86,14 @@ export function Kitchen({ client, orders }: LiveProps) {
   );
 }
 
+const dayMonth = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-EC", {
+    timeZone: "America/Guayaquil",
+    day: "numeric",
+    month: "short",
+  });
+const turn = (o: Order) => o.scheduled_for ?? o.confirmed_at ?? "";
+
 function Ticket({
   order: o,
   step,
@@ -104,9 +117,8 @@ function Ticket({
       );
       await onChange();
     });
-  const minutes = o.confirmed_at
-    ? Math.max(0, Math.floor((now - new Date(o.confirmed_at).getTime()) / 60_000))
-    : 0;
+  const since = o.scheduled_for ?? o.confirmed_at;
+  const minutes = since ? Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000)) : 0;
   const late = step.status !== "ready" && !!o.ready_by && now > new Date(o.ready_by).getTime();
   return (
     <article
@@ -121,6 +133,7 @@ function Ticket({
           <p className="mt-1 text-lg font-semibold">
             {o.mode === "dine_in" ? (o.table_label ?? "En el local") : "Para llevar"}
           </p>
+          {o.location_name && <p>{o.location_name}</p>}
         </div>
         <p
           className={cx(
@@ -128,7 +141,9 @@ function Ticket({
             late ? "bg-red-700 text-white" : "bg-ink/8",
           )}
         >
-          {minutes} min{late && ", tarde"}
+          {o.scheduled_for && !late
+            ? `${isoDay(new Date(o.scheduled_for)) === isoDay() ? "" : `${dayMonth(o.scheduled_for)}, `}${time(o.scheduled_for)}`
+            : `${minutes} min${late ? ", tarde" : ""}`}
         </p>
       </div>
       <Items order={o} large />

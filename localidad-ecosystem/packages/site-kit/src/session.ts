@@ -7,10 +7,12 @@ import {
   type DemandKind,
   type ModuleKey,
   type Product,
+  type Reservation,
   type Site,
 } from "@localidad/api-sdk";
 import type { Telemetry } from "@localidad/telemetry-sdk";
 import { Account } from "./account";
+import { cartKey, localKey, placeKey, placesOf, type Place } from "./places";
 import { read, write } from "./store";
 
 export interface CartLine {
@@ -31,6 +33,8 @@ export interface MfeProps {
   session: SiteSession;
   /** Avisa que ya se sabe si hay algo que mostrar. */
   onReady?: () => void;
+  /** Se reserva para un pedido: en vez de la confirmación, se avisa y se vuelve a él. */
+  onReserved?: (r: Reservation) => void;
 }
 
 const lineKey = (id: string, options: ChosenOption[], note: string) =>
@@ -51,6 +55,14 @@ export class SiteSession extends Account {
   /** Mesa del cliente: la del código QR que escaneó ("?mesa=5") o la que eligió. */
   table: string | null;
 
+  /** Local que se mira y en el que se pide. null es el principal. */
+  location: string | null;
+  readonly places: Place[];
+  /** Reserva a la que va el pedido, si es para servirse más tarde. */
+  reservation: Reservation | null = null;
+  /** Hoja abierta encima de la página: elegir local, verlos en el mapa o reservar. */
+  asking: "place" | "map" | "booking" | null = null;
+
   /** El cliente pidió su código: la sección de premios lo abre y lo apaga. */
   codeAsked = false;
 
@@ -63,7 +75,9 @@ export class SiteSession extends Account {
     telemetry: Telemetry,
   ) {
     super(telemetry, "shell-host", site.tenant_id);
-    this.cartKey = `rl:pedido:${site.tenant_id}`;
+    this.cartKey = cartKey(site.tenant_id);
+    this.places = placesOf(site);
+    this.location = startingPlace(site.tenant_id, this.places);
     this.cart = receivedCart() ?? valid(read(this.cartKey));
     this.table = scannedTable(site.tenant_id);
     write(this.cartKey, this.cart.length ? this.cart : null);
@@ -127,8 +141,42 @@ export class SiteSession extends Account {
     if (url.origin === location.origin) return null;
     if (this.cart.length) url.searchParams.set("pedido", encodeCart(this.cart));
     if (this.table) url.searchParams.set("mesa", this.table);
+    if (this.manyPlaces) url.searchParams.set("local", placeKey(this.location));
     url.hash = view;
     return url.href;
+  }
+
+  // ---- Locales --------------------------------------------------------------------
+
+  get manyPlaces() {
+    return this.places.length > 1;
+  }
+
+  get place() {
+    return this.places.find((p) => p.id === this.location) ?? this.places[0]!;
+  }
+
+  /** La mesa y la reserva son de un local: al cambiarlo, se sueltan. */
+  choosePlace(id: string | null) {
+    if (id === this.location) return;
+    this.location = id;
+    write(localKey(this.tenantId), id);
+    if (this.reservation?.location_id !== id) this.reservation = null;
+    this.table = null;
+    saveTable(this.tenantId, null);
+    this.emit();
+  }
+
+  ask(what: SiteSession["asking"]) {
+    this.asking = what;
+    this.emit();
+  }
+
+  /** El pedido se sirve en esa reserva, así que es en su local. */
+  useReservation(r: Reservation | null) {
+    this.reservation = r;
+    if (r) this.choosePlace(r.location_id);
+    this.emit();
   }
 
   // ---- Demanda --------------------------------------------------------------------
@@ -189,6 +237,7 @@ export class SiteSession extends Account {
   }
 
   clearCart() {
+    this.reservation = null;
     this.saveCart([]);
   }
 
@@ -263,6 +312,19 @@ function receivedCart(): CartLine[] | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * El del QR ("?local=…"), el último que eligió o el principal. Un QR de mesa sin local
+ * es de antes de tener varios: es del principal.
+ */
+function startingPlace(tenantId: string, places: Place[]) {
+  const params = new URLSearchParams(location.search);
+  const scanned = params.get("local") ?? (params.has("mesa") ? placeKey(null) : null);
+  const wanted = scanned ?? read<string>(localKey(tenantId));
+  const found = places.find((p) => placeKey(p.id) === wanted)?.id ?? null;
+  if (scanned) write(localKey(tenantId), found);
+  return found;
 }
 
 const tableKey = (tenantId: string) => `rl:mesa:${tenantId}`;

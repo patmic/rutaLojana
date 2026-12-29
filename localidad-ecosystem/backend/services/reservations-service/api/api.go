@@ -79,10 +79,15 @@ type Reservation struct {
 	TableID    *string    `json:"table_id" db:"table_id"`
 	TableLabel *string    `json:"table_label" db:"table_label"`
 	EndsAt     *time.Time `json:"ends_at" db:"ends_at"`
+
+	// null es el local principal. El nombre queda como era al reservar.
+	LocationID   *string `json:"location_id" db:"location_id"`
+	LocationName string  `json:"location_name" db:"location_name"`
 }
 
 const cols = `reservation_id::text, customer_name, coalesce(customer_phone, '') AS customer_phone, customer_email, party_size, reserved_for, status, notes, created_at,
-	table_id::text, (SELECT label FROM reservations.tables t WHERE t.table_id = reservations.table_id) AS table_label, ends_at`
+	table_id::text, (SELECT label FROM reservations.tables t WHERE t.table_id = reservations.table_id) AS table_label, ends_at,
+	location_id::text, location_name`
 const settingsCols = `capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours, min_notice_minutes, max_days_ahead`
 
 var phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
@@ -117,6 +122,14 @@ type usage struct {
 	Seats       int       `db:"seats"`
 }
 
+// place lee un local de la dirección. Sin valor es el principal.
+func place(r *http.Request) *string {
+	if v := r.URL.Query().Get("location"); v != "" {
+		return &v
+	}
+	return nil
+}
+
 func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 	date, err := time.Parse(time.DateOnly, r.URL.Query().Get("date"))
 	if err != nil {
@@ -142,8 +155,8 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		used, err := db.List[usage](r.Context(), tx, `SELECT reserved_for, sum(party_size)::int AS seats
-			FROM reservations.reservations WHERE reserved_for BETWEEN $1 AND $2
-			AND status IN ('pending', 'confirmed', 'seated') GROUP BY reserved_for`, slots[0], slots[len(slots)-1])
+			FROM reservations.reservations WHERE reserved_for BETWEEN $1 AND $2 AND location_id IS NOT DISTINCT FROM $3::uuid
+			AND status IN ('pending', 'confirmed', 'seated') GROUP BY reserved_for`, slots[0], slots[len(slots)-1], place(r))
 		if err != nil {
 			return err
 		}
@@ -186,6 +199,7 @@ type createInput struct {
 	CustomerName  string    `json:"customer_name"`
 	CustomerPhone string    `json:"customer_phone"`
 	TableID       *string   `json:"table_id"`
+	LocationID    *string   `json:"location_id"`
 }
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
@@ -236,7 +250,8 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 		var seats int
 		if err := tx.QueryRow(r.Context(), `SELECT coalesce(sum(party_size), 0)::int FROM reservations.reservations
-			WHERE reserved_for = $1 AND status IN ('pending', 'confirmed', 'seated')`, in.ReservedFor).Scan(&seats); err != nil {
+			WHERE reserved_for = $1 AND location_id IS NOT DISTINCT FROM $2::uuid
+			AND status IN ('pending', 'confirmed', 'seated')`, in.ReservedFor, in.LocationID).Scan(&seats); err != nil {
 			return err
 		}
 		if seats+in.PartySize > s.CapacityPerSlot {
@@ -244,14 +259,14 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 		ends := in.ReservedFor.Add(s.step())
 		if in.TableID != nil {
-			if err := tableFree(r.Context(), tx, *in.TableID, in.PartySize, in.ReservedFor, ends); err != nil {
+			if err := tableFree(r.Context(), tx, *in.TableID, in.LocationID, in.PartySize, in.ReservedFor, ends); err != nil {
 				return err
 			}
 		}
 		out, err = db.One[Reservation](r.Context(), tx, `INSERT INTO reservations.reservations
-			(tenant_id, customer_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, table_id, ends_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING `+cols,
-			auth.Tenant(r), customerID, in.CustomerName, in.CustomerPhone, email, in.PartySize, in.ReservedFor, status, in.Notes, in.TableID, ends)
+			(tenant_id, customer_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, table_id, ends_at, location_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+cols,
+			auth.Tenant(r), customerID, in.CustomerName, in.CustomerPhone, email, in.PartySize, in.ReservedFor, status, in.Notes, in.TableID, ends, in.LocationID)
 		return err
 	})
 	if err != nil {
@@ -274,8 +289,14 @@ func (a *API) query(w http.ResponseWriter, r *http.Request, sql string, args ...
 	return nil
 }
 
-// list devuelve desde hoy en adelante, o el historial con ?past=true.
+// list devuelve desde hoy en adelante, o el historial con ?past=true. Con ?customer=,
+// solo las próximas de esa persona: es lo que se ve al leer su QR en la puerta.
 func (a *API) list(w http.ResponseWriter, r *http.Request) error {
+	if who := r.URL.Query().Get("customer"); who != "" {
+		return a.query(w, r, `SELECT `+cols+` FROM reservations.reservations
+			WHERE customer_id = $1 AND status IN ('pending', 'confirmed', 'seated')
+			AND reserved_for >= now() - interval '12 hours' ORDER BY reserved_for LIMIT 10`, who)
+	}
 	if r.URL.Query().Get("past") == "true" {
 		return a.query(w, r, `SELECT `+cols+` FROM reservations.reservations
 			WHERE reserved_for < now() - interval '12 hours' ORDER BY reserved_for DESC LIMIT 200`)

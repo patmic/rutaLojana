@@ -27,6 +27,7 @@ func main() {
 		hub.Publish(c.TenantID, m)                                  // panel del negocio
 		hub.Publish(api.CustomerTopic(c.TenantID, c.CustomerID), m) // celular del cliente
 	})
-	h := api.New(database, auth.TokensFromEnv(), hub, config.Must("CATALOG_URL"))
+	h := api.New(database, auth.TokensFromEnv(), hub, config.Must("CATALOG_URL"),
+		config.String("RESERVATIONS_URL", "http://reservations-service:8000"))
 	httpx.Serve(ctx, httpx.NewRouter(service, database.Health, reporter.Report, h.Routes))
 }

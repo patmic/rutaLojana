@@ -3,6 +3,7 @@ import type { SiteSession } from "@localidad/site-kit";
 import { ArrowLeft, QrCode } from "lucide-react";
 import { useEffect, useState } from "react";
 import { embedded, goBack } from "./embed";
+import { PlaceButton } from "./PlaceSheet";
 
 /**
  * Barra de arriba en el celular y en el panel. Sobre la portada solo flotan los
@@ -53,11 +54,15 @@ export function Bar({
         <button
           type="button"
           onClick={goBack}
-          aria-label="Volver"
+          aria-label="Volver a Ruta Lojana"
           className={cx(button, "pointer-events-auto")}
         >
           <ArrowLeft aria-hidden="true" className="size-5.5" />
         </button>
+      )}
+      {session.manyPlaces && !solid && (
+        // Sobre la portada el nombre ya se lee en grande: aquí va solo el local.
+        <PlaceButton session={session} floating className="pointer-events-auto mr-auto" />
       )}
       <a
         href="#carta"
@@ -67,6 +72,7 @@ export function Bar({
         onClick={() => scrollTo({ top: 0 })}
         className={cx(
           "min-w-0 flex-1 overflow-hidden py-1",
+          session.manyPlaces && "hidden",
           !back && "pl-2",
           solid && "pointer-events-auto",
         )}
@@ -81,6 +87,20 @@ export function Bar({
           {name}
         </span>
       </a>
+      {session.manyPlaces && solid && (
+        <div className={cx("pointer-events-auto grid min-w-0 flex-1", !back && "pl-2")}>
+          <span
+            title={site.display_name}
+            className="truncate font-heading text-[1.2rem] leading-[1.1]"
+          >
+            {name}
+          </span>
+          <PlaceButton
+            session={session}
+            className="-mb-2 -mt-1 min-h-8 justify-self-start text-[0.9rem] text-primary"
+          />
+        </div>
+      )}
       {session.has("loyalty") && !room && (
         <button
           type="button"

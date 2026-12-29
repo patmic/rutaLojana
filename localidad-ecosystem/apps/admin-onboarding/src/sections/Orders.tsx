@@ -29,7 +29,9 @@ import {
 import { Banknote, CreditCard, MessageCircle, Plus, QrCode, Settings2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
+import { longDate, time } from "@localidad/site-kit";
 import { NewOrder } from "../NewOrder";
+import { PlaceFilter, usePlaceFilter } from "../places";
 import { dateTime, Panel, Title } from "../shared";
 
 /** Un pedido termina cuando se pagó y se entregó, o se canceló. */
@@ -66,14 +68,16 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
     }
   }, [client]);
   const [tab, setTab] = useState<"open" | "done">("open");
+  const filter = usePlaceFilter(tenant);
   const readOnly = useReadOnly();
   const [open, setOpen] = useState<"new" | "settings">();
   const manager = ctx.user.role !== "tenant_staff";
 
   if (orders.error && !orders.data) return <LoadError error={orders.error} retry={orders.reload} />;
   if (!orders.data) return <Skeleton className="h-60" />;
-  const current = orders.data.filter(isOpen);
-  const done = orders.data.filter((o) => !isOpen(o));
+  const here = orders.data.filter(filter.shows);
+  const current = here.filter(isOpen);
+  const done = here.filter((o) => !isOpen(o));
   const dispatch = ctx.user.job === "despacho";
   const card = (o: Order) => (
     <OrderCard
@@ -116,6 +120,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
           </button>
         </Notice>
       )}
+      <PlaceFilter filter={filter} />
       <Tabs
         label="Pedidos"
         value={tab}
@@ -157,6 +162,8 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
         {open === "new" && (
           <NewOrder
             client={client}
+            places={filter.places}
+            place={filter.current}
             onDone={async (n) => {
               setOpen(undefined);
               toast(`Pedido ${n} en la cocina`);
@@ -234,6 +241,12 @@ function OrderCard({
             {o.mode === "dine_in" ? (o.table_label ?? "Se sirve aquí") : "Pasa a retirar"},{" "}
             {dateTime(o.created_at)}
           </p>
+          {o.location_name && <p className="font-semibold">{o.location_name}</p>}
+          {o.scheduled_for && (
+            <p className="font-semibold text-primary">
+              Para su reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}
+            </p>
+          )}
         </div>
         {o.customer_phone && (
           <a

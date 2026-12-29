@@ -669,6 +669,117 @@ step("premios: sumar, canjear y no repetir", async () => {
   assert.equal((await ok("GET", "/api/loyalty/summary", a)).days, 30);
 });
 
+step("locales: cada uno con su carta, sus mesas y sus pedidos", async () => {
+  const c = { token: s.customer, tenant: F };
+  const a = { token: s.fogon, tenant: F };
+  const place = await ok(
+    "POST",
+    `/api/tenants/${F}/locations`,
+    {
+      token: s.fogon,
+      body: {
+        name: `Local ${run}`,
+        address: "Prueba",
+        phone: null,
+        latitude: -4.01,
+        longitude: -79.2,
+        opening_hours: {},
+      },
+    },
+    201,
+  );
+  const location_id = place.location_id;
+  const detail = await ok("GET", `/api/tenants/${F}`, { token: s.fogon });
+  assert.ok(detail.locations.some((l) => l.location_id === location_id));
+
+  // Un plato que en el local nuevo no hay: allá no se pide, en el principal sí.
+  const all = await ok("GET", "/api/catalog/products", a);
+  const dish = all.find((p) => p.price && p.is_available && !p.options.length);
+  const { product_id, attributes: _, currency: _c, ...input } = dish;
+  const put = (body) => ok("PUT", `/api/catalog/products/${product_id}`, { ...a, body });
+  await put({ ...input, absent_at: [location_id] });
+  const { absent_at: __, ...old } = input;
+  assert.deepEqual((await put(old)).absent_at, [location_id], "un programa viejo no lo borra");
+  const order = (extra) => ({
+    ...c,
+    body: { notes: "", mode: "pickup", items: [{ product_id, quantity: 1 }], ...extra },
+  });
+  const no = await call("POST", "/api/orders", order({ location_id }));
+  assert.equal(no.status, 409);
+  assert.ok(no.data.message.includes(dish.name), "dice qué falta");
+  await denied(409, "POST", "/api/orders", order({ location_id: crypto.randomUUID() }));
+  const here = await ok("POST", "/api/orders", order({}), 201);
+  assert.deepEqual([here.location_id, here.location_name], [null, "Local principal"]);
+  await ok("POST", `/api/orders/mine/${here.order_id}/cancel`, c);
+  await put({ ...input, absent_at: [] });
+
+  // La misma mesa puede existir en los dos locales, y no se mezclan.
+  const label = (await ok("GET", "/api/reservations/areas", a)).flatMap((x) => x.tables)[0].label;
+  const area = await ok(
+    "POST",
+    "/api/reservations/areas",
+    { ...a, body: { name: `Zona ${run}`, panorama_url: null, location_id } },
+    201,
+  );
+  const seat = { area_id: area.area_id, label, seats: 4, yaw: null, pitch: null, is_active: true };
+  const table = await ok("POST", "/api/reservations/tables", { ...a, body: seat }, 201);
+  await denied(409, "POST", "/api/reservations/tables", { ...a, body: seat });
+
+  let slot;
+  for (let d = 10; d < 18 && !slot; d++) {
+    const date = new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+    const day = await ok(
+      "GET",
+      `/api/reservations/availability?date=${date}&location=${location_id}`,
+      c,
+    );
+    slot = day.slots.find((x) => x.available >= 2);
+  }
+  const book = { reserved_for: slot.starts_at, party_size: 2, notes: "", table_id: table.table_id };
+  await denied(404, "POST", "/api/reservations", { ...c, body: book });
+  const r = await ok("POST", "/api/reservations", { ...c, body: { ...book, location_id } }, 201);
+  assert.equal(r.location_name, `Local ${run}`);
+
+  // El pedido para una reserva toma su local, su mesa y su hora. Solo la propia.
+  const other = await customer(F, `ajena-${run}@prueba.test`);
+  const joined = order({ reservation_id: r.reservation_id });
+  await denied(409, "POST", "/api/orders", { ...joined, token: other });
+  const o = await ok("POST", "/api/orders", joined, 201);
+  assert.deepEqual(
+    [o.mode, o.location_id, o.table_label, Date.parse(o.scheduled_for)],
+    ["dine_in", location_id, label, Date.parse(r.reserved_for)],
+  );
+  const confirmed = await ok("PUT", `/api/orders/${o.order_id}/status`, {
+    ...a,
+    body: { status: "confirmed" },
+  });
+  assert.equal(Date.parse(confirmed.ready_by), Date.parse(r.reserved_for), "listo a esa hora");
+  const inUse = (q) => ok("GET", `/api/orders/tables${q}`, c).then((x) => x.tables);
+  assert.ok(!(await inUse(`?location=${location_id}`)).includes(label), "todavía no llega");
+
+  // Con su QR, el negocio ve la reserva y el pedido de esa persona, y de nadie más.
+  const pass = await ok("POST", "/api/me/loyalty/code", { token: s.customer }, 201);
+  const who = (await ok("GET", `/api/loyalty/codes/${pass.code}`, a)).customer_id;
+  const booked = await ok("GET", `/api/reservations?customer=${who}`, a);
+  assert.ok(booked.some((x) => x.reservation_id === r.reservation_id));
+  assert.ok(booked.every((x) => x.customer_name === r.customer_name));
+  const orders = await ok("GET", `/api/orders?customer=${who}`, a);
+  assert.ok(orders.some((x) => x.order_id === o.order_id));
+  await denied(403, "GET", `/api/reservations?customer=${who}`, c);
+
+  await ok("PUT", `/api/orders/${o.order_id}/status`, { ...a, body: { status: "cancelled" } });
+  await ok("PUT", `/api/reservations/${r.reservation_id}/status`, {
+    ...a,
+    body: { status: "cancelled" },
+  });
+  // Al cerrar un local se van sus mesas; el historial conserva su nombre.
+  await ok("DELETE", `/api/tenants/${F}/locations/${location_id}`, { token: s.fogon }, 204);
+  const areas = await ok("GET", "/api/reservations/areas", a);
+  assert.ok(!areas.some((x) => x.area_id === area.area_id));
+  const mine = await ok("GET", "/api/orders/mine", c);
+  assert.equal(mine.find((x) => x.order_id === o.order_id).location_name, `Local ${run}`);
+});
+
 step("un solo código para toda la ruta", async () => {
   const me = { token: s.customer };
   const a = { token: s.fogon, tenant: F };
