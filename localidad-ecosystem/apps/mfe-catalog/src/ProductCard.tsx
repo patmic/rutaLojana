@@ -54,7 +54,7 @@ export function PhotoCard({ product: p, session, ratings, onChoose, on3d }: Prop
             </div>
           </div>
           <div className="flex flex-1 flex-col gap-1 p-4">
-            <h4 className="text-xl font-bold leading-snug">{p.name}</h4>
+            <h4 className="font-heading text-xl font-bold leading-snug">{p.name}</h4>
             <DishStars id={p.product_id} ratings={ratings} />
             {p.description && <p className="text-muted">{p.description}</p>}
             <Tags tags={p.tags} />
@@ -68,7 +68,7 @@ export function PhotoCard({ product: p, session, ratings, onChoose, on3d }: Prop
           inert={!flipped}
           className="flip-face flip-back flex flex-col rounded-card bg-primary p-5 text-on-primary"
         >
-          <h4 className="text-xl font-bold leading-snug">{p.name} lleva</h4>
+          <h4 className="font-heading text-xl font-bold leading-snug">{p.name} lleva</h4>
           <ul className="my-4 grid flex-1 auto-rows-min content-start gap-x-4 gap-y-2 text-lg leading-snug [grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))]">
             {p.ingredients.map((name) => (
               <li key={name}>{name}</li>
@@ -93,7 +93,7 @@ export function Row({ product: p, session, ratings, onChoose, on3d }: Props) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-5 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-6">
       <div>
-        <h4 className="text-xl font-bold leading-snug">{p.name}</h4>
+        <h4 className="font-heading text-xl font-bold leading-snug">{p.name}</h4>
         <DishStars id={p.product_id} ratings={ratings} />
         {p.description && <p className="max-w-prose text-muted">{p.description}</p>}
         {p.ingredients.length > 0 && (
@@ -115,9 +115,10 @@ export function Row({ product: p, session, ratings, onChoose, on3d }: Props) {
 }
 
 function DishStars({ id, ratings }: { id: string; ratings?: Rating[] }) {
-  if (!ratings) return null;
-  const r = ratings.find((x) => x.product_id === id);
-  return <Stars average={r?.average} count={r?.count} />;
+  // Sin votos no hay nada que contar: el renglón queda limpio.
+  const r = ratings?.find((x) => x.product_id === id);
+  if (!r) return null;
+  return <Stars average={r.average} count={r.count} />;
 }
 
 function Tags({ tags }: { tags: string[] }) {

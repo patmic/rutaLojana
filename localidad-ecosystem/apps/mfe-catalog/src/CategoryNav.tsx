@@ -38,12 +38,9 @@ export function CategoryNav({ categories }: { categories: MenuCategory[] }) {
   return (
     <nav
       aria-label="Categorías de la carta"
-      className="sticky top-(--shell-header,0rem) z-20 -mx-4 bg-background"
+      className="sticky top-(--shell-header,0rem) z-20 -mx-4 border-b border-line bg-background"
     >
-      <div
-        ref={row}
-        className="relative flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]"
-      >
+      <div ref={row} className="relative flex gap-5 overflow-x-auto px-4 [scrollbar-width:none]">
         {categories.map((c) => {
           const id = categoryId(c);
           return (
@@ -53,10 +50,8 @@ export function CategoryNav({ categories }: { categories: MenuCategory[] }) {
               aria-current={id === active || undefined}
               onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start" })}
               className={cx(
-                "min-h-11 shrink-0 rounded-full px-4.5 font-semibold transition-[transform,background-color,color] duration-150 ease-ui active:scale-[0.97]",
-                id === active
-                  ? "bg-primary text-on-primary"
-                  : "border border-line bg-surface text-ink",
+                "relative min-h-12 shrink-0 text-[1.02rem] font-semibold transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:origin-left after:bg-primary after:transition-transform after:duration-400 after:ease-ui motion-reduce:after:transition-none",
+                id === active ? "text-ink" : "text-muted after:scale-x-0",
               )}
             >
               {c.name}
