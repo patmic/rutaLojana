@@ -14,6 +14,7 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import {
+  isFulfilled,
   isUpcoming,
   longDate,
   orderProgress,
@@ -92,11 +93,13 @@ export function Activity({
   const client = useMemo(() => account.networkClient(), [account]);
   const data = useAsync(async () => {
     if (!customer) return null;
-    const [orders, reservations] = await Promise.all([
+    const [orders, reservations, ratings] = await Promise.all([
       client.get("/api/me/orders"),
       client.get("/api/me/reservations"),
+      // Sin este dato la lista sale igual, sin invitar a calificar.
+      client.get("/api/me/ratings").catch(() => undefined),
     ]);
-    return { orders, reservations };
+    return { orders, reservations, ratings };
   }, [client, customer?.access_token]);
   const active = kind === "pedidos" && data.data?.orders.some((o) => orderProgress(o).active);
 
@@ -139,7 +142,7 @@ export function Activity({
       </Page>
     );
 
-  const { orders, reservations } = data.data;
+  const { orders, reservations, ratings } = data.data;
   const order = (o: NetworkOrder) => {
     const p = orderProgress(o);
     return (
@@ -179,6 +182,9 @@ export function Activity({
           {r.table_label && `, ${r.table_label}`}
           {r.location_name && `, ${r.location_name}`}
         </span>
+        {isFulfilled(r) && ratings && !ratings.some((x) => x.tenant_id === r.tenant_id) && (
+          <span className="block font-semibold text-primary">Califica tu visita</span>
+        )}
       </Row>
     );
   };
@@ -194,11 +200,11 @@ export function Activity({
         ]
       : [
           reservations
-            .filter((r) => isUpcoming(r) || r.status === "seated")
+            .filter((r) => isUpcoming(r) || (r.status === "seated" && !isFulfilled(r)))
             .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for))
             .map(reservation),
           reservations
-            .filter((r) => !isUpcoming(r) && r.status !== "seated")
+            .filter((r) => !isUpcoming(r) && (r.status !== "seated" || isFulfilled(r)))
             .sort((a, b) => b.reserved_for.localeCompare(a.reserved_for))
             .map(reservation),
         ];

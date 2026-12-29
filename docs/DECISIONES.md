@@ -5,6 +5,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-29 | El negocio se califica también tras una reserva cumplida, así sirve para los que no reciben pedidos. Los platos, solo quien los pagó | patmic |
 | 2026-12-28 | "Atrás" retrocede un paso dentro del negocio, al mismo punto donde estaba la persona. Desde la primera sección, vuelve al mapa | Micha |
 | 2026-12-28 | El botón de la ruta abre y cierra la lista de rutas. Al cerrarla, todo vuelve a como estaba, también el negocio que se veía | Micha |
 | 2026-12-28 | El cliente tiene un solo QR para toda la ruta, que suma estrellas en el negocio que lo lea. Se abre desde la esquina de arriba en cualquier pantalla. Canjear un premio sigue pidiendo el código de ese negocio (migración 022) | Micha |

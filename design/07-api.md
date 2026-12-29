@@ -20,7 +20,7 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 | `/api/orders/*` | Pedidos, cocina, bitácora, ventas, QR de cobro y calificaciones |
 | `/api/loyalty/*` | Estrellas, niveles, premios y códigos |
 | `/api/media/*` | Fotos, modelos 3D y fotos de 360 |
-| `/api/me/*` | Pedidos, reservas y premios del cliente en toda la ruta |
+| `/api/me/*` | Pedidos, reservas, calificaciones y premios del cliente en toda la ruta |
 | `/api/billing`, `/api/featured` | Suscripciones y puestos promocionados, solo superAdmin |
 | `/api/insights` | Visitas y horas fuertes de un negocio |
 | `/api/telemetry`, `/api/demand` | Eventos y búsquedas que envían los navegadores |

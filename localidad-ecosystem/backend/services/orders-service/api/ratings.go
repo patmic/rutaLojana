@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -54,10 +55,46 @@ func (a *API) myRatings(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
+type networkRating struct {
+	TenantID string `json:"tenant_id" db:"tenant_id"`
+	Stars    int    `json:"stars" db:"stars"`
+}
+
+// networkRatings son los negocios que ya calificó el cliente, en toda la ruta.
+func (a *API) networkRatings(w http.ResponseWriter, r *http.Request) error {
+	scope := db.Scope{CustomerID: auth.From(r.Context()).Subject}
+	return respond(a, w, r, scope, func(ctx context.Context, tx pgx.Tx) ([]networkRating, error) {
+		return db.List[networkRating](ctx, tx, `SELECT tenant_id::text, stars::int AS stars FROM orders.ratings WHERE product_id IS NULL`)
+	})
+}
+
 func listOwn(ctx context.Context, tx pgx.Tx, customer string) ([]ownRating, error) {
 	return db.List[ownRating](ctx, tx, `SELECT product_id::text, stars::int AS stars FROM orders.ratings WHERE customer_id = $1`, customer)
 }
 
+// fulfilled dice si la persona ya fue: la reserva está terminada, o llegó y su turno
+// pasó aunque el negocio no haya marcado que se fue.
+func (m reservation) fulfilled(now time.Time) bool {
+	return m.Status == "completed" || (m.Status == "seated" && !m.EndsAt.IsZero() && m.EndsAt.Before(now))
+}
+
+// visited pregunta a reservas si el cliente cumplió alguna en este negocio.
+func (a *API) visited(r *http.Request) (bool, error) {
+	var mine []reservation
+	if err := a.ask(r, a.reservationsURL+"/api/reservations/mine", &mine); err != nil {
+		return false, err
+	}
+	now := time.Now()
+	for _, m := range mine {
+		if m.fulfilled(now) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// rate guarda el voto. Al negocio lo califica quien pagó un pedido o cumplió una
+// reserva; un plato, solo quien lo pidió y lo pagó.
 func (a *API) rate(w http.ResponseWriter, r *http.Request) error {
 	var in ownRating
 	if err := httpx.Decode(r, &in); err != nil {
@@ -67,18 +104,26 @@ func (a *API) rate(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Invalid("Elige de 1 a 5 estrellas.")
 	}
 	customer := auth.From(r.Context()).Subject
+	visited, noAnswer := false, error(nil)
+	if in.ProductID == nil {
+		visited, noAnswer = a.visited(r)
+	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]ownRating, error) {
 		tag, err := tx.Exec(ctx, `INSERT INTO orders.ratings (tenant_id, customer_id, product_id, stars)
 			SELECT $1, $2::uuid, $3::uuid, $4
-			WHERE EXISTS (SELECT 1 FROM orders.orders o WHERE o.customer_id = $2::uuid AND o.status = 'paid' AND ($3::uuid IS NULL
+			WHERE $5 OR EXISTS (SELECT 1 FROM orders.orders o WHERE o.customer_id = $2::uuid AND o.status = 'paid' AND ($3::uuid IS NULL
 				OR EXISTS (SELECT 1 FROM orders.order_items i WHERE i.order_id = o.order_id AND i.product_id = $3::uuid)))
 			ON CONFLICT ON CONSTRAINT ratings_one_vote DO UPDATE SET stars = excluded.stars`,
-			auth.Tenant(r), customer, in.ProductID, in.Stars)
+			auth.Tenant(r), customer, in.ProductID, in.Stars, visited)
 		if err != nil {
 			return nil, err
 		}
 		if tag.RowsAffected() == 0 {
-			return nil, httpx.NewError(http.StatusConflict, "not_ordered", "Podrás calificar cuando hayas pagado un pedido.")
+			// Sin respuesta de reservas no se puede decir que no fue. Quien pagó un pedido no la necesita.
+			if noAnswer != nil {
+				return nil, noAnswer
+			}
+			return nil, httpx.NewError(http.StatusConflict, "not_ordered", "Podrás calificar cuando hayas pagado un pedido o cumplido una reserva.")
 		}
 		return listOwn(ctx, tx, customer)
 	})

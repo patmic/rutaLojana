@@ -1413,7 +1413,7 @@ export interface paths {
     };
     /** Lo que calificó el cliente en este negocio */
     get: operations["listMyRatings"];
-    /** Califica el negocio o un plato; pide haber pagado un pedido. Responde not_ordered si falta */
+    /** Califica el negocio, tras pagar un pedido o cumplir una reserva, o un plato que se pidió y pagó. Responde not_ordered si falta */
     put: operations["rate"];
     post?: never;
     delete?: never;
@@ -1500,6 +1500,23 @@ export interface paths {
     };
     /** Pedidos del cliente en toda la ruta */
     get: operations["myNetworkOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/ratings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Negocios que ya calificó el cliente, en toda la ruta */
+    get: operations["myNetworkRatings"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2421,6 +2438,10 @@ export interface components {
        * @description Hora de la reserva a la que se unió
        */
       scheduled_for: string | null;
+    };
+    NetworkRating: {
+      tenant_id: string;
+      stars: number;
     };
     SiteRating: {
       tenant_id: string;
@@ -5731,6 +5752,27 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["NetworkOrder"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  myNetworkRatings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkRating"][];
         };
       };
       default: components["responses"]["Error"];

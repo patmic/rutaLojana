@@ -100,10 +100,15 @@ func (g *Gateway) Routes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
 			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
+			r.Handle("/api/me/ratings", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
 			r.Handle("/api/me/loyalty", proxy(g.cfg.LoyaltyURL))
 			r.Handle("/api/me/loyalty/code", proxy(g.cfg.LoyaltyURL))
 		})
+
+		// Se califica tras un pedido o una reserva: basta con uno de los dos módulos.
+		r.With(auth.RequireTenant).Handle("/api/orders/mine/ratings",
+			g.module("orders", "reservations")(g.customerGate(proxy(g.cfg.OrdersURL))))
 
 		for _, m := range []struct{ path, key, url string }{
 			{"/api/catalog", "catalog", g.cfg.CatalogURL},
@@ -255,7 +260,7 @@ func (g *Gateway) activeAccount(next http.Handler) http.Handler {
 
 // module exige que el negocio tenga el módulo activado. El superAdmin puede
 // prepararlo antes de activarlo.
-func (g *Gateway) module(key string) func(http.Handler) http.Handler {
+func (g *Gateway) module(anyOf ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if auth.From(r.Context()).Role != auth.Superadmin {
@@ -264,7 +269,7 @@ func (g *Gateway) module(key string) func(http.Handler) http.Handler {
 					httpx.WriteError(w, r, err)
 					return
 				}
-				if !slices.Contains(info.Modules, key) {
+				if !slices.ContainsFunc(anyOf, func(key string) bool { return slices.Contains(info.Modules, key) }) {
 					httpx.WriteError(w, r, httpx.NewError(http.StatusForbidden, "module_disabled", "Este negocio no tiene activado el módulo."))
 					return
 				}

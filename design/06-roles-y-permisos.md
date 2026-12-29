@@ -6,7 +6,7 @@
 | Ver el promedio de las calificaciones; quién votó no lo ve nadie | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Ver el código de un cupón | | Sí | Sí | Sí | Sí | Sí | Sí |
 | Pedir, reservar y juntar estrellas | | Sí | | | | | |
-| Calificar el negocio y los platos de un pedido pagado | | Sí | | | | | |
+| Calificar el negocio, tras un pedido pagado o una reserva cumplida, y los platos que pagó | | Sí | | | | | |
 | Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí |
 | Confirmar, entregar y cobrar pedidos; tomar uno en el local | | | | Sí | Sí | Sí | Sí |
 | Ver la bitácora de pedidos atendidos | | | | | Sí | Sí | Sí |

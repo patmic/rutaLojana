@@ -47,6 +47,7 @@ func (a *API) Routes(r chi.Router) {
 
 	r.Method("GET", "/api/public/ratings", httpx.Handler(a.publicRatings))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/orders", httpx.Handler(a.network))
+	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/ratings", httpx.Handler(a.networkRatings))
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		people := auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)

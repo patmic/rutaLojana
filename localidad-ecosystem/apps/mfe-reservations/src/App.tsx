@@ -2,6 +2,7 @@ import type { Reservation } from "@localidad/api-sdk";
 import { Badge, Button, LoadError, Notice, useAction, useAsync } from "@localidad/design-system";
 import { MotionProvider } from "@localidad/motion-kit";
 import {
+  isFulfilled,
   isUpcoming,
   longDate,
   people,
@@ -15,6 +16,7 @@ import {
 import { CalendarCheck } from "lucide-react";
 import { useState } from "react";
 import { Booking } from "./Booking";
+import { RateVisit } from "./RateVisit";
 import "./styles.css";
 
 export default function App({ session, onReserved }: MfeProps) {
@@ -31,6 +33,7 @@ export default function App({ session, onReserved }: MfeProps) {
     setVersion((v) => v + 1);
     void mine.reload();
   });
+  const visited = mine.data?.some(isFulfilled) ?? false;
   const upcoming = (mine.data ?? [])
     .filter(isUpcoming)
     .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for));
@@ -42,6 +45,13 @@ export default function App({ session, onReserved }: MfeProps) {
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <div className="grid grid-cols-1 gap-10">
+        {visited && (
+          <RateVisit
+            key={customer?.access_token}
+            business={session.site.display_name}
+            client={client}
+          />
+        )}
         {done ? (
           <Confirmation
             reservation={done}

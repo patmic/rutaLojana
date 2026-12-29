@@ -2,7 +2,7 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-28, Micha.
+**Última actualización:** 2026-12-29, patmic.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
@@ -50,7 +50,7 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
   carta, y el código del cliente sale con un toque. Cada negocio lleva los colores y las letras de su propia web.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
-- **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Las estrellas salen en las tarjetas y en la carta.
+- **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Quien cumplió una reserva califica el negocio.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
 - **Varios locales.** El nombre del local está siempre arriba, junto al del negocio, y se cambia ahí o en un mapa con
   solo sus locales y la persona. Cada plato dice en cuáles no hay: allá no se ofrece ni se puede pedir. Las mesas,
@@ -119,6 +119,7 @@ de aplicaciones.
 | Reservar y entrar con la cuenta dentro del panel, y seguir la ubicación | Sin hacer | |
 | `ver-en-mi-pc.ps1` desde cero: seis ejemplos, los de la bitácora, cuatro rutas y reserva en 360. Otra vez encima: no cambia ningún negocio | Pasa | PC de patmic, 2026-12-28 |
 | Calificaciones: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
+| Calificar tras una reserva: tipos, Go, `tests/smoke.mjs` 25 de 25, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-29 |
 | Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |
 | Código QR de toda la ruta (migración 022): tipos, Go, `tests/smoke.mjs` 24 de 24, aislamiento, y pantallas a 360 px y 1536 px | Pasa | PC de Micha, 2026-12-28 |

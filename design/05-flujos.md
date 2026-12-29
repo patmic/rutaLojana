@@ -79,15 +79,16 @@ estar pagado y entregado, o al cancelarse.
 
 ```mermaid
 flowchart TD
-  A[Pedido pagado] --> B[El cliente toca de 1 a 5 estrellas]
-  B --> C[Voto del negocio]
-  B --> D[Voto de cada plato que pidió]
+  A[Pedido pagado] --> C[Voto del negocio]
+  A --> D[Voto de cada plato que pidió]
+  R[Reserva cumplida] --> C
   C --> E[Promedio en la tarjeta del portal]
   D --> F[Promedio en la carta]
 ```
 
-Solo califica quien pagó un pedido en ese negocio, y solo los platos que pidió. Cada persona tiene un voto y puede
-cambiarlo. Un negocio que no recibe pedidos por la app todavía no se puede calificar: su tarjeta dice "Sin votos".
+El negocio lo califica quien pagó un pedido o cumplió una reserva; un plato, solo quien lo pidió y lo pagó. Cada persona
+tiene un voto y puede cambiarlo. Una reserva está cumplida cuando el negocio marca **Ya se fue**, o cuando marcó **Ya llegó**
+y pasó su hora. Pedidos lo pregunta a reservas, sin guardar una copia.
 
 ## Reserva
 

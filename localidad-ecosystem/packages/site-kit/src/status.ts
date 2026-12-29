@@ -91,5 +91,10 @@ export const reservationStatus: Record<ReservationStatus, [string, Tone]> = {
   no_show: ["No asistió", "neutral"],
 };
 
+/** Ya fue: se puede calificar. Sirve también si el negocio no marcó que se fue. */
+export const isFulfilled = (r: Reservation) =>
+  r.status === "completed" ||
+  (r.status === "seated" && !!r.ends_at && new Date(r.ends_at) < new Date());
+
 export const isUpcoming = (r: Reservation) =>
   (r.status === "pending" || r.status === "confirmed") && new Date(r.reserved_for) > new Date();

@@ -1487,7 +1487,7 @@ paths:
     put:
       tags: [Pedidos]
       operationId: rate
-      summary: "Califica el negocio o un plato; pide haber pagado un pedido. Responde not_ordered si falta"
+      summary: "Califica el negocio, tras pagar un pedido o cumplir una reserva, o un plato que se pidió y pagó. Responde not_ordered si falta"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -1585,6 +1585,17 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkOrder" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/me/ratings:
+    get:
+      tags: [Pedidos]
+      operationId: myNetworkRatings
+      summary: "Negocios que ya calificó el cliente, en toda la ruta"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkRating" } } } }
         default: { $ref: "#/components/responses/Error" }
   /api/loyalty/program:
     get:
@@ -2537,6 +2548,12 @@ components:
         location_name: { type: string, description: "Vacío si el negocio tiene un solo local" }
         reservation_id: { type: [string, "null"] }
         scheduled_for: { type: [string, "null"], format: date-time, description: "Hora de la reserva a la que se unió" }
+    NetworkRating:
+      type: object
+      required: [tenant_id, stars]
+      properties:
+        tenant_id: { type: string }
+        stars: { type: integer }
     SiteRating:
       type: object
       required: [tenant_id, average, count]

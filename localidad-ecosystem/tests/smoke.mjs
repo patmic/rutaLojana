@@ -427,7 +427,22 @@ step("reservas: cupos y simultaneidad", async () => {
     "40 cupos admiten 3 grupos de 12",
   );
   assert.equal(results.filter((r) => r.data.code === "slot_full").length, 2);
-  for (const r of results.filter((x) => x.status === 201)) {
+  const booked = results.filter((x) => x.status === 201);
+
+  // Quien cumplió una reserva califica el negocio, pero no los platos.
+  const g = { token: guest, tenant: F };
+  const vote = (product_id) => ({ ...g, body: { product_id, stars: 5 } });
+  const path = `/api/reservations/${booked.pop().data.reservation_id}/status`;
+  for (const status of ["confirmed", "seated"]) await ok("PUT", path, { ...a, body: { status } });
+  await denied(409, "PUT", "/api/orders/mine/ratings", vote(null));
+  await ok("PUT", path, { ...a, body: { status: "completed" } });
+  await ok("PUT", "/api/orders/mine/ratings", vote(null));
+  const dish = (await ok("GET", "/api/catalog/menu", g)).flatMap((x) => x.products)[0];
+  await denied(409, "PUT", "/api/orders/mine/ratings", vote(dish.product_id));
+  assert.deepEqual(await ok("GET", "/api/me/ratings", { token: guest }), [
+    { tenant_id: F, stars: 5 },
+  ]);
+  for (const r of booked) {
     await ok("PUT", `/api/reservations/${r.data.reservation_id}/status`, {
       ...a,
       body: { status: "cancelled" },
