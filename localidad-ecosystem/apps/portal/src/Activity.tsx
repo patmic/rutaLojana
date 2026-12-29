@@ -4,17 +4,27 @@ import {
   type NetworkReservation,
   type SiteSummary,
 } from "@localidad/api-sdk";
-import { Badge, Button, Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
+import {
+  Badge,
+  Button,
+  buttonClass,
+  Empty,
+  LoadError,
+  Skeleton,
+  useAsync,
+} from "@localidad/design-system";
 import {
   isUpcoming,
   longDate,
   orderProgress,
   people,
+  placesOf,
   reservationStatus,
   time,
   type Account,
+  type Draft,
 } from "@localidad/site-kit";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, QrCode } from "lucide-react";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Page } from "./Page";
 import { Cover } from "./SiteCard";
@@ -22,7 +32,62 @@ import { openHref, prepareOpening } from "./open";
 
 const REFRESH_MS = 20_000;
 
-export function Activity({ account, sites }: { account: Account; sites: SiteSummary[] }) {
+const texts = {
+  pedidos: {
+    title: "Tus pedidos",
+    empty: "Aquí verás cómo van tus pedidos",
+    reason: "Entra para ver tus pedidos.",
+    none: "No tienes pedidos en camino",
+  },
+  reservas: {
+    title: "Tus reservas",
+    empty: "Aquí verás tus reservas",
+    reason: "Entra para ver tus reservas.",
+    none: "No tienes reservas próximas",
+  },
+};
+
+/** Los pedidos o las reservas de la persona, en todos los negocios. */
+export function Activity({
+  kind,
+  account,
+  sites,
+  drafts,
+}: {
+  kind: "pedidos" | "reservas";
+  account: Account;
+  sites: SiteSummary[];
+  drafts: Draft[];
+}) {
+  const text = texts[kind];
+  const site = (id: string) => sites.find((s) => s.tenant_id === id);
+  // Está en este equipo: se ve aunque todavía no haya entrado a su cuenta.
+  const pending = kind === "pedidos" && drafts.some((d) => site(d.tenant_id)) && (
+    <section aria-labelledby="sin-enviar">
+      <h2 id="sin-enviar" className="mb-3 text-xl font-bold">
+        Sin enviar
+      </h2>
+      <ul className="grid gap-3">
+        {drafts.map((d) => {
+          const s = site(d.tenant_id);
+          if (!s) return null;
+          const place = s.locations.length > 0 && placesOf(s).find((p) => p.id === d.place)?.name;
+          return (
+            <Row
+              key={d.tenant_id}
+              site={s}
+              view="pedido"
+              badge={<Badge tone="warn">Borrador</Badge>}
+            >
+              {d.items === 1 ? "1 producto" : `${d.items} productos`}, {money(d.total, d.currency)}
+              {place && <span className="block">{place}</span>}
+              <span className="block font-semibold text-primary">Continuar con el pedido</span>
+            </Row>
+          );
+        })}
+      </ul>
+    </section>
+  );
   const customer = account.customer;
   const client = useMemo(() => account.networkClient(), [account]);
   const data = useAsync(async () => {
@@ -33,7 +98,7 @@ export function Activity({ account, sites }: { account: Account; sites: SiteSumm
     ]);
     return { orders, reservations };
   }, [client, customer?.access_token]);
-  const active = data.data?.orders.some((o) => orderProgress(o).active);
+  const active = kind === "pedidos" && data.data?.orders.some((o) => orderProgress(o).active);
 
   // Los pedidos son de varios negocios: se consulta mientras algo esté en camino.
   useEffect(() => {
@@ -50,42 +115,31 @@ export function Activity({ account, sites }: { account: Account; sites: SiteSumm
 
   if (!customer)
     return (
-      <Page title="Tus pedidos y reservas">
-        <Empty title="Aquí verás cómo van tus pedidos y reservas">
+      <Page title={text.title}>
+        {pending}
+        <Empty title={text.empty}>
           <p className="mb-5">De todos los negocios, en un solo lugar.</p>
-          <Button
-            onClick={() => void account.requireCustomer("Entra para ver tus pedidos y reservas.")}
-          >
-            Entrar con mi correo
-          </Button>
+          <Button onClick={() => void account.requireCustomer(text.reason)}>Entrar</Button>
         </Empty>
       </Page>
     );
   if (data.error && !data.data)
     return (
-      <Page title="Tus pedidos y reservas">
+      <Page title={text.title}>
+        {pending}
         <LoadError error={data.error} retry={data.reload} />
       </Page>
     );
   if (!data.data)
     return (
-      <Page title="Tus pedidos y reservas">
+      <Page title={text.title}>
+        {pending}
         <Skeleton className="h-28" />
         <Skeleton className="h-28" />
       </Page>
     );
 
   const { orders, reservations } = data.data;
-  const now = {
-    orders: orders.filter((o) => orderProgress(o).active),
-    reservations: reservations.filter(isUpcoming),
-  };
-  const before = [
-    ...orders.filter((o) => !orderProgress(o).active).map((o) => ({ at: o.created_at, o })),
-    ...reservations.filter((r) => !isUpcoming(r)).map((r) => ({ at: r.reserved_for, r })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
-  const site = (id: string) => sites.find((s) => s.tenant_id === id);
-
   const order = (o: NetworkOrder) => {
     const p = orderProgress(o);
     return (
@@ -96,6 +150,12 @@ export function Activity({ account, sites }: { account: Account; sites: SiteSumm
         badge={<Badge tone={p.tone}>{p.title}</Badge>}
       >
         Pedido {o.order_number}, {money(o.total, o.currency)}
+        {o.location_name && <span className="block">{o.location_name}</span>}
+        {p.active && o.scheduled_for && (
+          <span className="block">
+            Para tu reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}
+          </span>
+        )}
         {p.active && p.help && <span className="block">{p.help}</span>}
         {!p.active && o.status === "paid" && !o.rated && (
           <span className="block font-semibold text-primary">Califica tu pedido</span>
@@ -117,33 +177,59 @@ export function Activity({ account, sites }: { account: Account; sites: SiteSumm
         <span className="block">
           {people(r.party_size)}
           {r.table_label && `, ${r.table_label}`}
+          {r.location_name && `, ${r.location_name}`}
         </span>
       </Row>
     );
   };
 
+  const [now, before] =
+    kind === "pedidos"
+      ? [
+          orders.filter((o) => orderProgress(o).active).map(order),
+          orders
+            .filter((o) => !orderProgress(o).active)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .map(order),
+        ]
+      : [
+          reservations
+            .filter((r) => isUpcoming(r) || r.status === "seated")
+            .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for))
+            .map(reservation),
+          reservations
+            .filter((r) => !isUpcoming(r) && r.status !== "seated")
+            .sort((a, b) => b.reserved_for.localeCompare(a.reserved_for))
+            .map(reservation),
+        ];
+
   return (
-    <Page title="Tus pedidos y reservas">
-      {now.orders.length + now.reservations.length === 0 ? (
-        <Empty title="No tienes nada en camino">
-          <a href="#/mapa" className="font-semibold text-ink underline">
-            Ver los negocios
-          </a>
-        </Empty>
+    <Page title={text.title}>
+      {pending}
+      {now.length > 0 ? (
+        <>
+          <ul className="grid gap-3">{now}</ul>
+          {kind === "reservas" && (
+            <a href="#/qr" className={buttonClass("secondary")}>
+              <QrCode aria-hidden="true" className="size-5" /> Al llegar, muestra tu QR
+            </a>
+          )}
+        </>
       ) : (
-        <ul className="grid gap-3">
-          {now.orders.map(order)}
-          {now.reservations.map(reservation)}
-        </ul>
+        !pending && (
+          <Empty title={text.none}>
+            <a href="#/mapa" className="font-semibold text-ink underline">
+              Ver los negocios
+            </a>
+          </Empty>
+        )
       )}
       {before.length > 0 && (
         <section aria-labelledby="antes">
           <h2 id="antes" className="mb-3 mt-6 text-xl font-bold">
             Antes
           </h2>
-          <ul className="grid gap-3">
-            {before.slice(0, 30).map((x) => ("o" in x ? order(x.o) : reservation(x.r)))}
-          </ul>
+          <ul className="grid gap-3">{before.slice(0, 30)}</ul>
         </section>
       )}
     </Page>
