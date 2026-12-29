@@ -286,7 +286,7 @@ export function Atlas({
       view={page === "n" && resumed !== openHref({ tenant_id: param }, view) ? view : undefined}
       next={upcoming}
       patience={1600}
-      room={desktop ? 104 : 0}
+      room={desktop ? 128 : 0}
       sites={sites.data}
     />
   );

@@ -97,7 +97,7 @@ export function SidePanel({
           className={cx(
             "flex items-center",
             bare
-              ? "site-controls absolute right-2 top-1.5 z-10 gap-0.5 rounded-full bg-[#17203a] text-white shadow-float"
+              ? "site-controls absolute right-6 top-1.5 z-10 gap-0.5 rounded-full bg-[#17203a] text-white shadow-float"
               : "gap-1 px-4 pt-3",
           )}
         >
