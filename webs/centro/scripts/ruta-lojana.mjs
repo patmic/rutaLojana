@@ -48,34 +48,29 @@ function horario(abre) {
   return semana;
 }
 
-/* ---------- Colour: the one of the board, darkened only until it reads on white ---------- */
-const rgb = (h) => {
-  const x = h.length === 4 ? h.replace(/[0-9a-f]/gi, '$&$&') : h;
-  return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
-};
-const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-const luz = (c) => {
-  const [r, g, b] = c.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const enBlanco = (c) => 1.05 / (luz(c) + 0.05);
-function legible(h, minimo) {
-  let c = rgb(h);
-  while (enBlanco(c) < minimo) c = c.map((v) => v * 0.94);
-  return hex(c);
+/* ---------- Look: colours and typefaces taken from the page of each business ---------- */
+const IDENTIDAD = leer(join(raiz, 'src/data/identidades.json'));
+function tema(slug, comida) {
+  const i = IDENTIDAD[slug];
+  if (!i) throw new Error(`Missing identity: ${slug}`);
+  return {
+    ...(!comida && { scene: '' }),
+    radius: i.radius,
+    colors: { primary: i.primary, onPrimary: i.on, accent: i.accent, background: i.bg, surface: i.surface, text: i.ink, muted: i.muted, border: i.border },
+    fonts: { heading: i.heading, body: i.body },
+  };
 }
-const mezcla = (h, k) => hex(rgb(h).map((v) => 255 - (255 - v) * k));
 
 /* ---------- Kinds: food takes orders and tables; the rest show a catalogue ---------- */
 const TIPO = {
-  tipico: { template: 'template-gastronomia', icon: 'tamal', heading: 'Fraunces' },
-  parrilla: { template: 'template-parrilla', icon: 'parrilla', heading: 'Oswald' },
-  cafe: { template: 'template-cafeteria', icon: 'cafe', heading: 'DM Serif Display' },
-  bar: { template: 'template-mirador', icon: 'copa', heading: 'Syne' },
-  dulce: { template: 'template-dulceria', icon: 'postre', heading: 'Gloock' },
-  mesa: { template: 'template-mesa', icon: 'copa', heading: 'Playfair Display' },
-  tienda: { template: 'template-mesa', icon: 'estrella', heading: 'Bricolage Grotesque', comida: false },
-  servicio: { template: 'template-mesa', icon: 'estrella', heading: 'Montserrat', comida: false },
+  tipico: { template: 'template-gastronomia', icon: 'tamal' },
+  parrilla: { template: 'template-parrilla', icon: 'parrilla' },
+  cafe: { template: 'template-cafeteria', icon: 'cafe' },
+  bar: { template: 'template-mirador', icon: 'copa' },
+  dulce: { template: 'template-dulceria', icon: 'postre' },
+  mesa: { template: 'template-mesa', icon: 'copa' },
+  tienda: { template: 'template-mesa', icon: 'estrella', comida: false },
+  servicio: { template: 'template-mesa', icon: 'estrella', comida: false },
 };
 const tipoDe = {
   'cecinas-la-y': 'parrilla', arsenia: 'mesa', 'pirata-cordovez': 'tipico', 'tamal-lojano': 'cafe', 'repe-y-bolon': 'cafe',
@@ -167,8 +162,6 @@ function negocio(slug) {
         products: items.map(([nombre, description = '', f]) => ({ name: nombre, description, price: null, photo: f && foto(slug, f) })),
       }));
   const estrella = catalog.flatMap((c) => c.products).find((p) => p.photo) ?? catalog[0].products[0];
-  const primary = legible(n.color, 5);
-  const tinta = n.tinta ?? '#ffffff';
   const espacio = comida && (slug === 'carbonero-balcon' || slug === 'carbonero-mirador' ? terraza : mesas);
   return {
     tenant_id: slug,
@@ -186,22 +179,7 @@ function negocio(slug) {
       // Without the real domain there is no page to link to.
       website_url: dominio ? mostrador(slug) : null,
     },
-    theme: {
-      ...(!comida && { scene: '' }),
-      radius: '1.25rem',
-      colors: {
-        primary,
-        onPrimary: '#ffffff',
-        // The second colour of the business when it reads on white; a warm bronze if it is too pale.
-        accent: luz(rgb(tinta)) > 0.75 ? '#a86a1c' : legible(tinta, 3.4),
-        background: mezcla(primary, 0.035),
-        surface: '#ffffff',
-        text: '#1b1f1e',
-        muted: '#5d6664',
-        border: mezcla(primary, 0.16),
-      },
-      fonts: { heading: tipo.heading, body: 'Figtree' },
-    },
+    theme: tema(slug, comida),
     hours: semana,
     locations: n.sedes.slice(1).map((s, i) => ({
       name: s.nombre ?? `Local ${i + 2}`,

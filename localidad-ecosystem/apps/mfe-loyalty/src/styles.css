@@ -11,6 +11,18 @@
 
 /* El sello se llena desde la base, como un vaso. */
 @layer components {
+  /* Un boleto: las dos muescas marcan por dónde se corta el talón. */
+  .ticket {
+    border-radius: min(var(--rl-radius), 1.25rem);
+  }
+  .ticket:has(.ticket-stub) {
+    --notch: 0.7rem;
+    --cut: calc(100% - 3.25rem);
+    mask:
+      radial-gradient(circle var(--notch) at 0 var(--cut), #0000 98%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--cut), #0000 98%, #000) 100% 0 / 51% 100%
+        no-repeat;
+  }
   .stamp-fill {
     clip-path: inset(100% 0 0 0);
     transform: scale(0.86);

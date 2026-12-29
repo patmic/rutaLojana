@@ -33,6 +33,9 @@ Reescribe Tamal Lojano y El Fogón con los datos de los archivos, y crea los otr
 los que ya están completos. Muestra una sola
 vez la clave del administrador de cada negocio nuevo. Para elegirla tú, define antes `CLAVE_NEGOCIO`.
 
+Con `--solo-tema` cambia únicamente los colores y las letras de los negocios que ya existen. Textos, fotos, carta y
+rutas quedan como están.
+
 El acceso rápido del panel solo incluye a Tamal Lojano y El Fogón. A los otros se entra con su correo y
 clave, o como superAdmin.
 

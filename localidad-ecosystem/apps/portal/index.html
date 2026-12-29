@@ -8,7 +8,7 @@
       name="description"
       content="Los negocios de Loja en un solo mapa. Mira la carta, pide, reserva tu mesa y junta premios con una sola cuenta."
     />
-    <meta name="theme-color" content="#0b5d4e" />
+    <meta name="theme-color" content="#17263f" />
     <meta property="og:title" content="Ruta Lojana" />
     <meta
       property="og:description"
@@ -24,11 +24,112 @@
     <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Bricolage+Grotesque:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,800&display=swap"
     />
     <script src="/config.js"></script>
+    <style>
+      /* La entrada: el camino se dibuja, aparece el nombre y se levanta el telón. */
+      #entrada {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.1rem;
+        background: #17263f;
+        color: #fff;
+        font-family: "Bricolage Grotesque", system-ui, sans-serif;
+        font-size: clamp(4rem, 21vw, 7.5rem);
+        font-weight: 800;
+        line-height: 0.84;
+        font-stretch: 78%;
+        letter-spacing: -0.02em;
+        text-align: center;
+        transition: clip-path 760ms cubic-bezier(0.77, 0, 0.175, 1);
+        clip-path: inset(0);
+      }
+      #entrada.fuera {
+        clip-path: inset(0 0 100% 0);
+        pointer-events: none;
+      }
+      #entrada img {
+        width: clamp(6rem, 30vw, 9rem);
+        height: auto;
+        animation: entrada-logo 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      #entrada b {
+        display: block;
+        overflow: clip;
+        padding-bottom: 0.08em;
+        font-weight: inherit;
+      }
+      #entrada b > span {
+        display: block;
+        animation: entrada-sube 900ms cubic-bezier(0.16, 1, 0.3, 1) both 180ms;
+      }
+      #entrada b + b > span {
+        animation-delay: 270ms;
+      }
+      #entrada svg {
+        width: min(70vw, 22rem);
+        height: auto;
+        overflow: visible;
+      }
+      #entrada path {
+        fill: none;
+        stroke: #ff6b45;
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1;
+        animation: entrada-traza 1300ms cubic-bezier(0.65, 0, 0.35, 1) both 250ms;
+      }
+      @keyframes entrada-logo {
+        from {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+      }
+      @keyframes entrada-sube {
+        from {
+          transform: translateY(110%);
+        }
+      }
+      @keyframes entrada-traza {
+        from {
+          stroke-dashoffset: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #entrada,
+        #entrada * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="entrada" aria-hidden="true">
+      <img src="/icono.svg" alt="" width="144" height="152" />
+      <div>
+        <b><span>Ruta</span></b><b><span>Lojana</span></b>
+      </div>
+      <svg viewBox="0 0 320 40">
+        <path pathLength="1" d="M4 32 62 26l22-18 54 10 18 16 60-6 14-20 42 4 40 20" />
+      </svg>
+    </div>
+    <script>
+      // Una vez por visita. main.tsx levanta el telón cuando el mapa está listo.
+      try {
+        if (sessionStorage.getItem("rl:entrada") || /^#\/(qr|.{6})/.test(location.hash))
+          document.getElementById("entrada").remove();
+        else sessionStorage.setItem("rl:entrada", "1");
+      } catch {
+        document.getElementById("entrada").remove();
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

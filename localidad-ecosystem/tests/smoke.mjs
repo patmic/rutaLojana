@@ -669,6 +669,34 @@ step("premios: sumar, canjear y no repetir", async () => {
   assert.equal((await ok("GET", "/api/loyalty/summary", a)).days, 30);
 });
 
+step("un solo código para toda la ruta", async () => {
+  const me = { token: s.customer };
+  const a = { token: s.fogon, tenant: F };
+  const t = { token: s.tamal, tenant: T };
+  const pass = () => ok("POST", "/api/me/loyalty/code", me, 201);
+  await denied(403, "POST", "/api/me/loyalty/code", { token: s.fogon });
+  const first = await pass();
+  assert.match(first.code, /^[5-9]\d{5}$/);
+  // Lo lee el negocio donde esté la persona, sin que ella elija cuál.
+  assert.equal(
+    (await ok("GET", `/api/loyalty/codes/${first.code}`, a)).customer_name,
+    (await ok("GET", `/api/loyalty/codes/${first.code}`, t)).customer_name,
+  );
+  await denied(403, "GET", `/api/loyalty/codes/${first.code}`, { ...me, tenant: F });
+  const second = await pass();
+  await denied(404, "GET", `/api/loyalty/codes/${first.code}`, a);
+  const before = (await ok("GET", `/api/loyalty/codes/${second.code}`, a)).balance;
+  const used = await Promise.all(
+    [a, a, t].map((who) =>
+      call("POST", `/api/loyalty/codes/${second.code}/use`, { ...who, body: { amount: 50 } }),
+    ),
+  );
+  const good = used.filter((r) => r.status === 200);
+  assert.equal(good.length, 1, "sirve una sola vez, aunque lo lean dos negocios");
+  assert.ok(good[0].data.stamps > 0 && good[0].data.balance >= before * (used[2].status !== 200));
+  await denied(404, "GET", `/api/loyalty/codes/${second.code}`, a);
+});
+
 step("fotos y 360 del negocio", async () => {
   const a = { token: s.tamal, tenant: T };
   const up = (kind, raw, status = 201) =>

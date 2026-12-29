@@ -81,7 +81,7 @@ export function inkOn(hex: string) {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.2 ? "#16201d" : "#ffffff";
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.2 ? "#131f36" : "#ffffff";
 }
 
 const lineOf = (route?: MapRoute) => route?.legs.flat() ?? [];
@@ -361,6 +361,8 @@ export function RouteMap({
     m.on("zoom", names);
     names();
     m.on("style.load", setLine);
+    // Quien tapa el mapa mientras carga ya puede apartarse.
+    m.once("idle", () => dispatchEvent(new Event("rl:mapa")));
     // Una mano sobre el mapa suelta la cámara hasta el siguiente gesto en las fichas.
     const byHand = (e: { originalEvent?: unknown }) => {
       if (!e.originalEvent) return;

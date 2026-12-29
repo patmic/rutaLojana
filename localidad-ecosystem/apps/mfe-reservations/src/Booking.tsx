@@ -21,7 +21,7 @@ const isoDay = (at: number) =>
   new Date(at).toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
 const noon = (iso: string) => new Date(`${iso}T12:00:00-05:00`).toISOString();
 
-type Step = "people" | "time" | "table" | "confirm";
+type Step = "time" | "table" | "confirm";
 
 /** Una pregunta a la vez. Lo ya respondido queda arriba y se puede cambiar. */
 export function Booking({
@@ -36,7 +36,7 @@ export function Booking({
   version: number;
   onDone: (r: Reservation) => void;
 }) {
-  const [step, setStep] = useState<Step>("people");
+  const [step, setStep] = useState<Step>("time");
   const [people, setPeople] = useState(2);
   const [date, setDate] = useState(() => isoDay(Date.now()));
   const [slotStart, setSlotStart] = useState<string>();
@@ -52,6 +52,16 @@ export function Booking({
   useEffect(() => {
     if (version > 0) void day.reload();
   }, [version, day.reload]);
+
+  // Si hoy ya no hay horas, se empieza por el primer día que sí tenga.
+  const searching = useRef(true);
+  useEffect(() => {
+    if (!searching.current || !day.data) return;
+    const next = new Date(noon(date)).getTime() + DAY;
+    const last = Date.now() + Math.min(day.data.max_days_ahead, 7) * DAY;
+    if (day.data.slots.some((s) => s.available >= people) || next > last) searching.current = false;
+    else setDate(isoDay(next));
+  }, [day.data]);
 
   const hasTables = !!spaces.data?.some((a) => a.tables.length > 0);
   const slot = day.data?.slots.find((s) => s.starts_at === slotStart);
@@ -90,29 +100,27 @@ export function Booking({
     else void day.reload();
   };
 
-  const order: Step[] = ["people", "time", ...(hasTables ? ["table" as const] : []), "confirm"];
+  const order: Step[] = ["time", ...(hasTables ? ["table" as const] : []), "confirm"];
   const at = order.indexOf(step);
   const answered = (s: Step) => order.indexOf(s) < at;
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      {answered("people") && (
+      {answered("time") && slot && (
         <ul className="divide-y divide-line border-y border-line">
-          <Answer onChange={() => go("people")}>
-            {peopleText(people)}, {dayLabel(date)}
+          <Answer onChange={() => go("time")}>
+            {peopleText(people)}, {dayLabel(date)} a las {time(slot.starts_at)}
           </Answer>
-          {answered("time") && slot && (
-            <Answer onChange={() => go("time")}>A las {time(slot.starts_at)}</Answer>
-          )}
           {answered("table") && hasTables && (
             <Answer onChange={() => go("table")}>{table?.label ?? "Cualquier mesa"}</Answer>
           )}
         </ul>
       )}
       <div ref={top} tabIndex={-1} className="scroll-mt-24 outline-none">
-        {step === "people" && (
-          <Question title="¿Cuántos van?">
-            <div className="mb-8">
+        {step === "time" && (
+          <div className="grid grid-cols-1 gap-5">
+            <div className="flex items-center justify-between gap-4 border-b border-line pb-4">
+              <p className="text-[1.1rem] font-semibold">¿Cuántos van?</p>
               <Stepper
                 label="Personas"
                 value={people}
@@ -124,23 +132,16 @@ export function Booking({
                 }}
               />
             </div>
-            <h3 className="mb-3 text-2xl font-bold">¿Qué día?</h3>
             <Days
               value={date}
               count={(day.data?.max_days_ahead ?? 14) + 1}
               onChange={(d) => {
+                searching.current = false;
                 setDate(d);
                 setSlotStart(undefined);
                 setTable(undefined);
               }}
             />
-            <Button className="mt-8 min-h-16 w-full text-lg" onClick={() => go("time")}>
-              Ver las horas
-            </Button>
-          </Question>
-        )}
-        {step === "time" && (
-          <Question title="¿A qué hora?">
             {day.error && !day.data ? (
               <LoadError error={day.error} retry={day.reload} />
             ) : !day.data ? (
@@ -150,7 +151,10 @@ export function Booking({
                 slots={day.data.slots}
                 people={people}
                 value={slotStart}
-                onOtherDay={() => go("people")}
+                onOtherDay={() => {
+                  setDate(isoDay(new Date(noon(date)).getTime() + DAY));
+                  setSlotStart(undefined);
+                }}
                 onChange={(s) => {
                   setSlotStart(s.starts_at);
                   setTable(undefined);
@@ -158,7 +162,7 @@ export function Booking({
                 }}
               />
             )}
-          </Question>
+          </div>
         )}
         {step === "table" && slot && (
           <Question title="¿Qué mesa prefieres?">
@@ -210,11 +214,18 @@ export function Booking({
               )}
               {error && <Notice tone="bad">{error}</Notice>}
               {taken || full ? (
-                <Button className="min-h-16 text-lg" onClick={() => go(full ? "time" : "table")}>
+                <Button
+                  className="press min-h-14 text-[1.1rem]"
+                  onClick={() => go(full ? "time" : "table")}
+                >
                   {full ? "Elegir otra hora" : "Elegir otra mesa"}
                 </Button>
               ) : (
-                <Button busy={busy} className="min-h-16 text-lg" onClick={() => void reserve()}>
+                <Button
+                  busy={busy}
+                  className="press min-h-14 text-[1.1rem]"
+                  onClick={() => void reserve()}
+                >
                   {hasTables ? "Reservar mi mesa" : "Confirmar mi reserva"}
                 </Button>
               )}
@@ -230,7 +241,7 @@ export function Booking({
 function Question({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="transition-[opacity,transform] duration-300 ease-ui starting:translate-y-3 starting:opacity-0 motion-reduce:starting:translate-y-0">
-      <h3 className="mb-4 text-2xl font-bold">{title}</h3>
+      <h3 className="mb-4 text-[clamp(1.7rem,7.5vw,2.25rem)] leading-none">{title}</h3>
       {children}
     </div>
   );
@@ -272,7 +283,7 @@ function Days({
     <div
       role="group"
       aria-label="Día"
-      className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 [scrollbar-width:none]"
     >
       {days.map((d, i) => (
         <button
@@ -282,14 +293,14 @@ function Days({
           aria-label={longDate(noon(d))}
           onClick={() => onChange(d)}
           className={cx(
-            "grid min-h-22 min-w-20 shrink-0 content-center justify-items-center rounded-card border transition-[transform,background-color,border-color] duration-150 ease-ui active:scale-[0.96]",
+            "press grid min-h-19 min-w-16 shrink-0 snap-start scroll-ml-4 content-center justify-items-center rounded-[min(var(--rl-radius),1rem)] border transition-[scale,background-color,border-color] duration-200",
             d === value ? "border-primary bg-primary text-on-primary" : "border-line bg-surface",
           )}
         >
           <span className="font-semibold first-letter:uppercase">
             {i === 0 ? "Hoy" : i === 1 ? "Mañana" : part(d, { weekday: "short" }).replace(".", "")}
           </span>
-          <span className="text-2xl font-bold tabular-nums leading-tight">
+          <span className="font-heading text-[1.7rem] leading-none tabular-nums">
             {part(d, { day: "numeric" })}
           </span>
           <span className="text-sm opacity-80">{part(d, { month: "short" }).replace(".", "")}</span>
@@ -317,7 +328,7 @@ function Times({
     return (
       <Empty title={slots.length ? "Ya no hay lugar ese día" : "Ese día no se reserva"}>
         <Button variant="secondary" className="mt-3" onClick={onOtherDay}>
-          Elegir otro día
+          Ver el día siguiente
         </Button>
       </Empty>
     );
@@ -330,13 +341,13 @@ function Times({
     ["En la noche", slots.filter((s) => time(s.starts_at) >= "18:00")],
   ];
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       {parts.map(
         ([name, list]) =>
           list.length > 0 && (
             <div key={name} role="group" aria-label={name}>
-              <p className="mb-2 font-semibold text-muted">{name}</p>
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+              <p className="mb-1.5 text-[0.95rem] font-semibold text-muted">{name}</p>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                 {list.map((s) => {
                   const full = s.available < people;
                   return (
@@ -344,10 +355,11 @@ function Times({
                       key={s.starts_at}
                       type="button"
                       disabled={full}
+                      aria-label={full ? `${time(s.starts_at)}, lleno` : undefined}
                       aria-pressed={s.starts_at === value}
                       onClick={() => onChange(s)}
                       className={cx(
-                        "grid min-h-16 content-center justify-items-center rounded-control border transition-[transform,background-color,border-color] duration-150 ease-ui active:scale-[0.96]",
+                        "press grid min-h-12 content-center justify-items-center rounded-[min(var(--rl-radius),0.8rem)] border",
                         s.starts_at === value
                           ? "border-primary bg-primary text-on-primary"
                           : "border-line bg-surface",
@@ -355,11 +367,13 @@ function Times({
                       )}
                     >
                       <span
-                        className={cx("text-xl font-bold tabular-nums", full && "line-through")}
+                        className={cx(
+                          "text-[1.05rem] font-bold tabular-nums",
+                          full && "line-through",
+                        )}
                       >
                         {time(s.starts_at)}
                       </span>
-                      {full && <span className="text-sm">Lleno</span>}
                     </button>
                   );
                 })}

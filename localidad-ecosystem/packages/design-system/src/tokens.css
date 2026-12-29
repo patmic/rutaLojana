@@ -26,6 +26,7 @@
      los paneles lo bajan para que entre más información. */
   --rl-size: 112.5%;
   --rl-control: 3.125rem;
+  --rl-ease-io: cubic-bezier(0.77, 0, 0.175, 1);
   --rl-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --rl-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -40,7 +41,7 @@
   --color-muted: var(--rl-muted);
   --color-line: var(--rl-border);
   --radius-card: var(--rl-radius);
-  --radius-control: min(var(--rl-radius), 0.9rem);
+  --radius-control: var(--rl-control-radius, min(var(--rl-radius), 0.9rem));
   --font-heading: var(--rl-font-heading), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--rl-font-body), ui-sans-serif, system-ui, sans-serif;
   --ease-ui: var(--rl-ease);
@@ -133,5 +134,113 @@
       transform: none !important;
       transition-duration: 1ms !important;
     }
+  }
+}
+
+/* El titular de un negocio usa el peso, las mayúsculas y el aire de su letra. Fuera
+   de las capas, para mandar sobre las utilidades de peso. */
+:root[data-brand] :is(h1, h2, h3, h4, .font-heading) {
+  font-weight: var(--rl-heading-weight, 700);
+  /* El aire justo de un cartel aprieta demasiado en un título chico. */
+  letter-spacing: calc(var(--rl-heading-tracking, 0em) * 0.45);
+  text-transform: var(--rl-heading-case, none);
+}
+
+/* ---------- Lo que llega ----------
+   Los títulos suben palabra por palabra y las fotos se destapan al entrar en la
+   pantalla. Lo mueve el propio desplazamiento: sin JavaScript y, donde no existe,
+   todo está ya en su lugar. */
+.words > span {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+  padding-block: 0.08em 0.14em;
+  margin-block: -0.08em -0.14em;
+  vertical-align: top;
+}
+.words > span > span {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .words {
+      view-timeline: --words block;
+    }
+    .words > span > span {
+      animation-name: rl-rise;
+      animation-duration: auto;
+      animation-fill-mode: both;
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      animation-timeline: --words;
+      animation-range: entry calc(var(--i) * 12%) entry calc(130% + var(--i) * 12%);
+    }
+    .unveil {
+      view-timeline: --unveil block;
+    }
+    .unveil > * {
+      animation-name: rl-unveil;
+      animation-duration: auto;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: --unveil;
+      animation-range: entry 5% entry 95%;
+    }
+  }
+  .press {
+    transition: scale 160ms var(--rl-ease);
+  }
+  .press:active {
+    scale: 0.965;
+  }
+}
+@keyframes rl-rise {
+  from {
+    transform: translateY(115%);
+  }
+}
+@keyframes rl-unveil {
+  from {
+    clip-path: inset(18% 12% 0 12% round 1.5rem);
+    scale: 1.16;
+  }
+}
+
+/* El nombre como cartel: cada línea sube desde detrás de su borde. */
+.lockup {
+  display: grid;
+  gap: 0.45rem;
+  min-height: 3.5rem;
+  align-content: end;
+}
+.lockup-line {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.35rem;
+}
+.lockup text {
+  font: inherit;
+  font-size: 100px;
+  letter-spacing: calc(var(--rl-heading-tracking, 0em) * 0.7);
+  word-spacing: 0.06em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lockup-line > svg {
+    transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 90ms + 60ms);
+    @starting-style {
+      transform: translateY(118%);
+    }
+  }
+}
+
+/* El código QR se arma en diagonal. */
+@media (prefers-reduced-motion: no-preference) {
+  .qr {
+    mask: linear-gradient(135deg, #000 40%, #0000 60%) 100% 100% / 260% 260%;
+    animation: qr-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes qr-in {
+  to {
+    mask-position: 0 0;
   }
 }

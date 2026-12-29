@@ -15,6 +15,7 @@ import {
   Skeleton,
   toast,
   useAsync,
+  Words,
 } from "@localidad/design-system";
 import { MotionProvider } from "@localidad/motion-kit";
 import {
@@ -25,7 +26,7 @@ import {
   useSession,
   type MfeProps,
 } from "@localidad/site-kit";
-import { ChevronDown, Gift } from "lucide-react";
+import { ChevronDown, Gift, QrCode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CodeSheet } from "./CodeSheet";
 import { StampCard } from "./StampCard";
@@ -95,7 +96,6 @@ export default function App({ session }: MfeProps) {
       <div className="grid grid-cols-1 gap-10">
         <div className="grid gap-4">
           <StampCard
-            name={site.display_name}
             icon={p.icon}
             balance={card.data?.balance ?? 0}
             goal={card.data?.goal ?? firstGoal(p)}
@@ -106,11 +106,11 @@ export default function App({ session }: MfeProps) {
           />
           {card.error && !card.data && <LoadError error={card.error} retry={card.reload} />}
           {customer ? (
-            <Button className="min-h-16 text-lg" onClick={() => setAsking(null)}>
-              Mostrar mi código
+            <Button className="press min-h-14 text-[1.1rem]" onClick={() => setAsking(null)}>
+              <QrCode aria-hidden="true" className="size-6" /> Mostrar mi QR
             </Button>
           ) : (
-            <Button className="min-h-16 text-lg" onClick={start}>
+            <Button className="press min-h-14 text-[1.1rem]" onClick={start}>
               Empezar mi tarjeta
             </Button>
           )}
@@ -183,8 +183,8 @@ function Rewards({
   if (rewards.length === 0) return null;
   return (
     <section aria-labelledby="que-ganas">
-      <h3 id="que-ganas" className="mb-1 text-2xl font-bold">
-        Lo que puedes ganar
+      <h3 id="que-ganas" className="mb-2 text-[clamp(1.9rem,8.5vw,2.75rem)] leading-none">
+        <Words>Lo que puedes ganar</Words>
       </h3>
       <ul className="divide-y divide-line">
         {[...rewards]
@@ -211,7 +211,7 @@ function Rewards({
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-bold leading-snug">{r.name}</p>
+                  <p className="font-heading text-[1.25rem] leading-[1.1]">{r.name}</p>
                   {r.description && <p className="text-muted">{r.description}</p>}
                   {!ready && <p className="font-semibold">{stamps(r.cost)}</p>}
                 </div>

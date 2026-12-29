@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Ruta Lojana</string>
+    <color name="marino">#17263f</color>
+    <color name="fondo_icono">#f3f6f5</color>
+    <style name="Ruta" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/marino</item>
+        <item name="android:statusBarColor">@color/marino</item>
+        <item name="android:navigationBarColor">@color/marino</item>
+    </style>
+</resources>

@@ -6,7 +6,8 @@ const panelPages = ["mapa", "pedidos", "premios", "n"] as const;
 const fullPages = ["yo", "privacidad", "aceptar"] as const;
 export type PanelPage = (typeof panelPages)[number];
 export type FullPage = (typeof fullPages)[number];
-export type Page = PanelPage | FullPage;
+/** El QR se abre encima de lo que se esté viendo, sin cambiarlo. */
+export type Page = PanelPage | FullPage | "qr";
 
 const subscribe = (cb: () => void) => {
   addEventListener("hashchange", cb);
@@ -18,7 +19,7 @@ const useHash = () => useSyncExternalStore(subscribe, () => location.hash);
 
 export function usePage(): Page {
   const name = useHash().split("/")[1];
-  return [...panelPages, ...fullPages].find((p) => p === name) ?? "mapa";
+  return [...panelPages, ...fullPages, "qr" as const].find((p) => p === name) ?? "mapa";
 }
 
 export const isFull = (p: Page): p is FullPage => fullPages.some((f) => f === p);

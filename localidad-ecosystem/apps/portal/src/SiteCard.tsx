@@ -1,4 +1,5 @@
 import {
+  directionsUrl,
   openState,
   smallUrl,
   type NetworkCard,
@@ -7,10 +8,10 @@ import {
 } from "@localidad/api-sdk";
 import { BusinessIcon, cx, Stars } from "@localidad/design-system";
 import { inkOn } from "@localidad/map-kit";
-import { CalendarCheck, Gift } from "lucide-react";
+import { CalendarCheck, Star } from "lucide-react";
 import type { CSSProperties } from "react";
 import { openHref, prepareOpening } from "./open";
-import { metersText, walkingTime, type Stop } from "./walk";
+import { walkingTime, type Stop } from "./walk";
 
 /** Lo que no recibe pedidos no es de comida: lleva el ícono de tienda. */
 export function SiteIcon({ site, className }: { site: SiteSummary; className?: string }) {
@@ -47,15 +48,19 @@ export function OpenNow({ site, brief }: { site: SiteSummary; brief?: boolean })
   const state = openState(site.opening_hours);
   if (!state) return null;
   return (
-    <span className="flex items-center gap-2 text-sm">
+    <span className="flex items-center gap-1.5 whitespace-nowrap text-sm">
       <span
         aria-hidden="true"
         className={cx(
-          "size-2.5 shrink-0 rounded-full",
+          "size-2 shrink-0 rounded-full",
           state.open ? "bg-green-600" : "border-2 border-muted",
         )}
       />
-      {brief ? (state.open ? "Abierto" : "Cerrado") : state.text.replace(" a las ", " ")}
+      {brief
+        ? state.open
+          ? "Abierto"
+          : "Cerrado"
+        : state.text.replace(" a las ", " ").replace("Abierto hasta las ", "Hasta las ")}
     </span>
   );
 }
@@ -66,7 +71,7 @@ export function StopNumber({ stop, className }: { stop: Stop; className?: string
   return (
     <span
       className={cx(
-        "grid size-10 shrink-0 place-items-center rounded-[0.7rem] ring-1 ring-inset ring-white/15 font-heading text-lg font-extrabold tabular-nums",
+        "grid size-10 shrink-0 place-items-center rounded-full font-heading text-lg tabular-nums ring-1 ring-inset ring-white/20",
         className,
       )}
       style={{ background: site.color, color: inkOn(site.color) }}
@@ -84,7 +89,7 @@ export function StopNumber({ stop, className }: { stop: Stop; className?: string
 }
 
 const action =
-  "flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-1 text-base font-semibold transition-transform duration-150 ease-ui active:scale-[0.97]";
+  "press flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[0.92rem] font-semibold lg:h-11 lg:px-3 lg:text-[0.95rem]";
 
 /** Ficha de una parada. El primer toque la elige; ya elegida, la abre. */
 export function SiteCard({
@@ -93,6 +98,7 @@ export function SiteCard({
   booked,
   rating,
   card,
+  walking,
   onSelect,
 }: {
   stop: Stop;
@@ -101,48 +107,30 @@ export function SiteCard({
   booked?: string;
   rating?: SiteRating;
   card?: NetworkCard;
+  /** Ya se está caminando la ruta: importa más cómo llegar que los premios. */
+  walking: boolean;
   onSelect: () => void;
 }) {
   const { site } = stop;
   const has = (m: string) => site.modules.includes(m);
   // Tocar la ficha ya abre la carta: el botón lleva a lo que no se ve desde aquí.
   const [label, view] = has("loyalty") ? ["Premios", "premios"] : ["Ver local", ""];
+  const go = () => {
+    onSelect();
+    prepareOpening(site);
+  };
   return (
     <article
       data-selected={selected || undefined}
       aria-label={site.display_name}
-      className="stop-card relative grid h-60 grid-cols-[5.75rem_minmax(0,1fr)] sm:grid-cols-[7rem_minmax(0,1fr)] overflow-hidden rounded-2xl bg-surface shadow-float"
+      className="stop-card relative grid h-33 grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
       style={{ "--site": site.color, "--site-ink": inkOn(site.color) } as CSSProperties}
     >
-      {/* Su portada en miniatura, sobre su color: así se reconoce al abrirla. */}
-      <span aria-hidden="true" className="relative overflow-hidden bg-(--site) text-(--site-ink)">
-        <SiteIcon site={site} className="absolute left-3.5 top-3.5 size-7" />
-        <span className="absolute inset-x-2.5 -bottom-3 top-14 overflow-hidden rounded-[1.1rem] border-[3px] border-black/80 bg-black shadow-[0_10px_22px_-8px_rgb(0_0_0/0.6)]">
-          <Cover site={site} className="size-full" />
-          <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/10 via-65% to-transparent" />
-          <span className="absolute inset-x-2 bottom-5 line-clamp-3 font-heading text-[0.8rem] font-bold leading-[1.05] text-white">
-            {site.display_name}
-          </span>
-        </span>
+      <span data-photo className="relative">
+        <Cover site={site} className="size-full" />
+        <StopNumber stop={stop} className="absolute left-2 top-2 size-8 text-base lg:size-9" />
       </span>
-      <div className="flex min-w-0 flex-col p-3.5">
-        <div className="flex items-center gap-2.5 text-sm leading-tight text-muted">
-          <StopNumber stop={stop} className="size-9" />
-          {booked ? (
-            <span className="flex items-center gap-1.5 font-semibold text-primary">
-              <CalendarCheck aria-hidden="true" className="size-4 shrink-0" /> Reservado {booked}
-            </span>
-          ) : stop.number > 1 ? (
-            <span>
-              {walkingTime(stop.meters)} a pie
-              <br />
-              {metersText(stop.meters)}
-            </span>
-          ) : (
-            stop.number === 1 && <span>Empieza aquí</span>
-          )}
-          {site.promoted && <span className="ml-auto">Promocionado</span>}
-        </div>
+      <div className="flex min-w-0 flex-col py-2.5 pl-3 pr-2.5 lg:p-3.5">
         <button
           type="button"
           onClick={() => {
@@ -150,29 +138,52 @@ export function SiteCard({
             prepareOpening(site);
             location.hash = openHref(site);
           }}
-          className="mt-2 grid justify-items-start gap-0.5 text-left after:absolute after:inset-0"
+          className="grid justify-items-start text-left after:absolute after:inset-0"
         >
-          <strong className="line-clamp-2 font-heading text-[1.2rem] font-bold leading-[1.1]">
+          <strong
+            className={cx(
+              "line-clamp-2 font-heading leading-[1.02]",
+              site.display_name.length > 22
+                ? "text-[1.08rem] lg:text-[1.35rem]"
+                : "text-[1.35rem] lg:text-[1.55rem]",
+            )}
+          >
             {site.display_name}
           </strong>
-          <span className="line-clamp-1">{site.category || site.subtitle}</span>
-          {rating && <Stars average={rating.average} count={rating.count} />}
-          <OpenNow site={site} />
-          {card && card.goal && (
-            <span className="flex items-center gap-1.5 text-sm">
-              <Gift aria-hidden="true" className="size-4 text-primary" /> {card.balance} de{" "}
-              {card.goal} estrellas
-            </span>
+          <span className="mt-0.5 line-clamp-1 text-[0.92rem] text-muted">
+            {site.category || site.subtitle}
+          </span>
+          <span className="mt-0.5 flex max-w-full items-center gap-2.5 overflow-hidden text-sm">
+            {booked ? (
+              <span className="flex items-center gap-1.5 truncate font-semibold text-primary">
+                <CalendarCheck aria-hidden="true" className="size-4 shrink-0" /> {booked}
+              </span>
+            ) : (
+              <OpenNow site={site} />
+            )}
+            {card?.goal ? (
+              <span className="flex items-center gap-1 whitespace-nowrap font-semibold tabular-nums">
+                <Star aria-hidden="true" className="size-3.5 fill-[#f0b400] text-[#f0b400]" />
+                {card.balance}/{card.goal}
+              </span>
+            ) : (
+              stop.number > 1 &&
+              !booked && (
+                <span className="hidden truncate text-muted lg:block">
+                  {walkingTime(stop.meters)} a pie
+                </span>
+              )
+            )}
+          </span>
+          {rating && (
+            <Stars average={rating.average} count={rating.count} className="hidden lg:flex" />
           )}
         </button>
-        <div className="relative z-1 mt-auto flex gap-2">
+        <div className="relative z-1 mt-auto flex gap-1.5">
           {has("reservations") && (
             <a
               href={openHref(site, "reservar")}
-              onClick={() => {
-                onSelect();
-                prepareOpening(site);
-              }}
+              onClick={go}
               className={cx(
                 action,
                 "bg-(--site) text-(--site-ink) ring-1 ring-inset ring-white/15",
@@ -181,16 +192,24 @@ export function SiteCard({
               {booked ? "Mi reserva" : "Reservar"}
             </a>
           )}
-          <a
-            href={openHref(site, view)}
-            onClick={() => {
-              onSelect();
-              prepareOpening(site);
-            }}
-            className={cx(action, "border border-line")}
-          >
-            {label}
-          </a>
+          {walking && site.latitude !== null && site.longitude !== null ? (
+            <a
+              href={`${directionsUrl({ latitude: site.latitude, longitude: site.longitude })}&travelmode=walking`}
+              target="_blank"
+              rel="noreferrer"
+              className={cx(action, "border border-line")}
+            >
+              Cómo llegar
+            </a>
+          ) : (
+            <a
+              href={openHref(site, view)}
+              onClick={go}
+              className={cx(action, "border border-line")}
+            >
+              {label}
+            </a>
+          )}
         </div>
       </div>
     </article>

@@ -50,6 +50,7 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("DELETE", "/internal/customers/{customer}", httpx.Handler(a.forgetCustomer))
 
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/loyalty", httpx.Handler(a.network))
+	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("POST", "/api/me/loyalty/code", httpx.Handler(a.createPass))
 	r.Route("/api/loyalty", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		r.Method("GET", "/program", httpx.Handler(a.program))
@@ -417,11 +418,7 @@ func (a *API) createCode(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	c, tenant := auth.From(r.Context()), auth.Tenant(r)
-	try := func() error {
-		n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
-		if err != nil {
-			return err
-		}
+	return withCode(tenantCodes, func(code string) error {
 		return respond(a, w, r, a.scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (codeOut, error) {
 			s, err := loadSettings(ctx, tx)
 			if err != nil {
@@ -452,18 +449,47 @@ func (a *API) createCode(w http.ResponseWriter, r *http.Request) error {
 			return db.One[codeOut](ctx, tx, `INSERT INTO loyalty.codes (tenant_id, customer_id, code, reward_id, expires_at)
 				VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5))
 				ON CONFLICT (tenant_id, customer_id) DO UPDATE SET code = excluded.code, reward_id = excluded.reward_id, expires_at = excluded.expires_at
-				RETURNING code, expires_at, reward_id::text`, tenant, c.Subject, fmt.Sprintf("%06d", n), in.RewardID, codeTTL.Seconds())
+				RETURNING code, expires_at, reward_id::text`, tenant, c.Subject, code, in.RewardID, codeTTL.Seconds())
 		})
-	}
+	})
+}
+
+// Cada clase de código tiene su mitad de los números: uno dictado no puede ser de
+// dos personas a la vez.
+const (
+	tenantCodes = 0       // 000000 a 499999: de un negocio, para sumar o canjear
+	passCodes   = 500_000 // 500000 a 999999: de toda la ruta, para sumar
+)
+
+func isPass(code string) bool { return len(code) == 6 && code[0] >= '5' && code[0] <= '9' }
+
+func withCode(from int64, try func(code string) error) error {
 	var err error
 	for range 5 { // otro cliente puede tener el mismo número en este momento
-		err = try()
+		var n *big.Int
+		if n, err = rand.Int(rand.Reader, big.NewInt(500_000)); err != nil {
+			return err
+		}
+		err = try(fmt.Sprintf("%06d", from+n.Int64()))
 		var pg *pgconn.PgError
 		if !errors.As(err, &pg) || pg.Code != "23505" {
 			break
 		}
 	}
 	return err
+}
+
+// createPass da el código que sirve en cualquier negocio de la ruta.
+func (a *API) createPass(w http.ResponseWriter, r *http.Request) error {
+	c := auth.From(r.Context())
+	return withCode(passCodes, func(code string) error {
+		return respond(a, w, r, db.Scope{CustomerID: c.Subject}, http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (codeOut, error) {
+			return db.One[codeOut](ctx, tx, `INSERT INTO loyalty.passes (customer_id, customer_name, code, expires_at)
+				VALUES ($1, $2, $3, now() + make_interval(secs => $4))
+				ON CONFLICT (customer_id) DO UPDATE SET customer_name = excluded.customer_name, code = excluded.code, expires_at = excluded.expires_at
+				RETURNING code, expires_at, NULL::text AS reward_id`, c.Subject, c.Name, code, codeTTL.Seconds())
+		})
+	})
 }
 
 func join(ctx context.Context, tx pgx.Tx, tenantID, customerID, name string) error {
@@ -481,10 +507,19 @@ type codeRow struct {
 	ExpiresAt    time.Time `db:"expires_at"`
 }
 
-func loadCode(ctx context.Context, tx pgx.Tx, code string) (codeRow, error) {
-	c, err := db.One[codeRow](ctx, tx, `SELECT c.customer_id::text, m.customer_name, c.reward_id::text, w.name AS reward_name, w.cost, c.expires_at
+func loadCode(ctx context.Context, tx pgx.Tx, code string) (c codeRow, err error) {
+	if isPass(code) {
+		// La base solo deja ver el código que se declara aquí.
+		if _, err = tx.Exec(ctx, `SELECT set_config('app.pass_code', $1, true)`, code); err != nil {
+			return c, err
+		}
+		c, err = db.One[codeRow](ctx, tx, `SELECT customer_id::text, customer_name, NULL::text AS reward_id, NULL::text AS reward_name,
+			NULL::int AS cost, expires_at FROM loyalty.passes WHERE code = $1`, code)
+	} else {
+		c, err = db.One[codeRow](ctx, tx, `SELECT c.customer_id::text, m.customer_name, c.reward_id::text, w.name AS reward_name, w.cost, c.expires_at
 		FROM loyalty.codes c JOIN loyalty.members m USING (tenant_id, customer_id) LEFT JOIN loyalty.rewards w USING (tenant_id, reward_id)
 		WHERE c.code = $1 AND c.expires_at > now()`, code)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = httpx.NotFound("Ese código no existe o ya venció. Pide al cliente uno nuevo.")
 	}
@@ -553,12 +588,25 @@ func (a *API) useCode(w http.ResponseWriter, r *http.Request) error {
 			return receipt{}, err
 		}
 		// Con el candado puesto, el código solo lo gasta una de dos peticiones.
-		tag, err := tx.Exec(ctx, `DELETE FROM loyalty.codes WHERE code = $1 AND customer_id = $2`, code, c.CustomerID)
+		spend := `DELETE FROM loyalty.codes WHERE code = $1 AND customer_id = $2`
+		if isPass(code) {
+			spend = `DELETE FROM loyalty.passes WHERE code = $1 AND customer_id = $2`
+		}
+		tag, err := tx.Exec(ctx, spend, code, c.CustomerID)
 		if err != nil {
 			return receipt{}, err
 		}
 		if tag.RowsAffected() == 0 {
 			return receipt{}, httpx.NewError(http.StatusConflict, "code_used", "Ese código ya se usó.")
+		}
+		// Con el código de la ruta puede ser su primera vez en este negocio.
+		if isPass(code) {
+			if !s.IsActive {
+				return receipt{}, httpx.NewError(http.StatusConflict, "program_inactive", "Este negocio todavía no da premios.")
+			}
+			if err := join(ctx, tx, tenant, c.CustomerID, c.CustomerName); err != nil {
+				return receipt{}, err
+			}
 		}
 		now, _, err := balance(ctx, tx, c.CustomerID)
 		if err != nil {
@@ -697,6 +745,9 @@ func (a *API) summary(w http.ResponseWriter, r *http.Request) error {
 func (a *API) forgetCustomer(w http.ResponseWriter, r *http.Request) error {
 	id := chi.URLParam(r, "customer")
 	err := a.db.Tx(r.Context(), db.Scope{CustomerID: id}, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `DELETE FROM loyalty.passes WHERE customer_id = $1`, id); err != nil {
+			return err
+		}
 		_, err := tx.Exec(r.Context(), `DELETE FROM loyalty.members WHERE customer_id = $1`, id)
 		return err
 	})

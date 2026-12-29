@@ -32,6 +32,8 @@ interface Props {
   onOpenOnly: (on: boolean) => void;
   onWalk: (id: string) => void;
   onSelect: (id: string) => void;
+  /** En el celular, la ruta elegida ya se lee arriba de la hoja. */
+  compact: boolean;
   myStops: string[];
   onSaveMine: (ids: string[]) => void;
 }
@@ -75,7 +77,7 @@ function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={label}
-        className="min-h-13 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-base placeholder:text-muted focus-visible:-outline-offset-2 focus-visible:outline-2 [&::-webkit-search-cancel-button]:hidden"
+        className="min-h-13 w-full rounded-full border border-line bg-surface pl-12 pr-12 text-base placeholder:text-muted focus-visible:-outline-offset-2 focus-visible:outline-2 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
@@ -103,16 +105,17 @@ function Stops({
   openOnly,
   onOpenOnly,
   onSelect,
+  compact,
 }: Props) {
   const searching = !!search.trim();
   const booked = walk?.stops.filter((s) => mine.booked.has(s.site.tenant_id)).length ?? 0;
   return (
     <div className="grid grid-cols-1 gap-4">
       <SearchBox value={search} onChange={onSearch} label="Negocio o antojo" />
-      {walk && !searching && (
+      {walk && !searching && !compact && (
         <div>
           <div className="flex items-center justify-between gap-3">
-            <h1 className="font-heading text-3xl font-extrabold leading-tight">{walk.name}</h1>
+            <h1 className="font-heading text-3xl leading-none">{walk.name}</h1>
             <button
               type="button"
               onClick={() => onView("rutas")}
@@ -150,7 +153,7 @@ function Stops({
           {openOnly || searching ? "Prueba con otra palabra o quita el filtro." : "Vuelve pronto."}
         </Empty>
       ) : (
-        <ol className="overflow-hidden rounded-2xl bg-surface">
+        <ol className="overflow-hidden rounded-[1.35rem] bg-surface">
           {found.map((s) => {
             const id = s.site.tenant_id;
             const at = mine.booked.get(id);
@@ -167,7 +170,7 @@ function Stops({
                 >
                   <StopNumber stop={s} />
                   <span className="min-w-0 flex-1 leading-tight">
-                    <strong className="line-clamp-2 font-heading text-lg font-bold leading-[1.15]">
+                    <strong className="line-clamp-2 font-heading text-[1.2rem] leading-[1.05]">
                       {s.site.display_name}
                     </strong>
                     <span className="line-clamp-1 text-base text-muted">
@@ -198,7 +201,7 @@ function RouteList({ walks, walk, onWalk, onView }: Props) {
       <section>
         <h2 className="mb-2 font-heading text-xl font-bold">{title}</h2>
         {list.length > 0 && (
-          <ul className="overflow-hidden rounded-2xl bg-surface">
+          <ul className="overflow-hidden rounded-[1.35rem] bg-surface">
             {list.map((w) => (
               <li key={w.id} className="border-b border-line last:border-0">
                 <button
@@ -226,7 +229,7 @@ function RouteList({ walks, walk, onWalk, onView }: Props) {
     );
   return (
     <div className="grid grid-cols-1 gap-6">
-      <h1 className="font-heading text-3xl font-extrabold leading-tight">Elige una ruta</h1>
+      <h1 className="font-heading text-3xl leading-none">Elige una ruta</h1>
       {group(
         "Por la ciudad",
         walks.filter((w) => w.kind === "ciudad"),
@@ -273,13 +276,13 @@ function Builder({
   return (
     <div className="grid grid-cols-1 gap-4">
       <div>
-        <h1 className="font-heading text-3xl font-extrabold leading-tight">Arma tu ruta</h1>
+        <h1 className="font-heading text-3xl leading-none">Arma tu ruta</h1>
         <p className="text-muted">
           Empieza en la primera que elijas. Las demás se ordenan para caminar menos.
         </p>
       </div>
       <SearchBox value={search} onChange={setSearch} label="Busca un negocio" />
-      <ul className="overflow-hidden rounded-2xl bg-surface">
+      <ul className="overflow-hidden rounded-[1.35rem] bg-surface">
         {shown.map((s) => {
           const at = ids.indexOf(s.tenant_id);
           return (
@@ -297,7 +300,7 @@ function Builder({
               >
                 <StopNumber stop={{ site: s, number: 0, meters: 0 }} />
                 <span className="min-w-0 flex-1 leading-tight">
-                  <strong className="line-clamp-2 font-heading text-lg font-bold leading-[1.15]">
+                  <strong className="line-clamp-2 font-heading text-[1.2rem] leading-[1.05]">
                     {s.display_name}
                   </strong>
                   <span className="line-clamp-1 text-base text-muted">{s.category}</span>

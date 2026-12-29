@@ -26,7 +26,7 @@ function Control({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-transform duration-150 ease-ui hover:bg-ink/6 hover:text-ink active:scale-95"
+      className="press grid size-11 shrink-0 place-items-center rounded-full opacity-80 hover:bg-current/12 hover:opacity-100"
     >
       <Icon aria-hidden="true" className="size-5" />
     </button>
@@ -38,6 +38,7 @@ export function SidePanel({
   mode,
   onMode,
   onPeek,
+  bare,
   header,
   children,
 }: {
@@ -45,6 +46,8 @@ export function SidePanel({
   onMode: (m: PanelMode) => void;
   /** Se asomó o se fue: lo que flota en el mapa le deja su lugar. */
   onPeek: (on: boolean) => void;
+  /** Con un negocio abierto, su página llena el panel y los botones flotan encima. */
+  bare: boolean;
   header: ReactNode;
   children: ReactNode;
 }) {
@@ -90,8 +93,19 @@ export function SidePanel({
           !shown && "invisible -translate-x-full",
         )}
       >
-        <div className="flex items-center gap-1 px-4 pt-3">
-          <div className="flex min-h-12 min-w-0 flex-1 items-center justify-between">{header}</div>
+        <div
+          className={cx(
+            "flex items-center",
+            bare
+              ? "site-controls absolute right-6 top-1.5 z-10 gap-0.5 rounded-full bg-[#17203a] text-white shadow-float"
+              : "gap-1 px-4 pt-3",
+          )}
+        >
+          {!bare && (
+            <div className="flex min-h-12 min-w-0 flex-1 items-center justify-between">
+              {header}
+            </div>
+          )}
           <Control
             label={mode === "wide" ? "Volver al tamaño normal" : "Ampliar a toda la pantalla"}
             icon={mode === "wide" ? Minimize2 : Maximize2}

@@ -1,4 +1,4 @@
-import { directionsUrl } from "@localidad/api-sdk";
+import { directionsUrl, type SiteSummary } from "@localidad/api-sdk";
 import { cx, InDevelopment, Sheet } from "@localidad/design-system";
 import type { MapTone } from "@localidad/map-kit";
 import {
@@ -20,7 +20,7 @@ import { useState, type ReactNode } from "react";
 import { shortName } from "./open";
 import { metersText, walkingTime, type Walk } from "./walk";
 
-const dark = "pointer-events-auto rounded-2xl bg-[#0f1d1a] text-white shadow-float";
+const dark = "pointer-events-auto rounded-[1.4rem] bg-[#17203a] text-white shadow-float";
 const press = "transition-transform duration-150 ease-ui active:scale-[0.97]";
 
 /** Un ícono. En computadora, su nombre sale al pasar el mouse. */
@@ -45,7 +45,7 @@ function Tool({
       onClick={onClick}
       className={cx(
         "group/tool pointer-events-auto flex h-12 min-w-12 items-center justify-center rounded-full px-3.5 text-base font-semibold shadow-float",
-        on ? "bg-[#0f1d1a] text-white" : "bg-surface text-ink",
+        on ? "bg-[#17203a] text-white" : "bg-surface text-ink",
         press,
       )}
     >
@@ -74,6 +74,7 @@ export function MapBar({
   seeingAll,
   search,
   account,
+  routesOpen,
   onClearSearch,
   onRoutes,
   onStart,
@@ -94,6 +95,8 @@ export function MapBar({
   search: string;
   /** La cuenta, en la esquina. */
   account?: ReactNode;
+  /** La lista de rutas está a la vista: el mismo botón la cierra. */
+  routesOpen: boolean;
   onClearSearch: () => void;
   onRoutes: () => void;
   onStart: () => void;
@@ -111,9 +114,10 @@ export function MapBar({
         <div className={cx(dark, "flex min-w-0 items-center gap-1 p-1.5")}>
           <button
             type="button"
+            aria-expanded={routesOpen}
             onClick={onRoutes}
             className={cx(
-              "flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-3 text-left hover:bg-white/8",
+              "flex min-h-12 min-w-0 items-center gap-3 rounded-full px-3 text-left hover:bg-white/8",
               press,
             )}
           >
@@ -130,16 +134,24 @@ export function MapBar({
             {search ? (
               <Search aria-hidden="true" className="size-5 shrink-0" />
             ) : (
-              <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
+              <ChevronDown
+                aria-hidden="true"
+                className={cx(
+                  "size-5 shrink-0 transition-[rotate] duration-300 ease-ui",
+                  routesOpen && "rotate-180",
+                )}
+              />
             )}
-            <span className="sr-only">{search ? "Volver a la búsqueda" : "Cambiar ruta"}</span>
+            <span className="sr-only">
+              {search ? "Volver a la búsqueda" : routesOpen ? "Cerrar las rutas" : "Cambiar ruta"}
+            </span>
           </button>
           {search && (
             <button
               type="button"
               onClick={onClearSearch}
               className={cx(
-                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-4 text-base font-semibold",
+                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-white/10 px-4 text-base font-semibold",
                 press,
               )}
             >
@@ -151,7 +163,7 @@ export function MapBar({
               type="button"
               onClick={onStart}
               className={cx(
-                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-xl bg-[#cf2a17] px-4 text-base font-semibold",
+                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-[#d23d1f] px-4 text-base font-semibold",
                 press,
               )}
             >
@@ -202,7 +214,7 @@ function Guide({
   const [front, setFront] = useState(false);
   const last = at === walk.stops.length - 1;
   const button = cx(
-    "flex min-h-12 items-center justify-center gap-2 rounded-xl px-2.5 text-base sm:px-3.5 font-semibold",
+    "flex min-h-12 items-center justify-center gap-2 rounded-full px-2.5 text-base sm:px-3.5 font-semibold",
     press,
   );
   return (
@@ -219,7 +231,7 @@ function Guide({
           type="button"
           onClick={() => setFront(true)}
           className={cx(
-            "flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-base font-semibold hover:bg-white/10",
+            "flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-base font-semibold hover:bg-white/10",
             press,
           )}
         >
@@ -230,7 +242,7 @@ function Guide({
           aria-label="Terminar el recorrido"
           onClick={onStop}
           className={cx(
-            "grid size-11 shrink-0 place-items-center rounded-xl hover:bg-white/10",
+            "grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/10",
             press,
           )}
         >
@@ -241,7 +253,7 @@ function Guide({
         aria-hidden="true"
         value={at + 1}
         max={walk.stops.length}
-        className="mx-2 my-2 block h-1 w-[calc(100%-1rem)] appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-[#ff5b3d] [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:bg-[#ff5b3d]"
+        className="mx-2 my-2 block h-1 w-[calc(100%-1rem)] appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-[#ff8a5c] [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:bg-[#ff8a5c]"
       />
       <div className="flex gap-1.5">
         <button
@@ -264,23 +276,83 @@ function Guide({
         <button
           type="button"
           onClick={() => (last ? onStop() : onStep(at + 1))}
-          className={cx(button, "flex-1 bg-[#cf2a17]")}
+          className={cx(button, "flex-1 bg-[#d23d1f]")}
         >
           {last ? "Terminar" : "Siguiente"}
           {!last && <ArrowRight aria-hidden="true" className="size-5" />}
         </button>
       </div>
-      <Sheet open={front} title="¿Cuál es la entrada?" onClose={() => setFront(false)}>
-        <div className="grid gap-4 pb-2">
-          <p className="text-lg">
-            <strong>{site.display_name}</strong>
-            {site.address && <span className="block text-muted">{site.address}</span>}
-          </p>
-          <InDevelopment title="Foto de la entrada" icon={<Camera />}>
-            Aquí verás una foto actual de la fachada, para reconocer el local al llegar.
-          </InDevelopment>
-        </div>
-      </Sheet>
+      <EntranceSheet site={site} open={front} onClose={() => setFront(false)} />
     </section>
+  );
+}
+
+/** Cómo se ve la entrada del local, para reconocerla al llegar. */
+export function EntranceSheet({
+  site,
+  open,
+  onClose,
+}: {
+  site: SiteSummary;
+  open: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={open} title="¿Cuál es la entrada?" onClose={onClose}>
+      <div className="grid gap-4 pb-2 text-ink">
+        <p className="text-lg">
+          <strong>{site.display_name}</strong>
+          {site.address && <span className="block text-muted">{site.address}</span>}
+        </p>
+        <InDevelopment title="Foto de la entrada" icon={<Camera />}>
+          Aquí verás una foto actual de la fachada, para reconocer el local al llegar.
+        </InDevelopment>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Las herramientas del mapa en el celular: una sola pieza a mano del pulgar. */
+export function MapTools({
+  walk,
+  tone,
+  seeingAll,
+  onTone,
+  onOverview,
+  onLocate,
+}: {
+  walk: boolean;
+  tone: MapTone;
+  seeingAll: boolean;
+  onTone: () => void;
+  onOverview: () => void;
+  onLocate: () => void;
+}) {
+  const button = "press grid size-11 place-items-center [&_svg]:size-5.5";
+  return (
+    <div className="grid divide-y divide-line overflow-hidden rounded-full bg-surface text-ink shadow-float">
+      {walk && (
+        <button
+          type="button"
+          aria-pressed={seeingAll}
+          aria-label={seeingAll ? "Regresar a la parada" : "Ver toda la ruta"}
+          onClick={onOverview}
+          className={cx(button, seeingAll && "bg-primary text-on-primary")}
+        >
+          {seeingAll ? <Undo2 aria-hidden="true" /> : <Route aria-hidden="true" />}
+        </button>
+      )}
+      <button type="button" aria-label="Ver dónde estoy" onClick={onLocate} className={button}>
+        <LocateFixed aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-label={tone === "day" ? "Modo nocturno" : "Modo de día"}
+        onClick={onTone}
+        className={button}
+      >
+        {tone === "day" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+      </button>
+    </div>
   );
 }

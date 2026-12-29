@@ -1,10 +1,11 @@
 import { money } from "@localidad/api-sdk";
 import { useAsync } from "@localidad/design-system";
 import { orderProgress, useClient, useLive, type SiteSession } from "@localidad/site-kit";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** El pedido que se arma o, si ya se envió, cómo va. Vive en la barra de abajo. */
-export function OrderTab({ session, current }: { session: SiteSession; current: boolean }) {
+/** El pedido que se arma o, si ya se envió, cómo va. Flota encima de la barra de abajo. */
+export function OrderPill({ session }: { session: SiteSession }) {
   const { customer, items, total, cart } = session;
   const client = useClient(session, "shell-host");
   const orders = useAsync(
@@ -16,40 +17,39 @@ export function OrderTab({ session, current }: { session: SiteSession; current: 
 
   if (items > 0)
     return (
-      <Tab href={session.appUrl("pedido") ?? "#pedido"} current={current}>
+      <Pill href={session.appUrl("pedido") ?? "#pedido"}>
         {/* Cada plato que entra se nota en el número. */}
         <span
           key={items}
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-on-primary text-sm font-bold tabular-nums text-primary transition-[scale] duration-300 ease-ui starting:scale-150 motion-reduce:transition-none"
+          className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full bg-on-primary px-1.5 text-[0.95rem] font-bold tabular-nums text-primary transition-[scale] duration-300 ease-ui starting:scale-150 motion-reduce:transition-none"
         >
           {items}
         </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold">Mi pedido</span>
-          <span className="block font-bold tabular-nums">{money(total, cart[0]?.currency)}</span>
-        </span>
-      </Tab>
+        <span className="font-semibold">Mi pedido</span>
+        <span className="font-bold tabular-nums">{money(total, cart[0]?.currency)}</span>
+      </Pill>
     );
   if (active)
     return (
-      <Tab href="#pedido" current={current}>
-        <span aria-live="polite" className="leading-tight">
-          <span className="block text-sm font-semibold">Pedido {active.o.order_number}</span>
-          <span className="block font-bold">{active.p.title}</span>
+      <Pill href="#pedido">
+        <span aria-live="polite" className="pl-2">
+          <span className="font-semibold">Pedido {active.o.order_number}:</span>{" "}
+          <span className="font-bold">{active.p.title}</span>
         </span>
-      </Tab>
+      </Pill>
     );
   return null;
 }
 
-function Tab({ href, current, children }: { href: string; current: boolean; children: ReactNode }) {
+/** Centrado: a la derecha taparía los botones de sumar de la carta. */
+function Pill({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a
       href={href}
-      aria-current={current ? "page" : undefined}
-      className="my-1.5 mr-2.5 flex min-h-13 shrink-0 items-center gap-2.5 rounded-2xl bg-primary px-3.5 text-base text-on-primary transition-[translate,opacity,scale] duration-300 ease-ui active:scale-[0.97] motion-reduce:transition-none starting:translate-x-6 starting:opacity-0"
+      className="order-pill press pointer-events-auto flex min-h-12 max-w-full items-center gap-2.5 whitespace-nowrap rounded-full bg-primary py-1.5 pl-2 pr-4 text-on-primary shadow-float outline-3 outline-background transition-[translate,opacity,scale] duration-400 ease-ui motion-reduce:transition-none starting:translate-y-6 starting:opacity-0"
     >
       {children}
+      <ChevronRight aria-hidden="true" className="-mr-1 size-5 shrink-0" />
     </a>
   );
 }

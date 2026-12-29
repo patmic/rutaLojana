@@ -90,9 +90,7 @@ function StampCard({ card, site }: { card: NetworkCard; site: SiteSummary }) {
       }
     >
       <span className="flex items-baseline justify-between gap-4">
-        <strong className="font-heading text-2xl font-bold leading-tight">
-          {site.display_name}
-        </strong>
+        <strong className="font-heading text-2xl leading-none">{site.display_name}</strong>
         <span className="whitespace-nowrap text-lg font-bold tabular-nums">
           {card.balance}
           {goal > 0 && ` de ${goal}`}

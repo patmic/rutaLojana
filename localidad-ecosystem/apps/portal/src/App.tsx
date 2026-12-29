@@ -2,11 +2,12 @@ import { ApiClient, runtimeConfig } from "@localidad/api-sdk";
 import { cx, Toaster, useAsync } from "@localidad/design-system";
 import { SignInSheet, useSession, type Account } from "@localidad/site-kit";
 import type { Telemetry } from "@localidad/telemetry-sdk";
-import { ArrowLeft, Gift, MapPinned, ReceiptText, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Gift, MapPinned, QrCode, ReceiptText, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Accept } from "./Accept";
 import { Atlas } from "./Atlas";
 import { Me } from "./Me";
+import { PassGuide, PassSheet } from "./Pass";
 import { Privacy } from "./Privacy";
 import { isFull, usePage, useParam, useSubview, type PanelPage } from "./route";
 
@@ -43,9 +44,26 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
     param: "",
     view: "",
   });
-  if (!isFull(page)) under.current = { page, param, view };
+  const passOpen = page === "qr";
+  if (!isFull(page) && page !== "qr") under.current = { page, param, view };
   const { current } = under;
   const back = `#/${[current.page, current.param, current.view].filter(Boolean).join("/")}`;
+
+  // Cerrar el QR deja la pantalla de antes. Si la app se abrió en él, va al mapa.
+  const inside = useRef(false);
+  useEffect(() => {
+    if (!passOpen) inside.current = true;
+  }, [passOpen]);
+  const closePass = () => (inside.current ? history.back() : location.replace(back));
+  // La página de un negocio también lo pide, desde su esquina.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === location.origin && (e.data as { type?: string } | null)?.type === "rl:qr")
+        location.hash = "#/qr";
+    };
+    addEventListener("message", onMessage);
+    return () => removeEventListener("message", onMessage);
+  }, []);
 
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -83,6 +101,8 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
           </main>
         </div>
       )}
+      <PassSheet account={account} sites={sites.data ?? []} open={passOpen} onClose={closePass} />
+      <PassGuide ready={page === "mapa" && !!sites.data} />
       <SignInSheet session={account} />
       <Toaster />
     </>
@@ -94,28 +114,30 @@ export function Brand({ className }: { className?: string }) {
     <a
       href="#/mapa"
       className={cx(
-        "flex items-center gap-2 whitespace-nowrap font-heading text-xl font-extrabold tracking-tight text-primary",
+        "flex items-center gap-2 whitespace-nowrap font-heading text-[1.45rem] leading-none text-ink",
         className,
       )}
     >
-      <img src="/icono.svg" alt="" className="h-11 w-auto" />
+      <img src="/icono.svg" alt="" className="h-10 w-auto" />
       Ruta Lojana
     </a>
   );
 }
 
-/** La cuenta va junto a la marca: no es una sección más. */
+/** La cuenta, con el QR, va junto a la marca: no es una sección más. */
 export function AccountLink({ name, className }: { name?: string; className?: string }) {
   return (
     <a
-      href="#/yo"
+      href="#/qr"
+      data-pass-door
+      aria-label={name ? `Tu QR y tu cuenta, ${name}` : "Tu QR y tu cuenta"}
       className={cx(
         "flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-semibold",
         className,
       )}
     >
-      <UserRound aria-hidden="true" className="size-5" />
-      <span className="max-w-24 truncate">{name ?? "Yo"}</span>
+      <QrCode aria-hidden="true" className="size-5" />
+      <span className="max-w-24 truncate">{name ?? "Mi QR"}</span>
     </a>
   );
 }
@@ -129,20 +151,20 @@ export function Tabs({ current, className }: { current: PanelPage; className?: s
           href={`#/${key}`}
           aria-current={key === current ? "page" : undefined}
           className={cx(
-            "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-12 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:rounded-xl lg:text-base",
+            "press grid min-h-(--tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-12 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:rounded-xl lg:text-base",
             key === current
               ? "text-primary lg:bg-surface lg:text-ink"
               : "text-muted lg:hover:text-ink",
           )}
         >
-          <span
+          <Icon
+            aria-hidden="true"
+            strokeWidth={key === current ? 2.4 : 2}
             className={cx(
-              "rounded-full px-4 py-1 lg:p-0",
-              key === current && "bg-primary/12 lg:bg-transparent",
+              "size-6 transition-transform duration-300 ease-ui lg:size-5",
+              key === current && "-translate-y-0.5 lg:translate-y-0",
             )}
-          >
-            <Icon aria-hidden="true" className="size-6 lg:size-5" />
-          </span>
+          />
           {label}
         </a>
       ))}

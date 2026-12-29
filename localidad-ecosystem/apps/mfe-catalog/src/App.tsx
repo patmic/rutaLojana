@@ -1,10 +1,11 @@
 import type { MenuCategory, Product } from "@localidad/api-sdk";
-import { Empty, LoadError, Skeleton, useAsync } from "@localidad/design-system";
+import { Empty, LoadError, Skeleton, useAsync, Words } from "@localidad/design-system";
 import { MotionProvider, Reveal } from "@localidad/motion-kit";
 import { RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/site-kit";
 import { Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CategoryNav, categoryId } from "./CategoryNav";
+import { DishPhoto, DishRow, DishSheet } from "./Dish";
 import { OptionsSheet } from "./OptionsSheet";
 import { PhotoCard, Row } from "./ProductCard";
 import "./styles.css";
@@ -30,6 +31,7 @@ export default function App({ session }: MfeProps) {
   }, [ratings.reload]);
   const [search, setSearch] = useState("");
   const [choosing, setChoosing] = useState<Product>();
+  const [open, setOpen] = useState<Product>();
   const [in3d, setIn3d] = useState<Product>();
   const searchLabel = session.has("orders") ? "Buscar en la carta" : "Buscar en el catálogo";
   const words = plain(search.trim());
@@ -72,6 +74,7 @@ export default function App({ session }: MfeProps) {
     session,
     ratings: ratings.data,
     onChoose: setChoosing,
+    onOpen: setOpen,
     on3d: (p: Product) => {
       session.demand("product", p.name);
       setIn3d(p);
@@ -85,14 +88,14 @@ export default function App({ session }: MfeProps) {
             <span className="sr-only">{searchLabel}</span>
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-0 top-1/2 size-5.5 -translate-y-1/2 text-muted"
             />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={searchLabel}
-              className="min-h-(--rl-control) w-full rounded-full border border-line bg-surface pl-13 pr-12 text-lg placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+              className="min-h-12 w-full rounded-none border-b-2 border-ink/25 bg-transparent pl-9 pr-12 text-[1.05rem] placeholder:text-muted focus-visible:border-primary focus-visible:outline-0 [&::-webkit-search-cancel-button]:hidden"
             />
             {search && (
               <button
@@ -114,6 +117,14 @@ export default function App({ session }: MfeProps) {
           ))}
         </div>
       </div>
+      <DishSheet
+        product={open}
+        session={session}
+        ratings={ratings.data}
+        onChoose={setChoosing}
+        on3d={card.on3d}
+        onClose={() => setOpen(undefined)}
+      />
       <OptionsSheet session={session} product={choosing} onClose={() => setChoosing(undefined)} />
       <ThreeSheet product={in3d} onClose={() => setIn3d(undefined)} />
     </MotionProvider>
@@ -122,43 +133,83 @@ export default function App({ session }: MfeProps) {
 
 function CategorySection({
   category,
+  onOpen,
   ...card
-}: { category: MenuCategory } & Omit<Parameters<typeof PhotoCard>[0], "product">) {
+}: { category: MenuCategory; onOpen: (p: Product) => void } & Omit<
+  Parameters<typeof PhotoCard>[0],
+  "product"
+>) {
+  const wide = useWide();
   const photos = category.products.filter((p) => p.image_url);
   const rows = category.products.filter((p) => !p.image_url);
+  const id = categoryId(category);
+  const dish = { session: card.session, onChoose: card.onChoose, onOpen };
   return (
     <section
-      id={categoryId(category)}
-      aria-labelledby={`${categoryId(category)}-t`}
-      className="scroll-mt-[calc(var(--shell-header,0rem)+5rem)]"
+      id={id}
+      aria-labelledby={`${id}-t`}
+      className="scroll-mt-[calc(var(--shell-header,0rem)+3.5rem)]"
     >
-      <h3
-        id={`${categoryId(category)}-t`}
-        className="text-[clamp(1.75rem,7vw,2.25rem)] font-bold leading-tight"
-      >
-        {category.name}
+      <h3 id={`${id}-t`} className="text-[clamp(2.1rem,10vw,3.25rem)] leading-[0.98]">
+        <Words>{category.name}</Words>
       </h3>
       {category.description && (
-        <p className="mt-1 max-w-prose text-muted">{category.description}</p>
+        <p className="mt-2 max-w-prose text-muted">{category.description}</p>
       )}
-      {photos.length > 0 && (
-        <ul className="mt-5 grid gap-5 sm:grid-cols-2">
-          {photos.map((p, i) => (
-            <li key={p.product_id} className="min-w-0">
-              <Reveal index={i} className="h-full">
-                <PhotoCard product={p} {...card} />
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      )}
-      {rows.length > 0 && (
-        <ul className="mt-3 divide-y divide-line">
-          {rows.map((p) => (
-            <Row key={p.product_id} product={p} {...card} />
-          ))}
-        </ul>
+      {wide ? (
+        <>
+          {photos.length > 0 && (
+            <ul className="mt-6 grid gap-5 sm:grid-cols-2">
+              {photos.map((p, i) => (
+                <li key={p.product_id} className="min-w-0">
+                  <Reveal index={i} className="h-full">
+                    <PhotoCard product={p} {...card} />
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          )}
+          {rows.length > 0 && (
+            <ul className="mt-3 divide-y divide-line">
+              {rows.map((p) => (
+                <Row key={p.product_id} product={p} {...card} />
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <>
+          {photos.length > 0 && (
+            <ul className="-mx-4 mt-4 grid grid-cols-1 gap-1.5">
+              {photos.map((p) => (
+                <DishPhoto
+                  key={p.product_id}
+                  product={p}
+                  rating={card.ratings?.find((r) => r.product_id === p.product_id)}
+                  {...dish}
+                />
+              ))}
+            </ul>
+          )}
+          {rows.length > 0 && (
+            <ul className={photos.length ? undefined : "mt-3 border-t border-line"}>
+              {rows.map((p) => (
+                <DishRow key={p.product_id} product={p} {...dish} />
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );
 }
+
+const wideScreen = matchMedia("(min-width: 640px)");
+const useWide = () =>
+  useSyncExternalStore(
+    (cb) => {
+      wideScreen.addEventListener("change", cb);
+      return () => wideScreen.removeEventListener("change", cb);
+    },
+    () => wideScreen.matches,
+  );

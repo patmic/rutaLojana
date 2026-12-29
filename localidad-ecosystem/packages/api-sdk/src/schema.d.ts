@@ -1739,6 +1739,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/me/loyalty/code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Código corto que sirve en cualquier negocio de la ruta: solo suma estrellas */
+    post: operations["createRouteCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/media": {
     parameters: {
       query?: never;
@@ -6055,6 +6072,27 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["NetworkCard"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createRouteCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Creado */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LoyaltyCode"];
         };
       };
       default: components["responses"]["Error"];
