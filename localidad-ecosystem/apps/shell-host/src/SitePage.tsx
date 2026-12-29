@@ -1,11 +1,9 @@
 import { runtimeConfig, type ModuleKey } from "@localidad/api-sdk";
-import { buttonClass, cx, Toaster } from "@localidad/design-system";
-import { Logo } from "@localidad/design-system/logo";
+import { cx, Toaster } from "@localidad/design-system";
 import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
   ArrowLeft,
   CalendarDays,
-  ExternalLink,
   Gift,
   LayoutGrid,
   UserRound,
@@ -13,17 +11,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Bar, Title } from "./Bar";
+import { embedded, goBack, portalTarget, useStage } from "./embed";
 import { Hero } from "./Hero";
 import { OrderTab } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
-import { Stars } from "./Stars";
 import { useView, type View } from "./view";
 import { Visit } from "./Visit";
-
-/** Dentro del panel de la app, que ya trae su botón de volver y el mapa al lado. */
-const embedded = window.parent !== window;
-/** Lo que lleva al portal sale del marco. */
-const portalTarget = embedded ? "_top" : undefined;
 
 const viewModule: Record<View, ModuleKey> = {
   carta: "catalog",
@@ -50,7 +44,8 @@ export function SitePage({ session }: { session: SiteSession }) {
     .map((t) => (t.key === "carta" && !orders ? { ...t, label: menu, icon: LayoutGrid } : t));
   const view = useView([...shown.map((t) => t.key), ...(orders ? (["pedido"] as const) : [])]);
   const visited = useVisited(view);
-  useDemand(session, view);
+  const { seen, room } = useStage();
+  useDemand(session, view, seen);
   useTopOnChange(view);
   useEffect(() => preloadModules(session), [session]);
   useEffect(() => tellReady(session), [session]);
@@ -69,43 +64,26 @@ export function SitePage({ session }: { session: SiteSession }) {
   );
 
   return (
-    <div
-      className={cx(
-        "min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10",
-        embedded && !desktop ? "[--shell-header:0rem]" : "[--shell-header:3.75rem]",
-      )}
-    >
-      {/* En la app, el nombre y la cuenta van arriba, fuera del marco. En pantalla
-          ancha quedan las secciones, que en el celular van abajo. */}
-      {(!embedded || desktop) && (
-        <Header session={session} overHero={home}>
+    <div className="min-h-dvh overflow-x-clip pb-[calc(var(--shell-tabs)+env(safe-area-inset-bottom))] [--shell-header:3.5rem] [--shell-tabs:3.5rem] lg:[--shell-header:3.75rem] lg:[--shell-tabs:0rem]">
+      {desktop ? (
+        <Header session={session} overHero={home} room={room}>
           <Tabs tabs={shown} view={view} session={session} />
         </Header>
+      ) : (
+        <Bar
+          session={session}
+          overHero={home}
+          back={embedded || session.appUrl() === null}
+          room={room}
+        />
       )}
 
       <main>
-        {home && (
-          <>
-            <Hero session={session} menu={menu} />
-            <Stars session={session} />
-            {site.website_url && session.appUrl() === null && (
-              <div className="mx-auto max-w-7xl px-4 pt-5">
-                <a
-                  href={site.website_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonClass("secondary", "md", "w-full lg:max-w-xl")}
-                >
-                  <ExternalLink aria-hidden="true" className="size-5" /> Abrir su página web
-                </a>
-              </div>
-            )}
-          </>
-        )}
+        {home && <Hero session={session} menu={menu} />}
         <div
           className={cx(
             "mx-auto w-full px-4",
-            home ? "pt-8 lg:pt-12" : "pt-6 lg:pt-10",
+            home ? "pt-3 lg:pt-16" : "pt-[calc(var(--shell-header)+1.25rem)] pb-10",
             split
               ? "grid max-w-7xl grid-cols-[minmax(0,1fr)_25rem] items-start gap-10"
               : "max-w-3xl",
@@ -116,7 +94,7 @@ export function SitePage({ session }: { session: SiteSession }) {
               {session.has("promos") && (
                 <RemoteModule moduleKey="promos" name="las promociones" session={session} quiet />
               )}
-              <div id="lo-nuestro" className="scroll-mt-[calc(var(--shell-header)+1rem)]">
+              <div id="lo-nuestro" className="scroll-mt-(--shell-header) snap-start">
                 {remote("carta")}
               </div>
             </Section>
@@ -147,24 +125,8 @@ export function SitePage({ session }: { session: SiteSession }) {
         {home && <Visit session={session} />}
       </main>
 
-      <footer className="mx-auto max-w-7xl px-4 pb-4 pt-12 text-center text-muted">
-        {site.content.notice && <p className="mb-3">{site.content.notice}</p>}
-        <Logo className="mx-auto mb-3 h-16 w-auto" />
-        {site.display_name} es parte de{" "}
-        <a
-          className="font-semibold text-ink underline"
-          href={runtimeConfig().portalUrl}
-          target={portalTarget}
-        >
-          Ruta Lojana
-        </a>
-        {site.content.hero.image_url && site.content.hero.image_credit && (
-          <p className="mt-3 text-xs">Foto: {site.content.hero.image_credit}</p>
-        )}
-      </footer>
-
       <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        <div className="flex items-center border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+        <div className="flex h-[calc(var(--shell-tabs)+env(safe-area-inset-bottom))] items-center border-t border-line bg-background pb-[env(safe-area-inset-bottom)]">
           <div className="min-w-0 flex-1">
             <Tabs tabs={shown} view={view} session={session} />
           </div>
@@ -192,13 +154,7 @@ function Section({
 }) {
   return (
     <section hidden={hidden} aria-label={title} className={cx("min-w-0", className)}>
-      <h2
-        className={
-          titleHidden ? "sr-only" : "mb-5 text-[clamp(2rem,8vw,2.75rem)] font-bold leading-[1.05]"
-        }
-      >
-        {title}
-      </h2>
+      {titleHidden ? <h2 className="sr-only">{title}</h2> : <Title className="mb-5">{title}</Title>}
       {children}
     </section>
   );
@@ -207,10 +163,12 @@ function Section({
 function Header({
   session,
   overHero,
+  room,
   children,
 }: {
   session: SiteSession;
   overHero: boolean;
+  room: number;
   children: ReactNode;
 }) {
   const { site, customer } = session;
@@ -223,7 +181,7 @@ function Header({
     return () => observer.disconnect();
   }, []);
   const solid = !overHero || passed;
-  const inApp = !embedded && session.appUrl() === null;
+  const inApp = embedded || session.appUrl() === null;
   const pill = cx(
     "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 font-semibold transition-[transform,background-color] duration-150 ease-ui active:scale-[0.97]",
     solid ? "hover:bg-ink/5" : "bg-black/55 text-white",
@@ -238,24 +196,27 @@ function Header({
           solid ? "border-b border-line bg-background" : "border-b border-transparent",
         )}
       >
-        <div className="mx-auto flex h-(--shell-header) max-w-7xl items-center gap-2 px-2 lg:px-4">
+        <div
+          className="mx-auto flex h-(--shell-header) max-w-[90rem] items-center gap-2 px-4"
+          style={{ paddingRight: room ? `${room}px` : undefined }}
+        >
           {inApp && (
-            <a href={runtimeConfig().portalUrl} className={pill}>
-              <ArrowLeft aria-hidden="true" className="size-5" /> Mapa
-            </a>
+            <button type="button" onClick={goBack} className={pill}>
+              <ArrowLeft aria-hidden="true" className="size-5" /> Volver
+            </button>
           )}
-          {!embedded && (
+          {
             <a
               href="#carta"
               className={cx(
-                "line-clamp-2 min-w-0 flex-1 text-balance text-center font-heading font-bold leading-[1.2] transition-opacity duration-200 lg:flex-none lg:px-2 lg:text-left lg:text-xl",
+                "min-w-0 truncate px-2 font-heading text-2xl leading-[1.1] transition-opacity duration-200",
                 !solid && "pointer-events-none opacity-0",
               )}
               tabIndex={solid ? undefined : -1}
             >
               {site.display_name}
             </a>
-          )}
+          }
           <div
             className={cx(
               "mx-auto hidden lg:block",
@@ -264,7 +225,7 @@ function Header({
           >
             {children}
           </div>
-          {/* En la app, la cuenta ya está en la fila de arriba. */}
+          {/* En la app, la cuenta ya está en la esquina del mapa. */}
           {!embedded && (
             <Account session={session} className={pill} name={customer?.name.split(" ")[0]} />
           )}
@@ -329,20 +290,20 @@ function Tabs({
           href={((key === "reservar" || key === "premios") && session.appUrl(key)) || `#${key}`}
           aria-current={key === active ? "page" : undefined}
           className={cx(
-            "grid min-h-16 flex-1 content-center justify-items-center gap-0.5 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95 lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
+            "press grid min-h-(--shell-tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
             key === active
-              ? "text-ink lg:bg-primary lg:text-on-primary"
+              ? "text-primary lg:bg-primary lg:text-on-primary"
               : "text-muted lg:text-current lg:hover:bg-current/10",
           )}
         >
-          <span
+          <Icon
+            aria-hidden="true"
             className={cx(
-              "rounded-full px-5 py-1 transition-colors duration-200 lg:p-0",
-              key === active && "bg-primary text-on-primary lg:bg-transparent",
+              "size-6 transition-transform duration-300 ease-ui lg:size-5",
+              key === active && "-translate-y-0.5 lg:translate-y-0",
             )}
-          >
-            <Icon aria-hidden="true" className="size-6 lg:size-5" />
-          </span>
+            strokeWidth={key === active ? 2.4 : 2}
+          />
           {label}
         </a>
       ))}
@@ -380,7 +341,11 @@ function tellReady(session: SiteSession) {
   ]);
   void Promise.race([painted, slow]).then(() =>
     requestAnimationFrame(() => {
-      if (live) window.parent.postMessage({ type: "rl:lista" }, "*");
+      if (live)
+        window.parent.postMessage(
+          { type: "rl:lista", color: session.site.theme.colors.background },
+          "*",
+        );
     }),
   );
   return () => {
@@ -389,18 +354,9 @@ function tellReady(session: SiteSession) {
 }
 
 /** Una visita por pestaña y, de cada sección, una sola cuenta. */
-function useDemand(session: SiteSession, view: View) {
+function useDemand(session: SiteSession, view: View, seen: boolean) {
   const sent = useRef(new Set<string>());
   // La app prepara la página antes de abrirla: eso todavía no es una visita.
-  const [seen, setSeen] = useState(!embedded);
-  useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      if (e.source === window.parent && (e.data as { type?: string } | null)?.type === "rl:visible")
-        setSeen(true);
-    };
-    addEventListener("message", onMessage);
-    return () => removeEventListener("message", onMessage);
-  }, []);
   useEffect(() => {
     if (!seen) return;
     const once = (kind: "visit" | "reserve" | "loyalty") => {

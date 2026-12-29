@@ -24,8 +24,8 @@ export function OrderTab({ session, current }: { session: SiteSession; current: 
         >
           {items}
         </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold">Mi pedido</span>
+        <span className="leading-[1.15]">
+          <span className="block text-[0.72rem] font-semibold">Mi pedido</span>
           <span className="block font-bold tabular-nums">{money(total, cart[0]?.currency)}</span>
         </span>
       </Tab>
@@ -33,8 +33,8 @@ export function OrderTab({ session, current }: { session: SiteSession; current: 
   if (active)
     return (
       <Tab href="#pedido" current={current}>
-        <span aria-live="polite" className="leading-tight">
-          <span className="block text-sm font-semibold">Pedido {active.o.order_number}</span>
+        <span aria-live="polite" className="leading-[1.15]">
+          <span className="block text-[0.72rem] font-semibold">Pedido {active.o.order_number}</span>
           <span className="block font-bold">{active.p.title}</span>
         </span>
       </Tab>
@@ -47,7 +47,7 @@ function Tab({ href, current, children }: { href: string; current: boolean; chil
     <a
       href={href}
       aria-current={current ? "page" : undefined}
-      className="my-1.5 mr-2.5 flex min-h-13 shrink-0 items-center gap-2.5 rounded-2xl bg-primary px-3.5 text-base text-on-primary transition-[translate,opacity,scale] duration-300 ease-ui active:scale-[0.97] motion-reduce:transition-none starting:translate-x-6 starting:opacity-0"
+      className="mr-2 flex h-11 shrink-0 items-center gap-2 rounded-control bg-primary px-3 text-[0.95rem] text-on-primary transition-[translate,opacity,scale] duration-300 ease-ui active:scale-[0.97] motion-reduce:transition-none starting:translate-x-6 starting:opacity-0"
     >
       {children}
     </a>

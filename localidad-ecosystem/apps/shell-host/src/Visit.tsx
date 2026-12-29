@@ -2,13 +2,16 @@ import {
   directionsUrl,
   hoursByDay,
   openState,
+  runtimeConfig,
   type Location,
   type OpeningHours,
   type SocialLinks,
 } from "@localidad/api-sdk";
-import { buttonClass, cx, InDevelopment } from "@localidad/design-system";
+import { cx, InDevelopment, Lockup } from "@localidad/design-system";
+import { Logo } from "@localidad/design-system/logo";
 import type { SiteSession } from "@localidad/site-kit";
 import { Camera, Navigation, Phone } from "lucide-react";
+import { portalTarget } from "./embed";
 
 type Place = Pick<Location, "name" | "address" | "phone" | "latitude" | "longitude"> & {
   hours: OpeningHours;
@@ -20,13 +23,16 @@ const socialNames: Record<keyof SocialLinks, string> = {
   tiktok: "TikTok",
 };
 
-/** Dónde queda, cuándo abre y cómo encontrar al negocio en redes. */
+/**
+ * El cierre: una pantalla completa, en el color del negocio, con lo que hace falta
+ * para ir. Es también el pie de la página, así nada queda cortado al final.
+ */
 export function Visit({ session }: { session: SiteSession }) {
   const { site } = session;
   const { about, social = {} } = site.content;
   const places: Place[] = [
     {
-      name: site.locations.length ? "Local principal" : site.display_name,
+      name: site.locations.length ? "Local principal" : "",
       address: site.address,
       phone: site.contact_phone,
       latitude: site.latitude,
@@ -37,68 +43,107 @@ export function Visit({ session }: { session: SiteSession }) {
   ];
   const links = Object.entries(social).filter(([, url]) => url) as [keyof SocialLinks, string][];
   return (
-    <section
-      aria-labelledby="visitanos"
-      className="mx-auto mt-16 max-w-7xl border-t border-line px-4 pt-10"
-    >
-      <h2 id="visitanos" className="text-3xl font-bold">
-        Visítanos
-      </h2>
-      {about && <p className="mt-3 max-w-prose text-lg">{about}</p>}
-      <div className="mt-6 grid gap-x-12 gap-y-10 sm:grid-cols-[repeat(auto-fit,minmax(19rem,1fr))]">
-        {places.map((p, i) => (
-          <PlaceInfo key={i} place={p} onDirections={() => session.demand("directions")} />
-        ))}
-      </div>
-      <InDevelopment title="Foto de la entrada" icon={<Camera />} className="mt-8 max-w-xl">
-        Aquí verás una foto actual de la fachada, para reconocer el local al llegar.
-      </InDevelopment>
-      {links.length > 0 && (
-        <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-          {links.map(([key, url]) => (
+    <>
+      <section aria-label="Cómo reconocer el local" className="mx-auto max-w-7xl px-4 pb-14 pt-4">
+        {about && (
+          <p className="max-w-[38ch] text-pretty text-[clamp(1.3rem,5.6vw,2rem)] font-semibold leading-[1.28] tracking-[-0.01em]">
+            {about}
+          </p>
+        )}
+        <InDevelopment title="Foto de la entrada" icon={<Camera />} className="mt-8 max-w-xl">
+          Aquí verás una foto actual de la fachada, para reconocer el local al llegar.
+        </InDevelopment>
+      </section>
+      <section
+        id="visitanos"
+        aria-label="Visítanos"
+        className="flex min-h-[calc(100svh-var(--shell-header)-var(--shell-tabs))] snap-end flex-col bg-primary px-4 pb-4 pt-6 text-on-primary lg:min-h-0 lg:pb-10 lg:pt-16"
+      >
+        <div className="mx-auto w-full max-w-7xl">
+          <Lockup
+            as="h2"
+            text="Te esperamos"
+            height={(screen) => screen * 0.12}
+            className="max-w-xl"
+          />
+          <div className="mt-4 grid gap-x-12 gap-y-9 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+            {places.map((p, i) => (
+              <PlaceInfo key={i} place={p} onDirections={() => session.demand("directions")} />
+            ))}
+          </div>
+        </div>
+        <footer className="mx-auto mt-auto w-full max-w-7xl pt-6 text-[0.8rem] leading-snug">
+          {links.length > 0 && (
+            <p className="mb-3 flex flex-wrap gap-x-5">
+              {links.map(([key, url]) => (
+                <a
+                  key={key}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center text-base font-semibold underline"
+                >
+                  {socialNames[key]}
+                </a>
+              ))}
+            </p>
+          )}
+          <div className="flex items-end justify-between gap-5 border-t border-current/30 pt-4">
+            <p className="max-w-[46ch] opacity-90">
+              {site.content.notice || `${site.display_name} es parte de Ruta Lojana.`}
+              {site.content.hero.image_url && site.content.hero.image_credit && (
+                <span className="mt-1 block text-[0.7rem] leading-tight">
+                  Foto: {site.content.hero.image_credit}
+                </span>
+              )}
+            </p>
             <a
-              key={key}
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center font-semibold underline"
+              href={runtimeConfig().portalUrl}
+              target={portalTarget}
+              aria-label="Ir a Ruta Lojana"
+              className="press shrink-0"
             >
-              {socialNames[key]}
+              <Logo className="h-13 w-auto" />
             </a>
-          ))}
-        </p>
-      )}
-    </section>
+          </div>
+        </footer>
+      </section>
+    </>
   );
 }
 
 function PlaceInfo({ place, onDirections }: { place: Place; onDirections: () => void }) {
   const state = openState(place.hours);
+  const button =
+    "press flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 font-semibold";
   return (
     <div className="max-w-md">
-      <h3 className="text-xl font-bold">{place.name}</h3>
-      {place.address && <p className="text-muted">{place.address}</p>}
+      {place.name && <h3 className="mb-1 text-[1.35rem] leading-tight">{place.name}</h3>}
+      {place.address && <p className="text-[1.1rem] leading-snug">{place.address}</p>}
       {state && (
         <>
-          <p className={cx("mt-3 font-semibold", !state.open && "text-muted")}>{state.text}</p>
-          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+          <p className={cx("mt-3 font-semibold", !state.open && "opacity-85")}>{state.text}</p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] border-t border-current/30">
             {hoursByDay(place.hours).map((r) => (
-              <div key={r.days} className="contents">
+              <div
+                key={r.days}
+                className="col-span-2 grid grid-cols-subgrid gap-x-6 border-b border-current/30 py-1.5"
+              >
                 <dt>{r.days}</dt>
-                <dd className="text-right tabular-nums text-muted">{r.ranges}</dd>
+                <dd className="text-right tabular-nums">{r.ranges}</dd>
               </div>
             ))}
           </dl>
         </>
       )}
-      <div className="mt-4 flex gap-2.5">
+      <div className="mt-5 flex gap-2.5">
         {place.latitude !== null && place.longitude !== null && (
           <a
             href={directionsUrl({ latitude: place.latitude, longitude: place.longitude })}
             target="_blank"
             rel="noreferrer"
             onClick={onDirections}
-            className={buttonClass("secondary", "md", "flex-1 whitespace-nowrap !px-3")}
+            className={cx(button, "bg-on-primary text-primary")}
           >
             <Navigation aria-hidden="true" className="size-5" /> Cómo llegar
           </a>
@@ -106,7 +151,7 @@ function PlaceInfo({ place, onDirections }: { place: Place; onDirections: () => 
         {place.phone && (
           <a
             href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}
-            className={buttonClass("secondary", "md", "flex-1 whitespace-nowrap !px-3")}
+            className={cx(button, "border-[1.5px] border-current")}
           >
             <Phone aria-hidden="true" className="size-5" /> Llamar
           </a>

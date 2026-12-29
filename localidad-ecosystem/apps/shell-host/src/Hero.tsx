@@ -1,76 +1,108 @@
-import { openState } from "@localidad/api-sdk";
-import { cx, Photo } from "@localidad/design-system";
+import { directionsUrl, openState, whatsappUrl } from "@localidad/api-sdk";
+import { cx, Lockup, Photo } from "@localidad/design-system";
 import { LottiePlayer } from "@localidad/motion-kit/lottie";
 import { Scene } from "@localidad/motion-kit/scene";
 import { useHeroScroll } from "@localidad/motion-kit/scroll";
 import type { SiteSession } from "@localidad/site-kit";
-import { isDark } from "@localidad/theme-templates";
-import { QrCode } from "lucide-react";
-import { useRef } from "react";
+import { isDark, isVivid } from "@localidad/theme-templates";
+import { ArrowDown, CalendarDays, ExternalLink, MessageCircle, Navigation } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { Stars } from "./Stars";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Portada a toda pantalla. Dos acciones: pedir y mostrar el código. */
+/**
+ * La portada: una pantalla completa con todo lo importante. Un negocio de color
+ * fuerte pone su color debajo de la foto; los demás escriben sobre ella.
+ */
 export function Hero({ session, menu }: { session: SiteSession; menu: string }) {
   const { site } = session;
   const { hero } = site.content;
   const ref = useRef<HTMLElement>(null);
   useHeroScroll(ref, site.theme.motion);
   const state = openState(site.opening_hours);
+  const { colors } = site.theme;
+  const block = !!hero.image_url && isVivid(colors.background) && !isDark(colors.background);
+  const straight = parseFloat(site.theme.radius) < 0.3;
+  const inApp = session.appUrl() === null;
   return (
     <section
       ref={ref}
       aria-label={site.display_name}
-      style={{ viewTransitionName: "portada" }}
       className={cx(
-        "relative isolate flex h-[76svh] max-h-[46rem] min-h-[30rem] items-end overflow-hidden",
-        hero.image_url
-          ? "bg-black text-white"
-          : // Las brasas y las luces de la ciudad se ven sobre lo oscuro.
-            isDark(site.theme.colors.background)
-            ? "bg-background text-ink"
-            : "bg-primary text-on-primary",
+        "relative isolate flex h-[calc(100svh-var(--shell-tabs))] max-h-[60rem] min-h-[31rem] flex-col justify-end overflow-hidden",
+        block
+          ? "bg-background text-ink"
+          : hero.image_url
+            ? "bg-black text-white"
+            : isDark(colors.background)
+              ? "bg-background text-ink"
+              : "bg-primary text-on-primary",
       )}
     >
       {hero.image_url ? (
-        <>
-          <span data-depth="0.25" className="absolute inset-0 -z-10">
+        <div
+          className={cx(
+            "-z-10 overflow-hidden",
+            // Con color propio, la foto ocupa lo que deja libre el texto.
+            block ? "relative -mb-9 min-h-0 flex-1" : "absolute inset-0",
+          )}
+          style={
+            block
+              ? {
+                  clipPath: straight
+                    ? "polygon(0 0, 100% 0, 100% calc(100% - 3.25rem), 0 calc(100% - 0.5rem))"
+                    : "ellipse(115% 100% at 50% 0)",
+                }
+              : undefined
+          }
+        >
+          <div data-depth="0.18" className="hero-photo absolute inset-0">
             <Photo url={hero.image_url} eager className="size-full object-cover" />
-          </span>
-          {/* Sombra para que el texto se lea sobre cualquier foto. */}
-          <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/35 via-50% to-black/10" />
-        </>
+          </div>
+          {!block && (
+            <span className="absolute inset-0 bg-linear-to-t from-black/92 via-black/45 via-52% to-black/15" />
+          )}
+        </div>
       ) : (
         <Mountains />
       )}
-      {site.theme.scene && (
+      {site.theme.scene && !block && (
         <Scene kind={site.theme.scene} className="absolute inset-0 -z-10 size-full" />
       )}
-      <div data-hero-copy className="mx-auto w-full max-w-7xl px-4 pb-18 pt-20 lg:pb-20">
-        {site.theme.motion.lottie && (
-          <LottiePlayer src={site.theme.motion.lottie} className="size-24" />
+      <div
+        data-hero-copy
+        className={cx(
+          "mx-auto grid w-full max-w-7xl grid-cols-1 gap-3 px-4 pb-3 lg:pb-14 [&>*]:max-w-2xl",
+          block && "pt-13",
         )}
-        <h1 className="max-w-4xl text-balance text-[clamp(2.75rem,12.5vw,6rem)] font-bold leading-[0.95] tracking-[-0.015em]">
-          {site.display_name}
-        </h1>
+      >
+        {site.theme.motion.lottie && (
+          <LottiePlayer src={site.theme.motion.lottie} className="size-20" />
+        )}
+        <Lockup
+          text={site.display_name}
+          height={(screen) => Math.max(76, Math.min(screen * 0.25, 260))}
+          className={cx(!block && hero.image_url && "text-white", "mb-1")}
+        />
         {(hero.subtitle || hero.title) && (
-          <p className="mt-3 max-w-xl text-balance text-xl leading-snug">
+          <p className="line-clamp-2 max-w-md text-pretty text-[1.05rem] leading-snug lg:text-xl">
             {hero.subtitle || hero.title}
           </p>
         )}
         {state && (
-          <p className="mt-3 flex items-center gap-2.5 font-semibold">
+          <p className="flex items-center gap-2 text-[0.95rem] font-semibold">
             <span
               aria-hidden="true"
               className={cx(
-                "size-3 rounded-full ring-2 ring-white/70",
-                state.open ? "bg-green-500" : "bg-neutral-500",
+                "size-2.5 rounded-full",
+                state.open ? "open-dot bg-green-500" : "border-2 border-current",
               )}
             />
             {state.text}
           </p>
         )}
-        <div className="mt-6 flex gap-2.5">
+        <div className="mt-1 flex gap-2.5">
           <button
             type="button"
             onClick={() =>
@@ -78,26 +110,44 @@ export function Hero({ session, menu }: { session: SiteSession; menu: string }) 
                 .getElementById("lo-nuestro")
                 ?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" })
             }
-            className={cx(action, "bg-white text-neutral-900")}
+            className={cx(action, "bg-primary text-on-primary")}
           >
-            {session.has("orders") ? "Ordenar" : `Ver ${menu.toLowerCase()}`}
+            {session.has("orders") ? "Ver la carta" : `Ver ${menu.toLowerCase()}`}
+            <ArrowDown aria-hidden="true" className="size-5" />
           </button>
-          {session.has("loyalty") && (
-            <button
-              type="button"
-              onClick={() => {
-                const app = session.appUrl("premios");
-                if (app) return location.assign(app);
-                session.showCode();
-                location.hash = "premios";
-              }}
-              className={cx(
-                action,
-                "border border-white/45 bg-black/30 text-white backdrop-blur-md",
-              )}
+          {session.has("reservations") && (
+            <a
+              href={session.appUrl("reservar") ?? "#reservar"}
+              className={cx(action, "border-[1.5px] border-current")}
             >
-              <QrCode aria-hidden="true" className="size-5" /> Mi código
-            </button>
+              <CalendarDays aria-hidden="true" className="size-5" /> Reservar
+            </a>
+          )}
+        </div>
+        <Stars session={session} />
+        <div className="-mx-1 flex justify-between gap-1 text-[0.86rem] font-semibold sm:justify-start sm:gap-6">
+          {site.latitude !== null && site.longitude !== null && (
+            <Quick
+              href={directionsUrl({ latitude: site.latitude, longitude: site.longitude })}
+              icon={<Navigation />}
+              onClick={() => session.demand("directions")}
+            >
+              Cómo llegar
+            </Quick>
+          )}
+          {site.contact_phone && (
+            <Quick
+              href={whatsappUrl(site.contact_phone)}
+              icon={<MessageCircle />}
+              onClick={() => session.demand("whatsapp")}
+            >
+              WhatsApp
+            </Quick>
+          )}
+          {site.website_url && inApp && (
+            <Quick href={site.website_url} icon={<ExternalLink />}>
+              Su web
+            </Quick>
           )}
         </div>
       </div>
@@ -106,7 +156,32 @@ export function Hero({ session, menu }: { session: SiteSession; menu: string }) 
 }
 
 const action =
-  "flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-lg font-semibold transition-transform duration-150 ease-ui active:scale-[0.97] sm:flex-none sm:min-w-44";
+  "press flex min-h-12 min-w-0 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-base font-semibold sm:flex-none sm:min-w-44";
+
+function Quick({
+  href,
+  icon,
+  onClick,
+  children,
+}: {
+  href: string;
+  icon: ReactNode;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onClick}
+      className="press flex min-h-11 items-center gap-1 whitespace-nowrap px-1 [&_svg]:size-4.5"
+    >
+      {icon}
+      {children}
+    </a>
+  );
+}
 
 /** Montañas de Loja: tres capas que se separan al desplazarse. */
 function Mountains() {
