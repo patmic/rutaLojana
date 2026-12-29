@@ -102,6 +102,7 @@ func (g *Gateway) Routes(r chi.Router) {
 			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
 			r.Handle("/api/me/loyalty", proxy(g.cfg.LoyaltyURL))
+			r.Handle("/api/me/loyalty/code", proxy(g.cfg.LoyaltyURL))
 		})
 
 		for _, m := range []struct{ path, key, url string }{

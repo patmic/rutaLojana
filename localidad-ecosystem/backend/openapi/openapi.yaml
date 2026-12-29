@@ -1805,6 +1805,17 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkCard" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/me/loyalty/code:
+    post:
+      tags: [Premios]
+      operationId: createRouteCode
+      summary: "Código corto que sirve en cualquier negocio de la ruta: solo suma estrellas"
+      security: [{ bearer: [] }]
+      responses:
+        "201":
+          description: Creado
+          content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyCode" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/media:
     get:
       tags: [Archivos]
