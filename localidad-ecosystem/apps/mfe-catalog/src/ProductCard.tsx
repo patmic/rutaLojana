@@ -31,7 +31,7 @@ export function PhotoCard({ product: p, session, ratings, onChoose, on3d }: Prop
               url={p.image_url!}
               alt={p.name}
               sizes="(min-width: 1024px) 26rem, (min-width: 640px) 50vw, 100vw"
-              className="size-full object-cover"
+              className="absolute inset-0 size-full object-cover"
             />
             <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-2">
               {p.model_url && (
