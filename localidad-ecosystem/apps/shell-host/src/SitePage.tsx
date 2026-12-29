@@ -16,7 +16,7 @@ import { embedded, goBack, portalTarget, useStage } from "./embed";
 import { Hero } from "./Hero";
 import { OrderPill } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
-import { useView, type View } from "./view";
+import { useTrail, useView, type View } from "./view";
 import { Visit } from "./Visit";
 
 const viewModule: Record<View, ModuleKey> = {
@@ -46,13 +46,14 @@ export function SitePage({ session }: { session: SiteSession }) {
   const visited = useVisited(view);
   const { seen, room } = useStage();
   useDemand(session, view, seen);
-  useTopOnChange(view);
   useEffect(() => preloadModules(session), [session]);
   useEffect(() => tellReady(session), [session]);
 
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
   const home = view === "carta" || split;
+  // Con el pedido al lado de la carta, las dos son una misma sección.
+  useTrail(split ? "carta" : view);
   const names: Record<View, string> = {
     carta: menu,
     reservar: orders ? "Reserva tu mesa" : "Reserva tu visita",
@@ -293,6 +294,8 @@ function Tabs({
           // Desde el dominio propio, reservar y ganar premios pasa en la app.
           href={((key === "reservar" || key === "premios") && session.appUrl(key)) || `#${key}`}
           aria-current={key === active ? "page" : undefined}
+          // Tocar la sección en la que ya se está la lleva al principio.
+          onClick={() => key === active && scrollTo({ top: 0, behavior: "smooth" })}
           className={cx(
             "press grid min-h-(--shell-tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
             key === active
@@ -320,17 +323,6 @@ function useVisited(view: View) {
   const visited = useRef(new Set<View>());
   visited.current.add(view);
   return visited.current;
-}
-
-function useTopOnChange(view: View) {
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    scrollTo({ top: 0, behavior: "instant" });
-  }, [view]);
 }
 
 /** Avisa a la app que la portada ya está pintada, con su letra y su foto. */

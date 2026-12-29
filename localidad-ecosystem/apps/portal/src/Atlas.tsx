@@ -206,6 +206,33 @@ export function Atlas({
     [desktop, panel, guiding, detent === "min"],
   );
 
+  /** Las rutas se abren y se cierran con el mismo botón: al cerrar, todo vuelve a su lugar. */
+  const routesOpen =
+    page === "mapa" &&
+    routesView !== "paradas" &&
+    !words &&
+    (desktop ? mode !== "hidden" : detent === "full");
+  const beforeRoutes = useRef<{ hash: string; mode: PanelMode; detent: Detent }>(undefined);
+  /** El negocio al que se regresa: se muestra tal como quedó, sin llevarlo a otra sección. */
+  const [resumed, setResumed] = useState<string>();
+  useEffect(() => {
+    if (page !== "n") setResumed(undefined);
+  }, [page]);
+  const toggleRoutes = () => {
+    if (!routesOpen) {
+      beforeRoutes.current = { hash: page === "mapa" ? "" : location.hash, mode, detent };
+      return showRoutes("rutas");
+    }
+    const before = beforeRoutes.current;
+    beforeRoutes.current = undefined;
+    setRoutesView("paradas");
+    if (!desktop) return setDetent(before?.detent ?? "card");
+    if (before) setMode(before.mode);
+    if (before?.hash) {
+      setResumed(before.hash);
+      location.hash = before.hash;
+    }
+  };
   const showRoutes = (v: RoutesView) => {
     setRoutesView(v);
     setSearch("");
@@ -256,7 +283,7 @@ export function Atlas({
   const frames = (
     <SiteFrames
       active={page === "n" ? param : leaving}
-      view={page === "n" ? view : undefined}
+      view={page === "n" && resumed !== openHref({ tenant_id: param }, view) ? view : undefined}
       next={upcoming}
       patience={1600}
       room={desktop ? 104 : 0}
@@ -374,7 +401,8 @@ export function Atlas({
                   />
                 }
                 onClearSearch={() => setSearch("")}
-                onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
+                routesOpen={routesOpen}
+                onRoutes={() => (words ? openSearch() : toggleRoutes())}
                 onStart={start}
                 onStop={() => setGuiding(false)}
                 onStep={(i) => select(walk!.stops[i]!.site.tenant_id)}
@@ -473,7 +501,8 @@ export function Atlas({
                   at={at}
                   guiding={guiding}
                   search={search.trim()}
-                  onRoutes={() => (words ? openSearch() : showRoutes("rutas"))}
+                  routesOpen={routesOpen}
+                  onRoutes={() => (words ? openSearch() : toggleRoutes())}
                   onClearSearch={() => setSearch("")}
                   onStart={start}
                   onStop={() => setGuiding(false)}
@@ -727,6 +756,7 @@ function DockHeader({
   at,
   guiding,
   search,
+  routesOpen,
   onRoutes,
   onClearSearch,
   onStart,
@@ -737,6 +767,7 @@ function DockHeader({
   at: number;
   guiding: boolean;
   search: string;
+  routesOpen: boolean;
   onRoutes: () => void;
   onClearSearch: () => void;
   onStart: () => void;
@@ -787,7 +818,12 @@ function DockHeader({
   }
   return (
     <>
-      <button type="button" onClick={onRoutes} className="press min-w-0 flex-1 text-left">
+      <button
+        type="button"
+        aria-expanded={routesOpen}
+        onClick={onRoutes}
+        className="press min-w-0 flex-1 text-left"
+      >
         <span className="flex items-center gap-1">
           <strong className="truncate font-heading text-[1.55rem] leading-none">
             {walk?.name ?? (search ? `“${search}”` : "Toda la ciudad")}
@@ -795,7 +831,13 @@ function DockHeader({
           {search ? (
             <Search aria-hidden="true" className="size-5 shrink-0" />
           ) : (
-            <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
+            <ChevronDown
+              aria-hidden="true"
+              className={cx(
+                "size-5 shrink-0 transition-[rotate] duration-300 ease-ui",
+                routesOpen && "rotate-180",
+              )}
+            />
           )}
         </span>
         <span className="block truncate text-sm text-muted">

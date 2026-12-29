@@ -1,13 +1,15 @@
 import { runtimeConfig } from "@localidad/api-sdk";
 import { useEffect, useState } from "react";
+import { stepBack } from "./view";
 
 /** Dentro de la app, que trae el mapa y las demás páginas. */
 export const embedded = window.parent !== window;
 /** Lo que lleva al portal sale del marco. */
 export const portalTarget = embedded ? "_top" : undefined;
 
-/** Vuelve a donde estaba la persona. La app sabe a qué sección. */
+/** Un paso atrás: primero dentro del negocio y, desde su primera sección, a la app. */
 export function goBack() {
+  if (stepBack()) return;
   if (embedded) window.parent.postMessage({ type: "rl:volver" }, "*");
   else location.assign(runtimeConfig().portalUrl);
 }

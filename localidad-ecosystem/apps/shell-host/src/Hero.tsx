@@ -30,7 +30,7 @@ export function Hero({ session, menu }: { session: SiteSession; menu: string }) 
       ref={ref}
       aria-label={site.display_name}
       className={cx(
-        "relative isolate flex h-[calc(100svh-var(--shell-tabs))] max-h-[60rem] min-h-[31rem] flex-col justify-end overflow-hidden",
+        "relative isolate flex h-[calc(100svh-var(--shell-tabs))] min-h-[31rem] flex-col justify-end overflow-hidden",
         block
           ? "bg-background text-ink"
           : hero.image_url

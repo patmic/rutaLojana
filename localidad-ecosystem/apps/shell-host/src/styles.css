@@ -13,6 +13,12 @@
   }
 }
 
+/* En computadora la barra de desplazamiento es angosta y del color del negocio. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--rl-text) 38%, transparent) transparent;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* La foto de la portada llega un poco más cerca y se asienta. */
   .hero-photo > img {

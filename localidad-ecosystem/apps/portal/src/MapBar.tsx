@@ -74,6 +74,7 @@ export function MapBar({
   seeingAll,
   search,
   account,
+  routesOpen,
   onClearSearch,
   onRoutes,
   onStart,
@@ -94,6 +95,8 @@ export function MapBar({
   search: string;
   /** La cuenta, en la esquina. */
   account?: ReactNode;
+  /** La lista de rutas está a la vista: el mismo botón la cierra. */
+  routesOpen: boolean;
   onClearSearch: () => void;
   onRoutes: () => void;
   onStart: () => void;
@@ -111,6 +114,7 @@ export function MapBar({
         <div className={cx(dark, "flex min-w-0 items-center gap-1 p-1.5")}>
           <button
             type="button"
+            aria-expanded={routesOpen}
             onClick={onRoutes}
             className={cx(
               "flex min-h-12 min-w-0 items-center gap-3 rounded-full px-3 text-left hover:bg-white/8",
@@ -130,9 +134,17 @@ export function MapBar({
             {search ? (
               <Search aria-hidden="true" className="size-5 shrink-0" />
             ) : (
-              <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
+              <ChevronDown
+                aria-hidden="true"
+                className={cx(
+                  "size-5 shrink-0 transition-[rotate] duration-300 ease-ui",
+                  routesOpen && "rotate-180",
+                )}
+              />
             )}
-            <span className="sr-only">{search ? "Volver a la búsqueda" : "Cambiar ruta"}</span>
+            <span className="sr-only">
+              {search ? "Volver a la búsqueda" : routesOpen ? "Cerrar las rutas" : "Cambiar ruta"}
+            </span>
           </button>
           {search && (
             <button

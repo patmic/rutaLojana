@@ -11,7 +11,7 @@ import {
 export type Detent = "min" | "card" | "full";
 
 /** Altos a la vista, en píxeles. `full` llega casi hasta la barra de arriba. */
-export const DOCK = { min: 66, card: 214, tabs: 54, top: 60 };
+export const DOCK = { min: 82, card: 226, tabs: 54, top: 60 };
 const MOVE = 8;
 /** Un gesto rápido pasa a la siguiente posición aunque sea corto. */
 const FLICK = 0.45;
@@ -164,7 +164,8 @@ export function Dock({
         >
           <span aria-hidden="true" className="h-1 w-9 rounded-full bg-ink/25" />
         </button>
-        <div className="flex h-12.5 items-center gap-2 pl-4 pr-3">{header}</div>
+        {/* Abajo queda el mismo aire que arriba del botón. */}
+        <div className="mb-3 flex h-12.5 items-center gap-2 pl-4 pr-3">{header}</div>
       </div>
       <div className="relative min-h-0 flex-1">
         <div inert={detent === "full"} className="dock-peek absolute inset-x-0 top-0 touch-pan-x">

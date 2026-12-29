@@ -27,6 +27,10 @@
   --rl-muted: #aab4c8;
   --rl-border: #2a3751;
 }
+[data-scroller] {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--rl-text) 30%, transparent) transparent;
+}
 @media (max-width: 1023px) {
   /* Doble a propósito: cada módulo trae los valores de fábrica y se carga después. */
   :root:root {

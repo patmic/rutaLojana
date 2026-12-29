@@ -28,7 +28,7 @@ export function SiteFrames({
 }: {
   /** El negocio abierto; sin valor, el panel muestra otra cosa. */
   active?: string;
-  /** La sección pedida. Sin valor, la página se está yendo: se deja como está. */
+  /** La sección pedida. Sin valor, se deja como está: se está yendo, o se regresa a ella. */
   view?: string;
   /** El que probablemente se abra después. */
   next?: string;
@@ -84,7 +84,14 @@ export function SiteFrames({
       if (list.current.find((f) => f.id === active)?.src === frameUrl(site, view)) return;
     }
     const url = new URL(frameUrl(site, view || "carta"), location.href).href;
-    frames.current.get(active!)?.contentWindow?.location.replace(url);
+    const page = frames.current.get(active!)?.contentWindow;
+    try {
+      // Llegar desde la app empieza un camino nuevo: "atrás" vuelve al mapa.
+      page?.dispatchEvent(new CustomEvent("rl:ir", { detail: view || "carta" }));
+    } catch {
+      // En desarrollo el negocio está en otra dirección: solo se pierde ese detalle.
+    }
+    page?.location.replace(url);
   }, [active, view]);
 
   // Se prepara con la abierta ya lista y el equipo desocupado: no estorba al mapa.
