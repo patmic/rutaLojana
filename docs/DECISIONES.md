@@ -73,6 +73,11 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-28 | El cliente entra con correo y contraseña, sin códigos. Al crear la cuenta recibe un solo correo para aceptarla. Google sigue igual. Reemplaza al código por correo del 27 | patmic |
 | 2026-12-28 | Los clientes califican con 1 a 5 estrellas el negocio y los platos de un pedido pagado. Un voto por persona, que puede cambiar. Los negocios reales empiezan sin votos | patmic |
 | 2026-12-28 | Un negocio puede estar en su ruta de zona y además en una temática, como la del café. Antes solo podía estar en una (migración 020) | patmic |
+| 2026-12-28 | El local va en la barra de arriba, junto al nombre del negocio, y no en un botón al lado de "Mi pedido": así se ve también sin pedido, en Reservar y en Premios, y no tapa los platos | Micha |
+| 2026-12-28 | La carta es una sola por negocio y cada producto guarda en qué locales no hay (`absent_at`). Se descartó una carta por local: habría que mantener precios y fotos dos veces | Micha |
+| 2026-12-28 | El botón de arriba a la izquierda vuelve siempre a Ruta Lojana. Reemplaza a "un paso atrás" del mismo día: entre secciones están las pestañas | Micha |
+| 2026-12-28 | En el celular las pestañas son Pedidos, Reservas y Premios. Las rutas se abren desde la hoja del mapa | Micha |
+| 2026-12-28 | Un pedido para servirse más tarde va siempre con una reserva, que pone el local, la mesa y la hora | Micha |
 
 ## Por decidir
 
