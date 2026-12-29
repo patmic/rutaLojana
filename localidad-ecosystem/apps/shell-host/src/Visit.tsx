@@ -41,6 +41,7 @@ export function Visit({ session }: { session: SiteSession }) {
     },
     ...site.locations.map((l) => ({ ...l, hours: l.opening_hours })),
   ];
+  const compact = places.length > 1;
   const links = Object.entries(social).filter(([, url]) => url) as [keyof SocialLinks, string][];
   return (
     <>
@@ -57,22 +58,35 @@ export function Visit({ session }: { session: SiteSession }) {
       <section
         id="visitanos"
         aria-label="Visítanos"
-        className="flex min-h-[calc(100svh-var(--shell-header)-var(--shell-tabs))] snap-end flex-col bg-primary px-4 pb-4 pt-6 text-on-primary lg:min-h-0 lg:pb-10 lg:pt-16"
+        className={cx(
+          "flex min-h-[calc(100svh-var(--shell-header)-var(--shell-tabs))] snap-end flex-col bg-primary px-4 pb-[calc(1rem+var(--shell-float,0rem))] text-on-primary lg:min-h-0 lg:pb-10 lg:pt-16",
+          compact ? "pt-4" : "pt-6",
+        )}
       >
         <div className="mx-auto w-full max-w-7xl">
           <Lockup
             as="h2"
             text="Te esperamos"
-            height={(screen) => screen * 0.12}
+            height={(screen) => screen * (compact ? 0.072 : 0.12)}
             className="max-w-xl"
           />
-          <div className="mt-4 grid gap-x-12 gap-y-9 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+          <div className="mt-3 grid gap-x-12 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
             {places.map((p, i) => (
-              <PlaceInfo key={i} place={p} onDirections={() => session.demand("directions")} />
+              <PlaceInfo
+                key={i}
+                place={p}
+                compact={compact}
+                onDirections={() => session.demand("directions")}
+              />
             ))}
           </div>
         </div>
-        <footer className="mx-auto mt-auto w-full max-w-7xl pt-6 text-[0.8rem] leading-snug">
+        <footer
+          className={cx(
+            "mx-auto mt-auto w-full max-w-7xl text-[0.8rem] leading-snug",
+            compact ? "pt-3" : "pt-6",
+          )}
+        >
           {links.length > 0 && (
             <p className="mb-3 flex flex-wrap gap-x-5">
               {links.map(([key, url]) => (
@@ -112,22 +126,48 @@ export function Visit({ session }: { session: SiteSession }) {
   );
 }
 
-function PlaceInfo({ place, onDirections }: { place: Place; onDirections: () => void }) {
+function PlaceInfo({
+  place,
+  compact,
+  onDirections,
+}: {
+  place: Place;
+  /** Con varios locales, todos deben entrar en la misma pantalla. */
+  compact: boolean;
+  onDirections: () => void;
+}) {
   const state = openState(place.hours);
   const button =
-    "press flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 font-semibold";
+    "press flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 font-semibold";
   return (
     <div className="max-w-md">
-      {place.name && <h3 className="mb-1 text-[1.35rem] leading-tight">{place.name}</h3>}
-      {place.address && <p className="text-[1.1rem] leading-snug">{place.address}</p>}
+      {place.name && (
+        <div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 className="text-[1.3rem] leading-tight">{place.name}</h3>
+          {state && compact && <p className="text-[0.95rem] font-semibold">{state.text}</p>}
+        </div>
+      )}
+      {place.address && (
+        <p className={cx("leading-snug", !compact && "text-[1.1rem]")}>{place.address}</p>
+      )}
       {state && (
         <>
-          <p className={cx("mt-3 font-semibold", !state.open && "opacity-85")}>{state.text}</p>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] border-t border-current/30">
+          {!compact && (
+            <p className={cx("mt-3 font-semibold", !state.open && "opacity-85")}>{state.text}</p>
+          )}
+          <dl
+            className={cx(
+              "grid grid-cols-[auto_1fr]",
+              compact ? "text-[0.95rem] leading-snug" : "mt-2 border-t border-current/30",
+            )}
+          >
             {hoursByDay(place.hours).map((r) => (
               <div
                 key={r.days}
-                className="col-span-2 grid grid-cols-subgrid gap-x-6 border-b border-current/30 py-1.5"
+                className={cx(
+                  "col-span-2 grid grid-cols-subgrid gap-x-6",
+                  !compact && "border-b border-current/30 py-1.5",
+                )}
               >
                 <dt>{r.days}</dt>
                 <dd className="text-right tabular-nums">{r.ranges}</dd>
@@ -136,7 +176,7 @@ function PlaceInfo({ place, onDirections }: { place: Place; onDirections: () => 
           </dl>
         </>
       )}
-      <div className="mt-5 flex gap-2.5">
+      <div className={cx("flex gap-2.5", compact ? "mt-2" : "mt-5")}>
         {place.latitude !== null && place.longitude !== null && (
           <a
             href={directionsUrl({ latitude: place.latitude, longitude: place.longitude })}

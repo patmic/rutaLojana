@@ -8,6 +8,8 @@
   :root:root {
     --rl-size: 100%;
     scroll-snap-type: y proximity;
+    /* La barra de abajo tapa ese espacio: el cierre se acomoda encima de ella. */
+    scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
 

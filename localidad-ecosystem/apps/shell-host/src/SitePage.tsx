@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bar, Title } from "./Bar";
 import { embedded, goBack, portalTarget, useStage } from "./embed";
 import { Hero } from "./Hero";
-import { OrderTab } from "./OrderBar";
+import { OrderPill } from "./OrderBar";
 import { preloadModules, RemoteModule } from "./remotes";
 import { useView, type View } from "./view";
 import { Visit } from "./Visit";
@@ -64,7 +64,7 @@ export function SitePage({ session }: { session: SiteSession }) {
   );
 
   return (
-    <div className="min-h-dvh overflow-x-clip pb-[calc(var(--shell-tabs)+env(safe-area-inset-bottom))] [--shell-header:3.5rem] [--shell-tabs:3.5rem] lg:[--shell-header:3.75rem] lg:[--shell-tabs:0rem]">
+    <div className="min-h-dvh overflow-x-clip has-[.order-pill]:[--shell-float:4.25rem] pb-[calc(var(--shell-tabs)+env(safe-area-inset-bottom))] [--shell-header:3.5rem] [--shell-tabs:3.5rem] lg:[--shell-header:3.75rem] lg:[--shell-tabs:0rem]">
       {desktop ? (
         <Header session={session} overHero={home} room={room}>
           <Tabs tabs={shown} view={view} session={session} />
@@ -83,7 +83,9 @@ export function SitePage({ session }: { session: SiteSession }) {
         <div
           className={cx(
             "mx-auto w-full px-4",
-            home ? "pt-3 lg:pt-16" : "pt-[calc(var(--shell-header)+1.25rem)] pb-10",
+            home
+              ? "pt-3 lg:pt-16"
+              : "pt-[calc(var(--shell-header)+1.25rem)] pb-[calc(2.5rem+var(--shell-float,0rem))]",
             split
               ? "grid max-w-7xl grid-cols-[minmax(0,1fr)_25rem] items-start gap-10"
               : "max-w-3xl",
@@ -126,11 +128,13 @@ export function SitePage({ session }: { session: SiteSession }) {
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        <div className="flex h-[calc(var(--shell-tabs)+env(safe-area-inset-bottom))] items-center border-t border-line bg-background pb-[env(safe-area-inset-bottom)]">
-          <div className="min-w-0 flex-1">
-            <Tabs tabs={shown} view={view} session={session} />
+        {orders && view !== "pedido" && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-full mb-3 flex justify-center">
+            <OrderPill session={session} />
           </div>
-          {orders && <OrderTab session={session} current={view === "pedido"} />}
+        )}
+        <div className="border-t border-line bg-background pb-[env(safe-area-inset-bottom)]">
+          <Tabs tabs={shown} view={view} session={session} />
         </div>
       </div>
       <SignInSheet session={session} />
