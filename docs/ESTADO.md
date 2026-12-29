@@ -16,10 +16,8 @@ La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo
 17 paradas, con ubicaciones y horarios de KmCero. Ocho cafeterías de la app siguen sin ubicación confirmada.
 Las pendientes están anotadas en el script. Se cambió `backend/`.
 
-**Rediseño para el celular (Micha):** listo en la rama `feat/lujo-app`, sin publicar. Cambia el mapa, las fichas, la
-página de los negocios, las reservas y los premios. Cambia `backend/`: la migración 022 y un código del
-cliente que sirve en toda la ruta. Al publicarlo hay que cargar el aspecto de los
-46 negocios con `importar-negocio.mjs --solo-tema`.
+**Rediseño para el celular (Micha):** publicado el 2026-12-28 en la instalación de prueba, con la migración 022 y el
+aspecto de los 46 negocios. Falta probarlo en celulares reales, sobre todo el QR con la cámara de un negocio.
 
 ## Siguiente
 
