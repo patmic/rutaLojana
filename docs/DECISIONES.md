@@ -5,6 +5,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-28 | "Atrás" retrocede un paso dentro del negocio, al mismo punto donde estaba la persona. Desde la primera sección, vuelve al mapa | Micha |
+| 2026-12-28 | El botón de la ruta abre y cierra la lista de rutas. Al cerrarla, todo vuelve a como estaba, también el negocio que se veía | Micha |
 | 2026-12-28 | El cliente tiene un solo QR para toda la ruta, que suma estrellas en el negocio que lo lea. Se abre desde la esquina de arriba en cualquier pantalla. Canjear un premio sigue pidiendo el código de ese negocio (migración 022) | Micha |
 | 2026-12-28 | Un negocio solo ve el código exacto que le muestran, mientras esté vigente: no puede listar clientes de otros. Los de la ruta empiezan de 5 a 9 y los de un negocio, de 0 a 4 | Micha |
 | 2026-12-28 | En el celular, la barra de abajo tiene solo tres íconos y el pedido flota encima. Reemplaza al pedido dentro de la barra | Micha |
