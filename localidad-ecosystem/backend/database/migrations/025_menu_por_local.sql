@@ -77,6 +77,9 @@ CREATE FUNCTION tenancy.close_place() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog
 AS $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM orders.cash_shifts WHERE tenant_id = OLD.tenant_id AND location_id = OLD.location_id AND closed_at IS NULL) THEN
+    RAISE EXCEPTION 'Primero cierra la caja de ese local.' USING ERRCODE = 'RL001';
+  END IF;
   DELETE FROM catalog.products WHERE tenant_id = OLD.tenant_id AND location_id = OLD.location_id;
   DELETE FROM catalog.categories WHERE tenant_id = OLD.tenant_id AND location_id = OLD.location_id;
   UPDATE tenancy.users
@@ -136,10 +139,10 @@ ALTER TABLE tenancy.subscription_payments
 UPDATE tenancy.subscription_payments SET recorded_at = paid_at;
 -- A los pagos anteriores se les calcula: cada uno empieza donde terminó el que sigue vigente.
 UPDATE tenancy.subscription_payments p
-   SET covers_from = least(p.covers_until - 1, coalesce(
+   SET covers_from = (SELECT CASE WHEN f.day < p.covers_until THEN f.day END FROM (SELECT coalesce(
          (SELECT max(x.covers_until) FROM tenancy.subscription_payments x
            WHERE x.tenant_id = p.tenant_id AND x.payment_id < p.payment_id AND (x.voided_at IS NULL OR x.voided_at > p.recorded_at)),
-         (SELECT s.started_on FROM tenancy.subscriptions s WHERE s.tenant_id = p.tenant_id)))
+         (SELECT s.started_on FROM tenancy.subscriptions s WHERE s.tenant_id = p.tenant_id)) AS day) f)
  WHERE p.concept = 'month';
 UPDATE tenancy.subscription_payments SET covers_from = covers_until - 30 WHERE concept = 'month' AND covers_from IS NULL;
 ALTER TABLE tenancy.subscription_payments

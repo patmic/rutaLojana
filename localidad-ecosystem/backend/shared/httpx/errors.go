@@ -86,6 +86,9 @@ func translate(err error) *Error {
 			return Invalid("Algún valor no cumple las reglas del campo.")
 		case "22P02":
 			return NewError(http.StatusBadRequest, "bad_request", "Algún identificador tiene un formato incorrecto.")
+		// Lo escribe la base para la persona, cuando solo ella sabe por qué no se puede.
+		case "RL001":
+			return NewError(http.StatusConflict, "conflict", pg.Message)
 		case "42501":
 			return NewError(http.StatusForbidden, "forbidden", "No tienes permiso para esta operación.")
 		}

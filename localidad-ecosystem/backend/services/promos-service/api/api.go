@@ -127,7 +127,8 @@ func (a *API) query(w http.ResponseWriter, r *http.Request, sql string) error {
 	if err != nil {
 		return err
 	}
-	if auth.From(r.Context()).Role == auth.Visitor {
+	// El código es para quien tiene cuenta. El invitado de una mesa solo dio un nombre.
+	if c := auth.From(r.Context()); c.Role == auth.Visitor || c.Guest {
 		for i := range out {
 			out[i].CouponCode = nil
 		}

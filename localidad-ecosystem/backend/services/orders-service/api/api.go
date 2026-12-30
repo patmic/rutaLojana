@@ -299,7 +299,11 @@ func (a *API) products(r *http.Request, place *string) (map[string]product, erro
 	return out, nil
 }
 
-const maxOpenOrders = 3
+const (
+	maxOpenOrders = 3
+	// Sin cuenta cualquiera puede escribir el número de una mesa: una broma no llena la cocina.
+	maxGuestsWaiting = 15
+)
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
@@ -424,6 +428,16 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 		if open >= maxOpenOrders {
 			return httpx.NewError(http.StatusConflict, "too_many_orders", "Ya tienes 3 pedidos en curso en este negocio.")
+		}
+		if c.Guest {
+			var waiting int
+			if err := tx.QueryRow(ctx, `SELECT count(*)::int FROM orders.orders WHERE is_guest AND status = 'pending' AND table_label = $1
+				AND location_id IS NOT DISTINCT FROM $2::uuid AND created_at > now() - interval '8 hours'`, in.TableLabel, in.LocationID).Scan(&waiting); err != nil {
+				return err
+			}
+			if waiting >= maxGuestsWaiting {
+				return httpx.NewError(http.StatusConflict, "too_many_orders", "Esta mesa tiene varios pedidos por confirmar. Avisa al mesero.")
+			}
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `INSERT INTO orders.orders

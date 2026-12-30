@@ -70,7 +70,7 @@ func (a *API) Routes(r chi.Router) {
 		r.Use(a.tokens.Authenticate)
 		a.mountRoutes(r)
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireRole(auth.Customer))
+			r.Use(auth.RequireRole(auth.Customer), auth.RefuseGuests)
 			r.Method("POST", "/api/auth/customer/refresh", httpx.Handler(a.refreshCustomer))
 			r.Method("GET", "/api/auth/customer/me", httpx.Handler(a.getAccount))
 			r.Method("PUT", "/api/auth/customer/me", httpx.Handler(a.updateAccount))

@@ -102,7 +102,7 @@ func (g *Gateway) Routes(r chi.Router) {
 
 		// Lo del cliente en toda la ruta: no lleva negocio.
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireRole(auth.Customer), noGuests)
+			r.Use(auth.RequireRole(auth.Customer), auth.RefuseGuests)
 			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/ratings", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
@@ -112,7 +112,7 @@ func (g *Gateway) Routes(r chi.Router) {
 
 		// Se califica tras un pedido o una reserva: basta con uno de los dos módulos.
 		r.With(auth.RequireTenant).Handle("/api/orders/mine/ratings",
-			g.module("orders", "reservations")(noGuests(g.customerGate(proxy(g.cfg.OrdersURL)))))
+			g.module("orders", "reservations")(auth.RefuseGuests(g.customerGate(proxy(g.cfg.OrdersURL)))))
 
 		for _, m := range []struct{ path, key, url string }{
 			{"/api/catalog", "catalog", g.cfg.CatalogURL},
@@ -358,27 +358,13 @@ func (c *accessCache) fetch(ctx context.Context, id string) (info accessInfo, er
 
 // ---- Clientes bloqueados --------------------------------------------------------
 
-func needsAccount() error {
-	return httpx.NewError(http.StatusForbidden, "account_required", "Para eso entra con tu cuenta.")
-}
-
 // guestGate deja al invitado de una mesa mirar y pedir. Reservar y juntar premios son de
 // quien tiene cuenta.
 func guestGate(module string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reads := module != "loyalty" && (r.Method == http.MethodGet || r.Method == http.MethodHead)
 		if auth.From(r.Context()).Guest && module != "orders" && !reads {
-			httpx.WriteError(w, r, needsAccount())
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-func noGuests(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if auth.From(r.Context()).Guest {
-			httpx.WriteError(w, r, needsAccount())
+			httpx.WriteError(w, r, auth.NeedsAccount())
 			return
 		}
 		next.ServeHTTP(w, r)

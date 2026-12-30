@@ -1052,6 +1052,10 @@ step("locales: cada uno con su menú, sus mesas y sus pedidos", async () => {
     0,
     "no repite",
   );
+  // El mismo local escrito de otra forma: copiarlo sobre sí mismo sería borrarlo.
+  const same = copy(location_id, location_id.toUpperCase(), true);
+  await denied(422, "POST", "/api/catalog/copy", same);
+  assert.equal((await products(there)).length, all.length, "el menú sigue entero");
   const dish = all.find((p) => p.price && p.is_available && !p.options.length);
   const { product_id } = dish;
   const twin = (await products(there)).find((p) => p.name === dish.name);
@@ -1221,6 +1225,39 @@ step("equipo por local: la base no le enseña los demás", async () => {
     body: { available: false },
   });
 
+  // Tampoco sienta a nadie en una mesa de otro local, ni cambiando una reserva suya.
+  const spot = (area_id, n) => ({
+    area_id,
+    label: `${n}${run}`.slice(0, 20),
+    seats: 4,
+    yaw: null,
+    pitch: null,
+    is_active: true,
+  });
+  const here = await ok(
+    "POST",
+    "/api/reservations/tables",
+    { ...a, body: spot(areas[0].area_id, "R") },
+    201,
+  );
+  const abroad = (await ok("GET", "/api/reservations/areas", a)).find(
+    (x) => x.location_id === null,
+  );
+  const seat = await ok(
+    "POST",
+    "/api/reservations/walk-in",
+    { ...a, body: { table_id: here.table_id, party_size: 2 } },
+    201,
+  );
+  await denied(404, "PUT", `/api/reservations/${seat.reservation_id}/table`, {
+    ...a,
+    body: { table_id: abroad.tables[0].table_id },
+  });
+  await ok("PUT", `/api/reservations/${seat.reservation_id}/status`, {
+    ...a,
+    body: { status: "completed" },
+  });
+
   // Rota al principal: con su próxima entrada ve los dos.
   const change = { name: "Rota", job: "despacho", is_active: true, password: null };
   const moved = await ok("PUT", `${staff}/${user_id}`, {
@@ -1279,6 +1316,13 @@ step("mesa compartida: cada quien pide desde su celular, con o sin cuenta", asyn
   );
 
   const table = (o, who) => ok("GET", `/api/orders/mine/${o.order_id}/table`, who);
+  // Escribir un número de mesa no basta para ver la cuenta de otros: el negocio lo confirma antes.
+  assert.deepEqual(
+    (await table(first, ana)).people.map((p) => p.mine),
+    [true],
+  );
+  for (const o of [first, second, third, away])
+    await ok("PUT", `/api/orders/${o.order_id}/status`, { ...a, body: { status: "confirmed" } });
   const { people } = await table(first, ana);
   assert.deepEqual(people.map((p) => [p.name, p.mine]).slice(0, 2), [
     ["Ana", true],
@@ -1306,7 +1350,10 @@ step("mesa compartida: cada quien pide desde su celular, con o sin cuenta", asyn
   await denied(422, "POST", "/api/orders/mine/claim", { ...claim, body: { guest_token: later } });
   await ok("POST", "/api/orders/mine/claim", claim, 204);
   const claimed = await ok("GET", "/api/orders/mine", { token: later, tenant: F });
-  assert.deepEqual(claimed.map((x) => [x.order_id, x.is_guest]), [[away.order_id, false]]);
+  assert.deepEqual(
+    claimed.map((x) => [x.order_id, x.is_guest]),
+    [[away.order_id, false]],
+  );
   assert.deepEqual(await ok("GET", "/api/orders/mine", far), []);
 
   // Sin cuenta solo se pide desde la mesa.
@@ -1319,6 +1366,12 @@ step("mesa compartida: cada quien pide desde su celular, con o sin cuenta", asyn
   await denied(403, "POST", "/api/reservations", { ...ana, body: {} });
   await denied(403, "GET", "/api/loyalty/mine", ana);
   await denied(403, "GET", "/api/me/orders", { token: ana.token });
+  await denied(403, "DELETE", "/api/auth/customer/me", { token: ana.token });
+  const offers = await ok("GET", "/api/promos/current", ana);
+  assert.ok(
+    offers.every((x) => x.coupon_code === null),
+    "el cupón es para quien tiene cuenta",
+  );
   await denied(403, "GET", "/api/orders", ana);
   const elsewhere = await call("GET", "/api/orders/mine", { ...ana, tenant: T });
   assert.ok(elsewhere.status >= 400, "su sesión vale en un solo negocio");
@@ -1459,6 +1512,17 @@ step("superAdmin: cobros y puestos promocionados", async () => {
   const day = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10);
   const next = { ...pay, covers_from: p.covers_until, paid_on: day, reference: `${run}-2` };
   const more = await ok("POST", `${path}/payments`, { ...sup, body: next }, 201);
+  // Un mes suelto más adelante no lo pone al día: sigue debiendo el que se saltó.
+  const later = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10);
+  const ahead = { ...pay, covers_from: later, reference: `${run}-3` };
+  const skipped = await ok("POST", `${path}/payments`, { ...sup, body: ahead }, 201);
+  assert.equal(skipped.paid_until, more.paid_until);
+  const loose = skipped.payments.find((x) => x.reference === ahead.reference);
+  await ok("POST", `${path}/payments/${loose.payment_id}/void`, sup);
+  await denied(422, "POST", `${path}/payments`, {
+    ...sup,
+    body: { ...ahead, covers_from: "9999-12-01" },
+  });
   const late = more.payments.find((x) => x.reference === next.reference);
   assert.deepEqual([late.covers_from, late.paid_at.slice(0, 10)], [p.covers_until, day]);
   const range0 = `/api/billing/payments?from=${day}&to=${day}`;

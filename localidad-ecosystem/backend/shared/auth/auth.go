@@ -133,6 +133,21 @@ func RequireTenant(next http.Handler) http.Handler {
 	})
 }
 
+// RefuseGuests es para lo que exige una cuenta: el invitado de una mesa solo dio su nombre.
+func RefuseGuests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if From(r.Context()).Guest {
+			httpx.WriteError(w, r, NeedsAccount())
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func NeedsAccount() error {
+	return httpx.NewError(http.StatusForbidden, "account_required", "Para eso entra con tu cuenta.")
+}
+
 func RequireRole(roles ...Role) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

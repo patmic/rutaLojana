@@ -83,9 +83,6 @@ func (a *API) copyMenu(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	if (in.From == nil && in.To == nil) || (in.From != nil && in.To != nil && *in.From == *in.To) {
-		return httpx.Invalid("Elige dos locales distintos.")
-	}
 	var out copied
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
 		return copyBetween(r.Context(), tx, auth.Tenant(r), in.From, in.To, in.Replace, &out)
@@ -98,9 +95,19 @@ func (a *API) copyMenu(w http.ResponseWriter, r *http.Request) error {
 }
 
 func copyBetween(ctx context.Context, tx pgx.Tx, tenant string, from, to *string, replace bool, out *copied) error {
-	var any bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM catalog.categories WHERE location_id IS NOT DISTINCT FROM $1::uuid)`, from).Scan(&any); err != nil {
+	// Dos copias a la vez se esperan: la segunda parte de lo que dejó la primera.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('menu:' || $1, 0))`, tenant); err != nil {
 		return err
+	}
+	// Los compara la base: un mismo identificador se puede escribir de varias formas, y
+	// reemplazar un menú por sí mismo sería borrarlo.
+	var same, any bool
+	if err := tx.QueryRow(ctx, `SELECT $1::uuid IS NOT DISTINCT FROM $2::uuid,
+		EXISTS (SELECT 1 FROM catalog.categories WHERE location_id IS NOT DISTINCT FROM $1::uuid)`, from, to).Scan(&same, &any); err != nil {
+		return err
+	}
+	if same {
+		return httpx.Invalid("Elige dos locales distintos.")
 	}
 	// Reemplazar por un menú vacío sería borrarlo sin querer.
 	if !any {

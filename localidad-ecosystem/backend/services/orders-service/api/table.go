@@ -15,7 +15,8 @@ import (
 // ---- La mesa compartida -------------------------------------------------------------------
 //
 // En una mesa cada persona pide desde su teléfono, y todas ven qué pidió quién y cuánto va.
-// Lo ve solo quien tiene un pedido abierto ahí, y de los demás, solo su primer nombre.
+// Lo ve solo quien tiene un pedido abierto ahí que el negocio ya confirmó: cualquiera puede
+// escribir un número de mesa desde su casa. De los demás se ve solo el primer nombre.
 
 type tableItem struct {
 	Name     string   `json:"name"`
@@ -40,20 +41,23 @@ func (a *API) sharedTable(w http.ResponseWriter, r *http.Request) error {
 	id, me := chi.URLParam(r, "id"), auth.From(r.Context()).Subject
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) (out sharedTable, err error) {
 		var place *string
+		var here bool
 		// Un pedido viejo no abre la mesa de quienes se sentaron después.
-		if err = tx.QueryRow(ctx, `SELECT table_label, location_id::text FROM orders.orders WHERE order_id = $1 AND customer_id = $2
-			AND mode = 'dine_in' AND table_label IS NOT NULL AND `+atTheTable, id, me).Scan(&out.Table, &place); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT table_label, location_id::text, EXISTS (SELECT 1 FROM orders.orders m WHERE m.customer_id = $2
+				AND m.table_label = o.table_label AND m.location_id IS NOT DISTINCT FROM o.location_id AND m.status <> 'pending' AND m.`+atTheTable+`)
+			FROM orders.orders o WHERE order_id = $1 AND customer_id = $2 AND mode = 'dine_in' AND table_label IS NOT NULL AND `+atTheTable, id, me).
+			Scan(&out.Table, &place, &here); err != nil {
 			return out, err
 		}
 		out.People, err = db.List[tablePerson](ctx, tx, `WITH o AS (SELECT * FROM orders.orders WHERE mode = 'dine_in' AND table_label = $1
-				AND location_id IS NOT DISTINCT FROM $2::uuid AND scheduled_for IS NULL AND `+atTheTable+`)
+				AND location_id IS NOT DISTINCT FROM $2::uuid AND scheduled_for IS NULL AND ($4 OR customer_id = $3::uuid) AND `+atTheTable+`)
 			SELECT CASE WHEN customer_id IS NULL THEN 'Con el mesero' ELSE split_part(min(customer_name), ' ', 1) END AS name,
 				coalesce(customer_id = $3::uuid, false) AS mine, sum(total)::float8 AS total,
 				coalesce(sum(total) FILTER (WHERE status <> 'paid'), 0)::float8 AS due,
 				(SELECT coalesce(jsonb_agg(jsonb_build_object('name', i.name, 'quantity', i.quantity,
 						'options', (SELECT coalesce(jsonb_agg(x ->> 'choice'), '[]') FROM jsonb_array_elements(i.options) x)) ORDER BY i.item_id), '[]')
 					FROM orders.order_items i WHERE i.order_id = ANY (array_agg(o.order_id))) AS items
-			FROM o GROUP BY customer_id ORDER BY min(created_at)`, out.Table, place, me)
+			FROM o GROUP BY customer_id ORDER BY min(created_at)`, out.Table, place, me, here)
 		return out, err
 	})
 }

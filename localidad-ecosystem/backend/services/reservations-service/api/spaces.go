@@ -255,7 +255,9 @@ func (a *API) assignTable(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return a.update(w, r, `UPDATE reservations.reservations SET table_id = $2, ends_at = coalesce(ends_at, reserved_for +
-		make_interval(mins => coalesce((SELECT slot_minutes FROM reservations.settings), 60))) WHERE reservation_id = $1`, chi.URLParam(r, "id"), in.TableID)
+		make_interval(mins => coalesce((SELECT slot_minutes FROM reservations.settings), 60))) WHERE reservation_id = $1
+		AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM reservations.tables t WHERE t.table_id = $2::uuid
+			AND t.location_id IS NOT DISTINCT FROM reservations.location_id))`, chi.URLParam(r, "id"), in.TableID)
 }
 
 // ---- El cliente en toda la ruta ------------------------------------------------------

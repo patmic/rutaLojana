@@ -49,6 +49,12 @@ type billing struct {
 	Payments []payment `json:"payments"`
 }
 
+// Hasta cuándo está pagado sin saltarse ningún mes. Quien pagó marzo y debe febrero, debe:
+// un mes suelto más adelante no lo pone al día.
+const paidUntilSQL = `SELECT min(p.covers_until) AS paid_until FROM tenancy.subscription_payments p
+	WHERE p.voided_at IS NULL AND NOT EXISTS (SELECT 1 FROM tenancy.subscription_payments q WHERE q.tenant_id = p.tenant_id
+		AND q.voided_at IS NULL AND q.covers_from <= p.covers_until AND q.covers_until > p.covers_until) AND `
+
 // Sin ningún mes pagado, la suscripción vence el día en que empieza. Se avisa
 // cinco días antes. "Hoy" es el de Ecuador, no el del servidor.
 const planSQL = `SELECT t.tenant_id::text, coalesce(s.setup_price, 0)::float8 AS setup_price, coalesce(s.monthly_price, 0)::float8 AS monthly_price,
@@ -56,8 +62,7 @@ const planSQL = `SELECT t.tenant_id::text, coalesce(s.setup_price, 0)::float8 AS
 	CASE WHEN s.tenant_id IS NULL THEN 'sin_plan' WHEN d.due < d.today THEN 'vencida' WHEN d.due <= d.today + 5 THEN 'por_vencer' ELSE 'al_dia' END AS state,
 	p.paid_until::text, d.due - d.today AS days_left
 	FROM tenancy.tenants t LEFT JOIN tenancy.subscriptions s USING (tenant_id)
-	LEFT JOIN LATERAL (SELECT max(covers_until) AS paid_until FROM tenancy.subscription_payments
-		WHERE tenant_id = t.tenant_id AND voided_at IS NULL) p ON true
+	LEFT JOIN LATERAL (` + paidUntilSQL + `p.tenant_id = t.tenant_id) p ON true
 	CROSS JOIN LATERAL (SELECT (now() AT TIME ZONE 'America/Guayaquil')::date AS today, coalesce(p.paid_until, s.started_on) AS due) d`
 
 func loadBilling(ctx context.Context, tx pgx.Tx, id string) (b billing, err error) {
@@ -194,9 +199,12 @@ func (a *API) addPayment(w http.ResponseWriter, r *http.Request) error {
 		if err := tx.QueryRow(ctx, `SELECT coalesce($3::date, n.next), coalesce($4::date, t.today), coalesce($4::date > t.today, false),
 				EXISTS (SELECT 1 FROM tenancy.subscription_payments WHERE tenant_id = $1 AND voided_at IS NULL AND covers_until > coalesce($3::date, n.next)
 					AND covers_from < (coalesce($3::date, n.next) + make_interval(months => $5::int))::date)
-			FROM (SELECT coalesce(max(covers_until), $2::date) AS next FROM tenancy.subscription_payments WHERE tenant_id = $1 AND voided_at IS NULL) n,
+			FROM (SELECT coalesce((`+paidUntilSQL+`p.tenant_id = $1), $2::date) AS next) n,
 				(SELECT (now() AT TIME ZONE 'America/Guayaquil')::date AS today) t`, id, started, in.CoversFrom, in.PaidOn, max(in.Months, 1)).Scan(&first, &day, &tooLate, &repeated); err != nil {
 			return billing{}, err
+		}
+		if limit := time.Now().AddDate(3, 0, 0); in.Concept == "month" && first.After(limit) {
+			return billing{}, httpx.Invalid("Ese mes está muy lejos. Revisa desde cuándo paga.")
 		}
 		if tooLate {
 			return billing{}, httpx.Invalid("El día del cobro no puede ser en el futuro.")
