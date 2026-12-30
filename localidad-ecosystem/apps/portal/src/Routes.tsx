@@ -1,19 +1,19 @@
 import type { SiteSummary } from "@localidad/api-sdk";
-import { Button, cx, Empty, LoadError, Skeleton, type useAsync } from "@localidad/design-system";
 import {
-  CalendarCheck,
-  Check,
-  ChevronRight,
-  Footprints,
-  Pencil,
-  Plus,
-  Search,
-  X,
-} from "lucide-react";
+  Button,
+  cx,
+  Empty,
+  LoadError,
+  RouteBadge,
+  RouteIcon,
+  Skeleton,
+  type useAsync,
+} from "@localidad/design-system";
+import { CalendarCheck, Check, ChevronRight, Pencil, Plus, Search, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { OpenNow, StopNumber } from "./SiteCard";
 import type { Mine } from "./useMine";
-import { metersText, MY_WALK, walkingTime, type Stop, type Walk } from "./walk";
+import { badgeOf, metersText, MY_WALK, walkingTime, type Stop, type Walk } from "./walk";
 
 export type RoutesView = "paradas" | "rutas" | "crear";
 
@@ -95,6 +95,7 @@ function SearchBox({
 
 function Stops({
   sites,
+  walks,
   walk,
   found,
   selected,
@@ -109,6 +110,7 @@ function Stops({
 }: Props) {
   const searching = !!search.trim();
   const booked = walk?.stops.filter((s) => mine.booked.has(s.site.tenant_id)).length ?? 0;
+  const been = walk?.stops.filter((s) => mine.visited.has(s.site.tenant_id)).length ?? 0;
   return (
     <div className="grid grid-cols-1 gap-4">
       <SearchBox value={search} onChange={onSearch} label="Negocio o antojo" />
@@ -127,6 +129,7 @@ function Stops({
           <p className="mt-1 text-muted">
             {summary(walk)}
             {walk.kind === "mia" && ". Distancia aproximada"}
+            {been > 0 && `. Visitaste ${been} de ${walk.stops.length}`}
             {booked > 0 && `. ${booked === 1 ? "1 reserva" : `${booked} reservas`}`}
           </p>
         </div>
@@ -157,6 +160,8 @@ function Stops({
           {found.map((s) => {
             const id = s.site.tenant_id;
             const at = mine.booked.get(id);
+            const route = badgeOf(walks, id, walk);
+            const visited = mine.visited.has(id);
             return (
               <li key={id} data-row={id} className="border-b border-line last:border-0">
                 <button
@@ -177,6 +182,12 @@ function Stops({
                       {s.site.category || s.site.subtitle}
                     </span>
                   </span>
+                  {route && (
+                    <>
+                      <RouteBadge route={route} visited={visited} />
+                      <span className="sr-only">{visited ? "Visitado" : "Por visitar"}</span>
+                    </>
+                  )}
                   {at ? (
                     <span className="flex items-center gap-1.5 text-sm font-semibold text-primary">
                       <CalendarCheck aria-hidden="true" className="size-4" /> {at}
@@ -213,7 +224,7 @@ function RouteList({ walks, walk, onWalk, onView }: Props) {
                     w.id === walk?.id ? "bg-primary/12" : "hover:bg-ink/4",
                   )}
                 >
-                  <Footprints aria-hidden="true" className="size-6 shrink-0 text-primary" />
+                  <RouteIcon route={w.id} className="size-7 shrink-0 text-primary" />
                   <span className="min-w-0 flex-1 leading-tight">
                     <strong className="block font-heading text-lg font-bold">{w.name}</strong>
                     <span className="text-base text-muted">{summary(w)}</span>

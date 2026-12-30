@@ -4,6 +4,7 @@ export * from "./in-development";
 export * from "./lockup";
 export * from "./photo";
 export * from "./rating";
+export * from "./route-icon";
 export * from "./surfaces";
 export * from "./sheet";
 export * from "./stamps";

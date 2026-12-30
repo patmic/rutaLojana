@@ -3,17 +3,18 @@ import { useAsync } from "@localidad/design-system";
 import { isUpcoming, time, type Account } from "@localidad/site-kit";
 import { useEffect, useMemo, useRef } from "react";
 
-/** Lo que la persona ya tiene en cada negocio: su próxima reserva y sus estrellas. */
+/** Lo que la persona ya tiene en cada negocio: su próxima reserva, sus estrellas y si ya fue. */
 export function useMine(account: Account, moment: string) {
   const token = account.customer?.access_token;
   const client = useMemo(() => account.networkClient(), [account]);
   const data = useAsync(async () => {
     if (!token) return null;
-    const [reservations, cards] = await Promise.all([
+    const [reservations, cards, orders] = await Promise.all([
       client.get("/api/me/reservations"),
       client.get("/api/me/loyalty"),
+      client.get("/api/me/orders"),
     ]);
-    return { reservations, cards };
+    return { reservations, cards, orders };
   }, [client, token]);
   // Al cerrar un negocio pudo quedar una reserva nueva.
   const first = useRef(true);
@@ -44,7 +45,19 @@ export function useMine(account: Account, moment: string) {
     const cards = new Map<string, NetworkCard>(
       (data.data?.cards ?? []).map((c) => [c.tenant_id, c]),
     );
-    return { booked, cards };
+    // Fue: pagó un pedido, cumplió una reserva o el local le sumó una estrella.
+    const visited = new Set<string>([
+      ...(data.data?.orders ?? []).filter((o) => o.status === "paid").map((o) => o.tenant_id),
+      ...(data.data?.reservations ?? [])
+        .filter(
+          (r) =>
+            r.status === "completed" ||
+            (r.status === "seated" && !!r.ends_at && new Date(r.ends_at) < new Date()),
+        )
+        .map((r) => r.tenant_id),
+      ...(data.data?.cards ?? []).filter((c) => c.last_movement).map((c) => c.tenant_id),
+    ]);
+    return { booked, cards, visited };
   }, [data.data]);
 }
 export type Mine = ReturnType<typeof useMine>;

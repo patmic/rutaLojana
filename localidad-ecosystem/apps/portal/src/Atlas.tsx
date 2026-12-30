@@ -5,7 +5,15 @@ import {
   type SiteSummary,
   type WalkRoute,
 } from "@localidad/api-sdk";
-import { cx, Empty, LoadError, Skeleton, toast, type useAsync } from "@localidad/design-system";
+import {
+  cx,
+  Empty,
+  LoadError,
+  RouteBadge,
+  Skeleton,
+  toast,
+  type useAsync,
+} from "@localidad/design-system";
 import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
 import { Camera, ChevronDown, ChevronLeft, ChevronRight, Play, Search, X } from "lucide-react";
@@ -26,7 +34,16 @@ import { SiteFrames } from "./SiteFrame";
 import { useTone } from "./tone";
 import { useDrafts } from "./useDrafts";
 import { useMine, type Mine } from "./useMine";
-import { buildWalks, metersText, MY_WALK, myWalk, walkingTime, type Stop, type Walk } from "./walk";
+import {
+  badgeOf,
+  buildWalks,
+  metersText,
+  MY_WALK,
+  myWalk,
+  walkingTime,
+  type Stop,
+  type Walk,
+} from "./walk";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /** Palabras que la gente busca y el nombre del negocio no trae. */
@@ -133,7 +150,10 @@ export function Atlas({
     const named = (s: Stop) => (plain(s.site.display_name).includes(words) ? 0 : 1);
     return kept.sort((a, b) => named(a) - named(b));
   }, [walk, sites.data, words, openOnly]);
-  const pins = useMemo(() => (ready ? toPins(walk, found) : noPins), [ready, walk, found]);
+  const pins = useMemo(
+    () => (ready ? toPins(walks, walk, found, mine.visited) : noPins),
+    [ready, walks, walk, found, mine.visited],
+  );
   useCountSearch(words, sites.data && found.length);
 
   // En una ruta siempre hay una parada elegida: al abrir, la primera.
@@ -577,12 +597,19 @@ export function Atlas({
 
 const noPins: MapPin[] = [];
 
-function toPins(walk: Walk | undefined, found: Stop[]): MapPin[] {
+function toPins(
+  walks: Walk[],
+  walk: Walk | undefined,
+  found: Stop[],
+  visited: Set<string>,
+): MapPin[] {
   const shown = new Set(found.map((s) => s.site.tenant_id));
   // En una ruta, lo que no pasa el filtro se atenúa pero no se mueve de su lugar.
   return (walk?.stops ?? found).flatMap(({ site: s, number }) => {
     if (s.latitude === null || s.longitude === null) return [];
     const state = openState(s.opening_hours);
+    const route = badgeOf(walks, s.tenant_id, walk);
+    const been = visited.has(s.tenant_id);
     return [
       {
         id: s.tenant_id,
@@ -591,6 +618,9 @@ function toPins(walk: Walk | undefined, found: Stop[]): MapPin[] {
         label: shortName(s),
         color: s.color,
         icon: <SiteIcon site={s} />,
+        badge: route
+          ? { icon: <RouteBadge route={route} visited={been} />, visited: been }
+          : undefined,
         number: number || undefined,
         dim: walk ? !shown.has(s.tenant_id) : !!state && !state.open,
         featured: s.promoted,

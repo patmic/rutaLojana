@@ -52,6 +52,9 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
 
 Las ubicaciones son inventadas, y los dos negocios de demostración no traen rutas. El superAdmin las carga con `PUT /api/routes`; sin ellas el mapa muestra todos los negocios a la vez. Se corrigen en el panel, en **Locales y horarios**.
 
+**Insignias:** cada parada lleva el dibujo de su ruta, opaco mientras no se visita. Para probarlo, entra como
+cliente, cumple una reserva o paga un pedido en un negocio y vuelve al mapa: su insignia pasa a color.
+
 ## 3. Pedido, cocina y cobro
 
 Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despachos**. El primer paso es de **Gerencia**.

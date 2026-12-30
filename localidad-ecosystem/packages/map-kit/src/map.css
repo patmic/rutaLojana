@@ -66,6 +66,20 @@
   height: 1.35rem;
   rotate: 45deg;
 }
+.rl-pin-badge {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  z-index: 1;
+  pointer-events: none;
+}
+.rl-pin[data-number] .rl-pin-badge {
+  top: 0.15rem;
+}
+.rl-map-far .rl-pin[data-number]:not([data-selected]) .rl-pin-badge {
+  top: 0.75rem;
+  scale: 0.8;
+}
 .rl-pin-name {
   position: absolute;
   bottom: calc(100% + 0.1rem);

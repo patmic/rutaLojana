@@ -21,6 +21,8 @@ export interface MapPin {
   label: string;
   color: string;
   icon: ReactNode;
+  /** Insignia de su ruta, y si la persona ya visitó el lugar. */
+  badge?: { icon: ReactNode; visited: boolean };
   /** Parada de la ruta. Sin número se muestra el ícono. */
   number?: number;
   /** Cerrado ahora o fuera del filtro: se ve más tenue. */
@@ -497,7 +499,10 @@ export function RouteMap({
             data-dim={pin.dim || undefined}
             data-featured={pin.featured || undefined}
             style={{ "--pin": pin.color, "--pin-ink": inkOn(pin.color) } as CSSProperties}
-            aria-label={pin.number ? `Parada ${pin.number}: ${pin.label}` : pin.label}
+            aria-label={
+              (pin.number ? `Parada ${pin.number}: ${pin.label}` : pin.label) +
+              (pin.badge ? (pin.badge.visited ? ", visitado" : ", por visitar") : "")
+            }
             aria-pressed={pin.id === selected}
             onClick={(e) => {
               e.stopPropagation();
@@ -507,6 +512,11 @@ export function RouteMap({
             <span className="rl-pin-drop" aria-hidden="true">
               {pin.number ?? pin.icon}
             </span>
+            {pin.badge && (
+              <span className="rl-pin-badge" aria-hidden="true">
+                {pin.badge.icon}
+              </span>
+            )}
             <span className="rl-pin-name" aria-hidden="true">
               {pin.label}
             </span>

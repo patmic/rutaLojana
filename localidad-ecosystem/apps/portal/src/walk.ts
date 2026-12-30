@@ -85,6 +85,16 @@ function directWalk(id: string, name: string, kind: Walk["kind"], sites: SiteSum
 }
 
 export const MY_WALK = "mi-ruta";
+
+/**
+ * La ruta cuya insignia lleva un negocio: la que se está viendo, si está en ella;
+ * si no, la suya por antojo y después la de su zona.
+ */
+export function badgeOf(walks: Walk[], id: string, current?: Walk) {
+  const has = (w: Walk) => w.kind !== "mia" && w.stops.some((s) => s.site.tenant_id === id);
+  if (current && has(current)) return current.id;
+  return (walks.find((w) => w.kind === "antojo" && has(w)) ?? walks.find(has))?.id;
+}
 /** La ruta de la persona: empieza en la que eligió primero. */
 export function myWalk(ids: string[], sites: SiteSummary[]): Walk[] {
   const chosen = ids.flatMap((id) => sites.find((s) => s.tenant_id === id && placed(s)) ?? []);
