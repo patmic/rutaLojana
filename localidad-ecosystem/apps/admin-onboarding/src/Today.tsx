@@ -23,6 +23,8 @@ function against(r: DayReport, today: boolean) {
   const change = Math.round((r.sales / r.last_week - 1) * 100);
   const when = `el ${weekday(r.day)} pasado${today ? " a esta hora" : ""}`;
   if (change === 0) return `Igual que ${when}`;
+  // "1.774% más" no le dice nada a nadie.
+  if (change >= 200) return `${Math.round(r.sales / r.last_week)} veces lo vendido ${when}`;
   return `${Math.abs(change)}% ${change > 0 ? "más" : "menos"} que ${when}`;
 }
 
