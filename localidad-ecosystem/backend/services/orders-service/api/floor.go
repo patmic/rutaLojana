@@ -78,14 +78,11 @@ func together(ctx context.Context, tx pgx.Tx, ids []string) ([]Order, error) {
 // charge cobra uno o varios pedidos con la misma forma de pago.
 func (a *API) charge(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		OrderIDs      []string `json:"order_ids"`
-		PaymentMethod string   `json:"payment_method"`
+		OrderIDs []string `json:"order_ids"`
+		payInput
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
-	}
-	if !slices.Contains([]string{"cash", "card", "qr", "transfer"}, in.PaymentMethod) {
-		return httpx.Invalid("Elige cómo paga: efectivo, tarjeta, QR o transferencia.")
 	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]Order, error) {
 		heads, err := lock(ctx, tx, in.OrderIDs)
@@ -100,9 +97,23 @@ func (a *API) charge(w http.ResponseWriter, r *http.Request) error {
 				return nil, conflict("order_closed", fmt.Sprintf("El pedido %d ya está cerrado. Actualiza la pantalla.", o.Number))
 			}
 		}
-		if _, err := tx.Exec(ctx, `UPDATE orders.orders SET status = 'paid', payment_method = $2 WHERE order_id = ANY($1::uuid[])`,
-			in.OrderIDs, in.PaymentMethod); err != nil {
+		due, err := together(ctx, tx, in.OrderIDs)
+		if err != nil {
 			return nil, err
+		}
+		totals := make([]float64, len(due))
+		for i, o := range due {
+			totals[i] = o.Total
+		}
+		how, err := in.spread(totals)
+		if err != nil {
+			return nil, err
+		}
+		for i, o := range due {
+			if _, err := tx.Exec(ctx, `UPDATE orders.orders SET status = 'paid', payment_method = $2, pay_split = $3 WHERE order_id = $1`,
+				o.ID, how[i].Method, how[i].Split); err != nil {
+				return nil, err
+			}
 		}
 		return together(ctx, tx, in.OrderIDs)
 	})

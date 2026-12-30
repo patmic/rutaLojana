@@ -59,6 +59,16 @@ BEGIN
     UPDATE tenancy.users SET places = ARRAY['principal'] WHERE tenant_id = 'el-fogon' AND role = 'tenant_admin';
     RAISE EXCEPTION 'se limitó a la gerencia a un local';
   EXCEPTION WHEN check_violation THEN NULL; END;
+  -- Varios puestos: solo el equipo, y el principal no se repite entre los demás.
+  UPDATE tenancy.users SET other_jobs = ARRAY['recepcion', 'cocina'] WHERE email = 'local@prueba.test';
+  BEGIN
+    UPDATE tenancy.users SET other_jobs = ARRAY['salon'] WHERE email = 'local@prueba.test';
+    RAISE EXCEPTION 'el puesto principal quedó repetido';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    UPDATE tenancy.users SET other_jobs = ARRAY['cocina'] WHERE tenant_id = 'el-fogon' AND role = 'tenant_admin';
+    RAISE EXCEPTION 'la gerencia quedó con un puesto del equipo';
+  EXCEPTION WHEN check_violation THEN NULL; END;
   -- Las rutas son del superAdmin, y un negocio puede estar en varias, una vez en cada una.
   DELETE FROM tenancy.routes;
   INSERT INTO tenancy.routes (route_id, name) VALUES ('prueba-norte', 'Prueba norte'), ('prueba-sur', 'Prueba sur');

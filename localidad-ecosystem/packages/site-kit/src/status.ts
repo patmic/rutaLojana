@@ -86,6 +86,7 @@ export function orderProgress(o: Order): OrderProgress {
 }
 
 export const reservationStatus: Record<ReservationStatus, [string, Tone]> = {
+  waiting: ["Esperando mesa", "warn"],
   pending: ["Por confirmar", "warn"],
   confirmed: ["Confirmada", "good"],
   seated: ["En el local", "good"],

@@ -2,6 +2,7 @@
 // negocio y el superAdmin. Necesita el ecosistema levantado con los datos semilla.
 // Crea un negocio "prueba-..." y lo deja dado de baja al terminar.
 import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
 
@@ -1282,6 +1283,290 @@ step("equipo por local: la base no le enseña los demás", async () => {
   void c;
 });
 
+/** El mismo token, como si se hubiera pedido hace `hours` horas. */
+function aged(token, hours) {
+  const [head, body] = token.split(".");
+  const claims = JSON.parse(Buffer.from(body, "base64url"));
+  for (const k of ["iat", "exp"]) claims[k] -= hours * 3600;
+  const text = `${head}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}`;
+  return `${text}.${createHmac("sha256", env.JWT_SECRET).update(text).digest("base64url")}`;
+}
+
+step("turnos: varios puestos, y una sesión que aguanta el celular guardado", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const person = {
+    email: `varios-${run}@prueba.test`,
+    password: `clave-${run}-larga`,
+    name: "Varios",
+    job: "cocina",
+    other_jobs: ["recepcion", "cocina", "recepcion"],
+  };
+  const path = `/api/tenants/${F}/staff`;
+  const made = await ok("POST", path, { ...a, body: person }, 201);
+  assert.deepEqual(made.other_jobs, ["recepcion"], "sin repetidos ni el principal");
+  await denied(422, "POST", path, {
+    ...a,
+    body: { ...person, email: `x${person.email}`, other_jobs: ["gerencia"] },
+  });
+  const enter = () =>
+    ok("POST", "/api/auth/login", { body: { email: person.email, password: person.password } });
+  const first = await enter();
+  assert.deepEqual([first.job, first.other_jobs], ["cocina", ["recepcion"]]);
+  const w = { token: first.access_token, tenant: F };
+  await ok("GET", "/api/reservations", w);
+  await denied(403, "GET", "/api/orders/cash", w);
+  const change = (body) =>
+    ok("PUT", `${path}/${made.user_id}`, {
+      ...a,
+      body: { name: "Varios", job: "cocina", is_active: true, ...body },
+    });
+  // Quien no manda los demás puestos no los borra; el que pasa a principal deja de repetirse.
+  assert.deepEqual((await change({})).other_jobs, ["recepcion"]);
+  assert.deepEqual((await change({ job: "recepcion" })).other_jobs, []);
+  await change({ other_jobs: ["despacho"] });
+
+  // Al renovar recibe los puestos de ahora. Un token vencido solo sirve para eso.
+  const renew = (token) => call("POST", "/api/auth/refresh", { token });
+  const late = aged(first.access_token, 48);
+  await denied(401, "GET", "/api/orders", { token: late, tenant: F });
+  const back = await renew(late);
+  assert.equal(back.status, 200, "dos días guardado y sigue adentro");
+  assert.deepEqual(back.data.other_jobs, ["despacho"]);
+  await ok("GET", "/api/orders/cash", { token: back.data.access_token, tenant: F });
+  assert.equal((await renew(aged(first.access_token, 24 * 9))).status, 401, "más de una semana");
+  assert.equal((await renew(aged(s.super, 2))).status, 401, "el superAdmin no");
+  assert.equal((await renew(`${late.slice(0, -4)}AAAA`)).status, 401, "con otra firma");
+  // Un celular perdido: con otra contraseña, o sin acceso, esa sesión ya no vuelve.
+  await sleep(1100);
+  await change({ password: `otra-${run}-larga` });
+  assert.equal((await renew(back.data.access_token)).status, 401);
+  person.password = `otra-${run}-larga`;
+  const again = await enter();
+  assert.equal((await renew(again.access_token)).status, 200);
+  // Si la cambia la propia persona, los demás equipos quedan fuera y este sigue.
+  await sleep(1100);
+  const mine = await ok("PUT", "/api/auth/password", {
+    token: again.access_token,
+    body: { current_password: person.password, new_password: `mia-${run}-larga` },
+  });
+  assert.equal((await renew(again.access_token)).status, 401, "el celular perdido");
+  assert.equal((await renew(mine.access_token)).status, 200, "donde la cambió");
+  await change({ is_active: false });
+  assert.equal((await renew(mine.access_token)).status, 401);
+});
+
+step("un envío repetido no se duplica, y un pago se corrige con la caja abierta", async () => {
+  const d = s.dispatch;
+  const a = { token: s.fogon, tenant: F };
+  const c = { token: s.customer, tenant: F };
+  const dish = (await ok("GET", "/api/catalog/menu", a))
+    .flatMap((x) => x.products)
+    .find((p) => p.price && !p.options.length);
+  const order = (request_key, extra = {}) => ({
+    request_key,
+    notes: "",
+    mode: "pickup",
+    customer_name: `Teléfono ${run}`,
+    customer_phone: "+593991112233",
+    items: [{ product_id: dish.product_id, quantity: 2 }],
+    ...extra,
+  });
+  const key = randomUUID();
+  const sent = await Promise.all(
+    [1, 2, 3].map(() => ok("POST", "/api/orders", { ...d, body: order(key) }, 201)),
+  );
+  assert.equal(new Set(sent.map((o) => o.order_id)).size, 1, "tres envíos, un pedido");
+  assert.equal(sent[0].customer_phone, "+593991112233");
+  // Aunque el plato se haya agotado entre un intento y otro.
+  const stock = `/api/catalog/products/${dish.product_id}/stock`;
+  await ok("PUT", stock, { ...a, body: { available: false } });
+  const [same] = [await ok("POST", "/api/orders", { ...d, body: order(key) }, 201)];
+  assert.equal(same.order_id, sent[0].order_id);
+  await ok("PUT", stock, { ...a, body: { available: true } });
+  // La clave de otra persona no enseña su pedido.
+  const spy = await call("POST", "/api/orders", { ...c, body: order(key) });
+  assert.notEqual(spy.data.order_id, sent[0].order_id);
+  assert.ok(spy.status === 409, `con la clave ajena: ${spy.status}`);
+  await denied(422, "POST", "/api/orders", {
+    ...d,
+    body: order(randomUUID(), { customer_phone: "099" }),
+  });
+
+  const cash = (path, body) => ok("POST", `/api/orders/cash/${path}`, { ...d, body });
+  const open = (await ok("GET", "/api/orders/cash", a)).shift;
+  if (open) await cash("close", { counted: 0, note: "" });
+  await cash("open", { opening: 10 });
+  const gas = { request_key: randomUUID(), kind: "out", amount: 3, reason: "Gas" };
+  await cash("movements", gas);
+  const { shift } = await cash("movements", gas);
+  assert.equal(shift.movements.length, 1, "el gas se anotó una vez");
+  // Con la misma clave y otro contenido no se contesta que quedó hecho.
+  await denied(409, "POST", "/api/orders/cash/movements", { ...d, body: { ...gas, amount: 30 } });
+  const more = { items: [{ product_id: dish.product_id, quantity: 5 }] };
+  const edited = await call("POST", "/api/orders", { ...d, body: order(key, more) });
+  assert.equal(edited.data.code, "already_sent");
+
+  // Mitad y mitad, repartido entre dos pedidos.
+  const other = await ok("POST", "/api/orders", { ...d, body: order(randomUUID()) }, 201);
+  const ids = [sent[0].order_id, other.order_id];
+  const due = sent[0].total + other.total;
+  const round = (n) => Math.round(n * 100) / 100;
+  const half = round(sent[0].total + 0.5);
+  const pay = (payments) =>
+    call("POST", "/api/orders/charge", { ...d, body: { order_ids: ids, payments } });
+  const short = await pay([
+    { method: "cash", amount: half },
+    { method: "transfer", amount: round(due - half - 0.01) },
+  ]);
+  assert.equal(short.status, 422, "falta un centavo");
+  const paid = (
+    await pay([
+      { method: "cash", amount: half },
+      { method: "transfer", amount: round(due - half) },
+    ])
+  ).data;
+  assert.deepEqual(
+    paid.map((o) => [o.payment_method, o.pay_split]),
+    [
+      ["cash", null],
+      ["mixed", { cash: 0.5, transfer: round(other.total - 0.5) }],
+    ],
+  );
+  const seen = async () => (await ok("GET", "/api/orders/cash", a)).shift;
+  assert.equal(round((await seen()).expected), round(10 - 3 + half), "a la caja va el efectivo");
+  const fix = (body, who = d) =>
+    call("PUT", `/api/orders/${other.order_id}/payment`, { ...who, body });
+  assert.equal((await fix({ payment_method: "card" }, s.floor)).status, 403, "el mesero no");
+  assert.equal((await fix({ payment_method: "mixed" })).status, 422);
+  assert.equal((await fix({ payment_method: "card" })).data.payment_method, "card");
+  assert.equal(round((await seen()).expected), round(10 - 3 + sent[0].total));
+  await cash("close", { counted: 0, note: "" });
+  assert.equal((await fix({ payment_method: "cash" })).status, 409, "la caja ya se contó");
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
+  for (const id of ids)
+    for (const kitchen_status of ["preparing", "ready", "delivered"])
+      await ok("PUT", `/api/orders/${id}/kitchen`, { ...d, body: { kitchen_status } });
+  const entry = (await ok("GET", `/api/orders/log?from=${day}&to=${day}`, d)).find(
+    (o) => o.order_id === other.order_id,
+  );
+  assert.ok(entry.steps.some((x) => x.step === "payment_fixed" && x.detail.endsWith("a tarjeta")));
+
+  // El cliente cancela lo que nadie confirmó; después, se le dice qué hacer.
+  const mine = await ok("POST", "/api/orders", { ...c, body: order(randomUUID()) }, 201);
+  const cancel = () => call("POST", `/api/orders/mine/${mine.order_id}/cancel`, c);
+  await ok("PUT", `/api/orders/${mine.order_id}/status`, { ...d, body: { status: "confirmed" } });
+  assert.equal((await cancel()).data.code, "order_confirmed");
+  await ok("PUT", `/api/orders/${mine.order_id}/status`, {
+    ...d,
+    body: { status: "cancelled", cancel_reason: "Lo pidió" },
+  });
+  assert.equal((await cancel()).status, 200, "cancelar dos veces no es un error");
+});
+
+step("la puerta: lista de espera, cambiar una reserva y deshacer", async () => {
+  const f = s.floor;
+  const areas = await ok("GET", "/api/reservations/areas", f);
+  const main = areas.filter((x) => x.location_id === null).flatMap((x) => x.tables);
+  const wait = (extra) => ({ party_size: 2, customer_name: `Espera ${run}`, ...extra });
+  const seat = (id, body) => call("PUT", `/api/reservations/${id}/status`, { ...f, body });
+  const key = randomUUID();
+  const line = { ...wait({ table_id: null, location_id: null }), request_key: key };
+  const group = await ok("POST", "/api/reservations/walk-in", { ...f, body: line }, 201);
+  const twice = await ok("POST", "/api/reservations/walk-in", { ...f, body: line }, 201);
+  assert.deepEqual([group.status, group.table_id], ["waiting", null]);
+  assert.equal(twice.reservation_id, group.reservation_id);
+  // La primera mesa que de verdad esté libre.
+  let table;
+  for (const t of main.filter((x) => x.is_active)) {
+    const r = await seat(group.reservation_id, { status: "seated", table_id: t.table_id });
+    if (r.status === 200) {
+      table = t;
+      assert.ok(r.data.seated_at && r.data.table_id === t.table_id);
+      break;
+    }
+    assert.equal(r.data.code, "table_taken", JSON.stringify(r.data));
+  }
+  assert.ok(table, "hay una mesa libre");
+  const second = await ok(
+    "POST",
+    "/api/reservations/walk-in",
+    { ...f, body: wait({ table_id: null, location_id: null }) },
+    201,
+  );
+  const clash = await seat(second.reservation_id, { status: "seated", table_id: table.table_id });
+  assert.equal(clash.data.code, "table_taken", "no se sienta a nadie encima de otro");
+  await ok("PUT", `/api/reservations/${second.reservation_id}/status`, {
+    ...f,
+    body: { status: "cancelled" },
+  });
+  assert.equal((await seat(second.reservation_id, { status: "waiting" })).status, 200);
+  await seat(second.reservation_id, { status: "cancelled" });
+  await seat(group.reservation_id, { status: "completed" });
+  assert.equal((await seat(group.reservation_id, { status: "seated" })).status, 200, "deshacer");
+  await seat(group.reservation_id, { status: "completed" });
+
+  let day;
+  for (let n = 20; n < 28 && !(day?.slots.length > 1); n++) {
+    const date = new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    day = await ok("GET", `/api/reservations/availability?date=${date}`, f);
+  }
+  const [one, two] = day.slots.filter((x) => x.available >= 3);
+  const request_key = randomUUID();
+  const book = {
+    reserved_for: one.starts_at,
+    party_size: 2,
+    notes: "",
+    customer_name: `Cambia ${run}`,
+    customer_phone: "+593991112233",
+  };
+  const bad = { ...book, customer_phone: "+59399123456" };
+  await denied(422, "POST", "/api/reservations", { ...f, body: bad });
+  const r = await ok("POST", "/api/reservations", { ...f, body: { ...book, request_key } }, 201);
+  const r2 = await ok("POST", "/api/reservations", { ...f, body: { ...book, request_key } }, 201);
+  assert.equal(r2.reservation_id, r.reservation_id);
+  const five = { ...book, request_key, party_size: 5 };
+  assert.equal(
+    (await call("POST", "/api/reservations", { ...f, body: five })).data.code,
+    "already_sent",
+  );
+  const moved = await ok("PUT", `/api/reservations/${r.reservation_id}`, {
+    ...f,
+    body: {
+      ...book,
+      reserved_for: two.starts_at,
+      party_size: 3,
+      notes: "Cumpleaños",
+      table_id: null,
+    },
+  });
+  assert.deepEqual(
+    [Date.parse(moved.reserved_for), moved.party_size, moved.status],
+    [Date.parse(two.starts_at), 3, "confirmed"],
+  );
+  await denied(422, "PUT", `/api/reservations/${r.reservation_id}`, {
+    ...f,
+    body: { ...book, reserved_for: "2099-01-01T03:07:00Z", table_id: null },
+  }).catch(() =>
+    denied(409, "PUT", `/api/reservations/${r.reservation_id}`, {
+      ...f,
+      body: { ...book, reserved_for: "2099-01-01T03:07:00Z", table_id: null },
+    }),
+  );
+  for (const status of ["cancelled", "confirmed", "no_show", "confirmed", "cancelled"])
+    assert.equal((await seat(r.reservation_id, { status })).status, 200, status);
+
+  // Turnos cada media hora aunque la mesa se ocupe una hora.
+  const a = { token: s.fogon, tenant: F };
+  const was = await ok("GET", "/api/reservations/settings", a);
+  const put = (body) => ok("PUT", "/api/reservations/settings", { ...a, body });
+  await put({ ...was, slot_minutes: 60, start_every: 30 });
+  const date = day.date;
+  const half = await ok("GET", `/api/reservations/availability?date=${date}`, f);
+  const gap = (Date.parse(half.slots[1].starts_at) - Date.parse(half.slots[0].starts_at)) / 6e4;
+  assert.equal(gap, 30);
+  await put(was);
+});
+
 step("mesa compartida: cada quien pide desde su celular, con o sin cuenta", async () => {
   const a = { token: s.fogon, tenant: F };
   const guest = async (name) => {
@@ -1437,7 +1722,9 @@ step("fotos y 360 del negocio", async () => {
 });
 
 step("demanda sin nombres y resumen del dueño", async () => {
-  const term = `plato ${run}`;
+  // La lista trae las 15 primeras y desempata por nombre: el de esta corrida va antes que los
+  // de las anteriores, o al repetir la prueba muchas veces dejaría de salir.
+  const term = `0 plato ${(9e12 - Date.now()).toString(36)}`;
   const events = [
     { kind: "visit", key: "" },
     { kind: "product", key: s.product.name },

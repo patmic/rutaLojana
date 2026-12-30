@@ -21,23 +21,34 @@ type staffMember struct {
 	UserID    string    `json:"user_id" db:"user_id"`
 	Email     string    `json:"email" db:"email"`
 	Name      string    `json:"name" db:"name"`
-	Job       string    `json:"job" db:"job"`
+	Job       string    `json:"job" db:"job"` // el principal
+	OtherJobs []string  `json:"other_jobs" db:"other_jobs"`
 	IsActive  bool      `json:"is_active" db:"is_active"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	// Dónde trabaja: identificadores de local o "principal". Vacío, en todos.
 	Places []string `json:"places" db:"places"`
 }
 
-const staffCols = `user_id::text, email, name, job, is_active, created_at, places`
+const staffCols = `user_id::text, email, name, job, other_jobs, is_active, created_at, places`
 
-func validStaff(name *string, job string) error {
+func validStaff(name *string, job string, others *[]string) error {
 	*name = strings.TrimSpace(*name)
 	if *name == "" || len(*name) > 80 {
 		return httpx.Invalid("Escribe el nombre de la persona.")
 	}
-	if !slices.Contains([]string{auth.Dispatch, auth.Floor, auth.Reception, auth.Kitchen}, job) {
-		return httpx.Invalid("El puesto debe ser despacho, salón, recepción o cocina.")
+	for _, j := range append([]string{job}, *others...) {
+		if !slices.Contains([]string{auth.Dispatch, auth.Floor, auth.Reception, auth.Kitchen}, j) {
+			return httpx.Invalid("El puesto debe ser despacho, salón, recepción o cocina.")
+		}
 	}
+	// Sin repetidos ni el principal, que ya cuenta.
+	clean := []string{}
+	for _, j := range *others {
+		if j != job && !slices.Contains(clean, j) {
+			clean = append(clean, j)
+		}
+	}
+	*others = clean
 	return nil
 }
 
@@ -72,12 +83,13 @@ func (a *API) createStaff(w http.ResponseWriter, r *http.Request) error {
 		Password string   `json:"password"`
 		Name     string   `json:"name"`
 		Job      string   `json:"job"`
+		Others   []string `json:"other_jobs"`
 		Places   []string `json:"places"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	if err := validStaff(&in.Name, in.Job); err != nil {
+	if err := validStaff(&in.Name, in.Job, &in.Others); err != nil {
 		return err
 	}
 	if !validEmail(in.Email) {
@@ -92,8 +104,8 @@ func (a *API) createStaff(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return staffMember{}, err
 		}
-		return db.One[staffMember](ctx, tx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, name, job, places)
-			VALUES ($1, $2, $3, 'tenant_staff', $4, $5, $6) RETURNING `+staffCols, chi.URLParam(r, "tenant"), in.Email, hash, in.Name, in.Job, places)
+		return db.One[staffMember](ctx, tx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, name, job, places, other_jobs)
+			VALUES ($1, $2, $3, 'tenant_staff', $4, $5, $6, $7) RETURNING `+staffCols, chi.URLParam(r, "tenant"), in.Email, hash, in.Name, in.Job, places, in.Others)
 	})
 }
 
@@ -103,13 +115,18 @@ func (a *API) updateStaff(w http.ResponseWriter, r *http.Request) error {
 		Job      string  `json:"job"`
 		IsActive bool    `json:"is_active"`
 		Password *string `json:"password"`
-		// Sin valor, se deja donde estaba.
+		// Sin valor, se dejan como estaban.
 		Places *[]string `json:"places"`
+		Others *[]string `json:"other_jobs"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	if err := validStaff(&in.Name, in.Job); err != nil {
+	others := []string{}
+	if in.Others != nil {
+		others = *in.Others
+	}
+	if err := validStaff(&in.Name, in.Job, &others); err != nil {
 		return err
 	}
 	var hash *string
@@ -129,8 +146,12 @@ func (a *API) updateStaff(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		return db.One[staffMember](ctx, tx, `UPDATE tenancy.users SET name = $3, job = $4, is_active = $5, password_hash = coalesce($6, password_hash),
-			places = coalesce($7, places)
+			places = coalesce($7, places),
+			-- El que pasa a principal deja de estar entre los demás.
+			other_jobs = CASE WHEN $8 THEN $9::text[] ELSE array_remove(other_jobs, $4) END,
+			-- Con otra contraseña, o sin acceso, las sesiones abiertas no vuelven aunque lo reactiven.
+			sessions_since = CASE WHEN $6 IS NULL AND ($5 OR NOT is_active) THEN sessions_since ELSE date_trunc('second', now()) END
 			WHERE tenant_id = $1 AND user_id = $2 AND role = 'tenant_staff' RETURNING `+staffCols,
-			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.Name, in.Job, in.IsActive, hash, places)
+			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.Name, in.Job, in.IsActive, hash, places, in.Others != nil, others)
 	})
 }

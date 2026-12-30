@@ -19,14 +19,18 @@ var demoTenants = []string{"tamal-lojano", "el-fogon"}
 func demoAdmin(tenantID string) string { return "admin@" + tenantID + ".test" }
 
 // demoStaff es una cuenta por puesto, para ver el panel como lo ve cada persona del equipo.
-var demoStaff = []struct{ job, name string }{
-	{auth.Floor, "Mesero de prueba"},
-	{auth.Kitchen, "Cocina de prueba"},
-	{auth.Reception, "Recepción de prueba"},
-	{auth.Dispatch, "Despacho"},
+var demoStaff = []struct {
+	key, job, name string
+	others         []string
+}{
+	{auth.Floor, auth.Floor, "Mesero de prueba", nil},
+	{auth.Kitchen, auth.Kitchen, "Cocina de prueba", nil},
+	{auth.Reception, auth.Reception, "Recepción de prueba", nil},
+	{auth.Dispatch, auth.Dispatch, "Despacho", nil},
+	{"varios", auth.Floor, "Varios puestos de prueba", []string{auth.Reception, auth.Dispatch}},
 }
 
-func demoAccount(job, tenantID string) string { return job + "@" + tenantID + ".test" }
+func demoAccount(key, tenantID string) string { return key + "@" + tenantID + ".test" }
 
 // demoAccounts devuelve las cuentas que entran sin contraseña. Hacen falta las
 // tres condiciones: así, copiar DEMO_QUICK_LOGIN a producción no abre nada.
@@ -39,7 +43,7 @@ func demoAccounts() []string {
 	out := []string{strings.ToLower(config.String("SUPERADMIN_EMAIL", ""))}
 	for _, id := range demoTenants {
 		for _, s := range demoStaff {
-			out = append(out, demoAccount(s.job, id))
+			out = append(out, demoAccount(s.key, id))
 		}
 		out = append(out, demoAdmin(id))
 	}
@@ -47,10 +51,12 @@ func demoAccounts() []string {
 }
 
 type demoProfile struct {
-	Email    string `json:"email" db:"email"`
-	Role     string `json:"role" db:"role"`
-	Job      string `json:"job" db:"job"` // vacío si no es del equipo
-	Business string `json:"business" db:"business"`
+	Email string `json:"email" db:"email"`
+	Role  string `json:"role" db:"role"`
+	Job   string `json:"job" db:"job"` // vacío si no es del equipo
+	// Los demás puestos que cubre.
+	OtherJobs []string `json:"other_jobs" db:"other_jobs"`
+	Business  string   `json:"business" db:"business"`
 }
 
 func (a *API) demoProfiles(w http.ResponseWriter, r *http.Request) error {
@@ -60,7 +66,7 @@ func (a *API) demoProfiles(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]demoProfile, error) {
-		return db.List[demoProfile](ctx, tx, `SELECT u.email, u.role, coalesce(u.job, '') AS job, coalesce(t.display_name, '') AS business
+		return db.List[demoProfile](ctx, tx, `SELECT u.email, u.role, coalesce(u.job, '') AS job, u.other_jobs, coalesce(t.display_name, '') AS business
 			FROM tenancy.users u LEFT JOIN tenancy.tenants t USING (tenant_id)
 			WHERE lower(u.email) = ANY($1) AND u.is_active
 			ORDER BY array_position($1::text[], lower(u.email))`, accounts)

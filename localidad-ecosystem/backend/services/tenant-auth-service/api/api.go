@@ -66,6 +66,7 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("POST", "/api/auth/customer/login", httpx.Handler(a.loginCustomer))
 	r.Method("POST", "/api/auth/customer/google", httpx.Handler(a.googleLogin))
 
+	r.With(a.tokens.AuthenticateLate(keepSignedIn), auth.RequireStaff).Method("POST", "/api/auth/refresh", httpx.Handler(a.refresh))
 	r.Group(func(r chi.Router) {
 		r.Use(a.tokens.Authenticate)
 		a.mountRoutes(r)
@@ -78,7 +79,6 @@ func (a *API) Routes(r chi.Router) {
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireStaff)
-			r.Method("POST", "/api/auth/refresh", httpx.Handler(a.refresh))
 			r.Method("PUT", "/api/auth/password", httpx.Handler(a.changePassword))
 			r.With(auth.RequireManager).Method("PUT", "/api/auth/name", httpx.Handler(a.changeName))
 			r.With(ownTenant).Method("GET", "/api/tenants/{tenant}", httpx.Handler(a.getTenant))
@@ -303,6 +303,7 @@ type tokenResponse struct {
 	Name        string    `json:"name"`
 	Phone       string    `json:"phone"`
 	Job         string    `json:"job"`
+	OtherJobs   []string  `json:"other_jobs"`
 	// Locales donde trabaja, solo para el equipo. Vacío, todos.
 	Places []string `json:"places"`
 }
@@ -315,7 +316,10 @@ func (a *API) issue(c auth.Claims, ttl time.Duration) (tokenResponse, error) {
 	if c.Places == nil {
 		c.Places = []string{}
 	}
-	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone, c.Job, c.Places}, err
+	if c.OtherJobs == nil {
+		c.OtherJobs = []string{}
+	}
+	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone, c.Job, c.OtherJobs, c.Places}, err
 }
 
 func (a *API) visitor(w http.ResponseWriter, r *http.Request) error {
@@ -368,9 +372,12 @@ type account struct {
 	Name     string   `db:"name"`
 	Job      *string  `db:"job"`
 	Places   []string `db:"places"`
+	Others   []string `db:"other_jobs"`
+	// Una sesión anterior a esto ya no se renueva.
+	Since *time.Time `db:"sessions_since"`
 }
 
-const userCols = `user_id::text, tenant_id::text, email, password_hash, role, name, job, places`
+const userCols = `user_id::text, tenant_id::text, email, password_hash, role, name, job, places, other_jobs, sessions_since`
 
 // Se compara contra este hash cuando el correo no existe, para que la respuesta
 // tarde lo mismo y no revele qué cuentas hay.
@@ -406,7 +413,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) panelSession(ctx context.Context, tx pgx.Tx, u account) (tokenResponse, error) {
-	c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email, Name: u.Name, Places: u.Places}
+	c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email, Name: u.Name, Places: u.Places, OtherJobs: u.Others}
 	c.Subject = u.ID
 	if u.Job != nil {
 		c.Job = *u.Job
@@ -436,13 +443,26 @@ func (a *API) ownUser(ctx context.Context, tx pgx.Tx, r *http.Request) (account,
 	return u, err
 }
 
-// refresh mantiene abierta la pantalla de la cocina o de la caja. Una cuenta
-// desactivada pierde el acceso al vencer su token.
+// keepSignedIn es cuánto puede pasar guardado un celular sin que haya que entrar otra vez:
+// cubre los días libres del equipo. El token para trabajar sigue durando una hora.
+const keepSignedIn = 7 * 24 * time.Hour
+
+// refresh mantiene abierta la pantalla de la cocina, y la sesión de quien entra y sale de la
+// app en su turno. Una cuenta desactivada, o con otra contraseña, ya no recibe un token nuevo.
 func (a *API) refresh(w http.ResponseWriter, r *http.Request) error {
 	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
 		u, err := a.ownUser(ctx, tx, r)
 		if err != nil {
 			return tokenResponse{}, err
+		}
+		c := auth.From(ctx)
+		ended := httpx.NewError(http.StatusUnauthorized, "unauthorized", "Tu sesión terminó. Entra de nuevo.")
+		if u.Since != nil && c.IssuedAt.Before(*u.Since) {
+			return tokenResponse{}, ended
+		}
+		// Quien ve todos los negocios no se queda con la puerta abierta.
+		if c.Role == auth.Superadmin && c.ExpiresAt.Before(time.Now()) {
+			return tokenResponse{}, ended
 		}
 		if err := applyProfile(&u, currentProfile(auth.From(r.Context()))); err != nil {
 			return tokenResponse{}, err
@@ -476,6 +496,8 @@ func (a *API) changeName(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
+// changePassword corta las sesiones abiertas en otros equipos, por si uno se perdió, y devuelve
+// una nueva para seguir en este.
 func (a *API) changePassword(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Current string `json:"current_password"`
@@ -488,22 +510,22 @@ func (a *API) changePassword(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	err = a.db.Tx(r.Context(), asSuper, func(tx pgx.Tx) error {
-		u, err := a.ownUser(r.Context(), tx, r)
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		u, err := a.ownUser(ctx, tx, r)
 		if err != nil {
-			return err
+			return tokenResponse{}, err
 		}
 		if bcrypt.CompareHashAndPassword([]byte(u.Hash), []byte(in.Current)) != nil {
-			return httpx.Invalid("La contraseña actual no es correcta.")
+			return tokenResponse{}, httpx.Invalid("La contraseña actual no es correcta.")
 		}
-		_, err = tx.Exec(r.Context(), `UPDATE tenancy.users SET password_hash = $2 WHERE user_id = $1`, u.ID, hash)
-		return err
+		if _, err := tx.Exec(ctx, `UPDATE tenancy.users SET password_hash = $2, sessions_since = date_trunc('second', now()) WHERE user_id = $1`, u.ID, hash); err != nil {
+			return tokenResponse{}, err
+		}
+		if err := applyProfile(&u, currentProfile(auth.From(ctx))); err != nil {
+			return tokenResponse{}, err
+		}
+		return a.panelSession(ctx, tx, u)
 	})
-	if err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
 }
 
 // hashPassword es para las cuentas de administración y del equipo.
@@ -857,7 +879,8 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
 		hash = &h
 	}
 	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (admin, error) {
-		return db.One[admin](ctx, tx, `UPDATE tenancy.users SET is_active = $3, password_hash = coalesce($4, password_hash)
+		return db.One[admin](ctx, tx, `UPDATE tenancy.users SET is_active = $3, password_hash = coalesce($4, password_hash),
+			sessions_since = CASE WHEN $4 IS NULL THEN sessions_since ELSE date_trunc('second', now()) END
 			WHERE tenant_id = $1 AND user_id = $2 AND role = 'tenant_admin' RETURNING `+adminCols,
 			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.IsActive, hash)
 	})
@@ -866,32 +889,32 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
 // Bootstrap crea la cuenta del superAdmin y, en modo demostración, una de gerencia
 // y una por puesto del equipo en cada negocio semilla. No toca cuentas que ya existen.
 func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPassword string) error {
-	create := func(tx pgx.Tx, tenantID *string, email, password, role string, job *string, name string) error {
+	create := func(tx pgx.Tx, tenantID *string, email, password, role string, job *string, others []string, name string) error {
 		hash, err := hashPassword(password)
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, job, name)
-			SELECT $1::text, $2, $3, $4, $5, $6 WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM tenancy.tenants WHERE tenant_id = $1::text)
-			ON CONFLICT DO NOTHING`, tenantID, email, hash, role, job, name)
+		tag, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, job, name, other_jobs)
+			SELECT $1::text, $2, $3, $4, $5, $6, coalesce($7::text[], '{}') WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM tenancy.tenants WHERE tenant_id = $1::text)
+			ON CONFLICT DO NOTHING`, tenantID, email, hash, role, job, name, others)
 		if err == nil && tag.RowsAffected() > 0 {
 			slog.Info("cuenta creada", "role", role)
 		}
 		return err
 	}
 	return a.db.Tx(ctx, asSuper, func(tx pgx.Tx) error {
-		if err := create(tx, nil, superEmail, superPassword, "superadmin", nil, ""); err != nil {
+		if err := create(tx, nil, superEmail, superPassword, "superadmin", nil, nil, ""); err != nil {
 			return err
 		}
 		if demoPassword == "" {
 			return nil
 		}
 		for _, id := range demoTenants {
-			if err := create(tx, &id, demoAdmin(id), demoPassword, "tenant_admin", nil, ""); err != nil {
+			if err := create(tx, &id, demoAdmin(id), demoPassword, "tenant_admin", nil, nil, ""); err != nil {
 				return err
 			}
 			for _, s := range demoStaff {
-				if err := create(tx, &id, demoAccount(s.job, id), demoPassword, "tenant_staff", &s.job, s.name); err != nil {
+				if err := create(tx, &id, demoAccount(s.key, id), demoPassword, "tenant_staff", &s.job, s.others, s.name); err != nil {
 					return err
 				}
 			}

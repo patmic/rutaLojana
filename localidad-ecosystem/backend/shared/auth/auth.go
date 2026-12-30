@@ -40,8 +40,10 @@ type Claims struct {
 	Email    string   `json:"email,omitempty"`
 	Name     string   `json:"name,omitempty"`
 	Phone    string   `json:"phone,omitempty"`
-	Job      string   `json:"job,omitempty"`    // puesto, solo para el equipo
-	Places   []string `json:"places,omitempty"` // locales donde trabaja; vacío, todos
+	Job      string   `json:"job,omitempty"` // puesto principal, solo para el equipo
+	// OtherJobs son los demás puestos que cubre: sus permisos se suman a los del principal.
+	OtherJobs []string `json:"other_jobs,omitempty"`
+	Places    []string `json:"places,omitempty"` // locales donde trabaja; vacío, todos
 	// Guest pidió en su mesa sin crear una cuenta. Vale para un solo negocio y solo para pedir.
 	Guest bool `json:"guest,omitempty"`
 	jwt.RegisteredClaims
@@ -58,6 +60,11 @@ func (c *Claims) CanAccess(tenantID string) bool {
 		return false
 	}
 	return c.Role == Superadmin || c.TenantID == tenantID || (c.Role == Customer && c.TenantID == "")
+}
+
+// Does indica si alguno de sus puestos está entre los indicados.
+func (c *Claims) Does(jobs ...string) bool {
+	return slices.Contains(jobs, c.Job) || slices.ContainsFunc(c.OtherJobs, func(j string) bool { return slices.Contains(jobs, j) })
 }
 
 type Tokens struct {
@@ -83,10 +90,12 @@ func (t *Tokens) Issue(c Claims, ttl time.Duration) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString(t.secret)
 }
 
-func (t *Tokens) Parse(raw string) (*Claims, error) {
+func (t *Tokens) Parse(raw string) (*Claims, error) { return t.parse(raw, 0) }
+
+func (t *Tokens) parse(raw string, late time.Duration) (*Claims, error) {
 	var c Claims
 	_, err := jwt.ParseWithClaims(raw, &c, func(*jwt.Token) (any, error) { return t.secret, nil },
-		jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer(t.issuer), jwt.WithExpirationRequired())
+		jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer(t.issuer), jwt.WithExpirationRequired(), jwt.WithLeeway(late))
 	if err != nil {
 		return nil, err
 	}
@@ -102,13 +111,23 @@ func From(ctx context.Context) *Claims {
 
 // Authenticate exige un JWT válido.
 func (t *Tokens) Authenticate(next http.Handler) http.Handler {
+	return t.authenticate(0, next)
+}
+
+// AuthenticateLate acepta también un token vencido hace poco. Es solo para cambiarlo por otro:
+// quien lo usa vuelve a comprobar la cuenta en la base antes de dar el nuevo.
+func (t *Tokens) AuthenticateLate(late time.Duration) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler { return t.authenticate(late, next) }
+}
+
+func (t *Tokens) authenticate(late time.Duration, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok {
 			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "unauthorized", "Falta el token de acceso."))
 			return
 		}
-		claims, err := t.Parse(raw)
+		claims, err := t.parse(raw, late)
 		if err != nil {
 			httpx.WriteError(w, r, httpx.NewError(http.StatusUnauthorized, "unauthorized", "El token no es válido o ya venció."))
 			return
@@ -173,7 +192,7 @@ var (
 func RequireJob(jobs ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if c := From(r.Context()); c.Role == TenantStaff && !slices.Contains(jobs, c.Job) {
+			if c := From(r.Context()); c.Role == TenantStaff && !c.Does(jobs...) {
 				httpx.WriteError(w, r, forbidden())
 				return
 			}

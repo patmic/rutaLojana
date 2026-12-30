@@ -34,6 +34,32 @@ func TestTenantAccess(t *testing.T) {
 			t.Errorf("puesto %q: esperaba %d, obtuve %d", job, want, w.Code)
 		}
 	}
+	// Quien cubre varios puestos suma sus permisos, y un token recién vencido solo sirve para renovarse.
+	both := issue(tokens, Claims{Role: TenantStaff, TenantID: "el-fogon", Job: Floor, OtherJobs: []string{Dispatch}}, time.Hour)
+	other := issue(tokens, Claims{Role: TenantStaff, TenantID: "el-fogon", Job: Floor, OtherJobs: []string{Kitchen}}, time.Hour)
+	old := issue(tokens, Claims{Role: TenantStaff, TenantID: "el-fogon", Job: Dispatch}, -time.Hour)
+	renew := httpx.Trace(tokens.AuthenticateLate(2 * time.Hour)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) })))
+	for _, tc := range []struct {
+		name, token string
+		h           http.Handler
+		want        int
+	}{
+		{"cubre despacho", both, jobs, 200},
+		{"cubre otra cosa", other, jobs, 403},
+		{"vencido no trabaja", old, jobs, 401},
+		{"vencido se renueva", old, renew, 200},
+		{"vencido hace mucho", issue(tokens, Claims{Role: TenantStaff}, -3*time.Hour), renew, 401},
+		{"vencido con otra firma", issue(NewTokens(secret+"x", "prueba"), Claims{Role: TenantStaff}, -time.Hour), renew, 401},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("Authorization", "Bearer "+tc.token)
+		r.Header.Set("X-Tenant-ID", "el-fogon")
+		w := httptest.NewRecorder()
+		tc.h.ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Errorf("%s: esperaba %d, obtuve %d", tc.name, tc.want, w.Code)
+		}
+	}
 	none, _ := jwt.NewWithClaims(jwt.SigningMethodNone, Claims{Role: Superadmin}).SignedString(jwt.UnsafeAllowNoneSignatureType)
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) })
 	h := httpx.Trace(tokens.Authenticate(RequireTenant(RequireManager(ok))))

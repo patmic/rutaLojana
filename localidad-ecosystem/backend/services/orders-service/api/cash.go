@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -39,10 +40,10 @@ type takings struct {
 }
 
 const takingsCols = `count(*)::int AS orders, coalesce(sum(total), 0)::float8 AS sales,
-	coalesce(sum(total) FILTER (WHERE payment_method = 'cash'), 0)::float8 AS cash,
-	coalesce(sum(total) FILTER (WHERE payment_method = 'card'), 0)::float8 AS card,
-	coalesce(sum(total) FILTER (WHERE payment_method = 'qr'), 0)::float8 AS qr,
-	coalesce(sum(total) FILTER (WHERE payment_method = 'transfer'), 0)::float8 AS transfer`
+	coalesce(sum(CASE WHEN payment_method = 'cash' THEN total ELSE (pay_split->>'cash')::numeric END), 0)::float8 AS cash,
+	coalesce(sum(CASE WHEN payment_method = 'card' THEN total ELSE (pay_split->>'card')::numeric END), 0)::float8 AS card,
+	coalesce(sum(CASE WHEN payment_method = 'qr' THEN total ELSE (pay_split->>'qr')::numeric END), 0)::float8 AS qr,
+	coalesce(sum(CASE WHEN payment_method = 'transfer' THEN total ELSE (pay_split->>'transfer')::numeric END), 0)::float8 AS transfer`
 
 type cashShift struct {
 	ID           string         `json:"shift_id" db:"shift_id"`
@@ -164,6 +165,8 @@ func (a *API) moveCash(w http.ResponseWriter, r *http.Request) error {
 		Kind       string  `json:"kind"`
 		Amount     float64 `json:"amount"`
 		Reason     string  `json:"reason"`
+		// Repetir el envío no anota el dinero dos veces.
+		RequestKey *string `json:"request_key"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -178,9 +181,23 @@ func (a *API) moveCash(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return "", err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason, actor)
-			VALUES ($1, $2, $3, round($4::float8::numeric, 2), $5, $6)`, auth.Tenant(r), s.ID, in.Kind, in.Amount, in.Reason, actor(auth.From(ctx)))
-		return s.ID, err
+		tag, err := tx.Exec(ctx, `INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason, actor, request_key)
+			VALUES ($1, $2, $3, round($4::float8::numeric, 2), $5, $6, $7)
+			ON CONFLICT (tenant_id, request_key) WHERE request_key IS NOT NULL DO NOTHING`, auth.Tenant(r), s.ID, in.Kind, in.Amount, in.Reason, actor(auth.From(ctx)), in.RequestKey)
+		if err != nil || tag.RowsAffected() > 0 {
+			return s.ID, err
+		}
+		// Ya había llegado. Si ahora trae otro valor, no se puede contestar que quedó anotado.
+		var amount float64
+		var same bool
+		if err := tx.QueryRow(ctx, `SELECT amount::float8, kind = $2 AND amount = round($3::float8::numeric, 2) AND reason = $4
+			FROM orders.cash_movements WHERE request_key = $1::uuid`, in.RequestKey, in.Kind, in.Amount, in.Reason).Scan(&amount, &same); err != nil {
+			return "", err
+		}
+		if !same {
+			return "", conflict("already_sent", fmt.Sprintf("Ya se había anotado antes, por $%.2f. Revisa la lista de la caja.", amount))
+		}
+		return s.ID, nil
 	})
 }
 

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"slices"
 	"time"
 
 	"localidad/backend/shared/auth"
@@ -12,6 +13,7 @@ type Settings struct {
 	CapacityPerSlot  int        `json:"capacity_per_slot" db:"capacity_per_slot"`
 	MaxPartySize     int        `json:"max_party_size" db:"max_party_size"`
 	SlotMinutes      int        `json:"slot_minutes" db:"slot_minutes"`
+	StartEvery       int        `json:"start_every" db:"start_every"`
 	Timezone         string     `json:"timezone" db:"timezone"`
 	OpeningHours     hours.Week `json:"opening_hours" db:"opening_hours"`
 	MinNoticeMinutes int        `json:"min_notice_minutes" db:"min_notice_minutes"`
@@ -34,6 +36,25 @@ func (s Settings) location() (*time.Location, error) {
 }
 
 func (s Settings) step() time.Duration { return time.Duration(s.SlotMinutes) * time.Minute }
+
+// every es cada cuánto empieza un turno. Sin ajuste, cuando termina el anterior.
+func (s Settings) every() time.Duration {
+	if s.StartEvery > 0 {
+		return time.Duration(s.StartEvery) * time.Minute
+	}
+	return s.step()
+}
+
+// ownStart es lo que se guarda: null sigue a la duración del turno.
+func (s Settings) ownStart() (*int, error) {
+	if s.StartEvery == 0 || s.StartEvery == s.SlotMinutes {
+		return nil, nil
+	}
+	if !slices.Contains([]int{15, 20, 30, 45, 60, 90, 120}, s.StartEvery) {
+		return nil, httpx.Invalid("Un turno puede empezar cada 15, 20, 30, 45, 60, 90 o 120 minutos.")
+	}
+	return &s.StartEvery, nil
+}
 
 // window dice desde y hasta cuándo se puede reservar. La anticipación mínima es
 // para los clientes: el negocio puede anotar a quien llama para dentro de un rato.
@@ -64,7 +85,7 @@ func (s Settings) slots(year int, month time.Month, day int) ([]time.Time, error
 		if span.Overnight() {
 			end = time.Date(year, month, day+1, 0, 0, 0, 0, loc)
 		}
-		for t := at(span[0]); !t.Add(s.step()).After(end); t = t.Add(s.step()) {
+		for t := at(span[0]); !t.Add(s.step()).After(end); t = t.Add(s.every()) {
 			out = append(out, t)
 		}
 	}

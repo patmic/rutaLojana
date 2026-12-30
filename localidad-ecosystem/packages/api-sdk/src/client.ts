@@ -49,6 +49,19 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Un wifi que dice estar conectado y no lo está deja la petición colgada. Pasado esto se
+ * trata como un corte: quien espera puede volver a intentar.
+ */
+const PATIENCE = 20_000;
+const PATIENCE_UPLOAD = 120_000;
+
+/**
+ * Algo que se quiso cambiar ya no está como se veía: otra persona lo movió, o ya no existe.
+ * Las pantallas con listas lo escuchan y vuelven a pedirlas.
+ */
+export const STALE_EVENT = "rl:desfasado";
+
 /** 16 bytes en hexadecimal: el mismo formato de trace-id de OpenTelemetry. */
 export function newTraceId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
@@ -154,7 +167,9 @@ export class ApiClient {
     };
     let res: Response;
     try {
-      res = await fetch(baseUrl + path + query, { ...init, method, headers });
+      const limit = init.body instanceof Blob ? PATIENCE_UPLOAD : PATIENCE;
+      const signal = init.signal ?? AbortSignal.timeout(limit);
+      res = await fetch(baseUrl + path + query, { ...init, signal, method, headers });
     } catch (e) {
       if (init.signal?.aborted) throw e;
       report(0);
@@ -171,6 +186,16 @@ export class ApiClient {
       return this.send(method, template, init, o, measure, false);
     }
     const data = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
+    // Contestó el intermediario y no el servicio: no se sabe si el cambio llegó a hacerse.
+    if (!data && res.status >= 502 && res.status <= 504)
+      throw new ApiError(
+        0,
+        "unavailable",
+        "El servidor no responde por ahora. Espera un momento y toca otra vez.",
+        traceId,
+      );
+    if (method !== "GET" && (res.status === 404 || res.status === 409))
+      dispatchEvent(new CustomEvent(STALE_EVENT, { detail: res.status }));
     throw new ApiError(
       res.status,
       data?.code ?? "unknown",

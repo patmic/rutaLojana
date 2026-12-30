@@ -1180,6 +1180,25 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/reservations/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** El negocio cambia la hora, las personas o los datos */
+    put: operations["changeReservation"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/reservations/{id}/status": {
     parameters: {
       query?: never;
@@ -1660,6 +1679,25 @@ export interface paths {
     /** Qué pidió cada quien en la mesa del cliente. Solo con un pedido abierto ahí */
     get: operations["getSharedTable"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}/payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Corrige con qué se pagó, mientras la caja siga abierta */
+    put: operations["fixPayment"];
     post?: never;
     delete?: never;
     options?: never;
@@ -2472,6 +2510,7 @@ export interface components {
       role: "superadmin" | "tenant_admin" | "tenant_staff";
       /** @description Puesto. Vacío si no es del equipo */
       job: string;
+      other_jobs: components["schemas"]["StaffJob"][];
       business: string;
     };
     EmailInput: {
@@ -2517,7 +2556,10 @@ export interface components {
       email: string;
       name: string;
       phone: string;
+      /** @description Puesto principal, con el que abre el panel */
       job: string;
+      /** @description Los demás puestos que cubre: sus permisos se suman */
+      other_jobs: components["schemas"]["StaffJob"][];
       /** @description Locales donde trabaja el equipo: location_id o principal. Vacío, todos */
       places: string[];
     };
@@ -2765,8 +2807,12 @@ export interface components {
     TablesInUse: {
       tables: string[];
     };
-    /** @enum {string} */
-    ReservationStatus: "pending" | "confirmed" | "seated" | "completed" | "cancelled" | "no_show";
+    /**
+     * @description waiting: llegó sin reserva y espera mesa
+     * @enum {string}
+     */
+    ReservationStatus:
+      "waiting" | "pending" | "confirmed" | "seated" | "completed" | "cancelled" | "no_show";
     Reservation: {
       reservation_id: string;
       customer_name: string;
@@ -2783,12 +2829,22 @@ export interface components {
       table_label: string | null;
       /** Format: date-time */
       ends_at: string | null;
+      /**
+       * Format: date-time
+       * @description Cuándo se sentaron de verdad
+       */
+      seated_at: string | null;
       /** @description null es el local principal */
       location_id: string | null;
       /** @description Vacío si el negocio tiene un solo local */
       location_name: string;
     };
     ReservationInput: {
+      /**
+       * Format: uuid
+       * @description Clave de este envío. Si se repite con la misma, no se duplica
+       */
+      request_key?: string | null;
       /** Format: date-time */
       reserved_for: string;
       party_size: number;
@@ -2801,11 +2857,27 @@ export interface components {
     };
     ReservationStatusInput: {
       status: components["schemas"]["ReservationStatus"];
+      /** @description Al sentarlos, en qué mesa. Sin valor, la que tenían */
+      table_id?: string | null;
+    };
+    ReservationChange: {
+      /** Format: date-time */
+      reserved_for: string;
+      party_size: number;
+      notes: string;
+      /** @description Se ignora si reservó con su cuenta */
+      customer_name: string;
+      /** @description Se ignora si reservó con su cuenta */
+      customer_phone: string;
+      table_id: string | null;
     };
     ReservationSettings: {
       capacity_per_slot: number;
       max_party_size: number;
+      /** @description Cuánto dura una mesa ocupada */
       slot_minutes: number;
+      /** @description Cada cuántos minutos empieza un turno */
+      start_every: number;
       timezone: string;
       opening_hours: components["schemas"]["OpeningHours"];
       min_notice_minutes: number;
@@ -2828,7 +2900,12 @@ export interface components {
       mode: components["schemas"]["OrderMode"];
       table_label: string | null;
       kitchen_status: components["schemas"]["KitchenStatus"];
+      /** @description qr, cash, card, transfer o mixed */
       payment_method: string | null;
+      /** @description Si se pagó de varias formas, cuánto por cada una */
+      pay_split: {
+        [key: string]: number;
+      } | null;
       /** Format: date-time */
       confirmed_at: string | null;
       /** Format: date-time */
@@ -2868,6 +2945,8 @@ export interface components {
        * @enum {string|null}
        */
       bill_mode: "together" | "each" | null;
+      /** @description La clave con la que se envió */
+      request_key: string | null;
     };
     NetworkRating: {
       tenant_id: string;
@@ -2910,6 +2989,7 @@ export interface components {
         | "edited"
         | "discounted"
         | "moved"
+        | "payment_fixed"
         | "call_waiter"
         | "call_bill"
         | "attended";
@@ -2930,11 +3010,18 @@ export interface components {
       note: string;
     };
     OrderInput: {
+      /**
+       * Format: uuid
+       * @description Clave de este envío. Si se repite con la misma, no se duplica
+       */
+      request_key?: string | null;
       notes: string;
       items: components["schemas"]["OrderInputItem"][];
       mode?: components["schemas"]["OrderMode"];
       table_label?: string | null;
       customer_name?: string;
+      /** @description Solo si lo anota el equipo. El de un cliente sale de su cuenta */
+      customer_phone?: string;
       /** @description null es el local principal */
       location_id?: string | null;
       /** @description Reserva propia: pone el local, la mesa y la hora */
@@ -2978,7 +3065,9 @@ export interface components {
     };
     ChargeInput: {
       order_ids: string[];
-      payment_method: components["schemas"]["PaymentMethod"];
+      payment_method?: components["schemas"]["PaymentMethod"];
+      /** @description De varias formas: suman el total exacto */
+      payments?: components["schemas"]["PaymentPart"][];
     };
     MoveInput: {
       order_ids: string[];
@@ -3035,6 +3124,11 @@ export interface components {
       opening: number;
     };
     CashMovementInput: {
+      /**
+       * Format: uuid
+       * @description Clave de este envío. Si se repite con la misma, no se duplica
+       */
+      request_key?: string | null;
       location_id?: string | null;
       /** @enum {string} */
       kind: "in" | "out";
@@ -3089,9 +3183,19 @@ export interface components {
       comments: components["schemas"]["Review"][];
     };
     WalkInInput: {
-      table_id: string;
+      /**
+       * Format: uuid
+       * @description Clave de este envío. Si se repite con la misma, no se duplica
+       */
+      request_key?: string | null;
+      /** @description null los deja en la lista de espera */
+      table_id: string | null;
+      /** @description El local donde esperan. Con mesa, es el de la mesa */
+      location_id?: string | null;
       party_size: number;
       customer_name?: string;
+      /** @description Opcional, para avisarle */
+      customer_phone?: string;
     };
     StockItem: {
       product_id: string;
@@ -3242,6 +3346,15 @@ export interface components {
     KitchenStatus: "queued" | "preparing" | "ready" | "delivered";
     /** @enum {string} */
     PaymentMethod: "qr" | "cash" | "card" | "transfer";
+    PaymentPart: {
+      method: components["schemas"]["PaymentMethod"];
+      amount: number;
+    };
+    OrderPaymentInput: {
+      payment_method?: components["schemas"]["PaymentMethod"];
+      /** @description De varias formas: suman el total exacto */
+      payments?: components["schemas"]["PaymentPart"][];
+    };
     /** @enum {string} */
     CallKind: "waiter" | "bill";
     /** @enum {string} */
@@ -3312,6 +3425,8 @@ export interface components {
       email: string;
       name: string;
       job: components["schemas"]["StaffJob"];
+      /** @description Los demás puestos que cubre, sin el principal */
+      other_jobs: components["schemas"]["StaffJob"][];
       is_active: boolean;
       /** Format: date-time */
       created_at: string;
@@ -3323,12 +3438,16 @@ export interface components {
       password: string;
       name: string;
       job: components["schemas"]["StaffJob"];
+      /** @description Los demás puestos que cubre, sin el principal */
+      other_jobs?: components["schemas"]["StaffJob"][];
       /** @description Dónde trabaja: location_id o principal. Vacío, en todos */
       places?: string[];
     };
     UpdateStaffInput: {
       name: string;
       job: components["schemas"]["StaffJob"];
+      /** @description Los demás puestos que cubre, sin el principal */
+      other_jobs?: components["schemas"]["StaffJob"][];
       is_active: boolean;
       password?: string | null;
       /** @description Dónde trabaja: location_id o principal. Vacío, en todos */
@@ -4376,12 +4495,14 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Sin contenido */
-      204: {
+      /** @description La sesión nueva. Las abiertas en otros equipos dejan de renovarse */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
       };
       default: components["responses"]["Error"];
     };
@@ -5779,6 +5900,35 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  changeReservation: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReservationChange"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reservation"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   setReservationStatus: {
     parameters: {
       query?: never;
@@ -6674,6 +6824,35 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SharedTable"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  fixPayment: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderPaymentInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
         };
       };
       default: components["responses"]["Error"];

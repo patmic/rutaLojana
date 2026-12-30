@@ -4,6 +4,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"localidad/backend/shared/auth"
 	"localidad/backend/shared/db"
@@ -47,6 +49,7 @@ func (a *API) Routes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireStaff, floor)
 			r.Method("GET", "/", httpx.Handler(a.list))
+			r.Method("PUT", "/{id}", httpx.Handler(a.change))
 			r.Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
 			r.Method("PUT", "/{id}/table", httpx.Handler(a.assignTable))
 			r.Method("POST", "/walk-in", httpx.Handler(a.walkIn))
@@ -81,6 +84,8 @@ type Reservation struct {
 	TableID    *string    `json:"table_id" db:"table_id"`
 	TableLabel *string    `json:"table_label" db:"table_label"`
 	EndsAt     *time.Time `json:"ends_at" db:"ends_at"`
+	// Cuándo se sentaron de verdad: pueden llegar antes o después de su hora.
+	SeatedAt *time.Time `json:"seated_at" db:"seated_at"`
 
 	// null es el local principal. El nombre queda como era al reservar.
 	LocationID   *string `json:"location_id" db:"location_id"`
@@ -88,11 +93,48 @@ type Reservation struct {
 }
 
 const cols = `reservation_id::text, customer_name, coalesce(customer_phone, '') AS customer_phone, customer_email, party_size, reserved_for, status, notes, created_at,
-	table_id::text, (SELECT label FROM reservations.tables t WHERE t.table_id = reservations.table_id) AS table_label, ends_at,
+	table_id::text, (SELECT label FROM reservations.tables t WHERE t.table_id = reservations.table_id) AS table_label, ends_at, seated_at,
 	location_id::text, location_name`
-const settingsCols = `capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours, min_notice_minutes, max_days_ahead`
+const settingsCols = `capacity_per_slot, max_party_size, slot_minutes, coalesce(start_every, slot_minutes) AS start_every,
+	timezone, opening_hours, min_notice_minutes, max_days_ahead`
 
-var phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
+var (
+	phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
+	// En Ecuador: celular de 9 dígitos que empieza en 9, o fijo de 8 que empieza en 2 a 7.
+	ecuadorRe = regexp.MustCompile(`^\+593(9[0-9]{8}|[2-7][0-9]{7})$`)
+)
+
+func validPhone(phone string) bool {
+	return phoneRe.MatchString(phone) && (!strings.HasPrefix(phone, "+593") || ecuadorRe.MatchString(phone))
+}
+
+const badPhone = "Revisa el celular: le falta o le sobra un número."
+
+// checkContact revisa los datos escritos en el formulario del negocio.
+func checkContact(name, phone string) error {
+	if name == "" || !phoneRe.MatchString(phone) {
+		return httpx.Invalid("Hacen falta el nombre y un celular con código de país, por ejemplo +593991234567.")
+	}
+	if !validPhone(phone) {
+		return httpx.Invalid(badPhone)
+	}
+	return nil
+}
+
+// lock deja una reserva a la vez por negocio: dos personas no toman el último cupo ni la misma mesa.
+func lock(ctx context.Context, tx pgx.Tx, tenant string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('reservations:' || $1::text, 0))`, tenant)
+	return err
+}
+
+// tableTaken traduce el choque de mesa que impide la base.
+func tableTaken(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23P01" {
+		return httpx.NewError(http.StatusConflict, "table_taken", "Esa mesa ya se ocupó a esa hora. Elige otra mesa.")
+	}
+	return err
+}
 
 func (a *API) scope(r *http.Request) db.Scope {
 	c := auth.From(r.Context())
@@ -122,7 +164,38 @@ type takenTable struct {
 
 type usage struct {
 	ReservedFor time.Time `db:"reserved_for"`
+	EndsAt      time.Time `db:"ends_at"`
 	Seats       int       `db:"seats"`
+}
+
+// seatsAt cuenta a quienes se cruzan con el turno, no solo a los que empiezan a su hora.
+func seatsAt(used []usage, from, to time.Time) (n int) {
+	for _, u := range used {
+		if u.ReservedFor.Before(to) && u.EndsAt.After(from) {
+			n += u.Seats
+		}
+	}
+	return n
+}
+
+// usageBetween trae las reservas del local que pueden cruzarse con ese rato, sin la de except.
+func usageBetween(ctx context.Context, tx pgx.Tx, s Settings, from, to time.Time, place, except *string) ([]usage, error) {
+	return db.List[usage](ctx, tx, `SELECT reserved_for, coalesce(ends_at, reserved_for + make_interval(mins => $3)) AS ends_at, party_size AS seats
+		FROM reservations.reservations WHERE reserved_for > $1::timestamptz - interval '1 day' AND reserved_for < $2
+		AND location_id IS NOT DISTINCT FROM $4::uuid AND reservation_id IS DISTINCT FROM $5::uuid
+		AND status IN ('pending', 'confirmed', 'seated')`, from, to, s.SlotMinutes, place, except)
+}
+
+// capacity comprueba el cupo del turno que empieza en from.
+func capacity(ctx context.Context, tx pgx.Tx, s Settings, from time.Time, party int, place, except *string) error {
+	used, err := usageBetween(ctx, tx, s, from, from.Add(s.step()), place, except)
+	if err != nil {
+		return err
+	}
+	if seatsAt(used, from, from.Add(s.step()))+party > s.CapacityPerSlot {
+		return httpx.NewError(http.StatusConflict, "slot_full", "Ya no quedan cupos suficientes en ese turno.")
+	}
+	return nil
 }
 
 // place lee un local de la dirección. Sin valor es el principal.
@@ -157,9 +230,7 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 		if err != nil || len(slots) == 0 {
 			return err
 		}
-		used, err := db.List[usage](r.Context(), tx, `SELECT reserved_for, sum(party_size)::int AS seats
-			FROM reservations.reservations WHERE reserved_for BETWEEN $1 AND $2 AND location_id IS NOT DISTINCT FROM $3::uuid
-			AND status IN ('pending', 'confirmed', 'seated') GROUP BY reserved_for`, slots[0], slots[len(slots)-1], place(r))
+		used, err := usageBetween(r.Context(), tx, s, slots[0], slots[len(slots)-1].Add(s.step()), place(r), nil)
 		if err != nil {
 			return err
 		}
@@ -170,10 +241,6 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		from, until := s.window(auth.From(r.Context()).Role)
-		seats := map[int64]int{}
-		for _, u := range used {
-			seats[u.ReservedFor.Unix()] = u.Seats
-		}
 		for _, t := range slots {
 			if t.Before(from) || t.After(until) {
 				continue
@@ -184,7 +251,7 @@ func (a *API) availability(w http.ResponseWriter, r *http.Request) error {
 					busy = append(busy, x.TableID)
 				}
 			}
-			out.Slots = append(out.Slots, slot{t, end, max(0, s.CapacityPerSlot-seats[t.Unix()]), busy})
+			out.Slots = append(out.Slots, slot{t, end, max(0, s.CapacityPerSlot-seatsAt(used, t, end)), busy})
 		}
 		return nil
 	})
@@ -203,6 +270,13 @@ type createInput struct {
 	CustomerPhone string    `json:"customer_phone"`
 	TableID       *string   `json:"table_id"`
 	LocationID    *string   `json:"location_id"`
+	// Repetir el envío devuelve la misma reserva.
+	RequestKey *string `json:"request_key"`
+}
+
+// alreadySent avisa que el primer intento sí se guardó, con otros datos: ese es el que vale.
+func alreadySent(r Reservation) error {
+	return httpx.NewError(http.StatusConflict, "already_sent", fmt.Sprintf("Ya se había anotado a %s, para %d. Si cambió algo, corrígelo en la lista.", r.CustomerName, r.PartySize))
 }
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
@@ -219,7 +293,12 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		customerID, email, status = &claims.Subject, &claims.Email, "pending"
 	}
 	in.CustomerName = strings.TrimSpace(in.CustomerName)
-	if in.CustomerName == "" || !phoneRe.MatchString(in.CustomerPhone) {
+	// Los datos de una cuenta ya se revisaron al crearla.
+	if claims.Role != auth.Customer {
+		if err := checkContact(in.CustomerName, in.CustomerPhone); err != nil {
+			return err
+		}
+	} else if in.CustomerName == "" || !phoneRe.MatchString(in.CustomerPhone) {
 		return httpx.Invalid("Hacen falta el nombre y un celular con código de país, por ejemplo +593991234567.")
 	}
 	if len(in.Notes) > 500 {
@@ -230,9 +309,22 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	}
 	var out Reservation
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
-		// Una reserva a la vez por negocio: dos clientes no pueden tomar el último cupo.
-		if _, err := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended('reservations:' || $1::text, 0))`, auth.Tenant(r)); err != nil {
+		if err := lock(r.Context(), tx, auth.Tenant(r)); err != nil {
 			return err
+		}
+		if in.RequestKey != nil {
+			before, err := db.One[Reservation](r.Context(), tx, `SELECT `+cols+` FROM reservations.reservations
+				WHERE request_key = $1::uuid AND customer_id IS NOT DISTINCT FROM $2::uuid`, in.RequestKey, customerID)
+			if err == nil {
+				out = before
+				if !before.ReservedFor.Equal(in.ReservedFor) || before.PartySize != in.PartySize || before.CustomerName != in.CustomerName {
+					return alreadySent(before)
+				}
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
 		}
 		s, err := loadSettings(r.Context(), tx)
 		if err != nil {
@@ -251,25 +343,19 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		if !ok {
 			return httpx.Invalid("Ese turno no existe en el horario del negocio.")
 		}
-		var seats int
-		if err := tx.QueryRow(r.Context(), `SELECT coalesce(sum(party_size), 0)::int FROM reservations.reservations
-			WHERE reserved_for = $1 AND location_id IS NOT DISTINCT FROM $2::uuid
-			AND status IN ('pending', 'confirmed', 'seated')`, in.ReservedFor, in.LocationID).Scan(&seats); err != nil {
+		if err := capacity(r.Context(), tx, s, in.ReservedFor, in.PartySize, in.LocationID, nil); err != nil {
 			return err
-		}
-		if seats+in.PartySize > s.CapacityPerSlot {
-			return httpx.NewError(http.StatusConflict, "slot_full", "Ya no quedan cupos suficientes en ese turno.")
 		}
 		ends := in.ReservedFor.Add(s.step())
 		if in.TableID != nil {
-			if err := tableFree(r.Context(), tx, *in.TableID, in.LocationID, in.PartySize, in.ReservedFor, ends); err != nil {
+			if err := tableFree(r.Context(), tx, *in.TableID, in.LocationID, in.PartySize, in.ReservedFor, ends, nil); err != nil {
 				return err
 			}
 		}
 		out, err = db.One[Reservation](r.Context(), tx, `INSERT INTO reservations.reservations
-			(tenant_id, customer_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, table_id, ends_at, location_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+cols,
-			auth.Tenant(r), customerID, in.CustomerName, in.CustomerPhone, email, in.PartySize, in.ReservedFor, status, in.Notes, in.TableID, ends, in.LocationID)
+			(tenant_id, customer_id, customer_name, customer_phone, customer_email, party_size, reserved_for, status, notes, table_id, ends_at, location_id, request_key)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+cols,
+			auth.Tenant(r), customerID, in.CustomerName, in.CustomerPhone, email, in.PartySize, in.ReservedFor, status, in.Notes, in.TableID, ends, in.LocationID, in.RequestKey)
 		return err
 	})
 	if err != nil {
@@ -302,7 +388,7 @@ func (a *API) list(w http.ResponseWriter, r *http.Request) error {
 	}
 	if r.URL.Query().Get("past") == "true" {
 		return a.query(w, r, `SELECT `+cols+` FROM reservations.reservations
-			WHERE reserved_for < now() - interval '12 hours' ORDER BY reserved_for DESC LIMIT 200`)
+			WHERE reserved_for < now() - interval '12 hours' AND status <> 'waiting' ORDER BY reserved_for DESC LIMIT 200`)
 	}
 	return a.query(w, r, `SELECT `+cols+` FROM reservations.reservations
 		WHERE reserved_for >= now() - interval '12 hours' ORDER BY reserved_for LIMIT 500`)
@@ -332,20 +418,169 @@ func (a *API) cancelMine(w http.ResponseWriter, r *http.Request) error {
 		chi.URLParam(r, "id"), auth.From(r.Context()).Subject)
 }
 
+func byID(ctx context.Context, tx pgx.Tx, id string) (Reservation, error) {
+	return db.One[Reservation](ctx, tx, `SELECT `+cols+` FROM reservations.reservations WHERE reservation_id = $1`, id)
+}
+
+// setStatus cambia el estado. Al sentarlos se puede elegir otra mesa.
 func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Status string `json:"status"`
+		Status  string  `json:"status"`
+		TableID *string `json:"table_id"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	return a.update(w, r, `UPDATE reservations.reservations SET status = $2 WHERE reservation_id = $1`, chi.URLParam(r, "id"), in.Status)
+	var out Reservation
+	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
+		ctx, id := r.Context(), chi.URLParam(r, "id")
+		if err := lock(ctx, tx, auth.Tenant(r)); err != nil {
+			return err
+		}
+		cur, err := byID(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		table, ends := cur.TableID, cur.EndsAt
+		if in.Status == "seated" {
+			if in.TableID != nil && (table == nil || *table != *in.TableID) {
+				var here bool
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reservations.tables WHERE table_id = $1 AND is_active
+					AND location_id IS NOT DISTINCT FROM $2::uuid)`, in.TableID, cur.LocationID).Scan(&here); err != nil {
+					return err
+				}
+				if !here {
+					return httpx.Invalid("Esa mesa no está disponible en este local.")
+				}
+				s, err := loadSettings(ctx, tx)
+				if err != nil {
+					return err
+				}
+				until, err := stayAt(ctx, tx, *in.TableID, &id, cur.ReservedFor, s.step())
+				if err != nil {
+					return err
+				}
+				table, ends = in.TableID, &until
+			}
+			if table != nil {
+				if err := nobodySeated(ctx, tx, *table, &id); err != nil {
+					return err
+				}
+			}
+		}
+		out, err = db.One[Reservation](ctx, tx, `UPDATE reservations.reservations SET status = $2,
+			table_id = CASE WHEN $2 = 'waiting' THEN NULL ELSE $3::uuid END, ends_at = $4,
+			seated_at = CASE WHEN $2 IN ('pending', 'confirmed', 'waiting') THEN NULL
+				WHEN $2 <> 'seated' OR status IN ('seated', 'completed') THEN seated_at
+				ELSE now() END
+			WHERE reservation_id = $1 RETURNING `+cols, id, in.Status, table, ends)
+		return err
+	})
+	if err != nil {
+		return tableTaken(err)
+	}
+	httpx.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+type changeInput struct {
+	ReservedFor   time.Time `json:"reserved_for"`
+	PartySize     int       `json:"party_size"`
+	Notes         string    `json:"notes"`
+	CustomerName  string    `json:"customer_name"`
+	CustomerPhone string    `json:"customer_phone"`
+	TableID       *string   `json:"table_id"`
+}
+
+// change corrige una reserva próxima con las mismas reglas que al anotarla. No cambia el estado.
+func (a *API) change(w http.ResponseWriter, r *http.Request) error {
+	var in changeInput
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if len(in.Notes) > 500 {
+		return httpx.Invalid("Las notas admiten hasta 500 caracteres.")
+	}
+	var out Reservation
+	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
+		ctx, id := r.Context(), chi.URLParam(r, "id")
+		if err := lock(ctx, tx, auth.Tenant(r)); err != nil {
+			return err
+		}
+		cur, err := byID(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if cur.Status != "pending" && cur.Status != "confirmed" {
+			return httpx.NewError(http.StatusConflict, "conflict", "Esa reserva ya no se puede cambiar.")
+		}
+		var account bool
+		if err := tx.QueryRow(ctx, `SELECT customer_id IS NOT NULL FROM reservations.reservations WHERE reservation_id = $1`, id).Scan(&account); err != nil {
+			return err
+		}
+		name, phone := cur.CustomerName, cur.CustomerPhone
+		if !account {
+			name, phone = strings.TrimSpace(in.CustomerName), in.CustomerPhone
+			if err := checkContact(name, phone); err != nil {
+				return err
+			}
+		}
+		s, err := loadSettings(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if in.PartySize < 1 || (in.PartySize != cur.PartySize && in.PartySize > s.MaxPartySize) {
+			return httpx.Invalid("El número de personas no está permitido.")
+		}
+		moved := !in.ReservedFor.Equal(cur.ReservedFor)
+		if moved {
+			if !in.ReservedFor.After(time.Now()) {
+				return httpx.Invalid("Elige un turno futuro.")
+			}
+			if from, until := s.window(auth.From(ctx).Role); in.ReservedFor.Before(from) || in.ReservedFor.After(until) {
+				return httpx.NewError(http.StatusConflict, "too_soon", "Ese turno ya no se puede reservar. Elige otro.")
+			}
+			ok, err := s.isSlot(in.ReservedFor)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return httpx.Invalid("Ese turno no existe en el horario del negocio.")
+			}
+		}
+		// Corregir un nombre no se rechaza porque el turno ya esté lleno.
+		if moved || in.PartySize > cur.PartySize {
+			if err := capacity(ctx, tx, s, in.ReservedFor, in.PartySize, cur.LocationID, &id); err != nil {
+				return err
+			}
+		}
+		newTable := in.TableID != nil && (cur.TableID == nil || *cur.TableID != *in.TableID)
+		ends := in.ReservedFor.Add(s.step())
+		if !moved && !newTable && cur.EndsAt != nil {
+			ends = *cur.EndsAt
+		}
+		if in.TableID != nil && (moved || newTable || in.PartySize != cur.PartySize) {
+			if err := tableFree(ctx, tx, *in.TableID, cur.LocationID, in.PartySize, in.ReservedFor, ends, &id); err != nil {
+				return err
+			}
+		}
+		out, err = db.One[Reservation](ctx, tx, `UPDATE reservations.reservations SET reserved_for = $2, party_size = $3, notes = $4,
+			customer_name = $5, customer_phone = nullif($6, ''), table_id = $7, ends_at = $8 WHERE reservation_id = $1 RETURNING `+cols,
+			id, in.ReservedFor, in.PartySize, in.Notes, name, phone, in.TableID, ends)
+		return err
+	})
+	if err != nil {
+		return tableTaken(err)
+	}
+	httpx.JSON(w, http.StatusOK, out)
+	return nil
 }
 
 func (a *API) getSettings(w http.ResponseWriter, r *http.Request) error {
 	var out Settings
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
 		out, err = loadSettings(r.Context(), tx)
+		out.StartEvery = int(out.every() / time.Minute)
 		return err
 	})
 	if err != nil {
@@ -363,15 +598,20 @@ func (a *API) putSettings(w http.ResponseWriter, r *http.Request) error {
 	if _, err := in.location(); err != nil {
 		return err
 	}
-	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
+	every, err := in.ownStart()
+	if err != nil {
+		return err
+	}
+	err = a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
 		out, err = db.One[Settings](r.Context(), tx, `INSERT INTO reservations.settings
-			(tenant_id, capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours, min_notice_minutes, max_days_ahead)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			(tenant_id, capacity_per_slot, max_party_size, slot_minutes, timezone, opening_hours, min_notice_minutes, max_days_ahead, start_every)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			ON CONFLICT (tenant_id) DO UPDATE SET capacity_per_slot = excluded.capacity_per_slot,
 				max_party_size = excluded.max_party_size, slot_minutes = excluded.slot_minutes,
 				timezone = excluded.timezone, opening_hours = excluded.opening_hours,
-				min_notice_minutes = excluded.min_notice_minutes, max_days_ahead = excluded.max_days_ahead
-			RETURNING `+settingsCols, auth.Tenant(r), in.CapacityPerSlot, in.MaxPartySize, in.SlotMinutes, in.Timezone, in.OpeningHours, in.MinNoticeMinutes, in.MaxDaysAhead)
+				min_notice_minutes = excluded.min_notice_minutes, max_days_ahead = excluded.max_days_ahead,
+				start_every = excluded.start_every
+			RETURNING `+settingsCols, auth.Tenant(r), in.CapacityPerSlot, in.MaxPartySize, in.SlotMinutes, in.Timezone, in.OpeningHours, in.MinNoticeMinutes, in.MaxDaysAhead, every)
 		return err
 	})
 	if err != nil {

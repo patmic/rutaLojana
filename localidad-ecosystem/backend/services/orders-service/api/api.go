@@ -14,6 +14,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -85,6 +86,7 @@ func (a *API) Routes(r chi.Router) {
 			r.With(serve).Method("PUT", "/{id}/invoice", httpx.Handler(a.setInvoice))
 			r.With(serve).Method("PUT", "/{id}/attend", httpx.Handler(a.attend))
 			r.With(cashier).Method("POST", "/discount", httpx.Handler(a.setDiscount))
+			r.With(cashier).Method("PUT", "/{id}/payment", httpx.Handler(a.fixPayment))
 			r.With(serve).Method("POST", "/charge", httpx.Handler(a.charge))
 			r.With(serve).Method("POST", "/move", httpx.Handler(a.move))
 			r.With(cashier).Method("GET", "/cash", httpx.Handler(a.cash))
@@ -133,14 +135,16 @@ type Order struct {
 	CreatedAt     time.Time `json:"created_at" db:"created_at"`
 	Items         []Item    `json:"items" db:"items"`
 
-	Mode          string     `json:"mode" db:"mode"`
-	TableLabel    *string    `json:"table_label" db:"table_label"`
-	KitchenStatus string     `json:"kitchen_status" db:"kitchen_status"`
-	PaymentMethod *string    `json:"payment_method" db:"payment_method"`
-	ConfirmedAt   *time.Time `json:"confirmed_at" db:"confirmed_at"`
-	ReadyBy       *time.Time `json:"ready_by" db:"ready_by"`
-	ReadyAt       *time.Time `json:"ready_at" db:"ready_at"`
-	PaidAt        *time.Time `json:"paid_at" db:"paid_at"`
+	Mode          string  `json:"mode" db:"mode"`
+	TableLabel    *string `json:"table_label" db:"table_label"`
+	KitchenStatus string  `json:"kitchen_status" db:"kitchen_status"`
+	PaymentMethod *string `json:"payment_method" db:"payment_method"`
+	// Cuánto por cada forma, solo si payment_method es mixed.
+	PaySplit    map[string]float64 `json:"pay_split" db:"pay_split"`
+	ConfirmedAt *time.Time         `json:"confirmed_at" db:"confirmed_at"`
+	ReadyBy     *time.Time         `json:"ready_by" db:"ready_by"`
+	ReadyAt     *time.Time         `json:"ready_at" db:"ready_at"`
+	PaidAt      *time.Time         `json:"paid_at" db:"paid_at"`
 
 	// null es el local principal. El nombre queda como era al pedir.
 	LocationID   *string `json:"location_id" db:"location_id"`
@@ -165,12 +169,14 @@ type Order struct {
 	IsGuest bool `json:"is_guest" db:"is_guest"`
 	// Cómo quieren la cuenta: together o each. null si no la han pedido.
 	BillMode *string `json:"bill_mode" db:"bill_mode"`
+	// La clave con la que se envió: quien se quedó sin respuesta reconoce así su pedido.
+	RequestKey *string `json:"request_key" db:"request_key"`
 }
 
 const cols = `order_id::text, order_number, customer_name, customer_phone, status, total::float8 AS total, currency::text,
-	notes, created_at, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at,
+	notes, created_at, mode, table_label, kitchen_status, payment_method, pay_split, confirmed_at, ready_by, ready_at, paid_at,
 	location_id::text, location_name, reservation_id::text, scheduled_for,
-	discount::float8 AS discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, customer_id IS NOT NULL AS from_app, is_guest, bill_mode,
+	discount::float8 AS discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, customer_id IS NOT NULL AS from_app, is_guest, bill_mode, request_key::text,
 	(SELECT coalesce(jsonb_agg(jsonb_build_object('item_id', i.item_id, 'product_id', i.product_id, 'name', i.name,
 	'unit_price', i.unit_price, 'quantity', i.quantity, 'options', i.options, 'note', i.note) ORDER BY i.item_id), '[]')
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`
@@ -202,6 +208,9 @@ type choice struct {
 	Group  string `json:"group"`
 	Choice string `json:"choice"`
 }
+
+// Solo de quien pide por teléfono y lo anota el equipo: así se le puede escribir.
+var phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 func toCents(v float64) int64 { return int64(math.Round(v * 100)) }
 
@@ -305,22 +314,57 @@ const (
 	maxGuestsWaiting = 15
 )
 
+// sent busca un pedido que ya llegó con esa clave. Quien envió pudo quedarse sin internet antes
+// de la respuesta: al repetirlo recibe el mismo, y no otro. La clave de otra persona no sirve.
+func sent(ctx context.Context, tx pgx.Tx, key, customer *string) (*Order, error) {
+	if key == nil {
+		return nil, nil
+	}
+	o, err := db.One[Order](ctx, tx, `SELECT `+cols+` FROM orders.orders WHERE request_key = $1::uuid AND customer_id IS NOT DISTINCT FROM $2::uuid`, key, customer)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &o, err
+}
+
+type wanted struct {
+	ProductID string   `json:"product_id"`
+	Quantity  int      `json:"quantity"`
+	Options   []choice `json:"options"`
+	Note      string   `json:"note"`
+}
+
+// sameOrder dice si lo repetido es lo mismo que ya llegó. Si cambiaron los platos entre un intento
+// y otro, contestar "listo" dejaría a la cocina sin enterarse.
+func sameOrder(o *Order, items []wanted) error {
+	left := map[string]int{}
+	for _, i := range o.Items {
+		left[i.ProductID] += i.Quantity
+	}
+	for _, i := range items {
+		left[strings.ToLower(i.ProductID)] -= i.Quantity
+	}
+	for _, n := range left {
+		if n != 0 {
+			return conflict("already_sent", fmt.Sprintf("El pedido %d ya había llegado, con otros platos. Revísalo y deja aquí solo lo que falta.", o.Number))
+		}
+	}
+	return nil
+}
+
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
+		RequestKey    *string  `json:"request_key"`
 		Notes         string   `json:"notes"`
 		Mode          string   `json:"mode"`
 		TableLabel    *string  `json:"table_label"`
 		CustomerName  string   `json:"customer_name"`
+		CustomerPhone string   `json:"customer_phone"`
 		LocationID    *string  `json:"location_id"`
 		ReservationID *string  `json:"reservation_id"`
 		Coupon        *string  `json:"coupon"`
 		Invoice       *Invoice `json:"invoice"`
-		Items         []struct {
-			ProductID string   `json:"product_id"`
-			Quantity  int      `json:"quantity"`
-			Options   []choice `json:"options"`
-			Note      string   `json:"note"`
-		} `json:"items"`
+		Items         []wanted `json:"items"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -345,6 +389,27 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	c := auth.From(r.Context())
+	customerID, name, phone, status := &c.Subject, c.Name, c.Phone, "pending"
+	if c.Role != auth.Customer {
+		customerID = nil
+	}
+	// Antes de mirar la carta: lo que ya se recibió pudo agotarse justo después.
+	if in.RequestKey != nil {
+		var before *Order
+		if err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
+			before, err = sent(r.Context(), tx, in.RequestKey, customerID)
+			return err
+		}); err != nil {
+			return err
+		}
+		if before != nil {
+			if err := sameOrder(before, in.Items); err != nil {
+				return err
+			}
+			httpx.JSON(w, http.StatusCreated, before)
+			return nil
+		}
+	}
 	if c.Guest && (in.Mode != "dine_in" || in.TableLabel == nil || in.ReservationID != nil) {
 		return httpx.NewError(http.StatusForbidden, "account_required", "Sin cuenta se pide desde la mesa. Escanea el código de tu mesa, o entra con tu cuenta.")
 	}
@@ -394,10 +459,12 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		currency = p.Currency
 	}
 
-	customerID, name, phone, status := &c.Subject, c.Name, c.Phone, "pending"
 	if c.Role != auth.Customer {
 		// Lo anota el equipo en el local: nace confirmado y pasa a la cocina.
-		customerID, name, phone, status = nil, strings.TrimSpace(in.CustomerName), "", "confirmed"
+		name, phone, status = strings.TrimSpace(in.CustomerName), strings.TrimSpace(in.CustomerPhone), "confirmed"
+		if phone != "" && !phoneRe.MatchString(phone) {
+			return httpx.Invalid("Revisa el celular: le falta o le sobra un número.")
+		}
 		if name == "" {
 			name = "Cliente en el local"
 		}
@@ -410,6 +477,13 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		ctx := r.Context()
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('orders:' || $1::text, 0))`, auth.Tenant(r)); err != nil {
 			return err
+		}
+		// El primer envío pudo terminar mientras este esperaba su turno.
+		if before, err := sent(ctx, tx, in.RequestKey, customerID); err != nil {
+			return err
+		} else if before != nil {
+			out = *before
+			return sameOrder(before, in.Items)
 		}
 		var open, number int
 		s, err := loadSettings(ctx, tx)
@@ -442,12 +516,12 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		var id string
 		if err := tx.QueryRow(ctx, `INSERT INTO orders.orders
 			(tenant_id, order_number, customer_id, customer_name, customer_phone, total, currency, notes, mode, table_label, status, confirmed_at, ready_by,
-			location_id, reservation_id, scheduled_for, coupon, invoice, is_guest)
+			location_id, reservation_id, scheduled_for, coupon, invoice, is_guest, request_key)
 			VALUES ($1, $2, $3, $4, $5, $6::float8, $7, $8, $9, $10, $11,
-				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END, $13, $14, $15, $16, $17, $18)
+				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END, $13, $14, $15, $16, $17, $18, $19)
 			RETURNING order_id::text`,
 			auth.Tenant(r), number, customerID, name, phone, float64(cents)/100, currency, in.Notes,
-			in.Mode, in.TableLabel, status, s.PrepMinutes, in.LocationID, in.ReservationID, scheduled, in.Coupon, in.Invoice, c.Guest).Scan(&id); err != nil {
+			in.Mode, in.TableLabel, status, s.PrepMinutes, in.LocationID, in.ReservationID, scheduled, in.Coupon, in.Invoice, c.Guest, in.RequestKey).Scan(&id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity, options, note)
@@ -495,9 +569,22 @@ func (a *API) list(w http.ResponseWriter, r *http.Request) error {
 		ORDER BY status IN ('paid', 'cancelled'), created_at DESC LIMIT 200`)
 }
 
+// cancelMine solo cancela lo que el negocio no ha confirmado. Si justo lo confirmó, dice qué
+// hacer; si ya estaba cancelado, no es un error.
 func (a *API) cancelMine(w http.ResponseWriter, r *http.Request) error {
-	return a.update(w, r, `UPDATE orders.orders SET status = 'cancelled'
-		WHERE order_id = $1 AND customer_id = $2 AND status = 'pending'`, chi.URLParam(r, "id"), auth.From(r.Context()).Subject)
+	id, me := chi.URLParam(r, "id"), auth.From(r.Context()).Subject
+	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) (out Order, err error) {
+		if out, err = db.One[Order](ctx, tx, `SELECT `+cols+` FROM orders.orders WHERE order_id = $1 AND customer_id = $2 FOR UPDATE`, id, me); err != nil {
+			return out, err
+		}
+		switch out.Status {
+		case "cancelled":
+			return out, nil
+		case "pending":
+			return db.One[Order](ctx, tx, `UPDATE orders.orders SET status = 'cancelled' WHERE order_id = $1 RETURNING `+cols, id)
+		}
+		return out, conflict("order_confirmed", "El negocio ya confirmó tu pedido. Para cancelarlo, avísales.")
+	})
 }
 
 func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
@@ -508,6 +595,9 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
+	}
+	if in.PaymentMethod != nil && !slices.Contains(payWays, *in.PaymentMethod) {
+		return httpx.Invalid("Elige cómo paga: efectivo, tarjeta, QR o transferencia.")
 	}
 	if in.CancelReason = strings.TrimSpace(in.CancelReason); utf8.RuneCountInString(in.CancelReason) > 200 {
 		return httpx.Invalid("El motivo admite hasta 200 caracteres.")

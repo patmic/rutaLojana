@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -202,7 +203,7 @@ func (a *API) exec(w http.ResponseWriter, r *http.Request, sql string, args ...a
 
 // tableFree revisa la mesa que eligió el cliente. La base lo impide de todos
 // modos; aquí se responde con un mensaje claro.
-func tableFree(ctx context.Context, tx pgx.Tx, id string, place *string, party int, from, to time.Time) error {
+func tableFree(ctx context.Context, tx pgx.Tx, id string, place *string, party int, from, to time.Time, except *string) error {
 	t, err := db.One[Table](ctx, tx, `SELECT `+tableCols+` FROM reservations.tables
 		WHERE table_id = $1 AND is_active AND location_id IS NOT DISTINCT FROM $2::uuid`, id, place)
 	if err != nil {
@@ -213,7 +214,7 @@ func tableFree(ctx context.Context, tx pgx.Tx, id string, place *string, party i
 	}
 	var taken bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reservations.reservations WHERE table_id = $1
-		AND status IN ('pending', 'confirmed', 'seated') AND tstzrange(reserved_for, ends_at) && tstzrange($2, $3))`, id, from, to).Scan(&taken); err != nil {
+		AND status IN ('pending', 'confirmed', 'seated') AND reservation_id IS DISTINCT FROM $4::uuid AND tstzrange(reserved_for, ends_at) && tstzrange($2, $3))`, id, from, to, except).Scan(&taken); err != nil {
 		return err
 	}
 	if taken {
@@ -297,59 +298,128 @@ func (a *API) forgetCustomer(w http.ResponseWriter, r *http.Request) error {
 
 const minStay = 15 * time.Minute
 
-// walkIn sienta ahora a quien llega sin reserva. La mesa queda ocupada para las reservas
-// en línea, hasta que se libere o termine el turno. Si otra reserva empieza antes, el
-// tiempo se acorta hasta esa hora.
+// stay dice hasta cuándo ocupa la mesa quien se sienta ahora con una reserva para booked: una
+// duración de turno, recortada a la siguiente reserva. Falso si la siguiente no le deja lugar.
+func stay(now, booked time.Time, step time.Duration, next *time.Time) (time.Time, bool) {
+	ends := now.Add(step)
+	// Llegó tan temprano que su turno no habría empezado al terminar.
+	if !ends.After(booked) {
+		ends = booked.Add(step)
+	}
+	if next == nil || !next.Before(ends) {
+		return ends, true
+	}
+	return *next, !next.Before(now.Add(minStay)) && next.After(booked)
+}
+
+func stayAt(ctx context.Context, tx pgx.Tx, table string, except *string, booked time.Time, step time.Duration) (time.Time, error) {
+	now := time.Now()
+	limit, _ := stay(now, booked, step, nil)
+	var next *time.Time
+	if err := tx.QueryRow(ctx, `SELECT min(reserved_for) FROM reservations.reservations WHERE table_id = $1
+		AND status IN ('pending', 'confirmed', 'seated') AND ends_at > $2 AND reserved_for < $3
+		AND reservation_id IS DISTINCT FROM $4::uuid`, table, now, limit, except).Scan(&next); err != nil {
+		return limit, err
+	}
+	ends, ok := stay(now, booked, step, next)
+	if !ok {
+		return ends, httpx.NewError(http.StatusConflict, "table_taken", "Esa mesa está ocupada o tiene una reserva muy pronto. Elige otra mesa.")
+	}
+	return ends, nil
+}
+
+// nobodySeated impide sentar encima de quien no se ha marcado que se fue. Pasadas 10 horas
+// se da por olvidado, igual que en la pantalla del salón.
+func nobodySeated(ctx context.Context, tx pgx.Tx, table string, except *string) error {
+	var label, name string
+	err := tx.QueryRow(ctx, `SELECT t.label, r.customer_name FROM reservations.reservations r
+		JOIN reservations.tables t ON t.table_id = r.table_id
+		WHERE r.table_id = $1 AND r.status = 'seated' AND r.reservation_id IS DISTINCT FROM $2::uuid
+		AND coalesce(r.seated_at, r.reserved_for) > now() - interval '10 hours' LIMIT 1`, table, except).Scan(&label, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if name == noName {
+		name = "un grupo sin reserva"
+	}
+	return httpx.NewError(http.StatusConflict, "table_taken", "En la "+label+" sigue sentado "+name+". Elige otra mesa.")
+}
+
+const noName = "Sin reserva"
+
+// walkIn anota a quien llega sin reserva. Con mesa, se sienta ahora y la mesa queda ocupada
+// para las reservas en línea, hasta que se libere o termine el turno. Sin mesa, espera.
 func (a *API) walkIn(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		TableID      string `json:"table_id"`
-		PartySize    int    `json:"party_size"`
-		CustomerName string `json:"customer_name"`
+		TableID       *string `json:"table_id"`
+		LocationID    *string `json:"location_id"`
+		PartySize     int     `json:"party_size"`
+		CustomerName  string  `json:"customer_name"`
+		CustomerPhone string  `json:"customer_phone"`
+		RequestKey    *string `json:"request_key"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
 	if in.CustomerName = strings.TrimSpace(in.CustomerName); in.CustomerName == "" {
-		in.CustomerName = "Sin reserva"
+		in.CustomerName = noName
 	}
 	if in.PartySize < 1 || in.PartySize > 50 || utf8.RuneCountInString(in.CustomerName) > 120 {
 		return httpx.Invalid("Di cuántas personas son. El nombre admite hasta 120 caracteres.")
 	}
+	if in.CustomerPhone != "" && !validPhone(in.CustomerPhone) {
+		return httpx.Invalid(badPhone)
+	}
 	var out Reservation
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
 		ctx := r.Context()
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('reservations:' || $1::text, 0))`, auth.Tenant(r)); err != nil {
+		if err := lock(ctx, tx, auth.Tenant(r)); err != nil {
 			return err
 		}
-		s, err := loadSettings(ctx, tx)
-		if err != nil {
-			return err
-		}
-		var place *string
-		if err := tx.QueryRow(ctx, `SELECT location_id::text FROM reservations.tables WHERE table_id = $1 AND is_active`, in.TableID).Scan(&place); err != nil {
-			return err
-		}
-		now := time.Now()
-		ends := now.Add(s.step())
-		var next *time.Time
-		if err := tx.QueryRow(ctx, `SELECT min(reserved_for) FROM reservations.reservations WHERE table_id = $1
-			AND status IN ('pending', 'confirmed', 'seated') AND ends_at > $2 AND reserved_for < $3`, in.TableID, now, ends).Scan(&next); err != nil {
-			return err
-		}
-		if next != nil {
-			if next.Before(now.Add(minStay)) {
-				return httpx.NewError(http.StatusConflict, "table_taken", "Esa mesa está ocupada o tiene una reserva en unos minutos.")
+		if in.RequestKey != nil {
+			before, err := db.One[Reservation](ctx, tx, `SELECT `+cols+` FROM reservations.reservations
+				WHERE request_key = $1::uuid AND customer_id IS NULL`, in.RequestKey)
+			if err == nil {
+				out = before
+				if before.PartySize != in.PartySize || before.CustomerName != in.CustomerName {
+					return alreadySent(before)
+				}
+				return nil
 			}
-			ends = *next
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
 		}
+		status, place, ends := "waiting", in.LocationID, (*time.Time)(nil)
+		if in.TableID != nil {
+			if err := tx.QueryRow(ctx, `SELECT location_id::text FROM reservations.tables WHERE table_id = $1 AND is_active`, in.TableID).Scan(&place); err != nil {
+				return err
+			}
+			s, err := loadSettings(ctx, tx)
+			if err != nil {
+				return err
+			}
+			if err := nobodySeated(ctx, tx, *in.TableID, nil); err != nil {
+				return err
+			}
+			until, err := stayAt(ctx, tx, *in.TableID, nil, time.Now(), s.step())
+			if err != nil {
+				return err
+			}
+			status, ends = "seated", &until
+		}
+		var err error
 		out, err = db.One[Reservation](ctx, tx, `INSERT INTO reservations.reservations
-			(tenant_id, customer_name, party_size, reserved_for, status, table_id, ends_at, location_id)
-			VALUES ($1, $2, $3, $4, 'seated', $5, $6, $7) RETURNING `+cols,
-			auth.Tenant(r), in.CustomerName, in.PartySize, now, in.TableID, ends, place)
+			(tenant_id, customer_name, customer_phone, party_size, reserved_for, status, table_id, ends_at, location_id, request_key, seated_at)
+			VALUES ($1, $2, nullif($3, ''), $4, now(), $5, $6, $7, $8, $9, CASE WHEN $6::uuid IS NOT NULL THEN now() END) RETURNING `+cols,
+			auth.Tenant(r), in.CustomerName, in.CustomerPhone, in.PartySize, status, in.TableID, ends, place, in.RequestKey)
 		return err
 	})
 	if err != nil {
-		return err
+		return tableTaken(err)
 	}
 	httpx.JSON(w, http.StatusCreated, out)
 	return nil
