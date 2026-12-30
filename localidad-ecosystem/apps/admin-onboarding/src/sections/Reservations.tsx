@@ -56,7 +56,7 @@ export function Reservations(props: LiveProps) {
   const [tab, setTab] = useState<"next" | "past" | "tables" | "hours">("next");
   const [adding, setAdding] = useState(false);
   const [reading, setReading] = useState(false);
-  const filter = usePlaceFilter(tenant);
+  const filter = usePlaceFilter(tenant, ctx.user);
   const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
   const manager = ctx.user.role !== "tenant_staff";
   return (
@@ -105,7 +105,13 @@ export function Reservations(props: LiveProps) {
       {tab === "past" && <Past client={client} filter={filter} />}
       {tab === "tables" && <Spaces client={client} tenant={tenant} areas={areas} />}
       {tab === "hours" && <Settings client={client} />}
-      <Sheet open={reading} title="Llegó un cliente" onClose={() => setReading(false)} wide>
+      <Sheet
+        open={reading}
+        title="Llegó un cliente"
+        autosave
+        onClose={() => setReading(false)}
+        wide
+      >
         {reading && <ReadCode {...props} />}
       </Sheet>
       <Sheet open={adding} title="Anotar una reserva" onClose={() => setAdding(false)}>

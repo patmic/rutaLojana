@@ -11,10 +11,11 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { isServed, placeKey } from "@localidad/site-kit";
-import { PackageX } from "lucide-react";
-import { useState } from "react";
-import type { PlaceFilterState } from "./places";
+import { atPlace } from "@localidad/site-kit";
+import { PackageX, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { PlaceTag, type PlaceFilterState } from "./places";
+import { ago } from "./shared";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -26,37 +27,118 @@ export function StockButton({ client, filter }: { client: ApiClient; filter: Pla
       <Button variant="secondary" onClick={() => setOpen(true)}>
         <PackageX aria-hidden="true" className="size-5" /> Agotados
       </Button>
-      <Sheet open={open} title="¿Qué se acabó?" onClose={() => setOpen(false)}>
+      <Sheet open={open} title="¿Qué se acabó?" autosave onClose={() => setOpen(false)}>
         {open && <Stock client={client} filter={filter} />}
       </Sheet>
     </>
   );
 }
 
+const CHECK_EVERY = 5 * 60_000;
+
+/**
+ * Lo que lleva seis horas agotado: puede que ya haya y nadie se acordó de encenderlo. Se
+ * pregunta donde el equipo trabaja, y no se insiste si dicen que no.
+ */
+export function StockAsk({ client, filter }: { client: ApiClient; filter: PlaceFilterState }) {
+  const list = useAsync(
+    () => client.get("/api/catalog/stock", { query: { location: "all" } }),
+    [client],
+  );
+  const { busy, error, run } = useAction();
+  const { reload } = list;
+  useEffect(() => {
+    const look = () => document.visibilityState === "visible" && void reload();
+    const timer = setInterval(look, CHECK_EVERY);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [reload]);
+  const asked = list.data?.filter((p) => p.ask && filter.shows(p)) ?? [];
+  if (!asked.length) return null;
+  const answer = (p: StockItem, available: boolean, ask?: "later" | "never") =>
+    void run(async () => {
+      await client.put(
+        "/api/catalog/products/{id}/stock",
+        { available, ask },
+        { params: { id: p.product_id } },
+      );
+      await reload();
+    });
+  return (
+    <section aria-label="Agotados por revisar" className="grid gap-2">
+      {asked.slice(0, 3).map((p) => (
+        <div
+          key={p.product_id}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-line bg-surface py-2 pl-4 pr-2"
+        >
+          <p className="min-w-0 flex-1 basis-48 leading-tight">
+            <strong className="block text-lg">¿Ya hay {p.name}?</strong>
+            <span className="text-sm text-muted">
+              Está como agotado desde {ago(p.sold_out_at!)}.
+            </span>{" "}
+            <PlaceTag name={filter.nameOf(p)} />
+          </p>
+          <span className="flex items-center gap-1.5">
+            <Button size="sm" disabled={busy} onClick={() => answer(p, true)}>
+              Sí, ya hay
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => answer(p, false, "later")}
+            >
+              Todavía no
+            </Button>
+            <button
+              type="button"
+              aria-label={`No volver a preguntar por ${p.name}`}
+              title="No volver a preguntar"
+              disabled={busy}
+              onClick={() => answer(p, false, "never")}
+              className="press grid size-11 place-items-center rounded-full text-muted"
+            >
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          </span>
+        </div>
+      ))}
+      {asked.length > 3 && (
+        <p className="text-sm text-muted">Y {asked.length - 3} más, en Agotados.</p>
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+    </section>
+  );
+}
+
 function Stock({ client, filter }: { client: ApiClient; filter: PlaceFilterState }) {
-  const list = useAsync(() => client.get("/api/catalog/stock"), [client]);
-  const [search, setSearch] = useState("");
-  const { error, run } = useAction();
   // Con varios locales, lo que se acabó aquí puede seguir habiendo en el otro.
   const [place, setPlace] = useState(filter.current);
-  const one = filter.many;
-  const at = placeKey(place);
+  const list = useAsync(
+    () => client.get("/api/catalog/stock", atPlace(place)),
+    [client, place],
+    true,
+  );
+  const [search, setSearch] = useState("");
+  const { error, run } = useAction();
   if (list.error && !list.data) return <LoadError error={list.error} retry={list.reload} />;
   if (!list.data) return <Skeleton className="h-60" />;
-  const has = (p: StockItem) => p.is_available && (!one || isServed(p, place));
   const words = plain(search.trim());
   const found = list.data
     .filter((p) => plain(p.name).includes(words))
     // Lo agotado va primero: es lo que se vuelve a encender al día siguiente.
-    .sort((a, b) => Number(has(a)) - Number(has(b)));
-  const gone = list.data.filter((p) => !has(p)).length;
+    .sort((a, b) => Number(a.is_available) - Number(b.is_available));
+  const gone = list.data.filter((p) => !p.is_available).length;
   return (
     <div className="grid gap-4">
       <p className="text-muted">
         Apágalo y sale de la carta al instante.{" "}
         {gone > 0 && `${gone === 1 ? "Hay 1 agotado" : `Hay ${gone} agotados`}.`}
       </p>
-      {one && (
+      {filter.many && (
         <label className="grid gap-1">
           <span className="text-sm font-semibold">Local</span>
           <select
@@ -84,13 +166,13 @@ function Stock({ client, filter }: { client: ApiClient; filter: PlaceFilterState
         {found.map((p) => (
           <li key={p.product_id} className="py-1.5">
             <Switch
-              label={has(p) ? p.name : `${p.name}, agotado`}
-              checked={has(p)}
+              label={p.is_available ? p.name : `${p.name}, agotado`}
+              checked={p.is_available}
               onChange={(available) =>
                 void run(async () => {
                   await client.put(
                     "/api/catalog/products/{id}/stock",
-                    { available, place: one ? at : null },
+                    { available },
                     { params: { id: p.product_id } },
                   );
                   await list.reload();

@@ -1,4 +1,4 @@
-import { cx, Sheet } from "@localidad/design-system";
+import { cx, Sheet, LeaveGuard } from "@localidad/design-system";
 import { Logo } from "@localidad/design-system/logo";
 import { profileName, type AdminContext } from "@localidad/site-kit/admin";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
@@ -84,6 +84,7 @@ export function Layout({
           {top}
         </header>
         <main className="mx-auto max-w-6xl p-4 pb-28 lg:px-8 lg:py-8">{children}</main>
+        <LeaveGuard />
       </div>
 
       <nav

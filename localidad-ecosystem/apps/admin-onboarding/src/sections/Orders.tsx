@@ -35,10 +35,10 @@ import { isOpen, owes } from "../floor";
 import { InvoiceData, InvoiceForm } from "../InvoiceForm";
 import { NewOrder } from "../NewOrder";
 import { CancelOrder, EditOrder } from "../OrderActions";
-import { PlaceFilter, usePlaceFilter } from "../places";
-import { printTicket } from "../print";
+import { PlaceFilter, PlaceTag, usePlaceFilter } from "../places";
+import { printTicket, usePrinter } from "../print";
 import { dateTime, Panel, Title } from "../shared";
-import { StockButton } from "../Stock";
+import { StockAsk, StockButton } from "../Stock";
 
 const columns: { title: string; empty: string; has: (o: Order) => boolean }[] = [
   {
@@ -72,7 +72,7 @@ export function Orders(props: LiveProps) {
     [client],
   );
   const [tab, setTab] = useState<"open" | "done">("open");
-  const filter = usePlaceFilter(tenant);
+  const filter = usePlaceFilter(tenant, ctx.user);
   const readOnly = useReadOnly();
   const [open, setOpen] = useState<"new" | "settings">();
   const manager = ctx.user.role !== "tenant_staff";
@@ -117,6 +117,7 @@ export function Orders(props: LiveProps) {
         </Notice>
       )}
       <PlaceFilter filter={filter} />
+      <StockAsk client={client} filter={filter} />
       <Tabs
         label="Pedidos"
         value={tab}
@@ -154,7 +155,13 @@ export function Orders(props: LiveProps) {
       ) : (
         <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">{done.map(card)}</div>
       )}
-      <Sheet open={open === "new"} title="Tomar un pedido" onClose={() => setOpen(undefined)} wide>
+      <Sheet
+        open={open === "new"}
+        title="Tomar un pedido"
+        leave="Este pedido todavía no se envió a la cocina. Si sales, se borra."
+        onClose={() => setOpen(undefined)}
+        wide
+      >
         {open === "new" && (
           <NewOrder
             client={client}
@@ -230,6 +237,7 @@ export function OrderCard({
 }) {
   const { busy, error, run } = useAction();
   const [panel, setPanel] = useState<Doing>();
+  const [prints] = usePrinter();
   const params = { id: o.order_id };
   const onChange = orders.reload;
   const { job } = ctx.user;
@@ -263,7 +271,7 @@ export function OrderCard({
             {!inTable && `${place}, `}
             {dateTime(o.created_at)}
           </p>
-          {o.location_name && !inTable && <p className="font-semibold">{o.location_name}</p>}
+          {!inTable && <PlaceTag name={o.location_name} className="mt-1.5" />}
           {o.scheduled_for && (
             <p className="font-semibold text-primary">
               Para su reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}
@@ -271,16 +279,18 @@ export function OrderCard({
           )}
         </div>
         <div className="flex shrink-0 gap-1.5">
-          <Button
-            safe
-            variant="secondary"
-            size="sm"
-            className="px-3"
-            aria-label={`Imprimir la comanda del pedido ${o.order_number}`}
-            onClick={() => printTicket(o)}
-          >
-            <Printer aria-hidden="true" className="size-5" />
-          </Button>
+          {prints && (
+            <Button
+              safe
+              variant="secondary"
+              size="sm"
+              className="px-3"
+              aria-label={`Imprimir la comanda del pedido ${o.order_number}`}
+              onClick={() => printTicket(o)}
+            >
+              <Printer aria-hidden="true" className="size-5" />
+            </Button>
+          )}
           {o.customer_phone && (
             <a
               className={buttonClass("secondary", "sm", "px-3")}
@@ -492,6 +502,11 @@ function SettingsForm({ client, value }: { client: ApiClient; value: OrderSettin
         label="Pasar a retirar"
         checked={f.pickup}
         onChange={(pickup) => setF({ ...f, pickup })}
+      />
+      <Switch
+        label="Pedir en la mesa sin crear una cuenta"
+        checked={f.guests}
+        onChange={(guests) => setF({ ...f, guests })}
       />
       <TextField
         label="Minutos de preparación"

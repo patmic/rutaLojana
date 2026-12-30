@@ -1,6 +1,18 @@
 import { money, type Order } from "@localidad/api-sdk";
-import { longDate, time } from "@localidad/site-kit";
+import { longDate, read, time, write } from "@localidad/site-kit";
+import { useState } from "react";
 import { sum } from "./floor";
+
+const PRINTER = "rl:impresora";
+/** Si este equipo tiene una impresora de tickets. Sin ella, los botones de imprimir estorban. */
+export function usePrinter() {
+  const [on, setOn] = useState(() => read<boolean>(PRINTER) ?? false);
+  const set = (v: boolean) => {
+    setOn(v);
+    write(PRINTER, v);
+  };
+  return [on, set] as const;
+}
 
 /** Línea del papel: texto a la izquierda y, si hay, valor a la derecha. */
 type Row =

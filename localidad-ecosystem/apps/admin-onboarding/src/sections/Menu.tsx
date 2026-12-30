@@ -1,36 +1,52 @@
 import { money, smallUrl, type ApiClient, type Category, type Product } from "@localidad/api-sdk";
 import {
   Button,
-  cx,
+  ChoiceGroup,
+  Confirm,
   Empty,
   LoadError,
   Notice,
+  SelectField,
   Sheet,
   Skeleton,
   Switch,
   TextField,
+  toast,
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { Box, Check, Pencil, Plus, X } from "lucide-react";
+import { atPlace, placeKey, read, write, type Place } from "@localidad/site-kit";
+import { Box, Copy, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { isServed, placeKey } from "@localidad/site-kit";
-import { tenantPlaces } from "../places";
+import { PlaceField, tenantPlaces } from "../places";
 import { ProductForm, productInput } from "../ProductForm";
 import { DeleteButton, Panel, Title, type SectionProps } from "../shared";
 
 type Editing =
-  { kind: "category"; item?: Category } | { kind: "product"; item?: Product; category?: string };
+  | { kind: "category"; item?: Category }
+  | { kind: "product"; item?: Product; category?: string }
+  | { kind: "copy" };
 
 export function Menu({ client, tenant }: SectionProps) {
   const places = tenantPlaces(tenant);
-  const data = useAsync(async () => {
-    const [categories, products] = await Promise.all([
-      client.get("/api/catalog/categories"),
-      client.get("/api/catalog/products"),
-    ]);
-    return { categories, products };
-  }, [client]);
+  const many = places.length > 1;
+  // Cada local tiene su menú, y aquí se arma uno a la vez. Se recuerda cuál.
+  const key = `rl:menu-local:${tenant.tenant_id}`;
+  const [at, setAt] = useState(
+    () => places.find((p) => placeKey(p.id) === read<string>(key))?.id ?? null,
+  );
+  const place = places.find((p) => p.id === at) ?? places[0]!;
+  const data = useAsync(
+    async () => {
+      const [categories, products] = await Promise.all([
+        client.get("/api/catalog/categories", atPlace(at)),
+        client.get("/api/catalog/products", atPlace(at)),
+      ]);
+      return { categories, products };
+    },
+    [client, at],
+    true,
+  );
   const [editing, setEditing] = useState<Editing>();
   const { error, run } = useAction();
   const close = () => setEditing(undefined);
@@ -42,7 +58,7 @@ export function Menu({ client, tenant }: SectionProps) {
   if (data.error && !data.data) return <LoadError error={data.error} retry={data.reload} />;
   if (!data.data) return <Skeleton className="h-60" />;
   const { categories, products } = data.data;
-  const change = (p: Product, now: Partial<Pick<Product, "is_available" | "absent_at">>) =>
+  const change = (p: Product, now: Pick<Product, "is_available">) =>
     void run(async () => {
       await client.put(
         "/api/catalog/products/{id}",
@@ -56,6 +72,11 @@ export function Menu({ client, tenant }: SectionProps) {
       <Title
         actions={
           <>
+            {many && categories.length > 0 && (
+              <Button variant="secondary" onClick={() => setEditing({ kind: "copy" })}>
+                <Copy aria-hidden="true" className="size-5" /> Copiar menú
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setEditing({ kind: "category" })}>
               <Plus aria-hidden="true" className="size-5" /> Categoría
             </Button>
@@ -71,9 +92,35 @@ export function Menu({ client, tenant }: SectionProps) {
         Menú y servicios
       </Title>
       {error && <Notice tone="bad">{error}</Notice>}
+      {many && (
+        <div className="grid gap-1 sm:max-w-sm">
+          <PlaceField
+            places={places}
+            value={at}
+            onChange={(id) => {
+              setAt(id);
+              write(key, placeKey(id));
+            }}
+          />
+          <p className="text-sm text-muted">
+            Cada local tiene su propio menú. Lo que cambies aquí no toca los demás.
+          </p>
+        </div>
+      )}
       {categories.length === 0 && (
-        <Empty title="Tu menú está vacío">
-          Crea primero una categoría, por ejemplo “Platos fuertes” o “Servicios”.
+        <Empty title={many ? `${place.name} todavía no tiene menú` : "Tu menú está vacío"}>
+          {many ? (
+            <span className="mt-3 flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setEditing({ kind: "copy" })}>
+                <Copy aria-hidden="true" className="size-5" /> Copiar el de otro local
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing({ kind: "category" })}>
+                Empezar de cero
+              </Button>
+            </span>
+          ) : (
+            "Crea primero una categoría, por ejemplo “Platos fuertes” o “Servicios”."
+          )}
         </Empty>
       )}
       {categories.map((c) => {
@@ -141,39 +188,6 @@ export function Menu({ client, tenant }: SectionProps) {
                     checked={p.is_available}
                     onChange={(is_available) => change(p, { is_available })}
                   />
-                  {places.length > 1 && p.is_available && (
-                    <span
-                      role="group"
-                      aria-label={`Dónde hay ${p.name}`}
-                      className="flex w-full flex-wrap gap-2"
-                    >
-                      {places.map((l) => {
-                        const on = isServed(p, l.id);
-                        const Icon = on ? Check : X;
-                        return (
-                          <button
-                            key={l.id ?? ""}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() =>
-                              change(p, {
-                                absent_at: on
-                                  ? [...p.absent_at, placeKey(l.id)]
-                                  : p.absent_at.filter((k) => k !== placeKey(l.id)),
-                              })
-                            }
-                            className={cx(
-                              "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-transform duration-150 ease-ui active:scale-95",
-                              on ? "border-primary" : "border-dashed border-line text-muted",
-                            )}
-                          >
-                            <Icon aria-hidden="true" className="size-4" />
-                            {on ? l.name : `No hay en ${l.name}`}
-                          </button>
-                        );
-                      })}
-                    </span>
-                  )}
                 </li>
               ))}
               {items.length === 0 && <li className="py-3 text-muted">Sin productos.</li>}
@@ -191,13 +205,16 @@ export function Menu({ client, tenant }: SectionProps) {
       })}
       <Sheet
         open={editing?.kind === "category"}
-        title={editing?.item ? "Editar categoría" : "Nueva categoría"}
+        title={
+          editing?.kind === "category" && editing.item ? "Editar categoría" : "Nueva categoría"
+        }
         onClose={close}
       >
         {editing?.kind === "category" && (
           <CategoryForm
             client={client}
             item={editing.item}
+            place={at}
             next={categories.length}
             onDone={done}
           />
@@ -205,7 +222,7 @@ export function Menu({ client, tenant }: SectionProps) {
       </Sheet>
       <Sheet
         open={editing?.kind === "product"}
-        title={editing?.item ? "Editar producto" : "Nuevo producto"}
+        title={editing?.kind === "product" && editing.item ? "Editar producto" : "Nuevo producto"}
         onClose={close}
         wide
       >
@@ -215,8 +232,22 @@ export function Menu({ client, tenant }: SectionProps) {
             item={editing.item}
             category={editing.category}
             categories={categories}
-            places={places}
             next={products.length}
+            onDone={done}
+          />
+        )}
+      </Sheet>
+      <Sheet
+        open={editing?.kind === "copy"}
+        title={`Copiar un menú a ${place.name}`}
+        onClose={close}
+      >
+        {editing?.kind === "copy" && (
+          <CopyMenu
+            client={client}
+            places={places}
+            to={place}
+            hasMenu={categories.length > 0}
             onDone={done}
           />
         )}
@@ -225,14 +256,98 @@ export function Menu({ client, tenant }: SectionProps) {
   );
 }
 
+/** Trae el menú de otro local. Después cada uno sigue por su cuenta. */
+function CopyMenu({
+  client,
+  places,
+  to,
+  hasMenu,
+  onDone,
+}: {
+  client: ApiClient;
+  places: Place[];
+  to: Place;
+  hasMenu: boolean;
+  onDone: () => Promise<void>;
+}) {
+  const others = places.filter((p) => p.id !== to.id);
+  const [from, setFrom] = useState(others[0]!.id);
+  const [how, setHow] = useState<"add" | "replace">("add");
+  const [sure, setSure] = useState(false);
+  const { busy, error, run } = useAction();
+  const name = others.find((p) => p.id === from)?.name;
+  const replace = hasMenu && how === "replace";
+  const copy = () =>
+    void run(async () => {
+      const { products } = await client.post("/api/catalog/copy", { from, to: to.id, replace });
+      toast(products === 1 ? "Se copió 1 producto" : `Se copiaron ${products} productos`);
+      await onDone();
+    });
+  return (
+    <div className="grid gap-5">
+      <SelectField
+        label="¿De qué local lo copias?"
+        value={from ?? ""}
+        onChange={(e) => setFrom(e.target.value || null)}
+      >
+        {others.map((p) => (
+          <option key={p.id ?? ""} value={p.id ?? ""}>
+            {p.name}
+          </option>
+        ))}
+      </SelectField>
+      {hasMenu && (
+        <ChoiceGroup<"add" | "replace">
+          label="Qué hacer con el menú que ya tiene"
+          columns={1}
+          value={how}
+          onChange={setHow}
+          options={[
+            {
+              key: "add",
+              label: "Agregar solo lo que falta",
+              hint: `Lo que ya hay en ${to.name} se queda como está.`,
+            },
+            {
+              key: "replace",
+              label: "Reemplazar todo el menú",
+              hint: `Se borra el de ${to.name} y queda igual al de ${name}.`,
+            },
+          ]}
+        />
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button busy={busy} onClick={() => (replace ? setSure(true) : copy())}>
+        Copiar el menú de {name}
+      </Button>
+      <Confirm
+        open={sure}
+        title={`¿Borrar el menú de ${to.name}?`}
+        no="No, dejarlo"
+        yes="Sí, reemplazarlo"
+        onNo={() => setSure(false)}
+        onYes={() => {
+          setSure(false);
+          copy();
+        }}
+      >
+        Sus platos, precios y fotos se cambian por los de {name}. Esto no se puede deshacer.
+      </Confirm>
+    </div>
+  );
+}
+
 function CategoryForm({
   client,
   item,
+  place,
   next,
   onDone,
 }: {
   client: ApiClient;
   item?: Category;
+  /** El local donde se crea. */
+  place: string | null;
   next: number;
   onDone: () => Promise<void>;
 }) {
@@ -254,7 +369,7 @@ function CategoryForm({
         await client.put("/api/catalog/categories/{id}", body, {
           params: { id: item.category_id },
         });
-      else await client.post("/api/catalog/categories", body);
+      else await client.post("/api/catalog/categories", { ...body, location_id: place });
       await onDone();
     });
   };

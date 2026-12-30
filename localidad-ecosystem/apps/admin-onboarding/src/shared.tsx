@@ -46,6 +46,13 @@ export const longDay = (s: string) =>
     year: "numeric",
   });
 
+/** "las 14:30", "ayer" o "hace 3 días". */
+export function ago(iso: string) {
+  const days = Math.round((Date.parse(isoDay()) - Date.parse(isoDay(new Date(iso)))) / 864e5);
+  if (days === 0) return `las ${dateTime(iso).slice(-5)}`;
+  return days === 1 ? "ayer" : `hace ${days} días`;
+}
+
 /** Fecha "AAAA-MM-DD" en Loja. */
 export const isoDay = (at: number | Date = Date.now()) =>
   new Date(at).toLocaleDateString("en-CA", { timeZone: ZONE });

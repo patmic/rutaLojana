@@ -20,9 +20,10 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { useState, type FormEvent } from "react";
+import { addMonths, periodText, unpaidMonths } from "./months";
 import { billingState, DeleteButton, isoDay, longDay, Panel, type SectionProps } from "./shared";
 
-const methods: Record<SubscriptionMethod, string> = {
+export const methods: Record<SubscriptionMethod, string> = {
   transfer: "Transferencia",
   cash: "Efectivo",
   qr: "QR",
@@ -120,15 +121,18 @@ export function Billing({ client, tenant }: Pick<SectionProps, "client" | "tenan
   );
 }
 
+/** Qué se pagó: el mes o los meses, o la apertura. */
+export const paidFor = (p: Pick<Payment, "covers_from" | "covers_until">) =>
+  p.covers_from ? periodText(p.covers_from, p.covers_until!) : "Apertura";
+
 function PaymentRow({ p, onVoid }: { p: Payment; onVoid: () => Promise<void> }) {
   const { busy, error, run } = useAction();
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
       <span className={p.voided_at ? "text-muted line-through" : ""}>
-        {p.concept === "setup" ? "Apertura" : "Mensualidad"}, {methods[p.method].toLowerCase()}
+        <strong className="font-semibold first-letter:uppercase">{paidFor(p)}</strong>
         <span className="block text-sm text-muted">
-          {longDay(p.paid_at)}
-          {p.covers_until && `, cubre hasta el ${longDay(p.covers_until)}`}
+          Cobrado el {longDay(p.paid_at)}, {methods[p.method].toLowerCase()}
           {p.reference && `, ref. ${p.reference}`}
         </span>
       </span>
@@ -201,6 +205,7 @@ function PlanForm({
       </div>
       <TextField
         label="Empieza"
+        hint="Desde aquí se cuentan los meses. Si empieza un día 1, cada pago es un mes completo."
         type="date"
         required
         value={started}
@@ -221,7 +226,7 @@ function PlanForm({
   );
 }
 
-function PaymentForm({
+export function PaymentForm({
   billing,
   onSave,
 }: {
@@ -232,16 +237,23 @@ function PaymentForm({
     method: SubscriptionMethod;
     months?: number;
     reference?: string;
+    covers_from?: string;
+    paid_on?: string;
   }) => Promise<void>;
 }) {
   const setupPaid = billing.payments.some((p) => p.concept === "setup" && !p.voided_at);
-  const [concept, setConcept] = useState<PaymentConcept>(setupPaid ? "month" : "setup");
+  // Lo de todos los meses es la mensualidad.
+  const [concept, setConcept] = useState<PaymentConcept>("month");
   const [months, setMonths] = useState("1");
+  const options = unpaidMonths(billing.started_on, billing.payments);
+  const [from, setFrom] = useState(options[0]!.from);
+  const [day, setDay] = useState(isoDay());
+  const skipped = options.filter((o) => o.from < from);
   const [method, setMethod] = useState<SubscriptionMethod>("transfer");
   const [reference, setReference] = useState("");
   const due = (c: PaymentConcept, m: string) =>
     c === "setup" ? billing.setup_price : billing.monthly_price * (Number(m) || 1);
-  const [amount, setAmount] = useState(String(due(setupPaid ? "month" : "setup", "1")));
+  const [amount, setAmount] = useState(String(due("month", "1")));
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -251,7 +263,8 @@ function PaymentForm({
         amount: Number(amount),
         method,
         reference: reference.trim(),
-        ...(concept === "month" && { months: Number(months) }),
+        paid_on: day,
+        ...(concept === "month" && { months: Number(months), covers_from: from }),
       }),
     );
   };
@@ -267,9 +280,18 @@ function PaymentForm({
             setAmount(String(due(c, months)));
           }}
         >
-          <option value="setup">Apertura</option>
           <option value="month">Mensualidad</option>
+          <option value="setup">Apertura{setupPaid && " (ya pagada)"}</option>
         </SelectField>
+        {concept === "month" && (
+          <SelectField label="Desde qué mes" value={from} onChange={(e) => setFrom(e.target.value)}>
+            {options.map((o) => (
+              <option key={o.from} value={o.from}>
+                {periodText(o.from, o.until)}
+              </option>
+            ))}
+          </SelectField>
+        )}
         {concept === "month" && (
           <TextField
             label="Cuántos meses"
@@ -304,7 +326,25 @@ function PaymentForm({
             </option>
           ))}
         </SelectField>
+        <TextField
+          label="Qué día se cobró"
+          type="date"
+          max={isoDay()}
+          required
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
       </div>
+      {concept === "month" && Number(months) > 0 && (
+        <p className="rounded-control bg-ink/5 px-4 py-3">
+          Paga <strong>{periodText(from, addMonths(from, Number(months)))}</strong>.
+          {skipped.length > 0 && (
+            <span className="block text-amber-900">
+              Queda sin pagar {skipped.map((o) => periodText(o.from, o.until)).join(", ")}.
+            </span>
+          )}
+        </p>
+      )}
       <TextField
         label="Referencia (opcional)"
         hint="Número de la transferencia o del recibo."

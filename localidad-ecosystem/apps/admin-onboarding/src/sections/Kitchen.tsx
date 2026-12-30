@@ -13,10 +13,10 @@ import { useEffect, useRef, useState } from "react";
 import type { LiveProps } from "../Business";
 import { time } from "@localidad/site-kit";
 import { useNow } from "../live";
-import { PlaceFilter, usePlaceFilter } from "../places";
-import { printTicket } from "../print";
+import { PlaceFilter, PlaceTag, usePlaceFilter } from "../places";
+import { printTicket, usePrinter } from "../print";
 import { isoDay, Title } from "../shared";
-import { StockButton } from "../Stock";
+import { StockAsk, StockButton } from "../Stock";
 import { Items } from "./Orders";
 
 const steps: {
@@ -44,8 +44,8 @@ const steps: {
 ];
 
 /** Pantalla de la cocina: letra grande, un botón por pedido y el tiempo a la vista. */
-export function Kitchen({ client, orders, tenant }: LiveProps) {
-  const filter = usePlaceFilter(tenant);
+export function Kitchen({ client, orders, tenant, ctx }: LiveProps) {
+  const filter = usePlaceFilter(tenant, ctx.user);
   const now = useNow();
   useAwake();
   const [dropped, forget] = useDropped(orders.data);
@@ -60,6 +60,7 @@ export function Kitchen({ client, orders, tenant }: LiveProps) {
     <div className="grid gap-5">
       <Title actions={<StockButton client={client} filter={filter} />}>Cocina</Title>
       <PlaceFilter filter={filter} />
+      <StockAsk client={client} filter={filter} />
       {gone.map((o) => (
         <div
           key={o.order_id}
@@ -95,6 +96,7 @@ export function Kitchen({ client, orders, tenant }: LiveProps) {
                 <Ticket
                   key={o.order_id}
                   order={o}
+                  place={filter.nameOf(o)}
                   step={s}
                   now={now}
                   client={client}
@@ -119,18 +121,22 @@ const turn = (o: Order) => o.scheduled_for ?? o.confirmed_at ?? "";
 
 function Ticket({
   order: o,
+  place,
   step,
   now,
   client,
   onChange,
 }: {
   order: Order;
+  /** De qué local es, si se ven todos. */
+  place?: string;
   step: (typeof steps)[number];
   now: number;
   client: ApiClient;
   onChange: () => Promise<void>;
 }) {
   const { busy, error, run } = useAction();
+  const [prints] = usePrinter();
   const move = (kitchen_status: KitchenStatus) =>
     void run(async () => {
       await client.put(
@@ -152,11 +158,11 @@ function Ticket({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
+          <PlaceTag name={place} className="mb-2" />
           <p className="font-heading text-3xl font-bold leading-none">{o.order_number}</p>
           <p className="mt-1 text-lg font-semibold">
             {o.mode === "dine_in" ? (o.table_label ?? "En el local") : "Para llevar"}
           </p>
-          {o.location_name && <p>{o.location_name}</p>}
           {late && <p className="font-bold text-red-700">Va tarde</p>}
         </div>
         <p
@@ -187,15 +193,17 @@ function Ticket({
               Regresar un paso
             </Button>
           )}
-          <Button
-            safe
-            variant="ghost"
-            size="sm"
-            aria-label={`Imprimir la comanda del pedido ${o.order_number}`}
-            onClick={() => printTicket(o)}
-          >
-            <Printer aria-hidden="true" className="size-5" /> Imprimir
-          </Button>
+          {prints && (
+            <Button
+              safe
+              variant="ghost"
+              size="sm"
+              aria-label={`Imprimir la comanda del pedido ${o.order_number}`}
+              onClick={() => printTicket(o)}
+            >
+              <Printer aria-hidden="true" className="size-5" /> Imprimir
+            </Button>
+          )}
         </div>
       </div>
     </article>

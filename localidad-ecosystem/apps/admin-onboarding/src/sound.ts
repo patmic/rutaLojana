@@ -12,7 +12,9 @@ export function unlockSound() {
   }
   void audio.resume().then(changed);
 }
-addEventListener("pointerdown", unlockSound, { once: true });
+// Con "click" y no al apoyar el dedo: el aviso de arriba desaparece, la pantalla sube, y ese
+// primer toque caería en otro botón.
+addEventListener("click", unlockSound, { once: true, capture: true });
 
 /** ¿Se oirá el próximo aviso? En una tableta que se reinició sola, todavía no. */
 export const useSoundReady = () =>

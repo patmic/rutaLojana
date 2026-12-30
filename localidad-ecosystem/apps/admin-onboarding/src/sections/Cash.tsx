@@ -40,7 +40,7 @@ const result = (s: CashShift): [string, Tone] => {
  */
 export function Cash({ client, tenant, ctx, orders }: LiveProps) {
   const manager = ctx.user.role !== "tenant_staff";
-  const filter = usePlaceFilter(tenant);
+  const filter = usePlaceFilter(tenant, ctx.user);
   const [place, setPlace] = useState(filter.current);
   const [tab, setTab] = useState<"now" | "past">("now");
   const [sheet, setSheet] = useState<"in" | "out" | "close">();

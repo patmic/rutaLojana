@@ -1,8 +1,9 @@
-import type { ApiClient, Location, LocationInput } from "@localidad/api-sdk";
+import type { ApiClient, Location, LocationInput, TenantDetail } from "@localidad/api-sdk";
 import {
   Button,
   LoadError,
   Notice,
+  SelectField,
   Sheet,
   Skeleton,
   TextArea,
@@ -94,7 +95,7 @@ function Locations({ client, tenant, onTenant }: SectionProps) {
   return (
     <Panel
       title="Otros locales"
-      hint="Si atiendes en más de un lugar. La carta es la misma, y en Menú marcas qué no hay en cada uno."
+      hint="Si atiendes en más de un lugar. Cada local tiene su propio menú, sus mesas y su equipo."
       actions={
         <Button variant="secondary" size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" /> Local
@@ -132,7 +133,11 @@ function Locations({ client, tenant, onTenant }: SectionProps) {
         {editing && (
           <LocationForm
             client={client}
-            tenant={tenant.tenant_id}
+            tenant={tenant}
+            places={[
+              { id: null, name: "Local principal" },
+              ...(list.data ?? []).map((l) => ({ id: l.location_id, name: l.name })),
+            ]}
             item={editing === "new" ? undefined : editing}
             onDone={async (text) => {
               setEditing(undefined);
@@ -148,14 +153,19 @@ function Locations({ client, tenant, onTenant }: SectionProps) {
   );
 }
 
+const EMPTY = "vacio";
+
 function LocationForm({
   client,
-  tenant,
+  tenant: { tenant_id: tenant, modules },
+  places,
   item,
   onDone,
 }: {
   client: ApiClient;
-  tenant: string;
+  tenant: TenantDetail;
+  /** De cuáles se puede copiar el menú. */
+  places: { id: string | null; name: string }[];
   item?: Location;
   onDone: (text: string) => Promise<void>;
 }) {
@@ -167,6 +177,8 @@ function LocationForm({
     longitude: item?.longitude ?? null,
     opening_hours: item?.opening_hours ?? {},
   });
+  // Un local nuevo casi siempre empieza con el menú de otro.
+  const [menu, setMenu] = useState("");
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -177,7 +189,19 @@ function LocationForm({
         await client.put("/api/tenants/{tenant}/locations/{id}", body, {
           params: { tenant, id: item.location_id },
         });
-      else await client.post("/api/tenants/{tenant}/locations", body, { params: { tenant } });
+      else {
+        const { location_id: to } = await client.post("/api/tenants/{tenant}/locations", body, {
+          params: { tenant },
+        });
+        if (modules.includes("catalog") && menu !== EMPTY)
+          try {
+            await client.post("/api/catalog/copy", { from: menu || null, to, replace: false });
+          } catch (e) {
+            // El local ya existe: el menú se puede copiar después, desde Menú.
+            await onDone(`Local guardado. Su menú quedó vacío: ${(e as Error).message}`);
+            return;
+          }
+      }
       await onDone("Local guardado");
     });
   };
@@ -207,6 +231,21 @@ function LocationForm({
           onChange={(e) => setF({ ...f, address: e.target.value })}
         />
       </div>
+      {!item && modules.includes("catalog") && (
+        <SelectField
+          label="Su menú"
+          hint="Después lo cambias en Menú, sin tocar el de los demás."
+          value={menu}
+          onChange={(e) => setMenu(e.target.value)}
+        >
+          {places.map((p) => (
+            <option key={p.id ?? ""} value={p.id ?? ""}>
+              Copiar el de {p.name}
+            </option>
+          ))}
+          <option value={EMPTY}>Empezar vacío</option>
+        </SelectField>
+      )}
       <LocationPicker
         latitude={f.latitude}
         longitude={f.longitude}
@@ -217,6 +256,12 @@ function LocationForm({
         onChange={(opening_hours) => setF({ ...f, opening_hours })}
       />
       {error && <Notice tone="bad">{error}</Notice>}
+      {item && (
+        <p className="text-sm text-muted">
+          Al borrarlo se van también su menú, sus mesas y sus zonas. Los pedidos y las reservas que
+          tuvo quedan en el historial.
+        </p>
+      )}
       <div className="flex justify-between gap-3">
         <Button type="submit" busy={busy}>
           Guardar local

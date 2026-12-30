@@ -14,8 +14,10 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
+import { placeKey, type Place } from "@localidad/site-kit";
 import { ChefHat, ConciergeBell, PackageCheck, Plus, Utensils } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { tenantPlaces } from "../places";
 import { Title, type SectionProps } from "../shared";
 
 const jobs: Record<StaffJob, { label: string; hint: string }> = {
@@ -32,6 +34,14 @@ export function Staff({ client, tenant }: SectionProps) {
   const params = { tenant: tenant.tenant_id };
   const list = useAsync(() => client.get("/api/tenants/{tenant}/staff", { params }), [client]);
   const [editing, setEditing] = useState<StaffMember | "new">();
+  const places = tenantPlaces(tenant);
+  const where = (m: StaffMember) =>
+    m.places.length
+      ? places
+          .filter((p) => m.places.includes(placeKey(p.id)))
+          .map((p) => p.name)
+          .join(", ")
+      : "Todos los locales";
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title
@@ -64,6 +74,7 @@ export function Staff({ client, tenant }: SectionProps) {
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate">{m.name}</strong>
                   <span className="block truncate text-muted">{m.email}</span>
+                  {places.length > 1 && <span className="block truncate text-sm">{where(m)}</span>}
                 </span>
                 {!m.is_active && <Badge>Sin acceso</Badge>}
                 <Badge tone="primary">{jobs[m.job].label}</Badge>
@@ -81,6 +92,7 @@ export function Staff({ client, tenant }: SectionProps) {
           <StaffForm
             client={client}
             tenant={tenant.tenant_id}
+            places={places}
             item={editing === "new" ? undefined : editing}
             onDone={async () => {
               setEditing(undefined);
@@ -97,11 +109,13 @@ export function Staff({ client, tenant }: SectionProps) {
 function StaffForm({
   client,
   tenant,
+  places,
   item,
   onDone,
 }: {
   client: ApiClient;
   tenant: string;
+  places: Place[];
   item?: StaffMember;
   onDone: () => Promise<void>;
 }) {
@@ -110,20 +124,26 @@ function StaffForm({
   const [password, setPassword] = useState("");
   const [job, setJob] = useState<StaffJob>(item?.job ?? "despacho");
   const [active, setActive] = useState(item?.is_active ?? true);
-  const { busy, error, run } = useAction();
+  // Vacío es en todos los locales, también en los que se abran después.
+  const [at, setAt] = useState<string[]>(item?.places ?? []);
+  const [some, setSome] = useState(at.length > 0);
+  const nowhere = some && at.length === 0;
+  const { busy, error, run, setError } = useAction();
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (nowhere) return setError("Marca al menos un local donde trabaja.");
+    const mine = some ? at : [];
     void run(async () => {
       if (item)
         await client.put(
           "/api/tenants/{tenant}/staff/{user}",
-          { name: name.trim(), job, is_active: active, password: password || null },
+          { name: name.trim(), job, is_active: active, password: password || null, places: mine },
           { params: { tenant, user: item.user_id } },
         );
       else
         await client.post(
           "/api/tenants/{tenant}/staff",
-          { name: name.trim(), email: email.trim(), password, job },
+          { name: name.trim(), email: email.trim(), password, job, places: mine },
           { params: { tenant } },
         );
       await onDone();
@@ -169,6 +189,29 @@ function StaffForm({
           ]}
         />
       </div>
+      {places.length > 1 && (
+        <fieldset className="grid gap-1 rounded-control bg-ink/5 p-3">
+          <legend className="float-left mb-1 text-sm font-semibold">Dónde trabaja</legend>
+          <Switch label="En todos los locales" checked={!some} onChange={(all) => setSome(!all)} />
+          {some &&
+            places.map((p) => {
+              const key = placeKey(p.id);
+              return (
+                <Switch
+                  key={key}
+                  label={p.name}
+                  checked={at.includes(key)}
+                  onChange={(on) => setAt((x) => (on ? [...x, key] : x.filter((k) => k !== key)))}
+                />
+              );
+            })}
+          <p className="text-sm text-muted">
+            {some
+              ? "Solo ve las mesas, los pedidos y las reservas de los que marques. Si rota, marca todos los que le tocan."
+              : "Ve los pedidos de todos, y en su pantalla elige cuál atiende."}
+          </p>
+        </fieldset>
+      )}
       {!item && (
         <TextField
           label="Correo para entrar"

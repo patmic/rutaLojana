@@ -17,12 +17,14 @@ import {
   Skeleton,
   Stepper,
   TextField,
+  toast,
   useAction,
   useAsync,
+  useSheet,
 } from "@localidad/design-system";
-import { isServed, ProductOptions, type Place } from "@localidad/site-kit";
-import { Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { atPlace, findDish, read, write, type Place } from "@localidad/site-kit";
+import { useEffect, useRef, useState } from "react";
+import { DishList, DishView, LookSwitch, type DishLook } from "./DishView";
 import { PlaceField } from "./places";
 import { TableOptions } from "./sections/Floor";
 
@@ -33,6 +35,7 @@ interface Line {
   note: string;
 }
 
+const LOOK = "rl:ver-carta";
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Pedido que toma un mesero en la mesa. Entra confirmado, directo a la cocina. */
@@ -54,10 +57,11 @@ export function NewOrder({
   areas: Area[];
   onDone: (orderNumber: number) => Promise<void>;
 }) {
-  const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
   const [at, setAt] = useState(place);
+  const menu = useAsync(() => client.get("/api/catalog/menu", atPlace(at)), [client, at], true);
   const [lines, setLines] = useState<Line[]>([]);
-  const [choosing, setChoosing] = useState<Product>();
+  const [seeing, setSeeing] = useState<Product>();
+  const [look, setLook] = useState<DishLook>(() => read<DishLook>(LOOK) ?? "lista");
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<OrderMode>("dine_in");
   const [table, setTable] = useState(fixed ?? "");
@@ -65,6 +69,33 @@ export function NewOrder({
   const [notes, setNotes] = useState("");
   const summary = useRef<HTMLDivElement>(null);
   const { busy, error, run } = useAction();
+  // Hasta que se envía, salir de aquí lo borraría.
+  const sheet = useSheet();
+  const started = lines.length > 0 || !!notes || !!name;
+  useEffect(() => (started ? sheet.touch() : sheet.saved()), [sheet, started]);
+  // Al ver un plato se empieza por su foto, y al volver, donde se estaba.
+  const top = useRef<HTMLDivElement>(null);
+  const was = useRef(0);
+  const scroller = () => top.current?.closest("dialog");
+  useEffect(() => {
+    scroller()?.scrollTo({ top: seeing ? 0 : was.current, behavior: "instant" });
+  }, [!seeing]);
+  const see = (p: Product) => {
+    if (!seeing) was.current = scroller()?.scrollTop ?? 0;
+    setSeeing(p);
+  };
+  // Cada local tiene su menú: lo elegido pasa al mismo plato del otro, si lo hay.
+  useEffect(() => {
+    if (!menu.data || !lines.length) return;
+    const gone: string[] = [];
+    const kept = lines.flatMap((l) => {
+      const product = findDish(menu.data!, { ...l.product, options: l.options });
+      if (!product) gone.push(l.product.name);
+      return product ? [{ ...l, product }] : [];
+    });
+    setLines(kept);
+    if (gone.length) toast(`En este local no hay ${gone.join(", ")}`, "info");
+  }, [menu.data]);
 
   if (menu.error && !menu.data) return <LoadError error={menu.error} retry={menu.reload} />;
   if (!menu.data) return <Skeleton className="h-60" />;
@@ -81,7 +112,7 @@ export function NewOrder({
         ? [...lines, line]
         : lines.map((l, i) => (i === same ? { ...l, quantity: l.quantity + line.quantity } : l)),
     );
-    setChoosing(undefined);
+    setSeeing(undefined);
   };
   const price = (l: Line) => (l.product.price ?? 0) + l.options.reduce((n, o) => n + o.price, 0);
   const total = lines.reduce((n, l) => n + price(l) * l.quantity, 0);
@@ -103,17 +134,6 @@ export function NewOrder({
       await onDone(order.order_number);
     });
 
-  if (choosing)
-    return (
-      <div className="grid gap-4">
-        <h3 className="text-xl font-bold">{choosing.name}</h3>
-        <ProductOptions product={choosing} onAdd={(c) => add({ product: choosing, ...c })} />
-        <Button variant="ghost" onClick={() => setChoosing(undefined)}>
-          Volver a la carta
-        </Button>
-      </div>
-    );
-
   const units = lines.reduce((n, l) => n + l.quantity, 0);
   const inOrder = (id: string) =>
     lines.filter((l) => l.product.product_id === id).reduce((n, l) => n + l.quantity, 0);
@@ -123,13 +143,32 @@ export function NewOrder({
     .map((c) => ({
       ...c,
       products: c.products.filter(
-        (p) => p.price !== null && isServed(p, at) && plain(p.name).includes(words),
+        (p) =>
+          p.price !== null &&
+          plain([p.name, p.description, ...p.ingredients].join(" ")).includes(words),
       ),
     }))
     .filter((c) => c.products.length > 0);
 
+  if (seeing)
+    return (
+      <div ref={top} data-free>
+        <DishView
+          dish={seeing}
+          line={found.flatMap((c) => c.products)}
+          onSee={see}
+          onAdd={(c) => add({ product: seeing, ...c })}
+          onBack={() => setSeeing(undefined)}
+        />
+      </div>
+    );
+
   return (
-    <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+    <div
+      ref={top}
+      data-free
+      className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
+    >
       <div className="grid gap-4">
         {!fixed && (
           <PlaceField
@@ -147,37 +186,22 @@ export function NewOrder({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {found.length === 0 && <Empty title="No hay platos con ese nombre" />}
-        {found.map((c) => (
-          <section key={c.category_id}>
-            <h3 className="mb-1 font-bold text-muted">{c.name}</h3>
-            <ul className="divide-y divide-line">
-              {c.products.map((p) => (
-                <li key={p.product_id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      p.options.length
-                        ? setChoosing(p)
-                        : add({ product: p, quantity: 1, options: [], note: "" })
-                    }
-                    className="flex min-h-13 w-full items-center gap-3 text-left"
-                  >
-                    {inOrder(p.product_id) > 0 && (
-                      <span className="grid min-w-8 place-items-center rounded-full bg-primary px-2 py-1 font-bold tabular-nums text-on-primary">
-                        {inOrder(p.product_id)}
-                        <span className="sr-only"> en el pedido</span>
-                      </span>
-                    )}
-                    <span className="flex-1 font-semibold">{p.name}</span>
-                    <span className="tabular-nums text-muted">{money(p.price!, p.currency)}</span>
-                    <Plus aria-hidden="true" className="size-6 text-primary" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <LookSwitch
+          value={look}
+          onChange={(v) => {
+            setLook(v);
+            write(LOOK, v);
+          }}
+        />
+        <DishList
+          menu={found}
+          look={look}
+          inOrder={inOrder}
+          onSee={see}
+          onAdd={(p) =>
+            p.options.length ? see(p) : add({ product: p, quantity: 1, options: [], note: "" })
+          }
+        />
         {/* En el celular la carta es larga: el pedido se alcanza sin bajar hasta el final. */}
         <div
           className={cx(

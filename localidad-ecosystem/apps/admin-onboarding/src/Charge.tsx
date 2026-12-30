@@ -9,6 +9,7 @@ import {
   TextField,
   useAction,
   useAsync,
+  useSheet,
 } from "@localidad/design-system";
 import {
   Banknote,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { billsFor, promoDiscount, splitBill, sum } from "./floor";
-import { printBill } from "./print";
+import { printBill, usePrinter } from "./print";
 
 const ways: { key: PaymentMethod; label: string; icon: LucideIcon }[] = [
   { key: "cash", label: "Efectivo", icon: Banknote },
@@ -82,6 +83,11 @@ function Charge({
   const [panel, setPanel] = useState<"discount" | "split">();
   const [paid, setPaid] = useState<{ orders: Order[]; change: number }>();
   const { busy, error, run, setError } = useAction();
+  const [prints] = usePrinter();
+  const sheet = useSheet();
+  // Cada persona de la mesa, con lo que pidió desde su celular o con el mesero.
+  const guests = [...new Set(all.map((o) => o.customer_name))];
+  const each = all.some((o) => o.call === "bill" && o.bill_mode === "each");
   // Lo que sigue a elegir la forma de pago queda a la vista, también en pantallas chicas.
   const next = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -97,6 +103,23 @@ function Charge({
   const received = Number(given.replace(",", "."));
   const change = given && received >= total ? sum([received, -total]) : 0;
   const short = !!given && !(received >= total);
+
+  /** Después de cobrar a una persona, sigue la que falta. */
+  const another = () => {
+    setPaid(undefined);
+    setOut([]);
+    setWay(undefined);
+    setGiven("");
+    setPeople(1);
+  };
+  const only = (name: string) => {
+    setOut(all.filter((o) => o.customer_name !== name).map((o) => o.order_id));
+    setGiven("");
+    setError(undefined);
+  };
+
+  // La lista llega un instante después de cobrar: lo recién pagado ya no cuenta.
+  const rest = all.filter((o) => !paid?.orders.some((p) => p.order_id === o.order_id));
 
   if (paid)
     return (
@@ -115,12 +138,22 @@ function Charge({
             </strong>
           </p>
         )}
-        {after}
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => printBill(paid.orders, business)}>
-            <Printer aria-hidden="true" className="size-5" /> Imprimir
+        {rest.length > 0 ? (
+          <Button className="min-h-14 text-lg" onClick={another}>
+            Falta cobrar {money(sum(rest.map((o) => o.total)), currency)}
           </Button>
-          <Button onClick={onClose}>Listo</Button>
+        ) : (
+          after
+        )}
+        <div className="grid grid-flow-col auto-cols-fr gap-2">
+          {prints && (
+            <Button variant="secondary" onClick={() => printBill(paid.orders, business)}>
+              <Printer aria-hidden="true" className="size-5" /> Imprimir
+            </Button>
+          )}
+          <Button variant={rest.length > 0 ? "secondary" : "primary"} onClick={onClose}>
+            Listo
+          </Button>
         </div>
       </div>
     );
@@ -132,6 +165,7 @@ function Charge({
         payment_method: way!,
       });
       setPaid({ orders: done, change: way === "cash" ? change : 0 });
+      sheet.saved();
       await onChange();
     });
   // Solo quien sigue su pedido en el celular puede ver ahí el QR.
@@ -142,6 +176,28 @@ function Charge({
       {all.length > 1 && (
         <fieldset>
           <legend className="mb-1 font-semibold">¿Qué pedidos paga?</legend>
+          {guests.length > 1 && (
+            <div className="mb-2 grid gap-2">
+              {each && <p>Pidieron que cada quien pague lo suyo.</p>}
+              <div className="flex flex-wrap gap-2">
+                <Chip on={out.length === 0} onClick={() => setOut([])}>
+                  Todo junto
+                </Chip>
+                {guests.map((name) => (
+                  <Chip
+                    key={name}
+                    on={
+                      out.length > 0 &&
+                      all.every((o) => (o.customer_name === name) !== out.includes(o.order_id))
+                    }
+                    onClick={() => only(name)}
+                  >
+                    {name.split(" ")[0]}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
           <ul className="divide-y divide-line">
             {all.map((o) => {
               const on = !out.includes(o.order_id);
@@ -218,9 +274,11 @@ function Charge({
             {discount > 0 ? "Cambiar descuento" : "Descuento"}
           </Chip>
         )}
-        <Chip onClick={() => printBill(orders, business)}>
-          <Printer aria-hidden="true" className="size-4" /> Imprimir cuenta
-        </Chip>
+        {prints && (
+          <Chip onClick={() => printBill(orders, business)}>
+            <Printer aria-hidden="true" className="size-4" /> Imprimir cuenta
+          </Chip>
+        )}
       </div>
       {panel === "split" && (
         <div className="flex items-center justify-between gap-3 rounded-control bg-ink/5 p-3">

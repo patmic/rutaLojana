@@ -1,6 +1,8 @@
 import { money } from "@localidad/api-sdk";
-import { Badge, LoadError, Skeleton, useAsync } from "@localidad/design-system";
+import { Badge, LoadError, Skeleton, Switch, useAsync } from "@localidad/design-system";
+import { periodText } from "../months";
 import { NameForm, PasswordForm } from "../PasswordForm";
+import { usePrinter } from "../print";
 import { billingState, longDay, Panel, Title, type SectionProps } from "../shared";
 
 export function AccountSection(props: SectionProps) {
@@ -12,8 +14,23 @@ export function AccountSection(props: SectionProps) {
         {user.role === "tenant_admin" && <Subscription {...props} />}
         {user.role === "tenant_admin" && <NameForm ctx={props.ctx} />}
         <PasswordForm ctx={props.ctx} />
+        {props.tenant.modules.includes("orders") && user.job !== "recepcion" && <Device />}
       </div>
     </div>
+  );
+}
+
+/** Lo que es de este celular, tableta o computadora, y no de la persona. */
+function Device() {
+  const [prints, setPrints] = usePrinter();
+  return (
+    <Panel title="Este equipo">
+      <Switch label="Tiene una impresora de tickets" checked={prints} onChange={setPrints} />
+      <p className="text-muted">
+        Muestra los botones para imprimir la comanda de la cocina y la cuenta de la mesa. No hacen
+        falta: todo está también en la pantalla. Ninguno de los dos es una factura.
+      </p>
+    </Panel>
   );
 }
 
@@ -47,8 +64,10 @@ function Subscription({ client, tenant }: SectionProps) {
             {payments.map((p) => (
               <li key={p.payment_id} className="flex justify-between gap-4 py-2">
                 <span>
-                  {p.concept === "setup" ? "Apertura" : "Mensualidad"}
-                  <span className="block text-sm text-muted">{longDay(p.paid_at)}</span>
+                  <span className="first-letter:uppercase">
+                    {p.covers_from ? periodText(p.covers_from, p.covers_until!) : "Apertura"}
+                  </span>
+                  <span className="block text-sm text-muted">Pagado el {longDay(p.paid_at)}</span>
                 </span>
                 <strong className="tabular-nums">{money(p.amount)}</strong>
               </li>

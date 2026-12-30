@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toCsv } from "./csv.ts";
 import { billsFor, floorOf, promoDiscount, splitBill, sum, withoutTable } from "./floor.ts";
+import { addMonths, periodText, unpaidMonths } from "./months.ts";
 import { orderNews } from "./news.ts";
 
 const NOW = Date.parse("2026-12-30T18:00:00-05:00");
@@ -130,4 +131,30 @@ test("el archivo para Excel no ejecuta fórmulas y respeta comas y comillas", ()
     toCsv([["a;b", 'di "hola"', 2.5, "=1+1", "-3"]]),
     `"a;b";"di ""hola""";2,5;'=1+1;'-3`,
   );
+});
+
+test("meses: un 31 no salta febrero y el texto dice qué paga", () => {
+  assert.equal(addMonths("2027-01-31", 1), "2027-02-28");
+  assert.equal(addMonths("2027-12-01", 1), "2028-01-01");
+  assert.equal(addMonths("2027-03-01", -1), "2027-02-01");
+  assert.equal(periodText("2027-01-01", "2027-02-01"), "enero de 2027");
+  assert.equal(periodText("2027-01-01", "2027-04-01"), "enero a marzo de 2027");
+  assert.equal(periodText("2026-12-01", "2027-02-01"), "diciembre de 2026 a enero de 2027");
+  assert.equal(periodText("2027-01-15", "2027-02-15"), "15 ene 2027 al 14 feb 2027");
+});
+
+test("meses sin pagar: primero lo atrasado, y lo anulado vuelve a deberse", () => {
+  const pay = (covers_from, covers_until, voided_at = null) => ({
+    covers_from,
+    covers_until,
+    voided_at,
+  });
+  const froms = (payments) =>
+    unpaidMonths("2027-01-01", payments, 3).map((m) => m.from.slice(0, 7));
+  assert.deepEqual(froms([]), ["2027-01", "2027-02", "2027-03"]);
+  assert.deepEqual(froms([pay("2027-01-01", "2027-03-01")]), ["2027-03", "2027-04", "2027-05"]);
+  assert.deepEqual(froms([pay("2027-02-01", "2027-03-01")]), ["2027-01", "2027-03", "2027-04"]);
+  assert.deepEqual(froms([pay("2027-01-01", "2027-02-01", "2027-01-05")])[0], "2027-01");
+  // La apertura no cubre ningún mes.
+  assert.deepEqual(froms([pay(null, null)])[0], "2027-01");
 });

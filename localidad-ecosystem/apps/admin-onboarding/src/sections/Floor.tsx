@@ -33,11 +33,11 @@ import { ChargeSheet } from "../Charge";
 import { floorOf, owes, withoutTable, type TableState, type TableView } from "../floor";
 import { useNow } from "../live";
 import { NewOrder } from "../NewOrder";
-import { PlaceFilter, usePlaceFilter } from "../places";
+import { PlaceFilter, PlaceTag, usePlaceFilter, type PlaceFilterState } from "../places";
 import { ReadCode } from "../ReadCode";
 import { businessHref } from "../route";
 import { Title } from "../shared";
-import { StockButton } from "../Stock";
+import { StockAsk, StockButton } from "../Stock";
 import { OrderCard, useQr } from "./Orders";
 
 /** Cómo se ve cada mesa. El estado siempre va escrito: no depende del color. */
@@ -65,7 +65,7 @@ export function Floor(props: LiveProps) {
   const serves = has("orders") && job !== "recepcion";
   const seats = job !== "despacho";
   const now = useNow();
-  const filter = usePlaceFilter(tenant);
+  const filter = usePlaceFilter(tenant, ctx.user);
   const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
   // Despacho no ve quién reservó: solo qué mesas están tomadas.
   const taken = useAsync(
@@ -111,7 +111,6 @@ export function Floor(props: LiveProps) {
   const current = rooms.flatMap((r) => r.tables).find((t) => t.key === open);
   const away = withoutTable(orders.data, now).filter(filter.shows);
   const count = (...s: TableState[]) => tables.filter((t) => s.includes(t.state)).length;
-  const many = filter.many && filter.at === "todos";
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title
@@ -135,7 +134,9 @@ export function Floor(props: LiveProps) {
         Salón
       </Title>
       <PlaceFilter filter={filter} />
+      {serves && <StockAsk client={client} filter={filter} />}
       <Attention
+        filter={filter}
         tables={tables}
         away={serves ? away : []}
         now={now}
@@ -166,18 +167,20 @@ export function Floor(props: LiveProps) {
       )}
       {shown.map((room) => (
         <section key={room.key} aria-label={room.name} className="grid gap-3">
-          <h2 className="text-xl font-bold">
-            {room.name}
-            {many && (
-              <span className="ml-2 text-base font-normal text-muted">
-                {filter.places.find((p) => p.id === room.location_id)?.name}
-              </span>
+          <h2 className="text-xl font-bold">{room.name}</h2>
+          <ul
+            className={cx(
+              "grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+              filter.nameOf(room) ? "gap-y-5 pt-1.5" : "gap-y-3",
             )}
-          </h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          >
             {room.tables.map((t) => (
-              <li key={t.key} className="grid">
+              <li key={t.key} className="relative grid">
                 <Tile t={t} now={now} onOpen={() => setOpen(t.key)} />
+                <PlaceTag
+                  name={filter.nameOf(t)}
+                  className="pointer-events-none absolute -top-3 left-2.5 max-w-[calc(100%-1.25rem)] shadow-float ring-2 ring-background"
+                />
               </li>
             ))}
           </ul>
@@ -222,6 +225,7 @@ export function Floor(props: LiveProps) {
       <Sheet
         open={!!taking}
         title={taking?.table ? `Pedido para ${taking.table}` : "Tomar un pedido"}
+        leave="Este pedido todavía no se envió a la cocina. Si sales, se borra."
         onClose={() => setTaking(undefined)}
         wide
       >
@@ -240,7 +244,13 @@ export function Floor(props: LiveProps) {
           />
         )}
       </Sheet>
-      <Sheet open={reading} title="Llegó un cliente" onClose={() => setReading(false)} wide>
+      <Sheet
+        open={reading}
+        title="Llegó un cliente"
+        autosave
+        onClose={() => setReading(false)}
+        wide
+      >
         {reading && <ReadCode {...props} />}
       </Sheet>
     </div>
@@ -296,6 +306,7 @@ function Tile({ t, now, onOpen }: { t: TableView; now: number; onOpen: () => voi
 
 /** Lo que no puede esperar, en orden: quién llama, qué está listo y qué falta confirmar. */
 function Attention({
+  filter,
   tables,
   away,
   now,
@@ -304,6 +315,7 @@ function Attention({
   onOpen,
   onChange,
 }: {
+  filter: PlaceFilterState;
   tables: TableView[];
   away: Order[];
   now: number;
@@ -341,6 +353,7 @@ function Attention({
     act: () => void;
     loud?: boolean;
     open?: string;
+    place?: string;
   }[] = [
     ...all
       .filter(({ o }) => o.call)
@@ -349,11 +362,18 @@ function Attention({
         at: o.called_at!,
         icon: o.call === "bill" ? ReceiptText : BellRing,
         text: o.call === "bill" ? `${where} pide la cuenta` : `${where} llama al mesero`,
-        note: `Hace ${wait(o.called_at!, now)}`,
+        note: [
+          o.call === "bill" && o.bill_mode === "together" && "Una sola cuenta",
+          o.call === "bill" && o.bill_mode === "each" && "Cada quien paga lo suyo",
+          `Hace ${wait(o.called_at!, now)}`,
+        ]
+          .filter(Boolean)
+          .join(". "),
         action: o.call === "bill" && key ? "Cobrar" : "Atendido",
         act: () => (o.call === "bill" && key ? onOpen(key) : put(o, "attend")),
         loud: true,
         open: key,
+        place: filter.nameOf(o),
       })),
     ...all
       .filter(({ o }) => o.kitchen_status === "ready")
@@ -366,6 +386,7 @@ function Attention({
         action: "Entregado",
         act: () => put(o, "delivered"),
         open: key,
+        place: filter.nameOf(o),
       })),
     ...all
       .filter(({ o }) => o.status === "pending")
@@ -378,6 +399,7 @@ function Attention({
         action: "A cocina",
         act: () => put(o, "confirmed"),
         open: key,
+        place: filter.nameOf(o),
       })),
   ];
   if (!serves || rows.length === 0) return null;
@@ -403,6 +425,7 @@ function Attention({
               onClick={() => r.open && onOpen(r.open)}
               className="min-w-0 flex-1 text-left leading-tight"
             >
+              <PlaceTag name={r.place} className="mb-1" />
               <strong className="block">{r.text}</strong>
               <span className="line-clamp-1 text-sm text-muted">{r.note}</span>
             </button>
