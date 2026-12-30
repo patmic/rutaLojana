@@ -45,7 +45,7 @@ export function Demand({ ctx }: { ctx: AdminContext }) {
             />
             <Stat label="Platos agregados" value={d.businesses.reduce((n, b) => n + b.carts, 0)} />
           </div>
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             <Panel title="Lo que buscan y nadie ofrece" hint="Tu próxima visita de ventas.">
               <Ranking
                 rows={missing.slice(0, 10).map((s) => ({ name: s.term, value: s.total }))}

@@ -236,7 +236,7 @@ func (a *API) reservedNow(w http.ResponseWriter, r *http.Request) error {
 	}
 	return one[tablesNow](a, w, r, http.StatusOK, `SELECT coalesce(array_agg(DISTINCT table_id::text), '{}') AS taken_tables
 		FROM reservations.reservations WHERE table_id IS NOT NULL AND status IN ('pending', 'confirmed', 'seated')
-		AND customer_id IS DISTINCT FROM $1::uuid
+		AND ($1::uuid IS NULL OR customer_id IS DISTINCT FROM $1::uuid)
 		AND NOT ($2 AND status = 'seated' AND customer_id IS NULL)
 		AND tstzrange(reserved_for, ends_at) && tstzrange(now(), now() +
 			make_interval(mins => coalesce((SELECT slot_minutes FROM reservations.settings), 60)))`, mine, !isStaff(r))

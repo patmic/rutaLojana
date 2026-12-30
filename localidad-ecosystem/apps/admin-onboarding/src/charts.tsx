@@ -194,9 +194,9 @@ export function Ranking({
   if (rows.length === 0) return <p className="py-6 text-center text-muted">{empty}</p>;
   const max = Math.max(...rows.map((r) => r.value), 1);
   return (
-    <ul className="grid gap-3">
+    <ul className="grid grid-cols-1 gap-3">
       {rows.map((r) => (
-        <li key={r.name} className="grid gap-1">
+        <li key={r.name} className="grid grid-cols-1 gap-1">
           <p className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 truncate">
               {r.name}

@@ -172,7 +172,7 @@ function Rules({ client }: { client: ApiClient }) {
   if (!loaded.data) return <Skeleton className="h-60" />;
   const { rewards } = loaded.data;
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <Panel
         title="Premios"
         hint="Del más fácil al más difícil de ganar."

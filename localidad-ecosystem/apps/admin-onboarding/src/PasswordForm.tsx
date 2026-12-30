@@ -47,3 +47,36 @@ export function PasswordForm({ ctx }: { ctx: AdminContext }) {
     </Panel>
   );
 }
+
+/** Sin nombre, la bitácora y la caja muestran el correo. */
+export function NameForm({ ctx }: { ctx: AdminContext }) {
+  const [name, setName] = useState(ctx.user.name);
+  const { busy, error, run } = useAction();
+  return (
+    <Panel title="Tu nombre" hint="Así firmas en la bitácora y en la caja.">
+      <form
+        className="grid gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(async () => {
+            await ctx.rename(name.trim());
+            toast("Nombre guardado");
+          });
+        }}
+      >
+        <TextField
+          label="Nombre"
+          required
+          maxLength={60}
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        {error && <Notice tone="bad">{error}</Notice>}
+        <Button type="submit" busy={busy} className="justify-self-start">
+          Guardar nombre
+        </Button>
+      </form>
+    </Panel>
+  );
+}

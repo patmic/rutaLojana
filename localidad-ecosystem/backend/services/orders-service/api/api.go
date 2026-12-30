@@ -565,6 +565,11 @@ func writeQR(w http.ResponseWriter, mime string, img []byte) {
 
 func (a *API) managerQR(w http.ResponseWriter, r *http.Request) error {
 	mime, img, err := a.loadQR(r, `SELECT qr_mime, qr_image FROM orders.payment_settings`)
+	// No haberlo subido todavía es lo normal en un negocio nuevo, no un error.
+	if errors.Is(err, pgx.ErrNoRows) {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
 	if err != nil {
 		return err
 	}

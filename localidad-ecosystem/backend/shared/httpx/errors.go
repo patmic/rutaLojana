@@ -3,6 +3,7 @@
 package httpx
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -53,11 +54,21 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	JSON(w, e.Status, out)
 }
 
+// statusClientClosed es el código que usa Nginx cuando el cliente se fue.
+const statusClientClosed = 499
+
 // translate convierte errores de PostgreSQL en respuestas HTTP sin filtrar detalles.
 func translate(err error) *Error {
 	var e *Error
 	if errors.As(err, &e) {
 		return e
+	}
+	// La persona cerró la página antes de la respuesta: nadie la espera, y no es una falla.
+	if errors.Is(err, context.Canceled) {
+		return NewError(statusClientClosed, "cancelled", "La petición se canceló.")
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return NewError(http.StatusServiceUnavailable, "service_unavailable", "Tardamos demasiado en responder. Intenta de nuevo.")
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return NotFound("No existe el registro solicitado.")

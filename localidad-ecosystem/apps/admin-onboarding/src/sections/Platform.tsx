@@ -19,7 +19,7 @@ export function Platform(props: SectionProps) {
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title>Plataforma</Title>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Billing {...props} />
         <Status {...props} />
         <Modules {...props} />

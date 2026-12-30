@@ -151,7 +151,7 @@ export function Today({ client, tenant, orders, reservations }: LiveProps) {
             )}
           </div>
           {(ready.orders > 0 || ready.cancelled.length > 0) && (
-            <div className="grid items-start gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
               <Panel
                 title="Cómo pagaron"
                 hint={ready.discounts > 0 ? `Descuentos: ${money(ready.discounts)}` : undefined}

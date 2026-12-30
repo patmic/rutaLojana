@@ -20,7 +20,7 @@ import {
   Smartphone,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { billsFor, promoDiscount, splitBill, sum } from "./floor";
 import { printBill } from "./print";
 
@@ -82,6 +82,11 @@ function Charge({
   const [panel, setPanel] = useState<"discount" | "split">();
   const [paid, setPaid] = useState<{ orders: Order[]; change: number }>();
   const { busy, error, run, setError } = useAction();
+  // Lo que sigue a elegir la forma de pago queda a la vista, también en pantallas chicas.
+  const next = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (way) next.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [way]);
 
   const orders = all.filter((o) => !out.includes(o.order_id));
   const pending = orders.filter((o) => o.status === "pending");
@@ -303,7 +308,7 @@ function Charge({
 
       {error && <Notice tone="bad">{error}</Notice>}
       {way && (
-        <div className="grid gap-2">
+        <div ref={next} className="grid scroll-mb-5 gap-2">
           <Button
             busy={busy}
             className="min-h-14 text-lg"

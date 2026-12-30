@@ -183,7 +183,7 @@ export function promoDiscount(
 ): number | null {
   if (!promo.discount_value) return null;
   if (promo.kind === "percentage")
-    return Math.round(cents(subtotal) * promo.discount_value) / 10000;
+    return Math.round((cents(subtotal) * promo.discount_value) / 100) / 100;
   if (promo.kind === "fixed_amount") return Math.min(promo.discount_value, subtotal);
   return null;
 }

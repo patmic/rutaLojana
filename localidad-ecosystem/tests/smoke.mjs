@@ -367,7 +367,7 @@ step("pedido, cobro con QR y aviso en vivo", async () => {
   await denied(404, "GET", `/api/orders/mine/${o.order_id}/payment-qr`, c);
   await denied(422, "PUT", "/api/orders/payment-qr", { ...a, raw: "<svg/>" });
   const before = await call("GET", "/api/orders/payment-qr", a);
-  if (before.status === 404) {
+  if (before.status === 204) {
     await denied(409, "PUT", path, { ...a, body: { status: "payment" } });
     await ok("PUT", "/api/orders/payment-qr", { ...a, raw: png(200) }, 204);
   }
@@ -461,10 +461,12 @@ step("una cuenta para toda la ruta", async () => {
   const c = { token: s.customer, tenant: F };
   const menu = await ok("GET", "/api/catalog/menu", c);
   s.steak = menu.flatMap((x) => x.products).find((p) => p.options.some((o) => o.required));
+  // Una mesa que nadie más usa: así también corre con pedidos abiertos en la base.
+  const seat = `Mesa ${run}`;
   const order = (options) => ({
     notes: "",
     mode: "dine_in",
-    table_label: "Mesa 1",
+    table_label: seat,
     items: [{ product_id: s.steak.product_id, quantity: 2, options, note: "Sin sal" }],
   });
   await denied(422, "POST", "/api/orders", { ...c, body: order([]) });
@@ -476,11 +478,11 @@ step("una cuenta para toda la ruta", async () => {
   await denied(409, "POST", "/api/orders", { ...c, body: order(gone) });
   const o = await ok("POST", "/api/orders", { ...c, body: order(picked) }, 201);
   assert.equal(o.total, (s.steak.price + 2.5) * 2, "el extra se suma por unidad");
-  assert.equal(o.table_label, "Mesa 1");
+  assert.equal(o.table_label, seat);
   const guest = { token: await visitor(F), tenant: F };
-  assert.ok((await ok("GET", "/api/orders/tables", guest)).tables.includes("Mesa 1"), "en uso");
+  assert.ok((await ok("GET", "/api/orders/tables", guest)).tables.includes(seat), "en uso");
   const other = { token: await visitor(T), tenant: T };
-  assert.ok(!(await ok("GET", "/api/orders/tables", other)).tables.includes("Mesa 1"));
+  assert.ok(!(await ok("GET", "/api/orders/tables", other)).tables.includes(seat));
   assert.ok(Array.isArray((await ok("GET", "/api/reservations/now", guest)).taken_tables));
   s.grill = o.order_id;
   const mine = await ok("GET", "/api/me/orders", { token: s.customer });
@@ -899,7 +901,7 @@ step("recepción sienta, la cocina marca lo agotado y la gerencia lee opiniones"
   const taken = (await ok("GET", "/api/reservations/now", c)).taken_tables;
   assert.ok(!taken.includes(table_id), "quien está sentado ahí puede pedir desde su celular");
   const busy = (await ok("GET", "/api/reservations/now", s.dispatch)).taken_tables;
-  assert.ok(busy.includes(table_id), "despacho la ve tomada");
+  assert.ok(busy.includes(table_id), "despacho la ve tomada, aunque no tenga cuenta de cliente");
   // Despacho ve las mesas para elegir una, pero no quién reservó.
   assert.ok((await ok("GET", "/api/reservations/areas", s.dispatch)).length);
   await denied(403, "GET", "/api/reservations", s.dispatch);

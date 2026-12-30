@@ -1,5 +1,4 @@
 import {
-  ApiError,
   money,
   whatsappUrl,
   type ApiClient,
@@ -199,12 +198,8 @@ export const methods: Record<string, string> = {
 export function useQr(client: ApiClient, enabled = true) {
   return useAsync(async () => {
     if (!enabled) return null;
-    try {
-      return await client.getBlob("/api/orders/payment-qr");
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
+    const image = await client.getBlob("/api/orders/payment-qr");
+    return image.size > 0 ? image : null;
   }, [client, enabled]);
 }
 

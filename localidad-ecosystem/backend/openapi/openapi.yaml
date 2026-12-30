@@ -360,6 +360,21 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/auth/name:
+    put:
+      tags: [Cuentas]
+      operationId: changeName
+      summary: "Cambia el nombre propio de la gerencia o del superAdmin, y renueva la sesión"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/NameInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/auth/password:
     put:
       tags: [Cuentas]
@@ -1460,6 +1475,8 @@ paths:
         "200":
           description: Correcto
           content: { image/png: { schema: { type: string, format: binary } } }
+        "204":
+          description: El negocio todavía no lo sube
         default: { $ref: "#/components/responses/Error" }
     put:
       tags: [Pedidos]
@@ -3213,6 +3230,11 @@ components:
       properties:
         name: { type: string }
         phone: { type: string }
+    NameInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
     PasswordInput:
       type: object
       required: [current_password, new_password]

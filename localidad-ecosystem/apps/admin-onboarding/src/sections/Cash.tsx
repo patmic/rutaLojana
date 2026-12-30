@@ -2,6 +2,7 @@ import { money, type ApiClient, type CashShift, type Takings } from "@localidad/
 import {
   Badge,
   Button,
+  cx,
   Empty,
   LoadError,
   Notice,
@@ -18,7 +19,7 @@ import { time } from "@localidad/site-kit";
 import { ChevronDown, Download, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
-import { downloadCsv } from "../csv";
+import { csvDate, downloadCsv } from "../csv";
 import { sum } from "../floor";
 import { PlaceField, usePlaceFilter } from "../places";
 import { dateTime, Panel, Title } from "../shared";
@@ -99,7 +100,7 @@ export function Cash({ client, tenant, ctx, orders }: LiveProps) {
               }}
             />
           ) : (
-            <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <Panel
                 title="Caja abierta"
                 hint={`Desde el ${dateTime(shift.opened_at)}, por ${shift.opened_by}`}
@@ -191,9 +192,19 @@ export function Cash({ client, tenant, ctx, orders }: LiveProps) {
   );
 }
 
-function Line({ name, note, value }: { name: string; note?: string; value: number }) {
+function Line({
+  name,
+  note,
+  value,
+  strong,
+}: {
+  name: string;
+  note?: string;
+  value: number;
+  strong?: boolean;
+}) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className={cx("flex items-baseline justify-between gap-3", strong && "font-bold")}>
       <dt className="min-w-0 leading-tight [overflow-wrap:anywhere]">
         {name}
         {note && <span className="block text-sm text-muted">{note}</span>}
@@ -490,8 +501,8 @@ function History({ client }: { client: ApiClient }) {
               "Nota",
             ],
             ...rows.map((s) => [
-              dateTime(s.opened_at),
-              dateTime(s.closed_at!),
+              csvDate(s.opened_at),
+              csvDate(s.closed_at!),
               s.location_name,
               s.closed_by,
               s.opening,
@@ -512,8 +523,8 @@ function History({ client }: { client: ApiClient }) {
           return (
             <li key={s.shift_id}>
               <details className="group rounded-card border border-line bg-surface">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 p-4 [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 basis-48 leading-tight">
+                <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 leading-tight">
                     <strong className="block text-lg">{dateTime(s.closed_at!)}</strong>
                     <span className="text-muted">
                       {[s.location_name, s.closed_by].filter(Boolean).join(", ")}
@@ -537,11 +548,8 @@ function History({ client }: { client: ApiClient }) {
                         value={m.kind === "in" ? m.amount : -m.amount}
                       />
                     ))}
-                    <div className="border-t border-line pt-2 font-bold">
-                      <Line name="Debía haber" value={s.expected ?? 0} />
-                      <Line name="Se contó" value={s.counted ?? 0} />
-                    </div>
-                    {s.note && <p className="text-muted">“{s.note}”</p>}
+                    <Line strong name="Debía haber" value={s.expected ?? 0} />
+                    <Line strong name="Se contó" note={s.note} value={s.counted ?? 0} />
                   </dl>
                   {s.takings && <Ways takings={s.takings} />}
                 </div>

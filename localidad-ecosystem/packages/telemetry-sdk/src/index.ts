@@ -41,7 +41,8 @@ export class Telemetry {
       message: `${r.method} ${r.path}`,
       duration_ms: r.durationMs,
       http_status: r.status,
-      level: r.status === 0 || r.status >= 500 ? "error" : r.status >= 400 ? "warning" : "info",
+      // Sin respuesta es el internet de la persona, o que cerró la página: no es una falla nuestra.
+      level: r.status >= 500 ? "error" : r.status === 0 || r.status >= 400 ? "warning" : "info",
     });
   }
 

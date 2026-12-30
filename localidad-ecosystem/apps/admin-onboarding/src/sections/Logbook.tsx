@@ -13,7 +13,7 @@ import {
 import { ChevronDown, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LiveProps } from "../Business";
-import { downloadCsv } from "../csv";
+import { csvDate, downloadCsv } from "../csv";
 import { InvoiceData } from "../InvoiceForm";
 import { dateTime, isoDay, Title } from "../shared";
 import { Items, methods } from "./Orders";
@@ -180,7 +180,7 @@ const rowsOf = (orders: LoggedOrder[]) => [
   ],
   ...orders.map((o) => [
     o.order_number,
-    dateTime(o.paid_at ?? o.created_at),
+    csvDate(o.paid_at ?? o.created_at),
     o.customer_name,
     o.location_name,
     o.mode === "dine_in" ? (o.table_label ?? "En el local") : "Para llevar",

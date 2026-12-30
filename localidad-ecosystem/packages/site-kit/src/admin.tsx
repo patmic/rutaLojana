@@ -98,6 +98,10 @@ class AdminSession extends Store {
     this.save(session);
   }
 
+  async rename(name: string) {
+    this.save(await this.client().put("/api/auth/name", { name }));
+  }
+
   demoProfiles() {
     return this.client().get("/api/auth/demo");
   }
@@ -140,6 +144,8 @@ export interface AdminContext {
   /** Cliente HTTP; con tenantId opera sobre ese negocio. */
   client: (tenantId?: string) => ApiClient;
   signOut: () => void;
+  /** Cómo se llama quien administra: así firma en la bitácora y en la caja. */
+  rename: (name: string) => Promise<void>;
 }
 
 /** Pide correo y contraseña antes de mostrar un panel. */
@@ -170,7 +176,7 @@ export function AdminGate({
   }, [session]);
 
   // Renovar cambia el token, no quién entró: las pantallas abiertas no se recargan.
-  const who = user && `${user.email}|${user.role}|${user.tenant_id}`;
+  const who = user && `${user.email}|${user.role}|${user.tenant_id}|${user.name}`;
   const ctx = useMemo<AdminContext | null>(
     () =>
       who
@@ -178,6 +184,7 @@ export function AdminGate({
             user: session.user!,
             client: (tenantId) => session.client(tenantId),
             signOut: () => session.signOut(),
+            rename: (name) => session.rename(name),
           }
         : null,
     [session, who],

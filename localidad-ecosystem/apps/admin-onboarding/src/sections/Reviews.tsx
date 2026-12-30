@@ -29,7 +29,7 @@ export function Reviews({ client }: { client: ApiClient }) {
       </Empty>
     );
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <Panel title="Tu negocio" hint={r.count === 1 ? "1 voto" : `${r.count} votos`}>
         <div className="flex items-center gap-4">
           <strong className="font-heading text-5xl leading-none">

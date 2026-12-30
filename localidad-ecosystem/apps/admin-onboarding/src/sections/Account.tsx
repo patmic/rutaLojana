@@ -1,6 +1,6 @@
 import { money } from "@localidad/api-sdk";
 import { Badge, LoadError, Skeleton, useAsync } from "@localidad/design-system";
-import { PasswordForm } from "../PasswordForm";
+import { NameForm, PasswordForm } from "../PasswordForm";
 import { billingState, longDay, Panel, Title, type SectionProps } from "../shared";
 
 export function AccountSection(props: SectionProps) {
@@ -8,8 +8,9 @@ export function AccountSection(props: SectionProps) {
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title>Mi cuenta</Title>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {user.role === "tenant_admin" && <Subscription {...props} />}
+        {user.role === "tenant_admin" && <NameForm ctx={props.ctx} />}
         <PasswordForm ctx={props.ctx} />
       </div>
     </div>

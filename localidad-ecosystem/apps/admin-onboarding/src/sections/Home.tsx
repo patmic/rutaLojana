@@ -29,6 +29,7 @@ export function Home(props: LiveProps) {
     void data.reload();
   }, [days, data.reload]);
 
+  const isNew = !tenant.content.hero.image_url || !Object.keys(tenant.opening_hours).length;
   const list = orders.data ?? [];
   const now = [
     {
@@ -87,8 +88,10 @@ export function Home(props: LiveProps) {
           ))}
         </ul>
       )}
+      {/* Quien recién empieza necesita sus pasos, no un día en cero. */}
+      {isNew && <Setup {...props} />}
       {has("orders") && <Today {...props} />}
-      <Setup {...props} />
+      {!isNew && <Setup {...props} />}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Cómo te va</h2>
@@ -141,7 +144,7 @@ function Results({ sales, demand, loyalty }: Data) {
         />
         {loyalty && !sales && <Stat label="Tarjetas de premios" value={loyalty.members} />}
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {sales && (
           <Panel title="Ventas por día">
             <DayColumns
@@ -219,7 +222,7 @@ function Setup({ client, tenant }: LiveProps) {
       has("loyalty") ? client.get("/api/loyalty/settings") : null,
       has("orders")
         ? client.getBlob("/api/orders/payment-qr").then(
-            () => true,
+            (image) => image.size > 0,
             () => false,
           )
         : true,

@@ -70,6 +70,7 @@ func (g *Gateway) Routes(r chi.Router) {
 	r.With(login).Handle("/api/auth/login", tenantAuth)
 	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/demo", tenantAuth)
 	r.With(login).Handle("/api/auth/password", tenantAuth)
+	r.With(login).Handle("/api/auth/name", tenantAuth)
 	r.Handle("/api/auth/refresh", tenantAuth)
 	r.With(g.limit(g.cfg.LoginPerMinute)).Handle("/api/auth/customer/login", tenantAuth)
 	// Más holgado: los clientes de un local comparten la IP de su wifi, y aquí no

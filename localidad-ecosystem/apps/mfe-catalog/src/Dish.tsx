@@ -130,7 +130,11 @@ export function DishPhoto(props: Props & { rating?: Rating }) {
           <span className="mt-1.5 flex items-center gap-3 text-[1.1rem] font-semibold tabular-nums">
             {price(p)}
             {rating && (
-              <Stars average={rating.average} count={rating.count} className="text-[0.95rem]" />
+              <Stars
+                average={rating.average}
+                count={rating.count}
+                className="text-[0.95rem] [&_.text-muted]:text-white/85"
+              />
             )}
           </span>
         </button>

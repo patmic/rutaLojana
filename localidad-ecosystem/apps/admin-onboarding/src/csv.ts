@@ -1,3 +1,11 @@
+/** "2026-12-30 14:33" en Loja: Excel la entiende como fecha y se puede ordenar. */
+export const csvDate = (iso: string) =>
+  new Date(iso).toLocaleString("sv-SE", {
+    timeZone: "America/Guayaquil",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+
 /**
  * Una celda para Excel en español: separa con punto y coma, y los decimales van con coma.
  * Un texto que empieza con =, +, - o @ se abriría como fórmula; se marca como texto.

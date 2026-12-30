@@ -211,7 +211,11 @@ function Events({
       {visible.length === 0 ? (
         <Empty title="Sin eventos" />
       ) : (
-        <ul className="max-h-[40rem] divide-y divide-line overflow-y-auto rounded-card border border-line bg-surface">
+        <ul
+          tabIndex={0}
+          aria-label="Eventos recientes"
+          className="max-h-[40rem] divide-y divide-line overflow-y-auto rounded-card border border-line bg-surface"
+        >
           {visible.map((e) => (
             <li
               key={e.event_id}
@@ -265,7 +269,7 @@ function Vitals({
   const rows = [...new Set(snapshot.vitals.map((v) => v.tenant_id))];
   if (rows.length === 0) return <Empty title="Aún no hay visitas medidas" />;
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-surface">
+    <div tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface">
       <table className="w-full min-w-[40rem] text-left">
         <thead>
           <tr className="border-b border-line">

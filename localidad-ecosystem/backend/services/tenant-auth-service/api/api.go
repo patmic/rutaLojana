@@ -79,6 +79,7 @@ func (a *API) Routes(r chi.Router) {
 			r.Use(auth.RequireStaff)
 			r.Method("POST", "/api/auth/refresh", httpx.Handler(a.refresh))
 			r.Method("PUT", "/api/auth/password", httpx.Handler(a.changePassword))
+			r.With(auth.RequireManager).Method("PUT", "/api/auth/name", httpx.Handler(a.changeName))
 			r.With(ownTenant).Method("GET", "/api/tenants/{tenant}", httpx.Handler(a.getTenant))
 		})
 		r.Group(func(r chi.Router) {
@@ -413,6 +414,31 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) error {
 		if err := applyProfile(&u, currentProfile(auth.From(r.Context()))); err != nil {
 			return tokenResponse{}, err
 		}
+		return a.panelSession(ctx, tx, u)
+	})
+}
+
+// changeName guarda cómo se llama quien administra: es lo que queda en la bitácora y en
+// la caja. Al equipo le pone nombre la gerencia, para que nadie firme como otro.
+func (a *API) changeName(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.Name = strings.TrimSpace(in.Name); in.Name == "" || len(in.Name) > 80 {
+		return httpx.Invalid("Escribe tu nombre, de hasta 80 letras.")
+	}
+	return respond(a, w, r, asSuper, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		u, err := a.ownUser(ctx, tx, r)
+		if err != nil {
+			return tokenResponse{}, err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE tenancy.users SET name = $2 WHERE user_id = $1`, u.ID, in.Name); err != nil {
+			return tokenResponse{}, err
+		}
+		u.Name = in.Name
 		return a.panelSession(ctx, tx, u)
 	})
 }
