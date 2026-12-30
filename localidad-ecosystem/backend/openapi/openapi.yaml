@@ -202,6 +202,23 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/auth/guest:
+    post:
+      tags: [Cuentas]
+      operationId: guestSession
+      summary: "Sesión para pedir desde la mesa con solo el nombre. No crea una cuenta"
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/auth/customer/register:
     post:
       tags: [Cuentas]
@@ -785,6 +802,20 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BillingRow" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/billing/payments:
+    get:
+      tags: [Negocios]
+      operationId: listPayments
+      summary: "Registro de cobros entre dos días. Solo superAdmin"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string } }
+        - { name: to, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkPayment" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/featured:
     get:
       tags: [Negocios]
@@ -826,10 +857,11 @@ paths:
     get:
       tags: [Carta]
       operationId: getMenu
-      summary: "Carta visible para el público"
+      summary: "Carta de un local visible para el público"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
+        - { name: location, in: query, required: false, schema: { type: string }, description: "location_id. Sin valor, el principal" }
       responses:
         "200":
           description: Correcto
@@ -843,6 +875,7 @@ paths:
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
+        - { name: location, in: query, required: false, schema: { type: string }, description: "location_id, o all para todos los que ve quien pregunta. Sin valor, el principal" }
       responses:
         "200":
           description: Correcto
@@ -854,7 +887,7 @@ paths:
     put:
       tags: [Carta]
       operationId: setStock
-      summary: "Marca un producto como agotado o disponible, en un local o en todos"
+      summary: "Marca un producto como agotado o disponible, y cuándo volver a preguntar"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
@@ -867,14 +900,32 @@ paths:
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/StockItem" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/catalog/copy:
+    post:
+      tags: [Carta]
+      operationId: copyMenu
+      summary: "Copia el menú de un local a otro. Después cada uno sigue por su cuenta"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CopyMenuInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CopiedMenu" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/catalog/categories:
     get:
       tags: [Carta]
       operationId: listCategories
-      summary: "Todas las categorías"
+      summary: "Todas las categorías de un local"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
+        - { name: location, in: query, required: false, schema: { type: string }, description: "location_id. Sin valor, el principal" }
       responses:
         "200":
           description: Correcto
@@ -930,10 +981,11 @@ paths:
     get:
       tags: [Carta]
       operationId: listProducts
-      summary: "Todos los productos"
+      summary: "Todos los productos de un local"
       security: [{ bearer: [] }]
       parameters:
         - $ref: "#/components/parameters/TenantId"
+        - { name: location, in: query, required: false, schema: { type: string }, description: "location_id. Sin valor, el principal" }
       responses:
         "200":
           description: Correcto
@@ -1659,6 +1711,37 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine/claim:
+    post:
+      tags: [Pedidos]
+      operationId: claimOrders
+      summary: "Pasa a la cuenta del cliente lo que pidió como invitado"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: object, required: [guest_token], properties: { guest_token: { type: string } } } }
+      responses:
+        "204":
+          description: Sin contenido
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine/{id}/table:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Pedidos]
+      operationId: getSharedTable
+      summary: "Qué pidió cada quien en la mesa del cliente. Solo con un pedido abierto ahí"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/SharedTable" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/orders/{id}/attend:
     parameters:
@@ -2491,7 +2574,7 @@ components:
         phone: { type: string }
     Session:
       type: object
-      required: [access_token, expires_in, role, tenant_id, modules, email, name, phone, job]
+      required: [access_token, expires_in, role, tenant_id, modules, email, name, phone, job, places]
       properties:
         access_token: { type: string }
         expires_in: { type: integer }
@@ -2502,6 +2585,7 @@ components:
         name: { type: string }
         phone: { type: string }
         job: { type: string }
+        places: { type: array, items: { type: string }, description: "Locales donde trabaja el equipo: location_id o principal. Vacío, todos" }
     TelemetryEvent:
       type: object
       required: [module, kind, level, message, occurred_at]
@@ -2653,13 +2737,14 @@ components:
         blocked_reason: { type: string }
     Category:
       type: object
-      required: [category_id, name, description, position, is_active]
+      required: [category_id, name, description, position, is_active, location_id]
       properties:
         category_id: { type: string }
         name: { type: string }
         description: { type: string }
         position: { type: integer }
         is_active: { type: boolean }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
     CategoryInput:
       type: object
       required: [name, description, position, is_active]
@@ -2668,9 +2753,10 @@ components:
         description: { type: string }
         position: { type: integer }
         is_active: { type: boolean }
+        location_id: { type: [string, "null"], description: "Solo al crearla: una categoría no se muda, se copia" }
     Product:
       type: object
-      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit, absent_at]
+      required: [product_id, category_id, name, description, price, currency, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit, location_id]
       properties:
         product_id: { type: string }
         category_id: { type: string }
@@ -2687,7 +2773,7 @@ components:
         ingredients: { type: array, items: { type: string } }
         model_url: { type: [string, "null"] }
         image_credit: { type: string }
-        absent_at: { type: array, items: { type: string }, description: "Locales donde no hay: location_id o principal" }
+        location_id: { type: [string, "null"], description: "El de su categoría" }
     ProductInput:
       type: object
       required: [category_id, name, description, price, image_url, tags, position, is_available]
@@ -2704,7 +2790,6 @@ components:
         ingredients: { type: array, items: { type: string } }
         model_url: { type: [string, "null"] }
         image_credit: { type: string }
-        absent_at: { type: array, items: { type: string }, description: "Locales donde no hay: location_id o principal" }
     MenuCategory:
       allOf:
         - $ref: "#/components/schemas/Category"
@@ -2819,7 +2904,7 @@ components:
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
     Order:
       type: object
-      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app]
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app, is_guest, bill_mode]
       properties:
         order_id: { type: string }
         order_number: { type: integer }
@@ -2851,6 +2936,8 @@ components:
         call: { oneOf: [{ $ref: "#/components/schemas/CallKind" }, { type: "null" }], description: "Lo que pide la mesa y nadie atiende todavía" }
         called_at: { type: [string, "null"], format: date-time }
         from_app: { type: boolean, description: "Alguien lo sigue desde su celular" }
+        is_guest: { type: boolean, description: "Pidió desde la mesa con solo su nombre" }
+        bill_mode: { type: [string, "null"], enum: [together, each, null], description: "Cómo quieren la cuenta" }
     NetworkRating:
       type: object
       required: [tenant_id, stars]
@@ -2949,6 +3036,7 @@ components:
       required: [kind]
       properties:
         kind: { $ref: "#/components/schemas/CallKind" }
+        bill_mode: { type: string, enum: [together, each], description: "Al pedir la cuenta: una sola, o cada quien lo suyo" }
     OrderItemsInput:
       type: object
       required: [items]
@@ -3100,19 +3188,58 @@ components:
         customer_name: { type: string }
     StockItem:
       type: object
-      required: [product_id, name, category, is_available, absent_at]
+      required: [product_id, name, category, is_available, location_id, sold_out_at, ask]
       properties:
         product_id: { type: string }
         name: { type: string }
         category: { type: string }
         is_available: { type: boolean }
-        absent_at: { type: array, items: { type: string } }
+        location_id: { type: [string, "null"] }
+        sold_out_at: { type: [string, "null"], format: date-time }
+        ask: { type: boolean, description: "Lleva seis horas agotado: toca preguntar si ya hay" }
     StockInput:
       type: object
       required: [available]
       properties:
         available: { type: boolean }
-        place: { type: [string, "null"], description: "Un local, o principal. Sin valor, en todo el negocio" }
+        ask: { type: string, enum: [later, never], description: "Si sigue agotado: volver a preguntar en seis horas, o nunca" }
+    CopyMenuInput:
+      type: object
+      required: [from, to, replace]
+      properties:
+        from: { type: [string, "null"], description: "null es el local principal" }
+        to: { type: [string, "null"] }
+        replace: { type: boolean, description: "Borra antes el menú de destino. Sin eso, solo agrega lo que falta" }
+    CopiedMenu:
+      type: object
+      required: [categories, products]
+      properties:
+        categories: { type: integer }
+        products: { type: integer }
+    SharedTable:
+      type: object
+      required: [table, people]
+      properties:
+        table: { type: string }
+        people:
+          type: array
+          items:
+            type: object
+            required: [name, mine, total, due, items]
+            properties:
+              name: { type: string }
+              mine: { type: boolean }
+              total: { type: number }
+              due: { type: number, description: "Lo que falta pagar" }
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [name, quantity, options]
+                  properties:
+                    name: { type: string }
+                    quantity: { type: integer }
+                    options: { type: array, items: { type: string } }
     MonitoringEvent:
       type: object
       required: [event_id, tenant_id, trace_id, source, module, kind, level, message, duration_ms, http_status, payload, received_at]
@@ -3283,7 +3410,7 @@ components:
         position: { type: integer }
     StaffMember:
       type: object
-      required: [user_id, email, name, job, is_active, created_at]
+      required: [user_id, email, name, job, is_active, created_at, places]
       properties:
         user_id: { type: string }
         email: { type: string }
@@ -3291,6 +3418,7 @@ components:
         job: { $ref: "#/components/schemas/StaffJob" }
         is_active: { type: boolean }
         created_at: { type: string, format: date-time }
+        places: { type: array, items: { type: string }, description: "Dónde trabaja: location_id o principal. Vacío, en todos" }
     StaffInput:
       type: object
       required: [email, password, name, job]
@@ -3299,6 +3427,7 @@ components:
         password: { type: string }
         name: { type: string }
         job: { $ref: "#/components/schemas/StaffJob" }
+        places: { type: array, items: { type: string }, description: "Dónde trabaja: location_id o principal. Vacío, en todos" }
     UpdateStaffInput:
       type: object
       required: [name, job, is_active]
@@ -3307,6 +3436,7 @@ components:
         job: { $ref: "#/components/schemas/StaffJob" }
         is_active: { type: boolean }
         password: { type: [string, "null"] }
+        places: { type: array, items: { type: string }, description: "Dónde trabaja: location_id o principal. Vacío, en todos" }
     Billing:
       type: object
       required: [tenant_id, setup_price, monthly_price, started_on, notes, state, paid_until, days_left, payments]
@@ -3330,16 +3460,18 @@ components:
         notes: { type: string }
     Payment:
       type: object
-      required: [payment_id, concept, amount, method, covers_until, reference, actor, paid_at, voided_at]
+      required: [payment_id, concept, amount, method, covers_from, covers_until, reference, actor, paid_at, recorded_at, voided_at]
       properties:
         payment_id: { type: integer }
         concept: { $ref: "#/components/schemas/PaymentConcept" }
         amount: { type: number }
         method: { $ref: "#/components/schemas/SubscriptionMethod" }
+        covers_from: { type: [string, "null"], description: "Primer día que paga" }
         covers_until: { type: [string, "null"] }
         reference: { type: string }
         actor: { type: string }
-        paid_at: { type: string, format: date-time }
+        paid_at: { type: string, format: date-time, description: "El día en que se cobró" }
+        recorded_at: { type: string, format: date-time, description: "Cuándo se anotó" }
         voided_at: { type: [string, "null"], format: date-time }
     PaymentInput:
       type: object
@@ -3350,6 +3482,16 @@ components:
         method: { $ref: "#/components/schemas/SubscriptionMethod" }
         months: { type: integer }
         reference: { type: string }
+        covers_from: { type: string, description: "Primer día del primer mes que paga. Sin valor, el que sigue al último pagado" }
+        paid_on: { type: string, description: "El día en que se cobró. Sin valor, hoy" }
+    NetworkPayment:
+      allOf:
+        - $ref: "#/components/schemas/Payment"
+        - type: object
+          required: [tenant_id, display_name]
+          properties:
+            tenant_id: { type: string }
+            display_name: { type: string }
     BillingRow:
       type: object
       required: [tenant_id, display_name, status, setup_price, monthly_price, state, paid_until, days_left, total_paid]
@@ -3466,11 +3608,12 @@ components:
         kitchen_status: { $ref: "#/components/schemas/KitchenStatus" }
     OrderSettings:
       type: object
-      required: [dine_in, pickup, prep_minutes]
+      required: [dine_in, pickup, prep_minutes, guests]
       properties:
         dine_in: { type: boolean }
         pickup: { type: boolean }
         prep_minutes: { type: integer }
+        guests: { type: boolean, description: "Desde la mesa se puede pedir con solo el nombre" }
     OrderSummary:
       type: object
       required: [days, orders, paid_orders, cancelled, sales, average_ticket, average_minutes, customers, returning_customers, series, hours, products]

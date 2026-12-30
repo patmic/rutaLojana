@@ -48,6 +48,17 @@ BEGIN
   INSERT INTO tenancy.subscriptions (tenant_id, monthly_price) VALUES ('tamal-lojano', 1), ('el-fogon', 1)
     ON CONFLICT (tenant_id) DO NOTHING;
   INSERT INTO tenancy.locations (tenant_id, name) VALUES ('el-fogon', 'Local de prueba');
+  -- Quien trabajaba solo en un local que se cierra pasa al principal: vacío le abriría todos.
+  INSERT INTO tenancy.users (tenant_id, email, password_hash, role, name, job, places)
+    SELECT 'el-fogon', 'local@prueba.test', 'x', 'tenant_staff', 'Local', 'salon', ARRAY[location_id::text]
+      FROM tenancy.locations WHERE tenant_id = 'el-fogon' AND name = 'Local de prueba';
+  DELETE FROM tenancy.locations WHERE tenant_id = 'el-fogon' AND name = 'Local de prueba';
+  ASSERT (SELECT places FROM tenancy.users WHERE email = 'local@prueba.test') = ARRAY['principal'], 'se quedó sin local, y así los vería todos';
+  INSERT INTO tenancy.locations (tenant_id, name) VALUES ('el-fogon', 'Local de prueba');
+  BEGIN
+    UPDATE tenancy.users SET places = ARRAY['principal'] WHERE tenant_id = 'el-fogon' AND role = 'tenant_admin';
+    RAISE EXCEPTION 'se limitó a la gerencia a un local';
+  EXCEPTION WHEN check_violation THEN NULL; END;
   -- Las rutas son del superAdmin, y un negocio puede estar en varias, una vez en cada una.
   DELETE FROM tenancy.routes;
   INSERT INTO tenancy.routes (route_id, name) VALUES ('prueba-norte', 'Prueba norte'), ('prueba-sur', 'Prueba sur');

@@ -66,6 +66,8 @@ func (g *Gateway) Routes(r chi.Router) {
 	r.Handle("/api/public/*", tenantAuth)
 	r.Handle("/api/public/ratings", proxy(g.cfg.OrdersURL))
 	r.Handle("/api/auth/visitor", tenantAuth)
+	// Una mesa entera comparte la IP del wifi: el mismo margen que las cuentas de clientes.
+	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/guest", tenantAuth)
 	login := g.limit(g.cfg.LoginPerMinute)
 	r.With(login).Handle("/api/auth/login", tenantAuth)
 	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/demo", tenantAuth)
@@ -87,6 +89,7 @@ func (g *Gateway) Routes(r chi.Router) {
 		r.Handle("/api/tenants/*", tenantAuth)
 		r.Handle("/api/routes", tenantAuth)
 		r.Handle("/api/billing", tenantAuth)
+		r.Handle("/api/billing/payments", tenantAuth)
 		r.Handle("/api/featured", tenantAuth)
 		r.Handle("/api/featured/*", tenantAuth)
 		r.With(auth.RequireRole(auth.Superadmin)).Handle("/api/monitoring/*", observability)
@@ -99,7 +102,7 @@ func (g *Gateway) Routes(r chi.Router) {
 
 		// Lo del cliente en toda la ruta: no lleva negocio.
 		r.Group(func(r chi.Router) {
-			r.Use(auth.RequireRole(auth.Customer))
+			r.Use(auth.RequireRole(auth.Customer), noGuests)
 			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/ratings", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
@@ -109,7 +112,7 @@ func (g *Gateway) Routes(r chi.Router) {
 
 		// Se califica tras un pedido o una reserva: basta con uno de los dos módulos.
 		r.With(auth.RequireTenant).Handle("/api/orders/mine/ratings",
-			g.module("orders", "reservations")(g.customerGate(proxy(g.cfg.OrdersURL))))
+			g.module("orders", "reservations")(noGuests(g.customerGate(proxy(g.cfg.OrdersURL)))))
 
 		for _, m := range []struct{ path, key, url string }{
 			{"/api/catalog", "catalog", g.cfg.CatalogURL},
@@ -118,7 +121,7 @@ func (g *Gateway) Routes(r chi.Router) {
 			{"/api/orders", "orders", g.cfg.OrdersURL},
 			{"/api/loyalty", "loyalty", g.cfg.LoyaltyURL},
 		} {
-			h := g.module(m.key)(g.customerGate(proxy(m.url)))
+			h := g.module(m.key)(g.customerGate(guestGate(m.key, proxy(m.url))))
 			r.With(auth.RequireTenant).Handle(m.path, h)
 			r.With(auth.RequireTenant).Handle(m.path+"/*", h)
 		}
@@ -355,11 +358,38 @@ func (c *accessCache) fetch(ctx context.Context, id string) (info accessInfo, er
 
 // ---- Clientes bloqueados --------------------------------------------------------
 
+func needsAccount() error {
+	return httpx.NewError(http.StatusForbidden, "account_required", "Para eso entra con tu cuenta.")
+}
+
+// guestGate deja al invitado de una mesa mirar y pedir. Reservar y juntar premios son de
+// quien tiene cuenta.
+func guestGate(module string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reads := module != "loyalty" && (r.Method == http.MethodGet || r.Method == http.MethodHead)
+		if auth.From(r.Context()).Guest && module != "orders" && !reads {
+			httpx.WriteError(w, r, needsAccount())
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func noGuests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if auth.From(r.Context()).Guest {
+			httpx.WriteError(w, r, needsAccount())
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // customerGate revisa cada pedido, reserva o canje de un cliente: anota la visita
 // en el negocio y no lo deja pasar si el negocio lo bloqueó. Mirar sigue abierto.
 func (g *Gateway) customerGate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if c := auth.From(r.Context()); c.Role == auth.Customer && r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if c := auth.From(r.Context()); c.Role == auth.Customer && !c.Guest && r.Method != http.MethodGet && r.Method != http.MethodHead {
 			blocked, err := g.visits.blocked(r.Context(), auth.Tenant(r), c.Subject)
 			if err != nil {
 				httpx.WriteError(w, r, err)

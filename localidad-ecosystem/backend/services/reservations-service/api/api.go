@@ -95,7 +95,8 @@ const settingsCols = `capacity_per_slot, max_party_size, slot_minutes, timezone,
 var phoneRe = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 func (a *API) scope(r *http.Request) db.Scope {
-	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
+	c := auth.From(r.Context())
+	return db.Scope{TenantID: auth.Tenant(r), Actor: c.Subject, Places: c.Places}
 }
 
 func loadSettings(ctx context.Context, tx pgx.Tx) (Settings, error) {

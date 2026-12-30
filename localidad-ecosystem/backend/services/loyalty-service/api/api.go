@@ -83,7 +83,8 @@ func (a *API) Routes(r chi.Router) {
 }
 
 func (a *API) scope(r *http.Request) db.Scope {
-	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
+	c := auth.From(r.Context())
+	return db.Scope{TenantID: auth.Tenant(r), Actor: c.Subject, Places: c.Places}
 }
 
 func respond[T any](a *API, w http.ResponseWriter, r *http.Request, s db.Scope, status int, fn func(ctx context.Context, tx pgx.Tx) (T, error)) error {

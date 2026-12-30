@@ -40,7 +40,10 @@ type Claims struct {
 	Email    string   `json:"email,omitempty"`
 	Name     string   `json:"name,omitempty"`
 	Phone    string   `json:"phone,omitempty"`
-	Job      string   `json:"job,omitempty"` // puesto, solo para el equipo
+	Job      string   `json:"job,omitempty"`    // puesto, solo para el equipo
+	Places   []string `json:"places,omitempty"` // locales donde trabaja; vacío, todos
+	// Guest pidió en su mesa sin crear una cuenta. Vale para un solo negocio y solo para pedir.
+	Guest bool `json:"guest,omitempty"`
 	jwt.RegisteredClaims
 }
 

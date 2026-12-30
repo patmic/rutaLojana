@@ -58,6 +58,7 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/auth/demo", httpx.Handler(a.demoProfiles))
 	r.Method("POST", "/api/auth/demo", httpx.Handler(a.demoLogin))
 	r.Method("POST", "/api/auth/visitor", httpx.Handler(a.visitor))
+	r.Method("POST", "/api/auth/guest", httpx.Handler(a.guest))
 	r.Method("POST", "/api/auth/customer/register", httpx.Handler(a.registerCustomer))
 	r.Method("POST", "/api/auth/customer/recover", httpx.Handler(a.recoverCustomer))
 	r.Method("POST", "/api/auth/customer/link", httpx.Handler(a.readLink))
@@ -85,6 +86,7 @@ func (a *API) Routes(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Superadmin))
 			r.Method("GET", "/api/billing", httpx.Handler(a.listBilling))
+			r.Method("GET", "/api/billing/payments", httpx.Handler(a.listPayments))
 			r.Method("PUT", "/api/tenants/{tenant}/billing", httpx.Handler(a.setBilling))
 			r.Method("POST", "/api/tenants/{tenant}/billing/payments", httpx.Handler(a.addPayment))
 			r.Method("POST", "/api/tenants/{tenant}/billing/payments/{payment}/void", httpx.Handler(a.voidPayment))
@@ -301,6 +303,8 @@ type tokenResponse struct {
 	Name        string    `json:"name"`
 	Phone       string    `json:"phone"`
 	Job         string    `json:"job"`
+	// Locales donde trabaja, solo para el equipo. Vacío, todos.
+	Places []string `json:"places"`
 }
 
 func (a *API) issue(c auth.Claims, ttl time.Duration) (tokenResponse, error) {
@@ -308,7 +312,10 @@ func (a *API) issue(c auth.Claims, ttl time.Duration) (tokenResponse, error) {
 	if c.Modules == nil {
 		c.Modules = []string{}
 	}
-	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone, c.Job}, err
+	if c.Places == nil {
+		c.Places = []string{}
+	}
+	return tokenResponse{raw, int(ttl.Seconds()), c.Role, c.TenantID, c.Modules, c.Email, c.Name, c.Phone, c.Job, c.Places}, err
 }
 
 func (a *API) visitor(w http.ResponseWriter, r *http.Request) error {
@@ -327,17 +334,43 @@ func (a *API) visitor(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
-type account struct {
-	ID       string  `db:"user_id"`
-	TenantID *string `db:"tenant_id"`
-	Email    string  `db:"email"`
-	Hash     string  `db:"password_hash"`
-	Role     string  `db:"role"`
-	Name     string  `db:"name"`
-	Job      *string `db:"job"`
+// guest abre una sesión para pedir desde la mesa con solo el nombre. No crea una cuenta: no
+// guarda nada de la persona, vale medio día, en un negocio, y el gateway solo la deja pedir.
+func (a *API) guest(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.Name = strings.TrimSpace(in.Name); in.Name == "" || len(in.Name) > 60 {
+		return httpx.Invalid("Escribe tu nombre, para saber de quién es el pedido.")
+	}
+	id := r.Header.Get(httpx.TenantHeader)
+	return respond(a, w, r, db.Scope{TenantID: id}, http.StatusOK, func(ctx context.Context, tx pgx.Tx) (tokenResponse, error) {
+		if err := requireActive(ctx, tx, id); err != nil {
+			return tokenResponse{}, err
+		}
+		c := auth.Claims{Role: auth.Customer, TenantID: id, Name: in.Name, Guest: true}
+		if err := tx.QueryRow(ctx, `SELECT gen_random_uuid()::text`).Scan(&c.Subject); err != nil {
+			return tokenResponse{}, err
+		}
+		return a.issue(c, 12*time.Hour)
+	})
 }
 
-const userCols = `user_id::text, tenant_id::text, email, password_hash, role, name, job`
+type account struct {
+	ID       string   `db:"user_id"`
+	TenantID *string  `db:"tenant_id"`
+	Email    string   `db:"email"`
+	Hash     string   `db:"password_hash"`
+	Role     string   `db:"role"`
+	Name     string   `db:"name"`
+	Job      *string  `db:"job"`
+	Places   []string `db:"places"`
+}
+
+const userCols = `user_id::text, tenant_id::text, email, password_hash, role, name, job, places`
 
 // Se compara contra este hash cuando el correo no existe, para que la respuesta
 // tarde lo mismo y no revele qué cuentas hay.
@@ -373,7 +406,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) panelSession(ctx context.Context, tx pgx.Tx, u account) (tokenResponse, error) {
-	c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email, Name: u.Name}
+	c := auth.Claims{Role: auth.Role(u.Role), Email: u.Email, Name: u.Name, Places: u.Places}
 	c.Subject = u.ID
 	if u.Job != nil {
 		c.Job = *u.Job

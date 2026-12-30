@@ -76,6 +76,18 @@ BEGIN
   PERFORM set_config('app.tenant_id', 'el-fogon', true);
   ASSERT (SELECT count(*) FROM orders.ratings WHERE customer_id = o) = 0, 'no debe ver votos ajenos';
 
+  -- Quien trabaja en otro local no ve este pedido ni esta caja, y la numeración sigue siendo una.
+  PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
+  PERFORM set_config('app.places', gen_random_uuid()::text, true);
+  ASSERT (SELECT count(*) FROM orders.orders) + (SELECT count(*) FROM orders.cash_shifts) = 0, 'vio pedidos o cajas de otro local';
+  ASSERT orders.next_number('tamal-lojano') > 999999, 'repetiría un número de pedido';
+  BEGIN
+    INSERT INTO orders.orders (tenant_id, order_number, customer_name, customer_phone, total)
+    VALUES ('tamal-lojano', 1000001, 'Prueba', '', 5);
+    RAISE EXCEPTION 'tomó un pedido en otro local';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  PERFORM set_config('app.places', '', true);
+
   -- El cliente ve lo suyo en toda la ruta, y nada más.
   PERFORM set_config('app.tenant_id', '', true);
   PERFORM set_config('app.customer_id', (SELECT gen_random_uuid()::text), true);

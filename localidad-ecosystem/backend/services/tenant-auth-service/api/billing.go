@@ -19,14 +19,17 @@ import (
 // superAdmin anota cada pago. El negocio la ve, pero no la cambia.
 
 type payment struct {
-	ID          int64      `json:"payment_id" db:"payment_id"`
-	Concept     string     `json:"concept" db:"concept"`
-	Amount      float64    `json:"amount" db:"amount"`
-	Method      string     `json:"method" db:"method"`
+	ID      int64   `json:"payment_id" db:"payment_id"`
+	Concept string  `json:"concept" db:"concept"`
+	Amount  float64 `json:"amount" db:"amount"`
+	Method  string  `json:"method" db:"method"`
+	// Qué meses paga: del primer día al último. null en la apertura.
+	CoversFrom  *string    `json:"covers_from" db:"covers_from"`
 	CoversUntil *string    `json:"covers_until" db:"covers_until"`
 	Reference   string     `json:"reference" db:"reference"`
 	Actor       string     `json:"actor" db:"actor"`
-	PaidAt      time.Time  `json:"paid_at" db:"paid_at"`
+	PaidAt      time.Time  `json:"paid_at" db:"paid_at"`         // el día en que se cobró
+	RecordedAt  time.Time  `json:"recorded_at" db:"recorded_at"` // cuándo se anotó
 	VoidedAt    *time.Time `json:"voided_at" db:"voided_at"`
 }
 
@@ -61,9 +64,36 @@ func loadBilling(ctx context.Context, tx pgx.Tx, id string) (b billing, err erro
 	if b.plan, err = db.One[plan](ctx, tx, planSQL+` WHERE t.tenant_id = $1`, id); err != nil {
 		return b, err
 	}
-	b.Payments, err = db.List[payment](ctx, tx, `SELECT payment_id, concept, amount::float8 AS amount, method, covers_until::text, reference, actor, paid_at, voided_at
-		FROM tenancy.subscription_payments WHERE tenant_id = $1 ORDER BY payment_id DESC LIMIT 60`, id)
+	b.Payments, err = db.List[payment](ctx, tx, `SELECT `+paymentCols+`
+		FROM tenancy.subscription_payments p WHERE tenant_id = $1 ORDER BY payment_id DESC LIMIT 60`, id)
 	return b, err
+}
+
+const paymentCols = `p.payment_id, p.concept, p.amount::float8 AS amount, p.method, p.covers_from::text, p.covers_until::text, p.reference, p.actor,
+	p.paid_at, p.recorded_at, p.voided_at`
+
+type networkPayment struct {
+	TenantID    string `json:"tenant_id" db:"tenant_id"`
+	DisplayName string `json:"display_name" db:"display_name"`
+	payment
+}
+
+// listPayments es el registro de todos los cobros, del más nuevo al más antiguo. Los días
+// son los de Ecuador, e incluyen los dos extremos.
+func (a *API) listPayments(w http.ResponseWriter, r *http.Request) error {
+	q := r.URL.Query()
+	from, errFrom := time.Parse(time.DateOnly, q.Get("from"))
+	to, errTo := time.Parse(time.DateOnly, q.Get("to"))
+	if errFrom != nil || errTo != nil || to.Before(from) {
+		return httpx.Invalid("Revisa las fechas: la primera no puede ser posterior a la última.")
+	}
+	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]networkPayment, error) {
+		return db.List[networkPayment](ctx, tx, `SELECT p.tenant_id::text, t.display_name, `+paymentCols+`
+			FROM tenancy.subscription_payments p JOIN tenancy.tenants t USING (tenant_id)
+			WHERE p.paid_at >= $1::text::timestamp AT TIME ZONE 'America/Guayaquil'
+			AND p.paid_at < ($2::text::timestamp + interval '1 day') AT TIME ZONE 'America/Guayaquil'
+			ORDER BY p.paid_at DESC, p.payment_id DESC LIMIT 2000`, from.Format(time.DateOnly), to.Format(time.DateOnly))
+	})
 }
 
 func (a *API) getBilling(w http.ResponseWriter, r *http.Request) error {
@@ -125,6 +155,10 @@ func (a *API) addPayment(w http.ResponseWriter, r *http.Request) error {
 		Method    string  `json:"method"`
 		Months    int     `json:"months"`
 		Reference string  `json:"reference"`
+		// Primer día del primer mes que paga. Sin valor, el que sigue al último pagado.
+		CoversFrom *string `json:"covers_from"`
+		// El día en que se cobró. Sin valor, hoy.
+		PaidOn *string `json:"paid_on"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -135,6 +169,14 @@ func (a *API) addPayment(w http.ResponseWriter, r *http.Request) error {
 	if in.Amount <= 0 || in.Amount > 100_000 || in.Months < 1 || in.Months > 24 || len(in.Reference) > 120 ||
 		!slices.Contains([]string{"setup", "month"}, in.Concept) || !slices.Contains([]string{"cash", "transfer", "qr", "other"}, in.Method) {
 		return httpx.Invalid("Revisa el valor, la forma de pago y los meses.")
+	}
+	for _, day := range []*string{in.CoversFrom, in.PaidOn} {
+		if day == nil {
+			continue
+		}
+		if _, err := time.Parse(time.DateOnly, *day); err != nil {
+			return httpx.Invalid("Revisa el mes que paga y el día en que se cobró.")
+		}
 	}
 	id, actor := chi.URLParam(r, "tenant"), scope(r).Actor
 	return respond(a, w, r, scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (billing, error) {
@@ -147,11 +189,29 @@ func (a *API) addPayment(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return billing{}, err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.subscription_payments (tenant_id, concept, amount, method, reference, actor, covers_until)
-			SELECT $1::text, $2::text, $3::float8, $4::text, $5::text, $6::text, CASE WHEN $2::text = 'month' THEN
-				(coalesce(max(covers_until), $7::date) + make_interval(months => $8::int))::date END
-			FROM tenancy.subscription_payments WHERE tenant_id = $1::text AND voided_at IS NULL`,
-			id, in.Concept, in.Amount, in.Method, strings.TrimSpace(in.Reference), actor, started, in.Months); err != nil {
+		var first, day time.Time
+		var tooLate, repeated bool
+		if err := tx.QueryRow(ctx, `SELECT coalesce($3::date, n.next), coalesce($4::date, t.today), coalesce($4::date > t.today, false),
+				EXISTS (SELECT 1 FROM tenancy.subscription_payments WHERE tenant_id = $1 AND voided_at IS NULL AND covers_until > coalesce($3::date, n.next)
+					AND covers_from < (coalesce($3::date, n.next) + make_interval(months => $5::int))::date)
+			FROM (SELECT coalesce(max(covers_until), $2::date) AS next FROM tenancy.subscription_payments WHERE tenant_id = $1 AND voided_at IS NULL) n,
+				(SELECT (now() AT TIME ZONE 'America/Guayaquil')::date AS today) t`, id, started, in.CoversFrom, in.PaidOn, max(in.Months, 1)).Scan(&first, &day, &tooLate, &repeated); err != nil {
+			return billing{}, err
+		}
+		if tooLate {
+			return billing{}, httpx.Invalid("El día del cobro no puede ser en el futuro.")
+		}
+		if in.Concept == "month" && repeated {
+			return billing{}, httpx.NewError(http.StatusConflict, "month_paid", "Ese mes ya está pagado. Elige otro.")
+		}
+		// La hora del cobro solo importa si es de hoy; de otro día se guarda el mediodía.
+		if _, err := tx.Exec(ctx, `INSERT INTO tenancy.subscription_payments (tenant_id, concept, amount, method, reference, actor, covers_from, covers_until, paid_at)
+			SELECT $1::text, $2::text, $3::float8, $4::text, $5::text, $6::text,
+				CASE WHEN $2::text = 'month' THEN $7::date END,
+				CASE WHEN $2::text = 'month' THEN ($7::date + make_interval(months => $8::int))::date END,
+				CASE WHEN $9::date = (now() AT TIME ZONE 'America/Guayaquil')::date THEN now()
+					ELSE ($9::date + interval '12 hours') AT TIME ZONE 'America/Guayaquil' END`,
+			id, in.Concept, in.Amount, in.Method, strings.TrimSpace(in.Reference), actor, first, in.Months, day); err != nil {
 			return billing{}, err
 		}
 		return loadBilling(ctx, tx, id)

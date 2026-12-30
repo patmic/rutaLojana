@@ -236,6 +236,16 @@ async function importBusiness(path, b) {
     }
   }
 
+  // Cada local tiene su propio menú. El que todavía no tiene empieza con una copia; el que ya
+  // lo armó no se toca, porque es suyo.
+  for (const { location_id } of await get(`/api/tenants/${id}/locations`)) {
+    if ((await get(`/api/catalog/categories?location=${location_id}`, id)).length) continue;
+    await api("POST", "/api/catalog/copy", {
+      tenant: id,
+      body: { from: null, to: location_id, replace: false },
+    });
+  }
+
   // ---- Reservas: horario, zonas y mesas
   if (b.reservations) {
     await api("PUT", "/api/reservations/settings", {

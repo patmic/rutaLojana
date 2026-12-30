@@ -24,9 +24,11 @@ type staffMember struct {
 	Job       string    `json:"job" db:"job"`
 	IsActive  bool      `json:"is_active" db:"is_active"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
+	// Dónde trabaja: identificadores de local o "principal". Vacío, en todos.
+	Places []string `json:"places" db:"places"`
 }
 
-const staffCols = `user_id::text, email, name, job, is_active, created_at`
+const staffCols = `user_id::text, email, name, job, is_active, created_at, places`
 
 func validStaff(name *string, job string) error {
 	*name = strings.TrimSpace(*name)
@@ -39,6 +41,24 @@ func validStaff(name *string, job string) error {
 	return nil
 }
 
+// validPlaces comprueba que cada local sea del negocio y quita los repetidos.
+func validPlaces(ctx context.Context, tx pgx.Tx, tenant string, places []string) ([]string, error) {
+	slices.Sort(places)
+	places = slices.Compact(places)
+	if places == nil {
+		places = []string{}
+	}
+	var known int
+	if err := tx.QueryRow(ctx, `SELECT count(*)::int FROM unnest($2::text[]) p
+		WHERE p = 'principal' OR EXISTS (SELECT 1 FROM tenancy.locations l WHERE l.tenant_id = $1 AND l.location_id::text = p)`, tenant, places).Scan(&known); err != nil {
+		return nil, err
+	}
+	if known != len(places) {
+		return nil, httpx.Invalid("Uno de los locales ya no existe. Actualiza la pantalla.")
+	}
+	return places, nil
+}
+
 func (a *API) listStaff(w http.ResponseWriter, r *http.Request) error {
 	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) ([]staffMember, error) {
 		return db.List[staffMember](ctx, tx, `SELECT `+staffCols+` FROM tenancy.users
@@ -48,10 +68,11 @@ func (a *API) listStaff(w http.ResponseWriter, r *http.Request) error {
 
 func (a *API) createStaff(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-		Name     string `json:"name"`
-		Job      string `json:"job"`
+		Email    string   `json:"email"`
+		Password string   `json:"password"`
+		Name     string   `json:"name"`
+		Job      string   `json:"job"`
+		Places   []string `json:"places"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -67,8 +88,12 @@ func (a *API) createStaff(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return respond(a, w, r, scope(r), http.StatusCreated, func(ctx context.Context, tx pgx.Tx) (staffMember, error) {
-		return db.One[staffMember](ctx, tx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, name, job)
-			VALUES ($1, $2, $3, 'tenant_staff', $4, $5) RETURNING `+staffCols, chi.URLParam(r, "tenant"), in.Email, hash, in.Name, in.Job)
+		places, err := validPlaces(ctx, tx, chi.URLParam(r, "tenant"), in.Places)
+		if err != nil {
+			return staffMember{}, err
+		}
+		return db.One[staffMember](ctx, tx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, name, job, places)
+			VALUES ($1, $2, $3, 'tenant_staff', $4, $5, $6) RETURNING `+staffCols, chi.URLParam(r, "tenant"), in.Email, hash, in.Name, in.Job, places)
 	})
 }
 
@@ -78,6 +103,8 @@ func (a *API) updateStaff(w http.ResponseWriter, r *http.Request) error {
 		Job      string  `json:"job"`
 		IsActive bool    `json:"is_active"`
 		Password *string `json:"password"`
+		// Sin valor, se deja donde estaba.
+		Places *[]string `json:"places"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -94,8 +121,16 @@ func (a *API) updateStaff(w http.ResponseWriter, r *http.Request) error {
 		hash = &h
 	}
 	return respond(a, w, r, scope(r), http.StatusOK, func(ctx context.Context, tx pgx.Tx) (staffMember, error) {
-		return db.One[staffMember](ctx, tx, `UPDATE tenancy.users SET name = $3, job = $4, is_active = $5, password_hash = coalesce($6, password_hash)
+		var places []string
+		if in.Places != nil {
+			var err error
+			if places, err = validPlaces(ctx, tx, chi.URLParam(r, "tenant"), *in.Places); err != nil {
+				return staffMember{}, err
+			}
+		}
+		return db.One[staffMember](ctx, tx, `UPDATE tenancy.users SET name = $3, job = $4, is_active = $5, password_hash = coalesce($6, password_hash),
+			places = coalesce($7, places)
 			WHERE tenant_id = $1 AND user_id = $2 AND role = 'tenant_staff' RETURNING `+staffCols,
-			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.Name, in.Job, in.IsActive, hash)
+			chi.URLParam(r, "tenant"), chi.URLParam(r, "user"), in.Name, in.Job, in.IsActive, hash, places)
 	})
 }

@@ -295,6 +295,8 @@ func (a *API) setInvoice(w http.ResponseWriter, r *http.Request) error {
 func (a *API) callStaff(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Kind string `json:"kind"`
+		// Al pedir la cuenta: una sola ("together") o cada quien lo suyo ("each").
+		BillMode *string `json:"bill_mode"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
@@ -302,10 +304,14 @@ func (a *API) callStaff(w http.ResponseWriter, r *http.Request) error {
 	if in.Kind != "waiter" && in.Kind != "bill" {
 		return httpx.Invalid("Puedes llamar al mesero o pedir la cuenta.")
 	}
+	if in.BillMode != nil && *in.BillMode != "together" && *in.BillMode != "each" {
+		return httpx.Invalid("La cuenta puede ser una sola, o cada quien lo suyo.")
+	}
 	// Repetir el mismo llamado no cambia la hora: cuenta desde el primero.
-	return a.update(w, r, `UPDATE orders.orders SET called_at = CASE WHEN call IS NOT DISTINCT FROM $3 THEN called_at ELSE now() END, call = $3
+	return a.update(w, r, `UPDATE orders.orders SET called_at = CASE WHEN call IS NOT DISTINCT FROM $3 THEN called_at ELSE now() END, call = $3,
+		bill_mode = coalesce($4, bill_mode)
 		WHERE order_id = $1 AND customer_id = $2 AND mode = 'dine_in' AND status IN ('pending', 'confirmed', 'payment')`,
-		chi.URLParam(r, "id"), auth.From(r.Context()).Subject, in.Kind)
+		chi.URLParam(r, "id"), auth.From(r.Context()).Subject, in.Kind, in.BillMode)
 }
 
 func (a *API) attend(w http.ResponseWriter, r *http.Request) error {

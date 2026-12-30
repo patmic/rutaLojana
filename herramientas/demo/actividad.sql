@@ -40,7 +40,7 @@ SELECT m.*, p.product_id, p.name, p.price, 1 + floor(random() * 2.2)::int AS qua
 FROM moments m
 CROSS JOIN LATERAL (
   SELECT product_id, name, price FROM catalog.products
-  WHERE tenant_id = m.tenant_id AND price IS NOT NULL
+  WHERE tenant_id = m.tenant_id AND price IS NOT NULL AND location_id IS NULL
   ORDER BY random() * (1 + position) + m.n * 0 LIMIT 1 + (m.n % 3)::int
 ) p;
 
@@ -118,7 +118,7 @@ INSERT INTO observability.demand (tenant_id, day, hour, kind, key, total)
 SELECT d.tenant_id, (now() AT TIME ZONE 'America/Guayaquil')::date - ago, 12, k.kind, p.name, 1 + floor(random() * k.top)::int
 FROM demo d JOIN catalog.products p ON p.tenant_id = d.tenant_id
 CROSS JOIN generate_series(2, 30, 4) AS ago CROSS JOIN (VALUES ('product', 9), ('cart', 5)) AS k (kind, top)
-WHERE p.price IS NOT NULL;
+WHERE p.price IS NOT NULL AND p.location_id IS NULL;
 INSERT INTO observability.demand (tenant_id, day, hour, kind, key, total)
 SELECT s.tenant_id, (now() AT TIME ZONE 'America/Guayaquil')::date - ago, 12, s.kind, s.term, 1 + floor(random() * s.top)::int
 FROM generate_series(1, 28, 3) AS ago CROSS JOIN (VALUES

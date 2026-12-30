@@ -970,13 +970,18 @@ step("recepción sienta, la cocina marca lo agotado y la gerencia lee opiniones"
     (await ok("GET", "/api/catalog/menu", c))
       .flatMap((x) => x.products)
       .find((p) => p.product_id === product_id);
-  await stock(product_id, { available: false });
+  const out = await stock(product_id, { available: false });
   assert.equal(await listed(), undefined, "lo agotado sale de la carta");
-  await stock(product_id, { available: true });
-  await stock(product_id, { available: false, place: "principal" });
-  await stock(product_id, { available: false, place: "principal" });
-  assert.deepEqual((await listed()).absent_at, ["principal"], "una sola vez y solo en ese local");
-  await stock(product_id, { available: true, place: "principal" });
+  assert.ok(Date.now() - Date.parse(out.sold_out_at) < 60_000);
+  assert.equal(out.ask, false, "recién se agotó: todavía no se pregunta");
+  for (const ask of ["later", "never"])
+    assert.equal((await stock(product_id, { available: false, ask })).ask, false);
+  await denied(422, "PUT", `/api/catalog/products/${product_id}/stock`, {
+    ...s.cook,
+    body: { available: false, ask: "x" },
+  });
+  assert.equal((await stock(product_id, { available: true })).sold_out_at, null);
+  assert.ok(await listed(), "vuelve a la carta");
   await denied(403, "PUT", `/api/catalog/products/${product_id}/stock`, {
     ...c,
     body: { available: false },
@@ -1003,7 +1008,7 @@ step("recepción sienta, la cocina marca lo agotado y la gerencia lee opiniones"
   for (const who of [s.dispatch, s.floor, c]) await denied(403, "GET", "/api/orders/reviews", who);
 });
 
-step("locales: cada uno con su carta, sus mesas y sus pedidos", async () => {
+step("locales: cada uno con su menú, sus mesas y sus pedidos", async () => {
   const c = { token: s.customer, tenant: F };
   const a = { token: s.fogon, tenant: F };
   const place = await ok(
@@ -1026,26 +1031,49 @@ step("locales: cada uno con su carta, sus mesas y sus pedidos", async () => {
   const detail = await ok("GET", `/api/tenants/${F}`, { token: s.fogon });
   assert.ok(detail.locations.some((l) => l.location_id === location_id));
 
-  // Un plato que en el local nuevo no hay: allá no se pide, en el principal sí.
-  const all = await ok("GET", "/api/catalog/products", a);
+  // El local nuevo empieza sin menú. Copiado el del principal, cada uno sigue por su cuenta.
+  const products = (at = "") => ok("GET", `/api/catalog/products${at}`, a);
+  const there = `?location=${location_id}`;
+  const copy = (from, to, replace = false) => ({ ...a, body: { from, to, replace } });
+  assert.deepEqual(await products(there), []);
+  await denied(409, "POST", "/api/catalog/copy", copy(location_id, null, true));
+  await denied(422, "POST", "/api/catalog/copy", copy(null, null));
+  await denied(403, "POST", "/api/catalog/copy", {
+    ...s.cook,
+    body: { from: null, to: location_id, replace: false },
+  });
+  const all = await products();
+  assert.equal(
+    (await ok("POST", "/api/catalog/copy", copy(null, location_id))).products,
+    all.length,
+  );
+  assert.equal(
+    (await ok("POST", "/api/catalog/copy", copy(null, location_id))).products,
+    0,
+    "no repite",
+  );
   const dish = all.find((p) => p.price && p.is_available && !p.options.length);
-  const { product_id, attributes: _, currency: _c, ...input } = dish;
-  const put = (body) => ok("PUT", `/api/catalog/products/${product_id}`, { ...a, body });
-  await put({ ...input, absent_at: [location_id] });
-  const { absent_at: __, ...old } = input;
-  assert.deepEqual((await put(old)).absent_at, [location_id], "un programa viejo no lo borra");
+  const { product_id } = dish;
+  const twin = (await products(there)).find((p) => p.name === dish.name);
+  assert.deepEqual([twin.price, twin.location_id], [dish.price, location_id]);
+  await ok("DELETE", `/api/catalog/products/${twin.product_id}`, a, 204);
+  assert.ok(
+    (await products()).some((p) => p.product_id === product_id),
+    "el principal lo conserva",
+  );
   const order = (extra) => ({
     ...c,
     body: { notes: "", mode: "pickup", items: [{ product_id, quantity: 1 }], ...extra },
   });
-  const no = await call("POST", "/api/orders", order({ location_id }));
-  assert.equal(no.status, 409);
-  assert.ok(no.data.message.includes(dish.name), "dice qué falta");
+  await denied(409, "POST", "/api/orders", order({ location_id }));
   await denied(409, "POST", "/api/orders", order({ location_id: crypto.randomUUID() }));
   const here = await ok("POST", "/api/orders", order({}), 201);
   assert.deepEqual([here.location_id, here.location_name], [null, "Local principal"]);
   await ok("POST", `/api/orders/mine/${here.order_id}/cancel`, c);
-  await put({ ...input, absent_at: [] });
+  const copied = await ok("POST", "/api/catalog/copy", copy(null, location_id, true));
+  assert.equal(copied.products, all.length, "reemplazar deja una copia completa");
+  const local = (await products(there)).find((p) => p.name === dish.name).product_id;
+  const atPlace = { location_id, items: [{ product_id: local, quantity: 1 }] };
 
   // La misma mesa puede existir en los dos locales, y no se mezclan.
   const label = (await ok("GET", "/api/reservations/areas", a)).flatMap((x) => x.tables)[0].label;
@@ -1076,7 +1104,7 @@ step("locales: cada uno con su carta, sus mesas y sus pedidos", async () => {
 
   // El pedido para una reserva toma su local, su mesa y su hora. Solo la propia.
   const other = await customer(F, `ajena-${run}@prueba.test`);
-  const joined = order({ reservation_id: r.reservation_id });
+  const joined = order({ ...atPlace, location_id: undefined, reservation_id: r.reservation_id });
   await denied(409, "POST", "/api/orders", { ...joined, token: other });
   const o = await ok("POST", "/api/orders", joined, 201);
   assert.deepEqual(
@@ -1112,6 +1140,195 @@ step("locales: cada uno con su carta, sus mesas y sus pedidos", async () => {
   assert.ok(!areas.some((x) => x.area_id === area.area_id));
   const mine = await ok("GET", "/api/orders/mine", c);
   assert.equal(mine.find((x) => x.order_id === o.order_id).location_name, `Local ${run}`);
+});
+
+step("equipo por local: la base no le enseña los demás", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const c = { token: s.customer, tenant: F };
+  const { location_id } = await ok(
+    "POST",
+    `/api/tenants/${F}/locations`,
+    {
+      ...a,
+      body: {
+        name: `Equipo ${run}`,
+        address: "",
+        phone: null,
+        latitude: null,
+        longitude: null,
+        opening_hours: {},
+      },
+    },
+    201,
+  );
+  await ok("POST", "/api/catalog/copy", {
+    ...a,
+    body: { from: null, to: location_id, replace: false },
+  });
+  const area = { name: `Sala ${run}`, panorama_url: null, location_id };
+  await ok("POST", "/api/reservations/areas", { ...a, body: area }, 201);
+  const person = {
+    email: `rota-${run}@prueba.test`,
+    password: `clave-${run}-larga`,
+    name: "Rota",
+    job: "despacho",
+    places: [location_id],
+  };
+  const staff = `/api/tenants/${F}/staff`;
+  await denied(422, "POST", staff, { ...a, body: { ...person, places: [crypto.randomUUID()] } });
+  const { user_id } = await ok("POST", staff, { ...a, body: person }, 201);
+  const enter = async () => ({ token: await login(person.email, person.password), tenant: F });
+  let w = await enter();
+
+  const menu = (at) =>
+    ok("GET", `/api/catalog/menu${at}`, a).then((m) => m.flatMap((x) => x.products));
+  const pick = (list) => list.find((p) => p.price && !p.options.length).product_id;
+  const [mine, main] = [pick(await menu(`?location=${location_id}`)), pick(await menu(""))];
+  const take = (who, id, at) => ({
+    ...who,
+    body: {
+      notes: "",
+      mode: "pickup",
+      location_id: at,
+      customer_name: "Prueba",
+      items: [{ product_id: id, quantity: 1 }],
+    },
+  });
+  const theirs = await ok("POST", "/api/orders", take(a, main, null), 201);
+  const own = await ok("POST", "/api/orders", take(w, mine, location_id), 201);
+  assert.equal(own.order_number, theirs.order_number + 1, "la numeración es una sola");
+  const no = await call("POST", "/api/orders", take(w, main, null));
+  assert.ok(no.status >= 400, "no toma pedidos de otro local");
+  const seen = await ok("GET", "/api/orders", w);
+  assert.ok(seen.some((o) => o.order_id === own.order_id));
+  assert.ok(seen.every((o) => o.location_id === location_id));
+  await denied(404, "PUT", `/api/orders/${theirs.order_id}/status`, {
+    ...w,
+    body: { status: "cancelled" },
+  });
+  const areas = await ok("GET", "/api/reservations/areas", w);
+  assert.deepEqual(
+    areas.map((x) => x.location_id),
+    [location_id],
+  );
+  assert.ok(
+    (await ok("GET", "/api/catalog/stock?location=all", w)).every(
+      (p) => p.location_id === location_id,
+    ),
+  );
+  await denied(404, "PUT", `/api/catalog/products/${main}/stock`, {
+    ...w,
+    body: { available: false },
+  });
+
+  // Rota al principal: con su próxima entrada ve los dos.
+  const change = { name: "Rota", job: "despacho", is_active: true, password: null };
+  const moved = await ok("PUT", `${staff}/${user_id}`, {
+    ...a,
+    body: { ...change, places: ["principal", location_id] },
+  });
+  assert.equal(moved.places.length, 2);
+  assert.equal((await ok("PUT", `${staff}/${user_id}`, { ...a, body: change })).places.length, 2);
+  w = await enter();
+  assert.ok((await ok("GET", "/api/orders", w)).some((o) => o.order_id === theirs.order_id));
+
+  // Si cierra su único local pasa al principal. Vacío le abriría todos.
+  await ok("PUT", `${staff}/${user_id}`, { ...a, body: { ...change, places: [location_id] } });
+  for (const o of [own, theirs])
+    await ok("PUT", `/api/orders/${o.order_id}/status`, { ...a, body: { status: "cancelled" } });
+  await ok("DELETE", `/api/tenants/${F}/locations/${location_id}`, { token: s.fogon }, 204);
+  const after = (await ok("GET", staff, a)).find((x) => x.user_id === user_id);
+  assert.deepEqual(after.places, ["principal"]);
+  assert.deepEqual(await ok("GET", `/api/catalog/products?location=${location_id}`, a), []);
+  assert.ok((await ok("GET", "/api/catalog/products", a)).length);
+  await ok("PUT", `${staff}/${user_id}`, { ...a, body: { ...change, is_active: false } });
+  void c;
+});
+
+step("mesa compartida: cada quien pide desde su celular, con o sin cuenta", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const guest = async (name) => {
+    const { access_token } = await ok("POST", "/api/auth/guest", { tenant: F, body: { name } });
+    return { token: access_token, tenant: F };
+  };
+  await denied(422, "POST", "/api/auth/guest", { tenant: F, body: { name: " " } });
+  const [ana, luis, far] = await Promise.all(["Ana Paz", "Luis", "Eva"].map(guest));
+  const dish = (await ok("GET", "/api/catalog/menu", a))
+    .flatMap((x) => x.products)
+    .find((p) => p.price && !p.options.length);
+  const table_label = `C${run}`.slice(0, 20);
+  const make = (who, quantity, extra = {}) => ({
+    ...who,
+    body: {
+      notes: "",
+      mode: "dine_in",
+      table_label,
+      items: [{ product_id: dish.product_id, quantity }],
+      ...extra,
+    },
+  });
+  const first = await ok("POST", "/api/orders", make(ana, 2), 201);
+  assert.deepEqual([first.is_guest, first.customer_name], [true, "Ana Paz"]);
+  const second = await ok("POST", "/api/orders", make(luis, 1), 201);
+  const third = await ok("POST", "/api/orders", make({ token: s.customer, tenant: F }, 1), 201);
+  const away = await ok(
+    "POST",
+    "/api/orders",
+    make(far, 1, { table_label: `D${run}`.slice(0, 20) }),
+    201,
+  );
+
+  const table = (o, who) => ok("GET", `/api/orders/mine/${o.order_id}/table`, who);
+  const { people } = await table(first, ana);
+  assert.deepEqual(people.map((p) => [p.name, p.mine]).slice(0, 2), [
+    ["Ana", true],
+    ["Luis", false],
+  ]);
+  assert.equal(people.length, 3);
+  assert.equal(people[0].items[0].quantity, 2);
+  assert.equal(people[0].due, first.total);
+  assert.deepEqual((await table(away, far)).people.length, 1, "otra mesa no se mezcla");
+  await denied(404, "GET", `/api/orders/mine/${first.order_id}/table`, far);
+  const bill = { kind: "bill", bill_mode: "each" };
+  const asked = await ok("POST", `/api/orders/mine/${second.order_id}/call`, {
+    ...luis,
+    body: bill,
+  });
+  assert.equal(asked.bill_mode, "each");
+  await denied(422, "POST", `/api/orders/mine/${second.order_id}/call`, {
+    ...luis,
+    body: { ...bill, bill_mode: "x" },
+  });
+
+  // Al entrar con su cuenta, lo que pidió como invitado pasa a ella.
+  const later = await customer(F, `luego-${run}@prueba.test`);
+  const claim = { token: later, tenant: F, body: { guest_token: far.token } };
+  await denied(422, "POST", "/api/orders/mine/claim", { ...claim, body: { guest_token: later } });
+  await ok("POST", "/api/orders/mine/claim", claim, 204);
+  const claimed = await ok("GET", "/api/orders/mine", { token: later, tenant: F });
+  assert.deepEqual(claimed.map((x) => [x.order_id, x.is_guest]), [[away.order_id, false]]);
+  assert.deepEqual(await ok("GET", "/api/orders/mine", far), []);
+
+  // Sin cuenta solo se pide desde la mesa.
+  await denied(
+    403,
+    "POST",
+    "/api/orders",
+    make(ana, 1, { mode: "pickup", table_label: undefined }),
+  );
+  await denied(403, "POST", "/api/reservations", { ...ana, body: {} });
+  await denied(403, "GET", "/api/loyalty/mine", ana);
+  await denied(403, "GET", "/api/me/orders", { token: ana.token });
+  await denied(403, "GET", "/api/orders", ana);
+  const elsewhere = await call("GET", "/api/orders/mine", { ...ana, tenant: T });
+  assert.ok(elsewhere.status >= 400, "su sesión vale en un solo negocio");
+  const settings = await ok("GET", "/api/orders/settings", a);
+  await ok("PUT", "/api/orders/settings", { ...a, body: { ...settings, guests: false } });
+  await denied(403, "POST", "/api/orders", make(ana, 1));
+  await ok("PUT", "/api/orders/settings", { ...a, body: settings });
+  for (const o of [first, second, third, away])
+    await ok("PUT", `/api/orders/${o.order_id}/status`, { ...a, body: { status: "cancelled" } });
+  await denied(404, "GET", `/api/orders/mine/${first.order_id}/table`, ana);
 });
 
 step("un solo código para toda la ruta", async () => {
@@ -1233,6 +1450,24 @@ step("superAdmin: cobros y puestos promocionados", async () => {
   const paid = await ok("POST", `${path}/payments`, { ...sup, body: pay }, 201);
   const p = paid.payments.find((x) => x.reference === run);
   assert.ok(paid.days_left > 0);
+  // Cada pago dice qué meses cubre y qué día se cobró, y un mes no se paga dos veces.
+  assert.ok(p.covers_from < p.covers_until);
+  const again = { ...pay, covers_from: p.covers_from };
+  await denied(409, "POST", `${path}/payments`, { ...sup, body: again });
+  const future = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  await denied(422, "POST", `${path}/payments`, { ...sup, body: { ...pay, paid_on: future } });
+  const day = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10);
+  const next = { ...pay, covers_from: p.covers_until, paid_on: day, reference: `${run}-2` };
+  const more = await ok("POST", `${path}/payments`, { ...sup, body: next }, 201);
+  const late = more.payments.find((x) => x.reference === next.reference);
+  assert.deepEqual([late.covers_from, late.paid_at.slice(0, 10)], [p.covers_until, day]);
+  const range0 = `/api/billing/payments?from=${day}&to=${day}`;
+  const log = await ok("GET", range0, sup);
+  assert.ok(log.some((x) => x.payment_id === late.payment_id && x.tenant_id === F));
+  assert.ok(!log.some((x) => x.payment_id === p.payment_id), "el de hoy no es de ese día");
+  await denied(403, "GET", range0, { token: s.fogon });
+  await denied(422, "GET", "/api/billing/payments?from=x&to=y", sup);
+  await ok("POST", `${path}/payments/${late.payment_id}/void`, sup);
   assert.ok((await ok("GET", path, { token: s.fogon })).payments.length, "el negocio ve sus pagos");
   await ok("POST", `${path}/payments/${p.payment_id}/void`, sup);
   // Una hora de margen: el reloj de Docker se atrasa cuando la computadora se suspende.

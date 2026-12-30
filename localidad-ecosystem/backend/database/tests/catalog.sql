@@ -38,6 +38,28 @@ BEGIN
     RAISE EXCEPTION 'usó una categoría de otro negocio';
   EXCEPTION WHEN foreign_key_violation THEN NULL; END;
 
+  -- Quien trabaja en un local no ve ni cambia el menú de otro, aunque la pantalla lo pida.
+  PERFORM set_config('app.places', gen_random_uuid()::text, true);
+  ASSERT (SELECT count(*) FROM catalog.products) + (SELECT count(*) FROM catalog.categories) = 0, 'vio el menú de otro local';
+  UPDATE catalog.products SET is_available = false;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  ASSERT n = 0, 'agotó un plato de otro local';
+  BEGIN
+    INSERT INTO catalog.categories (tenant_id, name) VALUES ('tamal-lojano', 'De otro local');
+    RAISE EXCEPTION 'creó una categoría en otro local';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  PERFORM set_config('app.places', 'principal', true);
+  ASSERT (SELECT count(*) FROM catalog.products) > 0, 'no ve el menú del suyo';
+
+  -- Lo agotado se vuelve a preguntar a las seis horas, y al volver a haber se olvida.
+  UPDATE catalog.products SET is_available = true;
+  UPDATE catalog.products SET is_available = false WHERE product_id = (SELECT min(product_id::text)::uuid FROM catalog.products);
+  ASSERT (SELECT ask_again_at - sold_out_at FROM catalog.products WHERE product_id = (SELECT min(product_id::text)::uuid FROM catalog.products))
+         = interval '6 hours', 'no quedó cuándo preguntar';
+  UPDATE catalog.products SET is_available = true;
+  ASSERT (SELECT count(*) FROM catalog.products WHERE ask_again_at IS NOT NULL) = 0, 'seguiría preguntando por lo que ya hay';
+  PERFORM set_config('app.places', '', true);
+
   BEGIN
     PERFORM 1 FROM tenancy.users;
     RAISE EXCEPTION 'leyó el esquema de otro servicio';

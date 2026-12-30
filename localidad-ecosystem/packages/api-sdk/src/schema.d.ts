@@ -209,6 +209,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/auth/guest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sesión para pedir desde la mesa con solo el nombre. No crea una cuenta */
+    post: operations["guestSession"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/auth/customer/register": {
     parameters: {
       query?: never;
@@ -803,6 +820,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/billing/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Registro de cobros entre dos días. Solo superAdmin */
+    get: operations["listPayments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/featured": {
     parameters: {
       query?: never;
@@ -847,7 +881,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Carta visible para el público */
+    /** Carta de un local visible para el público */
     get: operations["getMenu"];
     put?: never;
     post?: never;
@@ -884,9 +918,26 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Marca un producto como agotado o disponible, en un local o en todos */
+    /** Marca un producto como agotado o disponible, y cuándo volver a preguntar */
     put: operations["setStock"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/catalog/copy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Copia el menú de un local a otro. Después cada uno sigue por su cuenta */
+    post: operations["copyMenu"];
     delete?: never;
     options?: never;
     head?: never;
@@ -900,7 +951,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Todas las categorías */
+    /** Todas las categorías de un local */
     get: operations["listCategories"];
     put?: never;
     /** Crea una categoría */
@@ -938,7 +989,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Todos los productos */
+    /** Todos los productos de un local */
     get: operations["listProducts"];
     put?: never;
     /** Crea un producto */
@@ -1574,6 +1625,42 @@ export interface paths {
     put?: never;
     /** El cliente llama al mesero o pide la cuenta desde su mesa */
     post: operations["callStaff"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/mine/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pasa a la cuenta del cliente lo que pidió como invitado */
+    post: operations["claimOrders"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/mine/{id}/table": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** Qué pidió cada quien en la mesa del cliente. Solo con un pedido abierto ahí */
+    get: operations["getSharedTable"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2431,6 +2518,8 @@ export interface components {
       name: string;
       phone: string;
       job: string;
+      /** @description Locales donde trabaja el equipo: location_id o principal. Vacío, todos */
+      places: string[];
     };
     TelemetryEvent: {
       trace_id?: string;
@@ -2570,12 +2659,16 @@ export interface components {
       description: string;
       position: number;
       is_active: boolean;
+      /** @description null es el local principal */
+      location_id: string | null;
     };
     CategoryInput: {
       name: string;
       description: string;
       position: number;
       is_active: boolean;
+      /** @description Solo al crearla: una categoría no se muda, se copia */
+      location_id?: string | null;
     };
     Product: {
       product_id: string;
@@ -2595,8 +2688,8 @@ export interface components {
       ingredients: string[];
       model_url: string | null;
       image_credit: string;
-      /** @description Locales donde no hay: location_id o principal */
-      absent_at: string[];
+      /** @description El de su categoría */
+      location_id: string | null;
     };
     ProductInput: {
       category_id: string;
@@ -2611,8 +2704,6 @@ export interface components {
       ingredients?: string[];
       model_url?: string | null;
       image_credit?: string;
-      /** @description Locales donde no hay: location_id o principal */
-      absent_at?: string[];
     };
     MenuCategory: components["schemas"]["Category"] & {
       products: components["schemas"]["Product"][];
@@ -2770,6 +2861,13 @@ export interface components {
       called_at: string | null;
       /** @description Alguien lo sigue desde su celular */
       from_app: boolean;
+      /** @description Pidió desde la mesa con solo su nombre */
+      is_guest: boolean;
+      /**
+       * @description Cómo quieren la cuenta
+       * @enum {string|null}
+       */
+      bill_mode: "together" | "each" | null;
     };
     NetworkRating: {
       tenant_id: string;
@@ -2866,6 +2964,11 @@ export interface components {
     };
     CallInput: {
       kind: components["schemas"]["CallKind"];
+      /**
+       * @description Al pedir la cuenta: una sola, o cada quien lo suyo
+       * @enum {string}
+       */
+      bill_mode?: "together" | "each";
     };
     OrderItemsInput: {
       items: {
@@ -2995,12 +3098,45 @@ export interface components {
       name: string;
       category: string;
       is_available: boolean;
-      absent_at: string[];
+      location_id: string | null;
+      /** Format: date-time */
+      sold_out_at: string | null;
+      /** @description Lleva seis horas agotado: toca preguntar si ya hay */
+      ask: boolean;
     };
     StockInput: {
       available: boolean;
-      /** @description Un local, o principal. Sin valor, en todo el negocio */
-      place?: string | null;
+      /**
+       * @description Si sigue agotado: volver a preguntar en seis horas, o nunca
+       * @enum {string}
+       */
+      ask?: "later" | "never";
+    };
+    CopyMenuInput: {
+      /** @description null es el local principal */
+      from: string | null;
+      to: string | null;
+      /** @description Borra antes el menú de destino. Sin eso, solo agrega lo que falta */
+      replace: boolean;
+    };
+    CopiedMenu: {
+      categories: number;
+      products: number;
+    };
+    SharedTable: {
+      table: string;
+      people: {
+        name: string;
+        mine: boolean;
+        total: number;
+        /** @description Lo que falta pagar */
+        due: number;
+        items: {
+          name: string;
+          quantity: number;
+          options: string[];
+        }[];
+      }[];
     };
     MonitoringEvent: {
       event_id: number;
@@ -3179,18 +3315,24 @@ export interface components {
       is_active: boolean;
       /** Format: date-time */
       created_at: string;
+      /** @description Dónde trabaja: location_id o principal. Vacío, en todos */
+      places: string[];
     };
     StaffInput: {
       email: string;
       password: string;
       name: string;
       job: components["schemas"]["StaffJob"];
+      /** @description Dónde trabaja: location_id o principal. Vacío, en todos */
+      places?: string[];
     };
     UpdateStaffInput: {
       name: string;
       job: components["schemas"]["StaffJob"];
       is_active: boolean;
       password?: string | null;
+      /** @description Dónde trabaja: location_id o principal. Vacío, en todos */
+      places?: string[];
     };
     Billing: {
       tenant_id: string;
@@ -3214,11 +3356,21 @@ export interface components {
       concept: components["schemas"]["PaymentConcept"];
       amount: number;
       method: components["schemas"]["SubscriptionMethod"];
+      /** @description Primer día que paga */
+      covers_from: string | null;
       covers_until: string | null;
       reference: string;
       actor: string;
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description El día en que se cobró
+       */
       paid_at: string;
+      /**
+       * Format: date-time
+       * @description Cuándo se anotó
+       */
+      recorded_at: string;
       /** Format: date-time */
       voided_at: string | null;
     };
@@ -3228,6 +3380,14 @@ export interface components {
       method: components["schemas"]["SubscriptionMethod"];
       months?: number;
       reference?: string;
+      /** @description Primer día del primer mes que paga. Sin valor, el que sigue al último pagado */
+      covers_from?: string;
+      /** @description El día en que se cobró. Sin valor, hoy */
+      paid_on?: string;
+    };
+    NetworkPayment: components["schemas"]["Payment"] & {
+      tenant_id: string;
+      display_name: string;
     };
     BillingRow: {
       tenant_id: string;
@@ -3327,6 +3487,8 @@ export interface components {
       dine_in: boolean;
       pickup: boolean;
       prep_minutes: number;
+      /** @description Desde la mesa se puede pedir con solo el nombre */
+      guests: boolean;
     };
     OrderSummary: {
       days: number;
@@ -3865,6 +4027,35 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  guestSession: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string;
+        };
+      };
+    };
     responses: {
       /** @description Correcto */
       200: {
@@ -4877,6 +5068,30 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  listPayments: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkPayment"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   listFeatured: {
     parameters: {
       query?: never;
@@ -4946,7 +5161,10 @@ export interface operations {
   };
   getMenu: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description location_id. Sin valor, el principal */
+        location?: string;
+      };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };
@@ -4969,7 +5187,10 @@ export interface operations {
   };
   listStock: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description location_id, o all para todos los que ve quien pregunta. Sin valor, el principal */
+        location?: string;
+      };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };
@@ -5019,9 +5240,39 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
-  listCategories: {
+  copyMenu: {
     parameters: {
       query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CopyMenuInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CopiedMenu"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCategories: {
+    parameters: {
+      query?: {
+        /** @description location_id. Sin valor, el principal */
+        location?: string;
+      };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };
@@ -5123,7 +5374,10 @@ export interface operations {
   };
   listProducts: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description location_id. Sin valor, el principal */
+        location?: string;
+      };
       header: {
         "X-Tenant-ID": components["parameters"]["TenantId"];
       };
@@ -6055,6 +6309,13 @@ export interface operations {
           "image/png": string;
         };
       };
+      /** @description El negocio todavía no lo sube */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       default: components["responses"]["Error"];
     };
   };
@@ -6361,6 +6622,58 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  claimOrders: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          guest_token: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Sin contenido */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getSharedTable: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SharedTable"];
         };
       };
       default: components["responses"]["Error"];

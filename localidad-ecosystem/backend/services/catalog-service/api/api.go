@@ -30,6 +30,7 @@ func (a *API) Routes(r chi.Router) {
 		r.With(auth.RequireStaff).Method("PUT", "/products/{id}/stock", httpx.Handler(a.setStock))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireManager)
+			r.Method("POST", "/copy", httpx.Handler(a.copyMenu))
 			r.Method("GET", "/categories", httpx.Handler(a.listCategories))
 			r.Method("POST", "/categories", httpx.Handler(a.createCategory))
 			r.Method("PUT", "/categories/{id}", httpx.Handler(a.updateCategory))
@@ -48,6 +49,8 @@ type Category struct {
 	Description string `json:"description" db:"description"`
 	Position    int    `json:"position" db:"position"`
 	IsActive    bool   `json:"is_active" db:"is_active"`
+	// Cada local tiene su menú. null es el principal.
+	LocationID *string `json:"location_id" db:"location_id"`
 }
 
 type Product struct {
@@ -66,8 +69,7 @@ type Product struct {
 	Ingredients []string        `json:"ingredients" db:"ingredients"`
 	ModelURL    *string         `json:"model_url" db:"model_url"`
 	ImageCredit string          `json:"image_credit" db:"image_credit"`
-	// Locales donde no hay: identificadores, o "principal".
-	AbsentAt []string `json:"absent_at" db:"absent_at"`
+	LocationID  *string         `json:"location_id" db:"location_id"` // el de su categoría
 }
 
 // Option es una pregunta del plato, como "Término de la carne".
@@ -88,6 +90,8 @@ type categoryInput struct {
 	Description string `json:"description"`
 	Position    int    `json:"position"`
 	IsActive    bool   `json:"is_active"`
+	// Solo al crearla: una categoría no se muda de local, se copia.
+	LocationID *string `json:"location_id"`
 }
 
 type productInput struct {
@@ -103,8 +107,6 @@ type productInput struct {
 	Ingredients []string `json:"ingredients"`
 	ModelURL    *string  `json:"model_url"`
 	ImageCredit string   `json:"image_credit"`
-	// Sin valor, se deja como está: no todos los programas lo conocen.
-	AbsentAt []string `json:"absent_at"`
 }
 
 func (in *categoryInput) validate() error {
@@ -135,14 +137,6 @@ func (in *productInput) validate() error {
 	}
 	if len(in.ImageCredit) > 200 {
 		return httpx.Invalid("El crédito de la foto admite hasta 200 caracteres.")
-	}
-	if len(in.AbsentAt) > 50 {
-		return httpx.Invalid("Son demasiados locales.")
-	}
-	for _, p := range in.AbsentAt {
-		if p == "" || len(p) > 40 {
-			return httpx.Invalid("Uno de los locales no es válido.")
-		}
 	}
 	if in.Tags == nil {
 		in.Tags = []string{}
@@ -202,12 +196,13 @@ func cleanOptions(in []Option) ([]Option, error) {
 	return out, nil
 }
 
-const categoryCols = `category_id::text, name, description, position, is_active`
+const categoryCols = `category_id::text, name, description, position, is_active, location_id::text`
 const productCols = `product_id::text, category_id::text, name, description, price::float8 AS price,
-	currency::text, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit, absent_at`
+	currency::text, image_url, tags, attributes, position, is_available, options, ingredients, model_url, image_credit, location_id::text`
 
 func (a *API) scope(r *http.Request) db.Scope {
-	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
+	c := auth.From(r.Context())
+	return db.Scope{TenantID: auth.Tenant(r), Actor: c.Subject, Places: c.Places}
 }
 
 type menuCategory struct {
@@ -215,15 +210,25 @@ type menuCategory struct {
 	Products []Product `json:"products"`
 }
 
-// menu es lo que ve el público: solo categorías activas y productos disponibles.
+// place lee un local de la dirección. Sin valor es el principal.
+func place(r *http.Request) *string {
+	if v := r.URL.Query().Get("location"); v != "" && v != "principal" {
+		return &v
+	}
+	return nil
+}
+
+// menu es lo que ve el público en un local: solo categorías activas y productos disponibles.
 func (a *API) menu(w http.ResponseWriter, r *http.Request) error {
-	menu := []menuCategory{}
+	menu, at := []menuCategory{}, place(r)
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
-		cats, err := db.List[Category](r.Context(), tx, `SELECT `+categoryCols+` FROM catalog.categories WHERE is_active ORDER BY position, name`)
+		cats, err := db.List[Category](r.Context(), tx, `SELECT `+categoryCols+` FROM catalog.categories
+			WHERE is_active AND location_id IS NOT DISTINCT FROM $1::uuid ORDER BY position, name`, at)
 		if err != nil {
 			return err
 		}
-		products, err := db.List[Product](r.Context(), tx, `SELECT `+productCols+` FROM catalog.products WHERE is_available ORDER BY position, name`)
+		products, err := db.List[Product](r.Context(), tx, `SELECT `+productCols+` FROM catalog.products
+			WHERE is_available AND location_id IS NOT DISTINCT FROM $1::uuid ORDER BY position, name`, at)
 		if err != nil {
 			return err
 		}
@@ -246,11 +251,13 @@ func (a *API) menu(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) listCategories(w http.ResponseWriter, r *http.Request) error {
-	return list[Category](a, w, r, `SELECT `+categoryCols+` FROM catalog.categories ORDER BY position, name`)
+	return list[Category](a, w, r, `SELECT `+categoryCols+` FROM catalog.categories
+		WHERE location_id IS NOT DISTINCT FROM $1::uuid ORDER BY position, name`, place(r))
 }
 
 func (a *API) listProducts(w http.ResponseWriter, r *http.Request) error {
-	return list[Product](a, w, r, `SELECT `+productCols+` FROM catalog.products ORDER BY position, name`)
+	return list[Product](a, w, r, `SELECT `+productCols+` FROM catalog.products
+		WHERE location_id IS NOT DISTINCT FROM $1::uuid ORDER BY position, name`, place(r))
 }
 
 func (a *API) createCategory(w http.ResponseWriter, r *http.Request) error {
@@ -258,8 +265,8 @@ func (a *API) createCategory(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	return one[Category](a, w, r, http.StatusCreated, `INSERT INTO catalog.categories (tenant_id, name, description, position, is_active)
-		VALUES ($1, $2, $3, $4, $5) RETURNING `+categoryCols, auth.Tenant(r), in.Name, in.Description, in.Position, in.IsActive)
+	return one[Category](a, w, r, http.StatusCreated, `INSERT INTO catalog.categories (tenant_id, name, description, position, is_active, location_id)
+		VALUES ($1, $2, $3, $4, $5, $6) RETURNING `+categoryCols, auth.Tenant(r), in.Name, in.Description, in.Position, in.IsActive, in.LocationID)
 }
 
 func (a *API) updateCategory(w http.ResponseWriter, r *http.Request) error {
@@ -277,10 +284,10 @@ func (a *API) createProduct(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return one[Product](a, w, r, http.StatusCreated, `INSERT INTO catalog.products
-		(tenant_id, category_id, name, description, price, image_url, tags, position, is_available, options, ingredients, model_url, image_credit, absent_at)
-		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, '{}'::text[])) RETURNING `+productCols,
+		(tenant_id, category_id, name, description, price, image_url, tags, position, is_available, options, ingredients, model_url, image_credit)
+		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING `+productCols,
 		auth.Tenant(r), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable,
-		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit, in.AbsentAt)
+		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit)
 }
 
 func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) error {
@@ -290,11 +297,10 @@ func (a *API) updateProduct(w http.ResponseWriter, r *http.Request) error {
 	}
 	return one[Product](a, w, r, http.StatusOK, `UPDATE catalog.products SET category_id = $2, name = $3, description = $4,
 		price = $5::float8, image_url = $6, tags = $7, position = $8, is_available = $9,
-		options = $10, ingredients = $11, model_url = $12, image_credit = $13,
-		absent_at = coalesce($14, absent_at)
+		options = $10, ingredients = $11, model_url = $12, image_credit = $13
 		WHERE product_id = $1 RETURNING `+productCols,
 		chi.URLParam(r, "id"), in.CategoryID, in.Name, in.Description, in.Price, in.ImageURL, in.Tags, in.Position, in.IsAvailable,
-		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit, in.AbsentAt)
+		in.Options, in.Ingredients, in.ModelURL, in.ImageCredit)
 }
 
 func (a *API) remove(table, key string) httpx.Handler {
@@ -323,10 +329,10 @@ func decode(r *http.Request, in validator) error {
 	return in.validate()
 }
 
-func list[T any](a *API, w http.ResponseWriter, r *http.Request, sql string) error {
+func list[T any](a *API, w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
 	var out []T
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
-		out, err = db.List[T](r.Context(), tx, sql)
+		out, err = db.List[T](r.Context(), tx, sql, args...)
 		return err
 	})
 	if err != nil {

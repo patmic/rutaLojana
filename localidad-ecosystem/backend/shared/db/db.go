@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -38,6 +39,8 @@ type Scope struct {
 	CustomerID string
 	Superadmin bool
 	Actor      string
+	// Places limita al equipo a sus locales. Vacío, todos.
+	Places []string
 }
 
 // Tx abre una transacción, fija el contexto de RLS solo para ella y ejecuta fn.
@@ -49,7 +52,8 @@ func (d *DB) Tx(ctx context.Context, s Scope, fn func(pgx.Tx) error) error {
 		}
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true),
 			set_config('app.role', $2, true), set_config('app.actor', $3, true),
-			set_config('app.customer_id', $4, true)`, s.TenantID, role, s.Actor, s.CustomerID); err != nil {
+			set_config('app.customer_id', $4, true), set_config('app.places', $5, true)`,
+			s.TenantID, role, s.Actor, s.CustomerID, strings.Join(s.Places, ",")); err != nil {
 			return err
 		}
 		return fn(tx)

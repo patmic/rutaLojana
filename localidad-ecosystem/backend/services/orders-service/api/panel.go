@@ -21,14 +21,16 @@ type Settings struct {
 	DineIn      bool `json:"dine_in" db:"dine_in"`
 	Pickup      bool `json:"pickup" db:"pickup"`
 	PrepMinutes int  `json:"prep_minutes" db:"prep_minutes"`
+	// Desde la mesa se puede pedir con solo el nombre, sin crear una cuenta.
+	Guests bool `json:"guests" db:"guests"`
 }
 
-const settingsCols = `dine_in, pickup, prep_minutes`
+const settingsCols = `dine_in, pickup, prep_minutes, guests`
 
 func loadSettings(ctx context.Context, tx pgx.Tx) (Settings, error) {
 	s, err := db.One[Settings](ctx, tx, `SELECT `+settingsCols+` FROM orders.settings`)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Settings{DineIn: true, Pickup: true, PrepMinutes: 20}, nil
+		return Settings{DineIn: true, Pickup: true, PrepMinutes: 20, Guests: true}, nil
 	}
 	return s, err
 }
@@ -51,7 +53,7 @@ func (a *API) getSettings(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) putSettings(w http.ResponseWriter, r *http.Request) error {
-	var in Settings
+	in := Settings{Guests: true}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
@@ -59,9 +61,9 @@ func (a *API) putSettings(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Invalid("Deja al menos una forma de pedir.")
 	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) (Settings, error) {
-		return db.One[Settings](ctx, tx, `INSERT INTO orders.settings (tenant_id, dine_in, pickup, prep_minutes) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (tenant_id) DO UPDATE SET dine_in = excluded.dine_in, pickup = excluded.pickup, prep_minutes = excluded.prep_minutes
-			RETURNING `+settingsCols, auth.Tenant(r), in.DineIn, in.Pickup, in.PrepMinutes)
+		return db.One[Settings](ctx, tx, `INSERT INTO orders.settings (tenant_id, dine_in, pickup, prep_minutes, guests) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (tenant_id) DO UPDATE SET dine_in = excluded.dine_in, pickup = excluded.pickup, prep_minutes = excluded.prep_minutes, guests = excluded.guests
+			RETURNING `+settingsCols, auth.Tenant(r), in.DineIn, in.Pickup, in.PrepMinutes, in.Guests)
 	})
 }
 

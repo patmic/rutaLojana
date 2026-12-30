@@ -113,7 +113,8 @@ func (in *input) validate() error {
 }
 
 func (a *API) scope(r *http.Request) db.Scope {
-	return db.Scope{TenantID: auth.Tenant(r), Actor: auth.From(r.Context()).Subject}
+	c := auth.From(r.Context())
+	return db.Scope{TenantID: auth.Tenant(r), Actor: c.Subject, Places: c.Places}
 }
 
 // query oculta el cupón a quien no inició sesión: hasta entonces solo sabe que existe.
