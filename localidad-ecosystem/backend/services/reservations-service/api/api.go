@@ -36,7 +36,7 @@ func (a *API) Routes(r chi.Router) {
 		r.Method("GET", "/availability", httpx.Handler(a.availability))
 		r.Method("GET", "/spaces", httpx.Handler(a.spaces))
 		r.Method("GET", "/now", httpx.Handler(a.reservedNow))
-		floor := auth.RequireJob(auth.Floor)
+		floor := auth.RequireJob(auth.Floor, auth.Reception)
 		r.With(floor).Get("/stream", a.stream)
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer))
@@ -49,8 +49,10 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("GET", "/", httpx.Handler(a.list))
 			r.Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
 			r.Method("PUT", "/{id}/table", httpx.Handler(a.assignTable))
-			r.Method("GET", "/areas", httpx.Handler(a.listAreas))
+			r.Method("POST", "/walk-in", httpx.Handler(a.walkIn))
 		})
+		// Quien despacha elige la mesa de un pedido: ve las mesas, no quién las reservó.
+		r.With(auth.RequireStaff, auth.RequireJob(auth.Floor, auth.Reception, auth.Dispatch)).Method("GET", "/areas", httpx.Handler(a.listAreas))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireManager)
 			r.Method("POST", "/areas", httpx.Handler(a.createArea))

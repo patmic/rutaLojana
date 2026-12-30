@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -52,8 +53,10 @@ func (a *API) Routes(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		people := auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)
 		r.With(people).Get("/stream", a.stream)
-		// La cocina prepara; atender y cobrar es de despacho y de salón.
+		// La cocina prepara; atender y cobrar es de despacho y de salón. Recepción solo mira.
 		serve := auth.RequireJob(auth.Dispatch, auth.Floor)
+		// La caja y los descuentos mueven dinero sin un plato de por medio.
+		cashier := auth.RequireJob(auth.Dispatch)
 		r.With(people, serve).Method("POST", "/", httpx.Handler(a.create))
 		r.Method("GET", "/settings", httpx.Handler(a.getSettings))
 		r.Method("GET", "/tables", httpx.Handler(a.tablesInUse))
@@ -64,14 +67,25 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("GET", "/mine/ratings", httpx.Handler(a.myRatings))
 			r.Method("PUT", "/mine/ratings", httpx.Handler(a.rate))
 			r.Method("POST", "/mine/{id}/cancel", httpx.Handler(a.cancelMine))
+			r.Method("POST", "/mine/{id}/call", httpx.Handler(a.callStaff))
 			r.Method("GET", "/mine/{id}/payment-qr", httpx.Handler(a.customerQR))
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireStaff)
 			r.Method("GET", "/", httpx.Handler(a.list))
-			r.With(auth.RequireJob(auth.Dispatch)).Method("GET", "/log", httpx.Handler(a.orderLog))
+			r.With(cashier).Method("GET", "/log", httpx.Handler(a.orderLog))
 			r.With(serve).Method("PUT", "/{id}/status", httpx.Handler(a.setStatus))
-			r.Method("PUT", "/{id}/kitchen", httpx.Handler(a.setKitchen))
+			r.With(auth.RequireJob(auth.Dispatch, auth.Floor, auth.Kitchen)).Method("PUT", "/{id}/kitchen", httpx.Handler(a.setKitchen))
+			r.With(serve).Method("PUT", "/{id}/items", httpx.Handler(a.editItems))
+			r.With(serve).Method("PUT", "/{id}/invoice", httpx.Handler(a.setInvoice))
+			r.With(serve).Method("PUT", "/{id}/attend", httpx.Handler(a.attend))
+			r.With(cashier).Method("POST", "/discount", httpx.Handler(a.setDiscount))
+			r.With(serve).Method("POST", "/charge", httpx.Handler(a.charge))
+			r.With(serve).Method("POST", "/move", httpx.Handler(a.move))
+			r.With(cashier).Method("GET", "/cash", httpx.Handler(a.cash))
+			r.With(cashier).Method("POST", "/cash/open", httpx.Handler(a.openCash))
+			r.With(cashier).Method("POST", "/cash/movements", httpx.Handler(a.moveCash))
+			r.With(cashier).Method("POST", "/cash/close", httpx.Handler(a.closeCash))
 			r.With(serve).Method("GET", "/payment-qr", httpx.Handler(a.managerQR))
 		})
 		r.Group(func(r chi.Router) {
@@ -79,6 +93,9 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("PUT", "/payment-qr", httpx.Handler(a.uploadQR))
 			r.Method("PUT", "/settings", httpx.Handler(a.putSettings))
 			r.Method("GET", "/summary", httpx.Handler(a.summary))
+			r.Method("GET", "/day", httpx.Handler(a.day))
+			r.Method("GET", "/reviews", httpx.Handler(a.reviews))
+			r.Method("GET", "/cash/history", httpx.Handler(a.cashHistory))
 		})
 	})
 }
@@ -126,11 +143,25 @@ type Order struct {
 	// Solo si se pidió para servirse en una reserva: la hora de esa reserva.
 	ReservationID *string    `json:"reservation_id" db:"reservation_id"`
 	ScheduledFor  *time.Time `json:"scheduled_for" db:"scheduled_for"`
+
+	// Total ya lo tiene restado.
+	Discount       float64  `json:"discount" db:"discount"`
+	DiscountReason string   `json:"discount_reason" db:"discount_reason"`
+	Coupon         *string  `json:"coupon" db:"coupon"`
+	CancelReason   string   `json:"cancel_reason" db:"cancel_reason"`
+	Invoice        *Invoice `json:"invoice" db:"invoice"` // null es consumidor final
+
+	// El cliente llama desde su celular: waiter o bill.
+	Call     *string    `json:"call" db:"call"`
+	CalledAt *time.Time `json:"called_at" db:"called_at"`
+	// FromApp dice si alguien lo sigue desde su celular. Sin eso, no hay a quién mostrarle el QR.
+	FromApp bool `json:"from_app" db:"from_app"`
 }
 
 const cols = `order_id::text, order_number, customer_name, customer_phone, status, total::float8 AS total, currency::text,
 	notes, created_at, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at,
 	location_id::text, location_name, reservation_id::text, scheduled_for,
+	discount::float8 AS discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, customer_id IS NOT NULL AS from_app,
 	(SELECT coalesce(jsonb_agg(jsonb_build_object('item_id', i.item_id, 'product_id', i.product_id, 'name', i.name,
 	'unit_price', i.unit_price, 'quantity', i.quantity, 'options', i.options, 'note', i.note) ORDER BY i.item_id), '[]')
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`
@@ -284,12 +315,14 @@ const maxOpenOrders = 3
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Notes         string  `json:"notes"`
-		Mode          string  `json:"mode"`
-		TableLabel    *string `json:"table_label"`
-		CustomerName  string  `json:"customer_name"`
-		LocationID    *string `json:"location_id"`
-		ReservationID *string `json:"reservation_id"`
+		Notes         string   `json:"notes"`
+		Mode          string   `json:"mode"`
+		TableLabel    *string  `json:"table_label"`
+		CustomerName  string   `json:"customer_name"`
+		LocationID    *string  `json:"location_id"`
+		ReservationID *string  `json:"reservation_id"`
+		Coupon        *string  `json:"coupon"`
+		Invoice       *Invoice `json:"invoice"`
 		Items         []struct {
 			ProductID string   `json:"product_id"`
 			Quantity  int      `json:"quantity"`
@@ -305,6 +338,12 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	}
 	if in.Mode == "" {
 		in.Mode = "pickup"
+	}
+	if err := cleanCoupon(&in.Coupon); err != nil {
+		return err
+	}
+	if err := in.Invoice.validate(); err != nil {
+		return err
 	}
 	if in.TableLabel != nil {
 		if t := strings.TrimSpace(*in.TableLabel); t == "" || in.Mode != "dine_in" {
@@ -397,12 +436,12 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		var id string
 		if err := tx.QueryRow(ctx, `INSERT INTO orders.orders
 			(tenant_id, order_number, customer_id, customer_name, customer_phone, total, currency, notes, mode, table_label, status, confirmed_at, ready_by,
-			location_id, reservation_id, scheduled_for)
+			location_id, reservation_id, scheduled_for, coupon, invoice)
 			VALUES ($1, $2, $3, $4, $5, $6::float8, $7, $8, $9, $10, $11,
-				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END, $13, $14, $15)
+				CASE WHEN $11 = 'confirmed' THEN now() END, CASE WHEN $11 = 'confirmed' THEN now() + make_interval(mins => $12) END, $13, $14, $15, $16, $17)
 			RETURNING order_id::text`,
 			auth.Tenant(r), number, customerID, name, phone, float64(cents)/100, currency, in.Notes,
-			in.Mode, in.TableLabel, status, s.PrepMinutes, in.LocationID, in.ReservationID, scheduled).Scan(&id); err != nil {
+			in.Mode, in.TableLabel, status, s.PrepMinutes, in.LocationID, in.ReservationID, scheduled, in.Coupon, in.Invoice).Scan(&id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity, options, note)
@@ -459,9 +498,13 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Status        string  `json:"status"`
 		PaymentMethod *string `json:"payment_method"`
+		CancelReason  string  `json:"cancel_reason"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
+	}
+	if in.CancelReason = strings.TrimSpace(in.CancelReason); utf8.RuneCountInString(in.CancelReason) > 200 {
+		return httpx.Invalid("El motivo admite hasta 200 caracteres.")
 	}
 	if in.Status == "payment" {
 		if _, _, err := a.loadQR(r, `SELECT qr_mime, qr_image FROM orders.payment_settings`); errors.Is(err, pgx.ErrNoRows) {
@@ -474,8 +517,9 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 	return a.update(w, r, `UPDATE orders.orders SET status = $2,
 		payment_method = CASE WHEN $2 = 'paid' THEN coalesce($3, CASE WHEN status = 'payment' THEN 'qr' END) ELSE payment_method END,
 		ready_by = CASE WHEN $2 = 'confirmed' AND status = 'pending' THEN greatest(scheduled_for, now() + make_interval(mins =>
-			coalesce((SELECT prep_minutes FROM orders.settings), 20))) ELSE ready_by END
-		WHERE order_id = $1`, chi.URLParam(r, "id"), in.Status, in.PaymentMethod)
+			coalesce((SELECT prep_minutes FROM orders.settings), 20))) ELSE ready_by END,
+		cancel_reason = CASE WHEN $2 = 'cancelled' THEN $4 ELSE cancel_reason END
+		WHERE order_id = $1`, chi.URLParam(r, "id"), in.Status, in.PaymentMethod, in.CancelReason)
 }
 
 func (a *API) setKitchen(w http.ResponseWriter, r *http.Request) error {

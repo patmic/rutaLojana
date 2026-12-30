@@ -27,9 +27,10 @@ const (
 
 // Puestos del equipo de un negocio.
 const (
-	Dispatch = "despacho" // el pedido completo: confirmar, cocina, entrega y cobro, con el código de premios
-	Floor    = "salon"    // pedidos, reservas y premios
-	Kitchen  = "cocina"   // solo el tablero de cocina
+	Dispatch  = "despacho"  // el pedido completo: confirmar, cocina, entrega y cobro, con el código de premios y la caja
+	Floor     = "salon"     // pedidos, reservas y premios
+	Reception = "recepcion" // recibe y sienta: reservas y premios, sin tomar pedidos ni cobrar
+	Kitchen   = "cocina"    // solo el tablero de cocina
 )
 
 type Claims struct {

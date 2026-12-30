@@ -26,6 +26,8 @@ func (a *API) Routes(r chi.Router) {
 	r.Route("/api/catalog", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		r.Method("GET", "/menu", httpx.Handler(a.menu))
+		r.With(auth.RequireStaff).Method("GET", "/stock", httpx.Handler(a.stock))
+		r.With(auth.RequireStaff).Method("PUT", "/products/{id}/stock", httpx.Handler(a.setStock))
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireManager)
 			r.Method("GET", "/categories", httpx.Handler(a.listCategories))

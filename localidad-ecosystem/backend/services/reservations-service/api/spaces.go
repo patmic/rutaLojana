@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -280,5 +281,67 @@ func (a *API) forgetCustomer(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// ---- Sentar sin reserva -----------------------------------------------------------------
+
+const minStay = 15 * time.Minute
+
+// walkIn sienta ahora a quien llega sin reserva. La mesa queda ocupada para las reservas
+// en línea, hasta que se libere o termine el turno. Si otra reserva empieza antes, el
+// tiempo se acorta hasta esa hora.
+func (a *API) walkIn(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		TableID      string `json:"table_id"`
+		PartySize    int    `json:"party_size"`
+		CustomerName string `json:"customer_name"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.CustomerName = strings.TrimSpace(in.CustomerName); in.CustomerName == "" {
+		in.CustomerName = "Sin reserva"
+	}
+	if in.PartySize < 1 || in.PartySize > 50 || utf8.RuneCountInString(in.CustomerName) > 120 {
+		return httpx.Invalid("Di cuántas personas son. El nombre admite hasta 120 caracteres.")
+	}
+	var out Reservation
+	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) error {
+		ctx := r.Context()
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('reservations:' || $1::text, 0))`, auth.Tenant(r)); err != nil {
+			return err
+		}
+		s, err := loadSettings(ctx, tx)
+		if err != nil {
+			return err
+		}
+		var place *string
+		if err := tx.QueryRow(ctx, `SELECT location_id::text FROM reservations.tables WHERE table_id = $1 AND is_active`, in.TableID).Scan(&place); err != nil {
+			return err
+		}
+		now := time.Now()
+		ends := now.Add(s.step())
+		var next *time.Time
+		if err := tx.QueryRow(ctx, `SELECT min(reserved_for) FROM reservations.reservations WHERE table_id = $1
+			AND status IN ('pending', 'confirmed', 'seated') AND ends_at > $2 AND reserved_for < $3`, in.TableID, now, ends).Scan(&next); err != nil {
+			return err
+		}
+		if next != nil {
+			if next.Before(now.Add(minStay)) {
+				return httpx.NewError(http.StatusConflict, "table_taken", "Esa mesa está ocupada o tiene una reserva en unos minutos.")
+			}
+			ends = *next
+		}
+		out, err = db.One[Reservation](ctx, tx, `INSERT INTO reservations.reservations
+			(tenant_id, customer_name, party_size, reserved_for, status, table_id, ends_at, location_id)
+			VALUES ($1, $2, $3, $4, 'seated', $5, $6, $7) RETURNING `+cols,
+			auth.Tenant(r), in.CustomerName, in.PartySize, now, in.TableID, ends, place)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	httpx.JSON(w, http.StatusCreated, out)
 	return nil
 }

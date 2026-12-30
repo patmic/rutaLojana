@@ -46,7 +46,8 @@ async function request(method, path, { token, tenant, body, raw, headers = {} } 
 }
 async function ok(method, path, opts, status = 200) {
   const r = await call(method, path, opts);
-  assert.equal(r.status, status, `${method} ${path}: ${r.status} ${JSON.stringify(r.data)}`);
+  const got = JSON.stringify(r.data)?.slice(0, 300);
+  assert.equal(r.status, status, `${method} ${path}: ${r.status} ${got}`);
   return r.data;
 }
 const denied = (status, method, path, opts) => ok(method, path, opts, status);
@@ -234,9 +235,14 @@ step("cuentas de administración", async () => {
   if (profiles.length) {
     const quick = await ok("POST", "/api/auth/demo", { body: { email: profiles.at(-1).email } });
     assert.equal(quick.role, "tenant_admin");
-    const dispatch = profiles.find((p) => p.role === "tenant_staff");
-    const quickDispatch = await ok("POST", "/api/auth/demo", { body: { email: dispatch.email } });
-    assert.equal(quickDispatch.job, "despacho");
+    // Una cuenta por puesto en cada negocio de demostración.
+    const team = profiles.filter((p) => p.role === "tenant_staff").slice(0, 4);
+    assert.deepEqual(
+      team.map((p) => p.job),
+      ["salon", "cocina", "recepcion", "despacho"],
+    );
+    const waiter = await ok("POST", "/api/auth/demo", { body: { email: team[0].email } });
+    assert.equal(waiter.job, "salon");
     await denied(403, "POST", "/api/auth/demo", { body: { email: "otra@prueba.test" } });
   } else {
     await denied(404, "POST", "/api/auth/demo", { body: { email: env.SUPERADMIN_EMAIL } });
@@ -682,6 +688,271 @@ step("premios: sumar, canjear y no repetir", async () => {
   const passport = await ok("GET", "/api/me/loyalty", { token: s.customer });
   assert.ok(passport.find((x) => x.tenant_id === F)?.goal);
   assert.equal((await ok("GET", "/api/loyalty/summary", a)).days, 30);
+});
+
+step("salón: la cuenta de la mesa, entre varios pedidos", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const d = s.dispatch;
+  const c = { token: s.customer, tenant: F };
+  const staff = async (job) => {
+    const body = {
+      email: `equipo-${job}-${run}@prueba.test`,
+      password: `clave-${run}-larga`,
+      name: job,
+      job,
+    };
+    await ok("POST", `/api/tenants/${F}/staff`, { ...a, body }, 201);
+    return { token: await login(body.email, body.password), tenant: F };
+  };
+  s.floor = await staff("salon");
+  s.host = await staff("recepcion");
+  s.cook = await staff("cocina");
+
+  const dish = (await ok("GET", "/api/catalog/menu", a))
+    .flatMap((x) => x.products)
+    .find((p) => p.price && !p.options.length);
+  const label = `M${run}`.slice(0, 20);
+  const take = (who, quantity, extra = {}) =>
+    ok(
+      "POST",
+      "/api/orders",
+      {
+        ...who,
+        body: {
+          notes: "",
+          mode: "dine_in",
+          table_label: label,
+          items: [{ product_id: dish.product_id, quantity }],
+          ...extra,
+        },
+      },
+      201,
+    );
+  const cents = (n) => Math.round(n * 100);
+  const one = await take(s.floor, 3);
+  assert.equal(one.from_app, false);
+  assert.equal(one.total, dish.price * 3);
+
+  // El cliente trae cupón y factura, y llama desde su mesa. Una cédula mal escrita no pasa.
+  const invoice = { id_number: "1710034065", name: "Ana Paz", email: "ana@correo.test" };
+  const input = { product_id: dish.product_id, quantity: 1 };
+  await denied(422, "POST", "/api/orders", {
+    ...c,
+    body: {
+      notes: "",
+      mode: "dine_in",
+      items: [input],
+      invoice: { ...invoice, id_number: "1710034064" },
+    },
+  });
+  const two = await take(c, 1, { coupon: " brasa-10 ", invoice });
+  assert.deepEqual([two.coupon, two.invoice, two.from_app], ["BRASA-10", invoice, true]);
+  const bill = { ...c, body: { kind: "bill" } };
+  assert.equal((await ok("POST", `/api/orders/mine/${two.order_id}/call`, bill)).call, "bill");
+  await denied(422, "POST", `/api/orders/mine/${two.order_id}/call`, { ...c, body: { kind: "x" } });
+  await denied(404, "POST", `/api/orders/mine/${one.order_id}/call`, bill);
+  assert.equal((await ok("PUT", `/api/orders/${two.order_id}/attend`, s.floor)).call, null);
+  await ok("POST", `/api/orders/mine/${two.order_id}/call`, bill);
+
+  // Corregir: se quita, no se agrega, y no se queda vacío.
+  const items = (quantity) => ({ items: [{ item_id: one.items[0].item_id, quantity }] });
+  await denied(422, "PUT", `/api/orders/${one.order_id}/items`, { ...s.floor, body: items(4) });
+  await denied(409, "PUT", `/api/orders/${one.order_id}/items`, { ...s.floor, body: items(0) });
+  const less = await ok("PUT", `/api/orders/${one.order_id}/items`, { ...s.floor, body: items(2) });
+  assert.equal(cents(less.total), cents(dish.price) * 2);
+
+  // El descuento se reparte entre los pedidos. El mesero no lo pone, y dice por qué.
+  const order_ids = [one.order_id, two.order_id];
+  const amount = dish.price * 2 + 0.5;
+  const discount = { order_ids, amount, reason: "Cupón BRASA-10" };
+  await denied(403, "POST", "/api/orders/discount", { ...s.floor, body: discount });
+  await denied(422, "POST", "/api/orders/discount", { ...d, body: { ...discount, reason: "" } });
+  await denied(422, "POST", "/api/orders/discount", { ...d, body: { ...discount, amount: 9999 } });
+  const cut = await ok("POST", "/api/orders/discount", { ...d, body: discount });
+  assert.deepEqual(
+    cut.map((o) => cents(o.total)),
+    [0, cents(dish.price) - 50],
+  );
+
+  // Mudar de mesa y cobrar todo junto: o entra todo, o nada.
+  await ok("POST", "/api/orders/move", { ...s.floor, body: { order_ids, table_label: "Terraza" } });
+  const charge = { ...s.floor, body: { order_ids, payment_method: "transfer" } };
+  await denied(409, "POST", "/api/orders/charge", charge);
+  await ok("PUT", `/api/orders/${two.order_id}/status`, {
+    ...s.floor,
+    body: { status: "confirmed" },
+  });
+  await denied(403, "POST", "/api/orders/charge", { ...s.host, body: charge.body });
+  await denied(404, "POST", "/api/orders/charge", { ...charge, token: s.tamal, tenant: T });
+  const twice = await Promise.all([
+    call("POST", "/api/orders/charge", charge),
+    call("POST", "/api/orders/charge", {
+      ...charge,
+      body: { ...charge.body, payment_method: "cash" },
+    }),
+  ]);
+  assert.deepEqual(twice.map((r) => r.status).sort(), [200, 409], "la mesa se cobra una sola vez");
+  const mine = (await ok("GET", "/api/orders/mine", c)).find((o) => o.order_id === two.order_id);
+  assert.deepEqual([mine.status, mine.call, mine.table_label], ["paid", null, "Terraza"]);
+  await denied(409, "POST", "/api/orders/discount", { ...d, body: discount });
+
+  // Cancelar deja el motivo, y todo queda en la bitácora con su autor.
+  const three = await take(s.floor, 1);
+  await ok("PUT", `/api/orders/${three.order_id}/status`, {
+    ...s.floor,
+    body: { status: "cancelled", cancel_reason: "El cliente se fue" },
+  });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
+  const report = await ok("GET", `/api/orders/day?day=${today}`, a);
+  assert.equal(report.cancelled[0].reason, "El cliente se fue");
+  assert.equal(report.cancelled[0].actor, "salon (Salón)");
+  assert.equal(cents(report.sales), cents(report.cash + report.card + report.qr + report.transfer));
+  assert.ok(report.discounts >= amount);
+  await denied(403, "GET", `/api/orders/day?day=${today}`, d);
+  for (const id of order_ids) {
+    for (const kitchen_status of ["preparing", "ready", "delivered"])
+      await ok("PUT", `/api/orders/${id}/kitchen`, { ...s.cook, body: { kitchen_status } });
+  }
+  await denied(403, "PUT", `/api/orders/${one.order_id}/kitchen`, {
+    ...s.host,
+    body: { kitchen_status: "ready" },
+  });
+  const entry = (await ok("GET", `/api/orders/log?from=${today}&to=${today}`, a)).find(
+    (o) => o.order_id === one.order_id,
+  );
+  const said = Object.fromEntries(entry.steps.map((x) => [x.step, x.detail]));
+  assert.equal(said.edited, `Quitó 1 × ${dish.name}`);
+  assert.equal(said.moved, `De ${label} a Terraza`);
+  assert.match(said.discounted, /Cupón BRASA-10$/);
+});
+
+step("caja: se cuenta a ciegas y la gerencia ve la diferencia", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const d = s.dispatch;
+  const open = (await ok("GET", "/api/orders/cash", a)).shift;
+  if (open) await ok("POST", "/api/orders/cash/close", { ...a, body: { counted: 0, note: "" } });
+  const post = (path, body, who = d) => ok("POST", `/api/orders/cash/${path}`, { ...who, body });
+  await denied(409, "POST", "/api/orders/cash/movements", {
+    ...d,
+    body: { kind: "out", amount: 1, reason: "Hielo" },
+  });
+  await denied(403, "GET", "/api/orders/cash", s.floor);
+  const started = (await post("open", { opening: 20 })).shift;
+  assert.deepEqual(
+    [started.expected, started.takings],
+    [null, null],
+    "el equipo no ve lo esperado",
+  );
+  await denied(409, "POST", "/api/orders/cash/open", { ...d, body: { opening: 5 } });
+  await post("movements", { kind: "out", amount: 3.25, reason: "Hielo" });
+  await post("movements", { kind: "in", amount: 1, reason: "Monedas" });
+  const dish = (await ok("GET", "/api/catalog/menu", a))
+    .flatMap((x) => x.products)
+    .find((p) => p.price && !p.options.length);
+  for (const payment_method of ["cash", "card"]) {
+    const body = {
+      notes: "",
+      mode: "pickup",
+      items: [{ product_id: dish.product_id, quantity: 1 }],
+    };
+    const { order_id } = await ok("POST", "/api/orders", { ...d, body }, 201);
+    await ok("POST", "/api/orders/charge", {
+      ...d,
+      body: { order_ids: [order_id], payment_method },
+    });
+  }
+  const cents = (n) => Math.round(n * 100);
+  const seen = (await ok("GET", "/api/orders/cash", a)).shift;
+  assert.equal(cents(seen.expected), cents(17.75 + dish.price), "solo cuenta el efectivo");
+  assert.equal(cents(seen.takings.card), cents(dish.price));
+  assert.equal(seen.movements.length, 2);
+  const closed = (await post("close", { counted: 17.75, note: "Faltó un vuelto" })).shift;
+  assert.equal(closed.expected, null);
+  const [last] = await ok("GET", "/api/orders/cash/history", a);
+  assert.equal(last.shift_id, started.shift_id);
+  assert.equal(cents(last.counted - last.expected), -cents(dish.price), "lo que falta");
+  assert.equal(last.closed_by, "Despacho (Despachos)");
+  await denied(403, "GET", "/api/orders/cash/history", d);
+  assert.equal((await ok("GET", "/api/orders/cash", a)).shift, null);
+});
+
+step("recepción sienta, la cocina marca lo agotado y la gerencia lee opiniones", async () => {
+  const a = { token: s.fogon, tenant: F };
+  const c = { token: s.customer, tenant: F };
+  const areas = await ok("GET", "/api/reservations/areas", s.host);
+  const area = areas.find((x) => x.tables.length) ?? areas[0];
+  const seat = {
+    area_id: area.area_id,
+    label: `W${run}`,
+    seats: 4,
+    yaw: null,
+    pitch: null,
+    is_active: true,
+  };
+  const { table_id } = await ok("POST", "/api/reservations/tables", { ...a, body: seat }, 201);
+  const walkIn = { table_id, party_size: 3 };
+  await denied(403, "POST", "/api/reservations/walk-in", { ...s.dispatch, body: walkIn });
+  await denied(403, "POST", "/api/reservations/walk-in", { ...c, body: walkIn });
+  const seated = await ok("POST", "/api/reservations/walk-in", { ...s.host, body: walkIn }, 201);
+  assert.deepEqual([seated.status, seated.table_id], ["seated", table_id]);
+  await denied(409, "POST", "/api/reservations/walk-in", { ...s.host, body: walkIn });
+  const taken = (await ok("GET", "/api/reservations/now", c)).taken_tables;
+  assert.ok(taken.includes(table_id), "ya no se ofrece en línea");
+  // Despacho ve las mesas para elegir una, pero no quién reservó.
+  assert.ok((await ok("GET", "/api/reservations/areas", s.dispatch)).length);
+  await denied(403, "GET", "/api/reservations", s.dispatch);
+  const done = { body: { status: "completed" } };
+  await denied(403, "PUT", `/api/reservations/${seated.reservation_id}/status`, {
+    ...s.dispatch,
+    ...done,
+  });
+  await ok("PUT", `/api/reservations/${seated.reservation_id}/status`, { ...s.host, ...done });
+  await ok("DELETE", `/api/reservations/tables/${table_id}`, a, 204);
+  await denied(403, "POST", "/api/orders", {
+    ...s.host,
+    body: { notes: "", mode: "pickup", items: [{ product_id: s.steak.product_id, quantity: 1 }] },
+  });
+
+  const stock = (id, body, who = s.cook) =>
+    ok("PUT", `/api/catalog/products/${id}/stock`, { ...who, body });
+  const { product_id } = (await ok("GET", "/api/catalog/stock", s.cook)).find(
+    (p) => p.is_available,
+  );
+  const listed = async () =>
+    (await ok("GET", "/api/catalog/menu", c))
+      .flatMap((x) => x.products)
+      .find((p) => p.product_id === product_id);
+  await stock(product_id, { available: false });
+  assert.equal(await listed(), undefined, "lo agotado sale de la carta");
+  await stock(product_id, { available: true });
+  await stock(product_id, { available: false, place: "principal" });
+  await stock(product_id, { available: false, place: "principal" });
+  assert.deepEqual((await listed()).absent_at, ["principal"], "una sola vez y solo en ese local");
+  await stock(product_id, { available: true, place: "principal" });
+  await denied(403, "PUT", `/api/catalog/products/${product_id}/stock`, {
+    ...c,
+    body: { available: false },
+  });
+
+  await ok("PUT", "/api/orders/mine/ratings", {
+    ...c,
+    body: { product_id: null, stars: 2, comment: ` Demoró, ${run} ` },
+  });
+  // Cambiar las estrellas no borra lo escrito.
+  await ok("PUT", "/api/orders/mine/ratings", { ...c, body: { product_id: null, stars: 4 } });
+  const reviews = await ok("GET", "/api/orders/reviews", a);
+  const mine = reviews.comments.find((x) => x.comment === `Demoró, ${run}`);
+  assert.deepEqual(
+    Object.keys(mine).sort(),
+    ["at", "comment", "stars"],
+    "no dice quién lo escribió",
+  );
+  assert.equal(mine.stars, 4);
+  assert.equal(
+    reviews.stars.reduce((x, y) => x + y),
+    reviews.count,
+  );
+  for (const who of [s.dispatch, s.floor, c]) await denied(403, "GET", "/api/orders/reviews", who);
 });
 
 step("locales: cada uno con su carta, sus mesas y sus pedidos", async () => {

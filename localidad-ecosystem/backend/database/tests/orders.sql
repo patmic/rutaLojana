@@ -1,6 +1,6 @@
 BEGIN;
 DO $$
-DECLARE o uuid;
+DECLARE o uuid; turno uuid;
 BEGIN
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
   INSERT INTO orders.orders (tenant_id, order_number, customer_id, customer_name, customer_phone, total)
@@ -37,6 +37,24 @@ BEGIN
     RAISE EXCEPTION 'se pudo borrar la bitácora';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
+  -- La caja: una abierta por local, y cerrada ya no se cambia. Lo anotado no se borra.
+  UPDATE orders.cash_shifts SET closed_at = now(), counted = 0, expected = 0 WHERE closed_at IS NULL;
+  INSERT INTO orders.cash_shifts (tenant_id, opening) VALUES ('tamal-lojano', 10) RETURNING shift_id INTO turno;
+  BEGIN
+    INSERT INTO orders.cash_shifts (tenant_id, opening) VALUES ('tamal-lojano', 5);
+    RAISE EXCEPTION 'abrió dos cajas en el mismo local';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+  INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason) VALUES ('tamal-lojano', turno, 'out', 2, 'Hielo');
+  BEGIN
+    DELETE FROM orders.cash_movements WHERE shift_id = turno;
+    RAISE EXCEPTION 'se pudo borrar un movimiento de caja';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  UPDATE orders.cash_shifts SET closed_at = now(), counted = 8, expected = 8 WHERE shift_id = turno;
+  BEGIN
+    UPDATE orders.cash_shifts SET counted = 100 WHERE shift_id = turno;
+    RAISE EXCEPTION 'se cambió una caja cerrada';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+
   -- Un voto por cliente, y otro negocio no lo ve.
   INSERT INTO orders.ratings (tenant_id, customer_id, stars) VALUES ('tamal-lojano', o, 5);
   BEGIN
@@ -56,6 +74,12 @@ BEGIN
   ASSERT (SELECT count(*) FROM orders.orders WHERE order_id = o) = 0, 'no debe ver pedidos ajenos';
   ASSERT (SELECT count(*) FROM orders.order_log WHERE order_id = o) = 0, 'no debe ver la bitácora ajena';
   ASSERT (SELECT count(*) FROM orders.payment_settings WHERE tenant_id = 'tamal-lojano') = 0, 'no debe ver el QR ajeno';
+  ASSERT (SELECT count(*) FROM orders.cash_shifts WHERE shift_id = turno) = 0, 'no debe ver la caja ajena';
+  ASSERT (SELECT count(*) FROM orders.cash_movements WHERE shift_id = turno) = 0, 'no debe ver gastos ajenos';
+  BEGIN
+    INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason) VALUES ('el-fogon', turno, 'out', 1, 'Cruzado');
+    RAISE EXCEPTION 'anotó un gasto en una caja ajena';
+  EXCEPTION WHEN foreign_key_violation THEN NULL; END;
   BEGIN
     INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity)
     VALUES ('el-fogon', o, gen_random_uuid(), 'Cruzado', 1, 1);

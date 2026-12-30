@@ -17,9 +17,10 @@ import (
 // ---- Bitácora de pedidos atendidos ---------------------------------------------------
 
 type logStep struct {
-	Step  string    `json:"step"`
-	Actor *string   `json:"actor"` // null en lo anterior a la bitácora
-	At    time.Time `json:"at"`
+	Step   string    `json:"step"`
+	Actor  *string   `json:"actor"` // null en lo anterior a la bitácora
+	Detail string    `json:"detail"`
+	At     time.Time `json:"at"`
 }
 
 type loggedOrder struct {
@@ -40,7 +41,7 @@ func actor(c *auth.Claims) string {
 	if name == "" {
 		name = c.Email
 	}
-	profile := map[string]string{"": "Gerencia", auth.Dispatch: "Despachos", auth.Floor: "Salón", auth.Kitchen: "Cocina"}[c.Job]
+	profile := map[string]string{"": "Gerencia", auth.Dispatch: "Despachos", auth.Floor: "Salón", auth.Reception: "Recepción", auth.Kitchen: "Cocina"}[c.Job]
 	return name + " (" + profile + ")"
 }
 
@@ -69,7 +70,7 @@ func (a *API) orderLog(w http.ResponseWriter, r *http.Request) error {
 	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]loggedOrder, error) {
 		return db.List[loggedOrder](ctx, tx, `SELECT `+cols+`,
-			(SELECT coalesce(jsonb_agg(jsonb_build_object('step', l.step, 'actor', l.actor, 'at', l.logged_at) ORDER BY l.log_id), '[]')
+			(SELECT coalesce(jsonb_agg(jsonb_build_object('step', l.step, 'actor', l.actor, 'detail', l.detail, 'at', l.logged_at) ORDER BY l.log_id), '[]')
 			FROM orders.order_log l WHERE l.order_id = orders.order_id) AS steps
 			FROM orders.orders WHERE `+closed+`
 			AND created_at >= $1::text::timestamp AT TIME ZONE 'America/Guayaquil'

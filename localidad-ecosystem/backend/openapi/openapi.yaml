@@ -820,6 +820,38 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MenuCategory" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/catalog/stock:
+    get:
+      tags: [Carta]
+      operationId: listStock
+      summary: "Qué hay y qué se agotó, para todo el equipo"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/StockItem" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/catalog/products/{id}/stock:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Carta]
+      operationId: setStock
+      summary: "Marca un producto como agotado o disponible, en un local o en todos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/StockInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/StockItem" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/catalog/categories:
     get:
       tags: [Carta]
@@ -1095,6 +1127,23 @@ paths:
       responses:
         "200":
           description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/reservations/walk-in:
+    post:
+      tags: [Reservas]
+      operationId: seatWalkIn
+      summary: "Sienta ahora a quien llega sin reserva"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/WalkInInput" } }
+      responses:
+        "201":
+          description: Creado
           content: { application/json: { schema: { $ref: "#/components/schemas/Reservation" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/reservations/{id}/status:
@@ -1574,6 +1623,234 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/LoggedOrder" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/mine/{id}/call:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Pedidos]
+      operationId: callStaff
+      summary: "El cliente llama al mesero o pide la cuenta desde su mesa"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CallInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/{id}/attend:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Pedidos]
+      operationId: attendCall
+      summary: "Marca atendido el llamado de la mesa"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/{id}/items:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Pedidos]
+      operationId: editOrderItems
+      summary: "Baja cantidades o quita platos de un pedido sin cobrar. Lo que no se envía queda igual"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OrderItemsInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/{id}/invoice:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Pedidos]
+      operationId: setOrderInvoice
+      summary: "Datos para la factura; null es consumidor final"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OrderInvoiceInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/charge:
+    post:
+      tags: [Pedidos]
+      operationId: chargeOrders
+      summary: "Cobra uno o varios pedidos juntos: todos o ninguno"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ChargeInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/move:
+    post:
+      tags: [Pedidos]
+      operationId: moveOrders
+      summary: "Pasa pedidos a otra mesa"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/MoveInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/discount:
+    post:
+      tags: [Pedidos]
+      operationId: discountOrders
+      summary: "Fija el descuento de uno o varios pedidos sin cobrar. Cero lo quita. Despachos y gerencia"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DiscountInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/cash:
+    get:
+      tags: [Pedidos]
+      operationId: getCash
+      summary: "Caja abierta de un local. Lo esperado y lo vendido van solo a la gerencia"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: location, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashState" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/cash/open:
+    post:
+      tags: [Pedidos]
+      operationId: openCash
+      summary: "Abre la caja con su efectivo inicial"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CashOpenInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashState" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/cash/movements:
+    post:
+      tags: [Pedidos]
+      operationId: moveCash
+      summary: "Anota efectivo que entra o sale sin ser una venta"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CashMovementInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashState" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/cash/close:
+    post:
+      tags: [Pedidos]
+      operationId: closeCash
+      summary: "Cierra la caja con lo que se contó"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CashCloseInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CashState" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/cash/history:
+    get:
+      tags: [Pedidos]
+      operationId: listCashShifts
+      summary: "Cajas cerradas, para la gerencia"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CashShift" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/day:
+    get:
+      tags: [Pedidos]
+      operationId: getOrderDay
+      summary: "Resumen de un día para la gerencia, por la hora del cobro"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: day, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/DayReport" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/reviews:
+    get:
+      tags: [Pedidos]
+      operationId: listReviews
+      summary: "Opiniones de los clientes para la gerencia, sin decir de quién son"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Reviews" } } }
         default: { $ref: "#/components/responses/Error" }
   /api/me/orders:
     get:
@@ -2140,10 +2417,11 @@ components:
     AccessProfile: { type: string, enum: [despacho, gerencia] }
     DemoProfile:
       type: object
-      required: [email, role, business]
+      required: [email, role, job, business]
       properties:
         email: { type: string }
         role: { type: string, enum: [superadmin, tenant_admin, tenant_staff] }
+        job: { type: string, description: "Puesto. Vacío si no es del equipo" }
         business: { type: string }
     EmailInput:
       type: object
@@ -2524,7 +2802,7 @@ components:
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
     Order:
       type: object
-      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for]
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app]
       properties:
         order_id: { type: string }
         order_number: { type: integer }
@@ -2548,6 +2826,14 @@ components:
         location_name: { type: string, description: "Vacío si el negocio tiene un solo local" }
         reservation_id: { type: [string, "null"] }
         scheduled_for: { type: [string, "null"], format: date-time, description: "Hora de la reserva a la que se unió" }
+        discount: { type: number, description: "Ya está restado de total" }
+        discount_reason: { type: string }
+        coupon: { type: [string, "null"], description: "El que trae el cliente. Lo aplica el equipo" }
+        cancel_reason: { type: string }
+        invoice: { oneOf: [{ $ref: "#/components/schemas/Invoice" }, { type: "null" }], description: "null es consumidor final" }
+        call: { oneOf: [{ $ref: "#/components/schemas/CallKind" }, { type: "null" }], description: "Lo que pide la mesa y nadie atiende todavía" }
+        called_at: { type: [string, "null"], format: date-time }
+        from_app: { type: boolean, description: "Alguien lo sigue desde su celular" }
     NetworkRating:
       type: object
       required: [tenant_id, stars]
@@ -2574,6 +2860,7 @@ components:
       properties:
         product_id: { type: [string, "null"], description: "null es la calificación del negocio" }
         stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: [string, "null"], description: "Solo con product_id null. Lo lee la gerencia, sin saber de quién es. Sin valor queda como estaba" }
     LoggedOrder:
       allOf:
         - $ref: "#/components/schemas/Order"
@@ -2583,9 +2870,10 @@ components:
             steps: { type: array, items: { $ref: "#/components/schemas/LogStep" } }
     LogStep:
       type: object
-      required: [step, actor, at]
+      required: [step, actor, detail, at]
       properties:
-        step: { type: string, enum: [pending, confirmed, payment, qr_hidden, paid, cancelled, queued, preparing, ready, delivered] }
+        step: { type: string, enum: [pending, confirmed, payment, qr_hidden, paid, cancelled, queued, preparing, ready, delivered, edited, discounted, moved, call_waiter, call_bill, attended] }
+        detail: { type: string, description: "Qué cambió o por qué se canceló" }
         actor: { type: [string, "null"], description: "Nombre y perfil. Un cliente queda como Cliente; null en lo anterior a la bitácora" }
         at: { type: string, format: date-time }
     OrderItem:
@@ -2610,6 +2898,8 @@ components:
         customer_name: { type: string }
         location_id: { type: [string, "null"], description: "null es el local principal" }
         reservation_id: { type: [string, "null"], description: "Reserva propia: pone el local, la mesa y la hora" }
+        coupon: { type: [string, "null"] }
+        invoice: { oneOf: [{ $ref: "#/components/schemas/Invoice" }, { type: "null" }] }
     OrderInputItem:
       type: object
       required: [product_id, quantity]
@@ -2624,6 +2914,188 @@ components:
       properties:
         status: { $ref: "#/components/schemas/OrderStatus" }
         payment_method: { $ref: "#/components/schemas/PaymentMethod" }
+        cancel_reason: { type: string }
+    Invoice:
+      type: object
+      required: [id_number, name, email]
+      properties:
+        id_number: { type: string, description: "Cédula o RUC" }
+        name: { type: string }
+        email: { type: string }
+    OrderInvoiceInput:
+      type: object
+      required: [invoice]
+      properties:
+        invoice: { oneOf: [{ $ref: "#/components/schemas/Invoice" }, { type: "null" }] }
+    CallInput:
+      type: object
+      required: [kind]
+      properties:
+        kind: { $ref: "#/components/schemas/CallKind" }
+    OrderItemsInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [item_id, quantity]
+            properties:
+              item_id: { type: integer }
+              quantity: { type: integer, minimum: 0 }
+    ChargeInput:
+      type: object
+      required: [order_ids, payment_method]
+      properties:
+        order_ids: { type: array, items: { type: string } }
+        payment_method: { $ref: "#/components/schemas/PaymentMethod" }
+    MoveInput:
+      type: object
+      required: [order_ids, table_label]
+      properties:
+        order_ids: { type: array, items: { type: string } }
+        table_label: { type: string }
+    DiscountInput:
+      type: object
+      required: [order_ids, amount, reason]
+      properties:
+        order_ids: { type: array, items: { type: string } }
+        amount: { type: number }
+        reason: { type: string }
+    CashMovement:
+      type: object
+      required: [kind, amount, reason, actor, at]
+      properties:
+        kind: { type: string, enum: [in, out] }
+        amount: { type: number }
+        reason: { type: string }
+        actor: { type: string }
+        at: { type: string, format: date-time }
+    Takings:
+      type: object
+      required: [orders, sales, cash, card, qr, transfer]
+      properties:
+        orders: { type: integer }
+        sales: { type: number }
+        cash: { type: number }
+        card: { type: number }
+        qr: { type: number }
+        transfer: { type: number }
+    CashShift:
+      type: object
+      required: [shift_id, location_id, location_name, opening, opened_by, opened_at, counted, note, closed_by, closed_at, movements, expected, takings]
+      properties:
+        shift_id: { type: string }
+        location_id: { type: [string, "null"], description: "null es el local principal" }
+        location_name: { type: string }
+        opening: { type: number }
+        opened_by: { type: string }
+        opened_at: { type: string, format: date-time }
+        counted: { type: [number, "null"] }
+        note: { type: string }
+        closed_by: { type: string }
+        closed_at: { type: [string, "null"], format: date-time }
+        movements: { type: array, items: { $ref: "#/components/schemas/CashMovement" } }
+        expected: { type: [number, "null"], description: "Efectivo que debería haber. null para el equipo" }
+        takings: { oneOf: [{ $ref: "#/components/schemas/Takings" }, { type: "null" }], description: "Lo cobrado en el turno. null para el equipo" }
+    CashState:
+      type: object
+      required: [shift]
+      properties:
+        shift: { oneOf: [{ $ref: "#/components/schemas/CashShift" }, { type: "null" }], description: "null: la caja está cerrada" }
+    CashOpenInput:
+      type: object
+      required: [opening]
+      properties:
+        location_id: { type: [string, "null"] }
+        opening: { type: number }
+    CashMovementInput:
+      type: object
+      required: [kind, amount, reason]
+      properties:
+        location_id: { type: [string, "null"] }
+        kind: { type: string, enum: [in, out] }
+        amount: { type: number }
+        reason: { type: string }
+    CashCloseInput:
+      type: object
+      required: [counted, note]
+      properties:
+        location_id: { type: [string, "null"] }
+        counted: { type: number }
+        note: { type: string }
+    CancelledOrder:
+      type: object
+      required: [order_number, customer_name, total, reason, actor, at]
+      properties:
+        order_number: { type: integer }
+        customer_name: { type: string }
+        total: { type: number }
+        reason: { type: string }
+        actor: { type: [string, "null"] }
+        at: { type: string, format: date-time }
+    TeamSales:
+      type: object
+      required: [actor, orders, sales]
+      properties:
+        actor: { type: string }
+        orders: { type: integer }
+        sales: { type: number }
+    DayReport:
+      allOf:
+        - $ref: "#/components/schemas/Takings"
+        - type: object
+          required: [day, discounts, average_minutes, prepared, late, unpaid, unpaid_orders, last_week, cancelled, team, products]
+          properties:
+            day: { type: string }
+            discounts: { type: number }
+            average_minutes: { type: [number, "null"] }
+            prepared: { type: integer }
+            late: { type: integer, description: "Pedidos listos después de la hora ofrecida" }
+            unpaid: { type: number }
+            unpaid_orders: { type: integer }
+            last_week: { type: number, description: "Lo vendido el mismo día de la semana pasada, hasta esta hora si es hoy" }
+            cancelled: { type: array, items: { $ref: "#/components/schemas/CancelledOrder" } }
+            team: { type: array, items: { $ref: "#/components/schemas/TeamSales" } }
+            products: { type: array, items: { $ref: "#/components/schemas/ProductSales" } }
+    Review:
+      type: object
+      required: [stars, comment, at]
+      properties:
+        stars: { type: integer }
+        comment: { type: string }
+        at: { type: string, format: date-time }
+    Reviews:
+      type: object
+      required: [average, count, stars, comments]
+      properties:
+        average: { type: number }
+        count: { type: integer }
+        stars: { type: array, items: { type: integer }, description: "Cuántos votos de 1, 2, 3, 4 y 5 estrellas" }
+        comments: { type: array, items: { $ref: "#/components/schemas/Review" } }
+    WalkInInput:
+      type: object
+      required: [table_id, party_size]
+      properties:
+        table_id: { type: string }
+        party_size: { type: integer }
+        customer_name: { type: string }
+    StockItem:
+      type: object
+      required: [product_id, name, category, is_available, absent_at]
+      properties:
+        product_id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        is_available: { type: boolean }
+        absent_at: { type: array, items: { type: string } }
+    StockInput:
+      type: object
+      required: [available]
+      properties:
+        available: { type: boolean }
+        place: { type: [string, "null"], description: "Un local, o principal. Sin valor, en todo el negocio" }
     MonitoringEvent:
       type: object
       required: [event_id, tenant_id, trace_id, source, module, kind, level, message, duration_ms, http_status, payload, received_at]
@@ -2705,13 +3177,14 @@ components:
         vitals: { type: array, items: { $ref: "#/components/schemas/MonitoringVital" } }
         events: { type: array, items: { $ref: "#/components/schemas/MonitoringEvent" } }
     DemandKind: { type: string, enum: [visit, product, cart, search, search_empty, reserve, loyalty, directions, whatsapp] }
-    StaffJob: { type: string, enum: [despacho, salon, cocina] }
+    StaffJob: { type: string, enum: [despacho, salon, recepcion, cocina] }
     BillingState: { type: string, enum: [sin_plan, al_dia, por_vencer, vencida] }
     PaymentConcept: { type: string, enum: [setup, month] }
     SubscriptionMethod: { type: string, enum: [cash, transfer, qr, other] }
     OrderMode: { type: string, enum: [dine_in, pickup] }
     KitchenStatus: { type: string, enum: [queued, preparing, ready, delivered] }
-    PaymentMethod: { type: string, enum: [qr, cash, card] }
+    PaymentMethod: { type: string, enum: [qr, cash, card, transfer] }
+    CallKind: { type: string, enum: [waiter, bill] }
     EarnRule: { type: string, enum: [visit, amount] }
     LoyaltyIcon: { type: string, enum: [tamal, cafe, parrilla, postre, copa, estrella] }
     MediaKind: { type: string, enum: [photo, model, panorama] }

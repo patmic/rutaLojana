@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -32,6 +34,8 @@ type rating struct {
 type ownRating struct {
 	ProductID *string `json:"product_id" db:"product_id"`
 	Stars     int     `json:"stars" db:"stars"`
+	// Solo en la calificación del negocio. Lo lee el negocio, sin saber de quién es.
+	Comment *string `json:"comment" db:"comment"`
 }
 
 const averages = `round(avg(stars), 1)::float8 AS average, count(*)::int AS count FROM orders.ratings`
@@ -69,7 +73,7 @@ func (a *API) networkRatings(w http.ResponseWriter, r *http.Request) error {
 }
 
 func listOwn(ctx context.Context, tx pgx.Tx, customer string) ([]ownRating, error) {
-	return db.List[ownRating](ctx, tx, `SELECT product_id::text, stars::int AS stars FROM orders.ratings WHERE customer_id = $1`, customer)
+	return db.List[ownRating](ctx, tx, `SELECT product_id::text, stars::int AS stars, comment FROM orders.ratings WHERE customer_id = $1`, customer)
 }
 
 // fulfilled dice si la persona ya fue: la reserva está terminada, o llegó y su turno
@@ -103,18 +107,25 @@ func (a *API) rate(w http.ResponseWriter, r *http.Request) error {
 	if in.Stars < 1 || in.Stars > 5 {
 		return httpx.Invalid("Elige de 1 a 5 estrellas.")
 	}
+	if in.Comment != nil {
+		text := strings.TrimSpace(*in.Comment)
+		if in.Comment = &text; utf8.RuneCountInString(text) > 500 || in.ProductID != nil {
+			return httpx.Invalid("El comentario es para el negocio y admite hasta 500 caracteres.")
+		}
+	}
 	customer := auth.From(r.Context()).Subject
 	visited, noAnswer := false, error(nil)
 	if in.ProductID == nil {
 		visited, noAnswer = a.visited(r)
 	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]ownRating, error) {
-		tag, err := tx.Exec(ctx, `INSERT INTO orders.ratings (tenant_id, customer_id, product_id, stars)
-			SELECT $1, $2::uuid, $3::uuid, $4
+		tag, err := tx.Exec(ctx, `INSERT INTO orders.ratings (tenant_id, customer_id, product_id, stars, comment)
+			SELECT $1, $2::uuid, $3::uuid, $4, coalesce($6, '')
 			WHERE $5 OR EXISTS (SELECT 1 FROM orders.orders o WHERE o.customer_id = $2::uuid AND o.status = 'paid' AND ($3::uuid IS NULL
 				OR EXISTS (SELECT 1 FROM orders.order_items i WHERE i.order_id = o.order_id AND i.product_id = $3::uuid)))
-			ON CONFLICT ON CONSTRAINT ratings_one_vote DO UPDATE SET stars = excluded.stars`,
-			auth.Tenant(r), customer, in.ProductID, in.Stars, visited)
+			ON CONFLICT ON CONSTRAINT ratings_one_vote DO UPDATE SET stars = excluded.stars,
+				comment = coalesce($6, ratings.comment)`,
+			auth.Tenant(r), customer, in.ProductID, in.Stars, visited, in.Comment)
 		if err != nil {
 			return nil, err
 		}

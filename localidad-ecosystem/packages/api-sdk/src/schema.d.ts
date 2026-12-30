@@ -840,6 +840,42 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/catalog/stock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Qué hay y qué se agotó, para todo el equipo */
+    get: operations["listStock"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/catalog/products/{id}/stock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Marca un producto como agotado o disponible, en un local o en todos */
+    put: operations["setStock"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/catalog/categories": {
     parameters: {
       query?: never;
@@ -1053,6 +1089,23 @@ export interface paths {
     put?: never;
     /** El cliente cancela su reserva */
     post: operations["cancelMyReservation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reservations/walk-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sienta ahora a quien llega sin reserva */
+    post: operations["seatWalkIn"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1483,6 +1536,252 @@ export interface paths {
     };
     /** Bitácora de pedidos cerrados, para despachos y gerencia */
     get: operations["listOrderLog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/mine/{id}/call": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** El cliente llama al mesero o pide la cuenta desde su mesa */
+    post: operations["callStaff"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}/attend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Marca atendido el llamado de la mesa */
+    put: operations["attendCall"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Baja cantidades o quita platos de un pedido sin cobrar. Lo que no se envía queda igual */
+    put: operations["editOrderItems"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}/invoice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** Datos para la factura; null es consumidor final */
+    put: operations["setOrderInvoice"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/charge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cobra uno o varios pedidos juntos: todos o ninguno */
+    post: operations["chargeOrders"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/move": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pasa pedidos a otra mesa */
+    post: operations["moveOrders"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/discount": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Fija el descuento de uno o varios pedidos sin cobrar. Cero lo quita. Despachos y gerencia */
+    post: operations["discountOrders"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/cash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Caja abierta de un local. Lo esperado y lo vendido van solo a la gerencia */
+    get: operations["getCash"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/cash/open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Abre la caja con su efectivo inicial */
+    post: operations["openCash"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/cash/movements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Anota efectivo que entra o sale sin ser una venta */
+    post: operations["moveCash"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/cash/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cierra la caja con lo que se contó */
+    post: operations["closeCash"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/cash/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cajas cerradas, para la gerencia */
+    get: operations["listCashShifts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/day": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Resumen de un día para la gerencia, por la hora del cobro */
+    get: operations["getOrderDay"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Opiniones de los clientes para la gerencia, sin decir de quién son */
+    get: operations["listReviews"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2067,6 +2366,8 @@ export interface components {
       email: string;
       /** @enum {string} */
       role: "superadmin" | "tenant_admin" | "tenant_staff";
+      /** @description Puesto. Vacío si no es del equipo */
+      job: string;
       business: string;
     };
     EmailInput: {
@@ -2438,6 +2739,20 @@ export interface components {
        * @description Hora de la reserva a la que se unió
        */
       scheduled_for: string | null;
+      /** @description Ya está restado de total */
+      discount: number;
+      discount_reason: string;
+      /** @description El que trae el cliente. Lo aplica el equipo */
+      coupon: string | null;
+      cancel_reason: string;
+      /** @description null es consumidor final */
+      invoice: components["schemas"]["Invoice"] | null;
+      /** @description Lo que pide la mesa y nadie atiende todavía */
+      call: components["schemas"]["CallKind"] | null;
+      /** Format: date-time */
+      called_at: string | null;
+      /** @description Alguien lo sigue desde su celular */
+      from_app: boolean;
     };
     NetworkRating: {
       tenant_id: string;
@@ -2458,6 +2773,8 @@ export interface components {
       /** @description null es la calificación del negocio */
       product_id: string | null;
       stars: number;
+      /** @description Solo con product_id null. Lo lee la gerencia, sin saber de quién es. Sin valor queda como estaba */
+      comment?: string | null;
     };
     LoggedOrder: components["schemas"]["Order"] & {
       steps: components["schemas"]["LogStep"][];
@@ -2474,7 +2791,15 @@ export interface components {
         | "queued"
         | "preparing"
         | "ready"
-        | "delivered";
+        | "delivered"
+        | "edited"
+        | "discounted"
+        | "moved"
+        | "call_waiter"
+        | "call_bill"
+        | "attended";
+      /** @description Qué cambió o por qué se canceló */
+      detail: string;
       /** @description Nombre y perfil. Un cliente queda como Cliente; null en lo anterior a la bitácora */
       actor: string | null;
       /** Format: date-time */
@@ -2499,6 +2824,8 @@ export interface components {
       location_id?: string | null;
       /** @description Reserva propia: pone el local, la mesa y la hora */
       reservation_id?: string | null;
+      coupon?: string | null;
+      invoice?: components["schemas"]["Invoice"] | null;
     };
     OrderInputItem: {
       product_id: string;
@@ -2509,6 +2836,154 @@ export interface components {
     OrderStatusInput: {
       status: components["schemas"]["OrderStatus"];
       payment_method?: components["schemas"]["PaymentMethod"];
+      cancel_reason?: string;
+    };
+    Invoice: {
+      /** @description Cédula o RUC */
+      id_number: string;
+      name: string;
+      email: string;
+    };
+    OrderInvoiceInput: {
+      invoice: components["schemas"]["Invoice"] | null;
+    };
+    CallInput: {
+      kind: components["schemas"]["CallKind"];
+    };
+    OrderItemsInput: {
+      items: {
+        item_id: number;
+        quantity: number;
+      }[];
+    };
+    ChargeInput: {
+      order_ids: string[];
+      payment_method: components["schemas"]["PaymentMethod"];
+    };
+    MoveInput: {
+      order_ids: string[];
+      table_label: string;
+    };
+    DiscountInput: {
+      order_ids: string[];
+      amount: number;
+      reason: string;
+    };
+    CashMovement: {
+      /** @enum {string} */
+      kind: "in" | "out";
+      amount: number;
+      reason: string;
+      actor: string;
+      /** Format: date-time */
+      at: string;
+    };
+    Takings: {
+      orders: number;
+      sales: number;
+      cash: number;
+      card: number;
+      qr: number;
+      transfer: number;
+    };
+    CashShift: {
+      shift_id: string;
+      /** @description null es el local principal */
+      location_id: string | null;
+      location_name: string;
+      opening: number;
+      opened_by: string;
+      /** Format: date-time */
+      opened_at: string;
+      counted: number | null;
+      note: string;
+      closed_by: string;
+      /** Format: date-time */
+      closed_at: string | null;
+      movements: components["schemas"]["CashMovement"][];
+      /** @description Efectivo que debería haber. null para el equipo */
+      expected: number | null;
+      /** @description Lo cobrado en el turno. null para el equipo */
+      takings: components["schemas"]["Takings"] | null;
+    };
+    CashState: {
+      /** @description null: la caja está cerrada */
+      shift: components["schemas"]["CashShift"] | null;
+    };
+    CashOpenInput: {
+      location_id?: string | null;
+      opening: number;
+    };
+    CashMovementInput: {
+      location_id?: string | null;
+      /** @enum {string} */
+      kind: "in" | "out";
+      amount: number;
+      reason: string;
+    };
+    CashCloseInput: {
+      location_id?: string | null;
+      counted: number;
+      note: string;
+    };
+    CancelledOrder: {
+      order_number: number;
+      customer_name: string;
+      total: number;
+      reason: string;
+      actor: string | null;
+      /** Format: date-time */
+      at: string;
+    };
+    TeamSales: {
+      actor: string;
+      orders: number;
+      sales: number;
+    };
+    DayReport: components["schemas"]["Takings"] & {
+      day: string;
+      discounts: number;
+      average_minutes: number | null;
+      prepared: number;
+      /** @description Pedidos listos después de la hora ofrecida */
+      late: number;
+      unpaid: number;
+      unpaid_orders: number;
+      /** @description Lo vendido el mismo día de la semana pasada, hasta esta hora si es hoy */
+      last_week: number;
+      cancelled: components["schemas"]["CancelledOrder"][];
+      team: components["schemas"]["TeamSales"][];
+      products: components["schemas"]["ProductSales"][];
+    };
+    Review: {
+      stars: number;
+      comment: string;
+      /** Format: date-time */
+      at: string;
+    };
+    Reviews: {
+      average: number;
+      count: number;
+      /** @description Cuántos votos de 1, 2, 3, 4 y 5 estrellas */
+      stars: number[];
+      comments: components["schemas"]["Review"][];
+    };
+    WalkInInput: {
+      table_id: string;
+      party_size: number;
+      customer_name?: string;
+    };
+    StockItem: {
+      product_id: string;
+      name: string;
+      category: string;
+      is_available: boolean;
+      absent_at: string[];
+    };
+    StockInput: {
+      available: boolean;
+      /** @description Un local, o principal. Sin valor, en todo el negocio */
+      place?: string | null;
     };
     MonitoringEvent: {
       event_id: number;
@@ -2601,7 +3076,7 @@ export interface components {
       | "directions"
       | "whatsapp";
     /** @enum {string} */
-    StaffJob: "despacho" | "salon" | "cocina";
+    StaffJob: "despacho" | "salon" | "recepcion" | "cocina";
     /** @enum {string} */
     BillingState: "sin_plan" | "al_dia" | "por_vencer" | "vencida";
     /** @enum {string} */
@@ -2613,7 +3088,9 @@ export interface components {
     /** @enum {string} */
     KitchenStatus: "queued" | "preparing" | "ready" | "delivered";
     /** @enum {string} */
-    PaymentMethod: "qr" | "cash" | "card";
+    PaymentMethod: "qr" | "cash" | "card" | "transfer";
+    /** @enum {string} */
+    CallKind: "waiter" | "bill";
     /** @enum {string} */
     EarnRule: "visit" | "amount";
     /** @enum {string} */
@@ -4445,6 +4922,58 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  listStock: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockItem"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setStock: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StockInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StockItem"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   listCategories: {
     parameters: {
       query?: never;
@@ -4914,6 +5443,33 @@ export interface operations {
     responses: {
       /** @description Correcto */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reservation"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  seatWalkIn: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WalkInInput"];
+      };
+    };
+    responses: {
+      /** @description Creado */
+      201: {
         headers: {
           [name: string]: unknown;
         };
@@ -5731,6 +6287,376 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LoggedOrder"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  callStaff: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CallInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  attendCall: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  editOrderItems: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderItemsInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  setOrderInvoice: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderInvoiceInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  chargeOrders: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChargeInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  moveOrders: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MoveInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  discountOrders: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscountInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getCash: {
+    parameters: {
+      query?: {
+        location?: string;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CashState"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  openCash: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CashOpenInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CashState"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  moveCash: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CashMovementInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CashState"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  closeCash: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CashCloseInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CashState"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCashShifts: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CashShift"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  getOrderDay: {
+    parameters: {
+      query: {
+        day: string;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DayReport"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listReviews: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reviews"];
         };
       };
       default: components["responses"]["Error"];

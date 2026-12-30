@@ -804,17 +804,13 @@ func (a *API) updateAdmin(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
-// Bootstrap crea la cuenta del superAdmin y, en modo demostración, un
-// cuenta de gerencia y una de despacho por negocio semilla. No toca cuentas que ya existen.
+// Bootstrap crea la cuenta del superAdmin y, en modo demostración, una de gerencia
+// y una por puesto del equipo en cada negocio semilla. No toca cuentas que ya existen.
 func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPassword string) error {
-	create := func(tx pgx.Tx, tenantID *string, email, password, role string, job *string) error {
+	create := func(tx pgx.Tx, tenantID *string, email, password, role string, job *string, name string) error {
 		hash, err := hashPassword(password)
 		if err != nil {
 			return err
-		}
-		name := ""
-		if job != nil {
-			name = "Despacho"
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO tenancy.users (tenant_id, email, password_hash, role, job, name)
 			SELECT $1::text, $2, $3, $4, $5, $6 WHERE $1::text IS NULL OR EXISTS (SELECT 1 FROM tenancy.tenants WHERE tenant_id = $1::text)
@@ -825,19 +821,20 @@ func (a *API) Bootstrap(ctx context.Context, superEmail, superPassword, demoPass
 		return err
 	}
 	return a.db.Tx(ctx, asSuper, func(tx pgx.Tx) error {
-		if err := create(tx, nil, superEmail, superPassword, "superadmin", nil); err != nil {
+		if err := create(tx, nil, superEmail, superPassword, "superadmin", nil, ""); err != nil {
 			return err
 		}
 		if demoPassword == "" {
 			return nil
 		}
-		dispatch := auth.Dispatch
 		for _, id := range demoTenants {
-			if err := create(tx, &id, demoAdmin(id), demoPassword, "tenant_admin", nil); err != nil {
+			if err := create(tx, &id, demoAdmin(id), demoPassword, "tenant_admin", nil, ""); err != nil {
 				return err
 			}
-			if err := create(tx, &id, demoDispatch(id), demoPassword, "tenant_staff", &dispatch); err != nil {
-				return err
+			for _, s := range demoStaff {
+				if err := create(tx, &id, demoAccount(s.job, id), demoPassword, "tenant_staff", &s.job, s.name); err != nil {
+					return err
+				}
 			}
 		}
 		return nil

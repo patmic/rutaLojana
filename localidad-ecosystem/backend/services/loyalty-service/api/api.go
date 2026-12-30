@@ -62,8 +62,8 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("POST", "/code", httpx.Handler(a.createCode))
 		})
 		r.Group(func(r chi.Router) {
-			// Quien cobra lee el código, sea de salón o de despacho.
-			r.Use(auth.RequireStaff, auth.RequireJob(auth.Dispatch, auth.Floor))
+			// Quien recibe o cobra lee el código.
+			r.Use(auth.RequireStaff, auth.RequireJob(auth.Dispatch, auth.Floor, auth.Reception))
 			r.Method("GET", "/codes/{code}", httpx.Handler(a.readCode))
 			r.Method("POST", "/codes/{code}/use", httpx.Handler(a.useCode))
 		})
