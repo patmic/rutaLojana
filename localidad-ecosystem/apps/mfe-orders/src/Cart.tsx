@@ -18,6 +18,10 @@ import {
   longDate,
   missingAt,
   people,
+  savedCoupon,
+  savedInvoice,
+  saveCoupon,
+  saveInvoice,
   time,
   type CartLine,
   type SiteSession,
@@ -35,6 +39,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { Extras, invoiceProblem } from "./Extras";
 import { TableSheet, useTables } from "./TableSheet";
 
 export function Cart({
@@ -69,6 +74,9 @@ export function Cart({
   const [typedTable, setTypedTable] = useState("");
   const [picking, setPicking] = useState(false);
   const [notes, setNotes] = useState("");
+  const [coupon, setCoupon] = useState<string | null>(() => savedCoupon(site.tenant_id) || null);
+  const [invoice, setInvoice] = useState(savedInvoice);
+  const problem = invoiceProblem(invoice);
   const { busy, error, run } = useAction();
 
   const { dine_in = true, pickup = true, prep_minutes } = settings.data ?? {};
@@ -89,6 +97,7 @@ export function Cart({
   const later = mode === "dine_in" && when === "later";
   const ready =
     out.length === 0 &&
+    !problem &&
     (mode === "pickup" || (mode === "dine_in" && (when === "here" || (later && !!reservation))));
   const pickTable = () => {
     void tables.reload();
@@ -132,6 +141,13 @@ export function Cart({
         table_label: mode === "dine_in" && !later ? table || typedTable.trim() || null : null,
         location_id: session.location,
         reservation_id: later ? reservation!.reservation_id : null,
+        // Con menos de tres letras es un cupón a medio escribir.
+        coupon: coupon && coupon.length >= 3 ? coupon : null,
+        invoice: invoice && {
+          id_number: invoice.id_number,
+          name: invoice.name.trim(),
+          email: invoice.email.trim(),
+        },
         items: session.cart.map(({ product_id, quantity, options, note }) => ({
           product_id,
           quantity,
@@ -140,6 +156,8 @@ export function Cart({
         })),
       });
       setConfirming(false);
+      saveInvoice(order.invoice);
+      saveCoupon(site.tenant_id, null);
       session.clearCart();
       setNotes("");
       toast(`Pedido ${order.order_number} enviado`);
@@ -345,6 +363,17 @@ export function Cart({
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
+      <Extras
+        coupon={coupon}
+        onCoupon={(code) => {
+          setCoupon(code);
+          saveCoupon(site.tenant_id, code);
+        }}
+        invoice={invoice}
+        onInvoice={setInvoice}
+        name={customer?.name}
+        email={customer?.email}
+      />
 
       <div className="grid gap-3">
         <p className="flex items-baseline justify-between text-2xl font-bold">
@@ -359,14 +388,16 @@ export function Cart({
             ? "Quita lo que no hay para seguir"
             : !mode
               ? "Elige cómo lo quieres"
-              : ready
-                ? "Enviar mi pedido"
-                : later
-                  ? "Falta tu reserva"
-                  : "Dinos si ya estás en el local"}
+              : problem
+                ? problem
+                : ready
+                  ? "Enviar mi pedido"
+                  : later
+                    ? "Falta tu reserva"
+                    : "Dinos si ya estás en el local"}
         </Button>
         <p className="text-center text-muted">
-          Pagas en el local, con QR o en efectivo.
+          Pagas en el local: efectivo, tarjeta, transferencia o QR.
           {prep_minutes && !later ? ` Suele estar listo en ${prep_minutes} minutos.` : ""}
         </p>
       </div>
@@ -407,6 +438,17 @@ export function Cart({
             </Button>
           </div>
           <p className="text-lg first-letter:uppercase">{how}.</p>
+          {(coupon || invoice) && (
+            <p className="-mt-2 text-muted">
+              {[
+                coupon && `Cupón ${coupon}`,
+                invoice && `Factura a ${invoice.name.trim()}, ${invoice.id_number}`,
+              ]
+                .filter(Boolean)
+                .join(". ")}
+              .
+            </p>
+          )}
           <p className="flex items-baseline justify-between border-t border-line pt-3 text-2xl font-bold">
             <span>{session.items === 1 ? "1 producto" : `${session.items} productos`}</span>
             <span className="tabular-nums">{money(total, cart[0]?.currency)}</span>

@@ -1,6 +1,6 @@
 import type { ApiClient, Order, OwnRating } from "@localidad/api-sdk";
 import { Notice, StarInput, toast, useAction } from "@localidad/design-system";
-import { RATED_EVENT } from "@localidad/site-kit";
+import { RATED_EVENT, RateComment } from "@localidad/site-kit";
 
 /** Califica el negocio y cada plato de un pedido ya pagado. */
 export function Rate({
@@ -18,6 +18,7 @@ export function Rate({
 }) {
   const { busy, error, run } = useAction();
   const stars = (id: string | null) => mine.find((r) => r.product_id === id)?.stars;
+  const own = mine.find((r) => r.product_id === null);
   const rate = (product_id: string | null, value: number) =>
     void run(async () => {
       await client.put("/api/orders/mine/ratings", { product_id, stars: value });
@@ -43,6 +44,7 @@ export function Rate({
           </li>
         ))}
       </ul>
+      {own && <RateComment key={own.comment} client={client} mine={own} onSaved={onRated} />}
       {error && <Notice tone="bad">{error}</Notice>}
     </section>
   );

@@ -87,8 +87,8 @@ func (a *API) day(w http.ResponseWriter, r *http.Request) error {
 			return out, err
 		}
 		if out.Team, err = db.List[teamSales](ctx, tx, dayRange+`SELECT coalesce(l.actor, 'Sin nombre') AS actor, count(*)::int AS orders, sum(o.total)::float8 AS sales
-			FROM d JOIN orders.order_log l ON l.step = 'paid' AND l.logged_at >= d.a AND l.logged_at < d.b
-			JOIN orders.orders o USING (order_id) GROUP BY 1 ORDER BY sales DESC LIMIT 20`, day); err != nil {
+			FROM d JOIN orders.orders o ON o.status = 'paid' AND o.paid_at >= d.a AND o.paid_at < d.b
+			LEFT JOIN orders.order_log l ON l.order_id = o.order_id AND l.step = 'paid' GROUP BY 1 ORDER BY sales DESC LIMIT 20`, day); err != nil {
 			return out, err
 		}
 		out.Products, err = db.List[productSales](ctx, tx, dayRange+`SELECT i.name, sum(i.quantity)::int AS quantity, sum(i.quantity * i.unit_price)::float8 AS sales

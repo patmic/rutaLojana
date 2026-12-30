@@ -1,7 +1,13 @@
 import { money, type Promotion } from "@localidad/api-sdk";
 import { Button, toast, useAsync } from "@localidad/design-system";
 import { Banner, MotionProvider, type BannerAnimation } from "@localidad/motion-kit";
-import { useClient, useSession, type MfeProps, type SiteSession } from "@localidad/site-kit";
+import {
+  saveCoupon,
+  useClient,
+  useSession,
+  type MfeProps,
+  type SiteSession,
+} from "@localidad/site-kit";
 import { useEffect } from "react";
 import "./styles.css";
 
@@ -64,7 +70,7 @@ function PromoCard({ promo, session }: { promo: Promotion; session: SiteSession 
       {big && <p className="mb-2 font-heading text-3xl font-bold leading-none">{big}</p>}
       <h3 className="text-xl font-bold leading-tight">{promo.title}</h3>
       <p className="mt-1">{promo.description}</p>
-      <p className="mt-1 opacity-80">Hasta el {until.format(new Date(promo.ends_at))}</p>
+      <p className="mt-1 opacity-90">Hasta el {until.format(new Date(promo.ends_at))}</p>
       {promo.has_coupon && (
         <div className="mt-auto grid pt-4">
           <Coupon code={promo.coupon_code} session={session} />
@@ -90,16 +96,18 @@ function Coupon({ code, session }: { code: string | null; session: SiteSession }
       type="button"
       className="flex min-h-12 items-center justify-between gap-3 rounded-control border-2 border-dashed border-current px-4 text-left"
       onClick={async () => {
+        // Queda escrito en su pedido, aunque el navegador no deje copiar.
+        saveCoupon(session.site.tenant_id, code);
         try {
           await navigator.clipboard.writeText(code);
-          toast("Cupón copiado");
         } catch {
           // Sin permiso para copiar: el código sigue a la vista.
         }
+        toast(session.has("orders") ? "Listo: va en tu próximo pedido" : "Cupón copiado");
       }}
     >
       <span className="text-xl font-bold tracking-wider">{code}</span>
-      <span>Copiar</span>
+      <span>{session.has("orders") ? "Usar" : "Copiar"}</span>
     </button>
   );
 }

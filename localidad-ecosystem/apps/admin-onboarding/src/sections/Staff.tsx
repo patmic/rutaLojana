@@ -14,13 +14,17 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { ChefHat, PackageCheck, Plus, Utensils } from "lucide-react";
+import { ChefHat, ConciergeBell, PackageCheck, Plus, Utensils } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Title, type SectionProps } from "../shared";
 
 const jobs: Record<StaffJob, { label: string; hint: string }> = {
-  despacho: { label: "Despacho", hint: "El pedido completo: confirmar, cocina, entrega, cobro y premios" },
-  salon: { label: "Salón", hint: "Pedidos, reservas y premios" },
+  despacho: {
+    label: "Despacho y caja",
+    hint: "El pedido completo: confirmar, cocina, entrega, cobro, caja y premios",
+  },
+  salon: { label: "Mesero", hint: "Mesas, pedidos, cobro, reservas y premios" },
+  recepcion: { label: "Recepción", hint: "Recibe y sienta: reservas, mesas y premios. No cobra" },
   cocina: { label: "Cocina", hint: "Solo la pantalla de cocina" },
 };
 
@@ -151,6 +155,11 @@ function StaffForm({
               key: "salon",
               ...jobs.salon,
               icon: <Utensils aria-hidden="true" className="size-6 shrink-0" />,
+            },
+            {
+              key: "recepcion",
+              ...jobs.recepcion,
+              icon: <ConciergeBell aria-hidden="true" className="size-6 shrink-0" />,
             },
             {
               key: "cocina",

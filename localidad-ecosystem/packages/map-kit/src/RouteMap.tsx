@@ -512,7 +512,7 @@ export function RouteMap({
             <span className="rl-pin-drop" aria-hidden="true">
               {pin.number ?? pin.icon}
             </span>
-            {pin.badge && (
+            {pin.badge?.visited && (
               <span className="rl-pin-badge" aria-hidden="true">
                 {pin.badge.icon}
               </span>

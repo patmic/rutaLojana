@@ -29,7 +29,7 @@ func applyProfile(u *account, profile string) error {
 	switch auth.Role(u.Role) {
 	case auth.TenantStaff:
 		if profile == profileManager {
-			return httpx.NewError(http.StatusForbidden, "wrong_profile", "Esta cuenta no es de Gerencia. Elige Despachos para entrar.")
+			return httpx.NewError(http.StatusForbidden, "wrong_profile", "Esta cuenta no es de Gerencia. Elige Equipo para entrar.")
 		}
 	case auth.TenantAdmin:
 		if profile == profileDispatch {

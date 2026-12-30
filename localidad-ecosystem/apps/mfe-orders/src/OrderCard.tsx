@@ -10,7 +10,7 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { longDate, orderProgress, time } from "@localidad/site-kit";
-import { Check, CookingPot, Send, type LucideIcon } from "lucide-react";
+import { BellRing, Check, CookingPot, ReceiptText, Send, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 const steps: { label: string; icon: LucideIcon }[] = [
@@ -58,7 +58,13 @@ export function OrderCard({
           </p>
           <Badge tone={p.tone}>{p.title}</Badge>
         </div>
+        {o.cancel_reason && <p className="font-semibold">Motivo: {o.cancel_reason}</p>}
         {items}
+        {o.discount > 0 && (
+          <p className="text-muted">
+            Descuento de {money(o.discount, o.currency)}: {o.discount_reason}
+          </p>
+        )}
         <p className="font-bold tabular-nums">{money(o.total, o.currency)}</p>
         {children}
       </article>
@@ -118,8 +124,20 @@ export function OrderCard({
         })}
       </ol>
       {o.status === "payment" && <PaymentQr order={o} client={client} />}
+      {o.mode === "dine_in" && o.table_label && o.status !== "paid" && !o.scheduled_for && (
+        <CallStaff order={o} client={client} onChange={onChange} />
+      )}
       <div className="border-t border-line pt-4">
         {items}
+        {o.discount > 0 && (
+          <p className="mt-2 flex justify-between gap-3">
+            <span className="min-w-0">Descuento: {o.discount_reason}</span>
+            <span className="shrink-0 tabular-nums">−{money(o.discount, o.currency)}</span>
+          </p>
+        )}
+        {o.coupon && o.discount === 0 && (
+          <p className="mt-2 text-muted">Tu cupón {o.coupon} se descuenta al cobrar.</p>
+        )}
         <p className="mt-2 flex justify-between text-lg font-bold">
           <span>Total</span>
           <span className="tabular-nums">{money(o.total, o.currency)}</span>
@@ -144,6 +162,57 @@ export function OrderCard({
         </Button>
       )}
     </article>
+  );
+}
+
+/** Desde la mesa, sin levantar la mano. Quien atiende lo ve y lo oye al instante. */
+function CallStaff({
+  order: o,
+  client,
+  onChange,
+}: {
+  order: Order;
+  client: ApiClient;
+  onChange: () => Promise<void>;
+}) {
+  const { busy, error, run } = useAction();
+  const call = (kind: "waiter" | "bill") =>
+    void run(async () => {
+      await client.post("/api/orders/mine/{id}/call", { kind }, { params: { id: o.order_id } });
+      await onChange();
+    });
+  return (
+    <div className="grid gap-2" aria-live="polite">
+      {o.call && (
+        <p className="rounded-control bg-primary px-4 py-3 text-center text-lg font-semibold text-on-primary">
+          {o.call === "bill" ? "Pediste la cuenta." : "Llamaste al mesero."} Ya van a{" "}
+          {o.table_label}.
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2.5">
+        {o.call !== "waiter" && (
+          <Button
+            variant="secondary"
+            busy={busy}
+            className={o.call ? "col-span-2" : "px-2"}
+            onClick={() => call("waiter")}
+          >
+            <BellRing aria-hidden="true" className="size-5 shrink-0" /> Llamar al mesero
+          </Button>
+        )}
+        {o.call !== "bill" && (
+          <Button
+            variant="secondary"
+            busy={busy}
+            className={o.call ? "col-span-2" : "px-2"}
+            onClick={() => call("bill")}
+          >
+            <ReceiptText aria-hidden="true" className="size-5 shrink-0" /> Pedir la cuenta
+          </Button>
+        )}
+      </div>
+      {error && <Notice tone="bad">{error}</Notice>}
+    </div>
   );
 }
 

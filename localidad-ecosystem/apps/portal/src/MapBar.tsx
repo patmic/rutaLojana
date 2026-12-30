@@ -260,7 +260,7 @@ function Guide({
           aria-label="Parada anterior"
           disabled={at === 0}
           onClick={() => onStep(at - 1)}
-          className={cx(button, "bg-[#d23d1f] disabled:bg-white/10 disabled:opacity-40")}
+          className={cx(button, "bg-white/10 disabled:opacity-40")}
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
         </button>

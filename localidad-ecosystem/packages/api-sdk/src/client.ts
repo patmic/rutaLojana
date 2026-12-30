@@ -180,11 +180,26 @@ export class ApiClient {
   }
 }
 
+/**
+ * El servidor da señales de vida aunque no pase nada. Si calla más que esto, la conexión
+ * murió sin avisar: pasa cuando se va el wifi, y el navegador puede tardar minutos en notarlo.
+ */
+const SILENCE = 40_000;
+
 async function readEvents(res: Response, onEvent: (event: string, data: unknown) => void) {
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
-    const { value, done } = await reader.read();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const silent = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("sin señal")), SILENCE);
+    });
+    const { value, done } = await Promise.race([reader.read(), silent])
+      .catch((e: unknown) => {
+        void reader.cancel().catch(() => {});
+        throw e;
+      })
+      .finally(() => clearTimeout(timer));
     if (done) return;
     buffer += value;
     const blocks = buffer.split("\n\n");

@@ -1,14 +1,18 @@
+import { siteUrl, type Order, type Reservation, type TenantDetail } from "@localidad/api-sdk";
 import {
-  siteUrl,
-  type Order,
-  type Reservation,
-  type StaffJob,
-  type TenantDetail,
-} from "@localidad/api-sdk";
-import { Badge, LoadError, Notice, ReadOnly, Skeleton, useAsync } from "@localidad/design-system";
+  Badge,
+  Button,
+  LoadError,
+  Notice,
+  ReadOnly,
+  Skeleton,
+  useAsync,
+} from "@localidad/design-system";
 import type { AdminContext } from "@localidad/site-kit/admin";
 import {
+  Armchair,
   ArrowLeft,
+  Banknote,
   CalendarDays,
   ChefHat,
   ExternalLink,
@@ -23,15 +27,19 @@ import {
   UserRound,
   UsersRound,
   UtensilsCrossed,
+  Volume2,
+  WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { Layout } from "./Layout";
-import { useOrders, useReservations } from "./live";
+import { useOrders, useReservations, type Watcher } from "./live";
 import { businessHref } from "./route";
 import { AccountSection } from "./sections/Account";
 import { Appearance } from "./sections/Appearance";
+import { Cash } from "./sections/Cash";
 import { Customers } from "./sections/Customers";
+import { Floor } from "./sections/Floor";
 import { Home } from "./sections/Home";
 import { Kitchen } from "./sections/Kitchen";
 import { Logbook } from "./sections/Logbook";
@@ -44,13 +52,14 @@ import { Promos } from "./sections/Promos";
 import { Reservations } from "./sections/Reservations";
 import { Staff } from "./sections/Staff";
 import { isoDay, tenantStatus, type SectionProps } from "./shared";
+import { unlockSound, useSoundReady } from "./sound";
 
 export interface LiveProps extends SectionProps {
   orders: ReturnType<typeof useOrders>;
   reservations: ReturnType<typeof useReservations>;
 }
 
-type Who = "manager" | StaffJob | "superadmin";
+type Who = Watcher | "superadmin";
 interface Section {
   key: string;
   label: string;
@@ -58,6 +67,8 @@ interface Section {
   group: string;
   module?: string;
   who: Who[];
+  /** Va en la barra de abajo del celular: es lo que se usa todo el día. */
+  pin?: boolean;
   View: ComponentType<LiveProps>;
 }
 
@@ -65,7 +76,15 @@ const business = "Personalizar";
 const day = "El día a día";
 // El orden es el del menú: la gerencia ve primero lo que personaliza.
 const sections: Section[] = [
-  { key: "inicio", label: "Inicio", icon: House, group: "", who: ["manager"], View: Home },
+  {
+    key: "inicio",
+    label: "Inicio",
+    icon: House,
+    group: "",
+    who: ["manager"],
+    pin: true,
+    View: Home,
+  },
   {
     key: "carta",
     label: "Menú",
@@ -117,12 +136,23 @@ const sections: Section[] = [
     View: Customers,
   },
   {
+    key: "salon",
+    label: "Salón",
+    icon: Armchair,
+    group: day,
+    module: "reservations",
+    who: ["manager", "salon", "despacho", "recepcion"],
+    pin: true,
+    View: Floor,
+  },
+  {
     key: "pedidos",
     label: "Pedidos",
     icon: ReceiptText,
     group: day,
     module: "orders",
     who: ["manager", "despacho", "salon"],
+    pin: true,
     View: Orders,
   },
   {
@@ -133,6 +163,15 @@ const sections: Section[] = [
     module: "orders",
     who: ["manager", "despacho", "cocina"],
     View: Kitchen,
+  },
+  {
+    key: "caja",
+    label: "Caja",
+    icon: Banknote,
+    group: day,
+    module: "orders",
+    who: ["manager", "despacho"],
+    View: Cash,
   },
   {
     key: "bitacora",
@@ -149,7 +188,8 @@ const sections: Section[] = [
     icon: CalendarDays,
     group: day,
     module: "reservations",
-    who: ["manager", "salon"],
+    who: ["manager", "salon", "recepcion"],
+    pin: true,
     View: Reservations,
   },
   {
@@ -158,7 +198,7 @@ const sections: Section[] = [
     icon: Gift,
     group: day,
     module: "loyalty",
-    who: ["manager", "despacho", "salon"],
+    who: ["manager", "despacho", "salon", "recepcion"],
     View: Loyalty,
   },
   {
@@ -166,7 +206,7 @@ const sections: Section[] = [
     label: "Mi cuenta",
     icon: Settings2,
     group: "Cuenta",
-    who: ["manager", "despacho", "salon", "cocina"],
+    who: ["manager", "despacho", "salon", "recepcion", "cocina"],
     View: AccountSection,
   },
   {
@@ -211,10 +251,14 @@ export function Business({
     ? ["manager", "superadmin"]
     : role === "tenant_admin"
       ? ["manager"]
-      : [job as StaffJob];
+      : [job as Watcher];
   const has = (m: string) => !!tenant?.modules.includes(m);
-  const orders = useOrders(client, has("orders"));
-  const reservations = useReservations(client, has("reservations") && (!job || job === "salon"));
+  const watcher: Watcher = job ? (job as Watcher) : "manager";
+  const orders = useOrders(client, has("orders"), watcher);
+  const reservations = useReservations(
+    client,
+    has("reservations") && (!job || job === "salon" || job === "recepcion"),
+  );
 
   const pending = waitingOrders(orders.data);
   useEffect(() => {
@@ -237,7 +281,9 @@ export function Business({
   const available = sections.filter(
     (s) => s.who.some((x) => who.includes(x)) && (!s.module || has(s.module)),
   );
-  const current = available.find((s) => s.key === section) ?? available[0]!;
+  // Quien despacha empieza en sus pedidos; los demás, en la primera de su menú.
+  const start = job === "despacho" ? available.find((s) => s.key === "pedidos") : undefined;
+  const current = available.find((s) => s.key === section) ?? start ?? available[0]!;
   const counts: Record<string, number | undefined> = {
     pedidos: pending,
     cocina: inKitchen(orders.data),
@@ -251,11 +297,12 @@ export function Business({
       ctx={ctx}
       title={tenant.display_name}
       current={current.key}
-      nav={available.map(({ key, label, icon, group }) => ({
+      nav={available.map(({ key, label, icon, group, pin }) => ({
         key,
         label,
         icon,
         group,
+        pin,
         href: businessHref(tenantId, key),
         count: counts[key],
       }))}
@@ -284,6 +331,7 @@ export function Business({
           </Notice>
         </div>
       )}
+      <Signals offline={orders.offline || reservations.offline} listens={isLive(current.key)} />
       <ReadOnly value={tenant.status !== "active" && !superadmin}>
         <current.View
           key={current.key}
@@ -296,5 +344,38 @@ export function Business({
         />
       </ReadOnly>
     </Layout>
+  );
+}
+
+/** Pantallas que se dejan abiertas esperando un aviso. */
+const isLive = (key: string) => ["salon", "pedidos", "cocina", "reservas"].includes(key);
+
+/** Lo que haría perder un pedido sin que nadie lo note: sin internet, o sin sonido. */
+function Signals({ offline, listens }: { offline: boolean; listens: boolean }) {
+  const sounds = useSoundReady();
+  if (offline)
+    return (
+      <div
+        role="alert"
+        className="sticky top-2 z-20 mb-5 flex items-center gap-3 rounded-card bg-red-700 px-4 py-3 text-white shadow-float"
+      >
+        <WifiOff aria-hidden="true" className="size-6 shrink-0" />
+        <p className="leading-snug">
+          <strong>Sin conexión.</strong> Lo nuevo no está llegando a esta pantalla. Se conecta sola
+          cuando vuelva el internet.
+        </p>
+      </div>
+    );
+  if (!listens || sounds) return null;
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3">
+      <p className="flex min-w-0 items-center gap-3">
+        <Volume2 aria-hidden="true" className="size-6 shrink-0 text-primary" />
+        Toca una vez para que los avisos suenen en este equipo.
+      </p>
+      <Button safe size="sm" onClick={unlockSound}>
+        Activar sonido
+      </Button>
+    </div>
   );
 }

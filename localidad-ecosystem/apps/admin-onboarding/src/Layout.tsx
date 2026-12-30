@@ -13,6 +13,8 @@ export interface NavItem {
   count?: number;
   /** Separa la barra lateral en grupos. */
   group: string;
+  /** Se queda en la barra de abajo del celular. */
+  pin?: boolean;
   external?: boolean;
 }
 
@@ -34,8 +36,10 @@ export function Layout({
   children: ReactNode;
 }) {
   const [more, setMore] = useState(false);
-  const main = nav.length > 5 ? nav.slice(0, 4) : nav;
-  const rest = nav.length > 5 ? nav.slice(4) : [];
+  // Con más de cinco secciones, abajo van las fijadas y se completa con las que siguen.
+  const chosen = [...nav.filter((i) => i.pin), ...nav.filter((i) => !i.pin)].slice(0, 4);
+  const main = nav.length > 5 ? nav.filter((i) => chosen.includes(i)) : nav;
+  const rest = nav.length > 5 ? nav.filter((i) => !chosen.includes(i)) : [];
   const waiting = rest.reduce((n, i) => n + (i.count ?? 0), 0);
   const groups = [...new Set(nav.map((i) => i.group))];
 

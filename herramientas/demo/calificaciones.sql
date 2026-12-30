@@ -29,6 +29,14 @@ SELECT t.tenant_id, md5('calificacion-demo-' || n)::uuid, t.product_id,
          WHERE p.position < (SELECT max(x.position) FROM catalog.products x WHERE x.category_id = p.category_id)) t
  CROSS JOIN LATERAL generate_series(1, t.votes) AS n
 ON CONFLICT ON CONSTRAINT ratings_one_vote DO NOTHING;
+
+-- Comentarios ficticios: los lee solo la gerencia de cada negocio de demostración.
+UPDATE orders.ratings r SET comment = c.text, updated_at = now() - make_interval(days => c.n * 2)
+  FROM (VALUES (1, 'Todo muy rico, y rápido.', 5), (2, 'La comida bien, pero la música estaba muy alta.', 4),
+               (3, 'Demoraron en traer la cuenta.', 3), (4, 'Me encantó el café. Volveremos.', 5),
+               (5, 'Faltó servilletas en la mesa.', 4)) AS c (n, text, stars)
+ WHERE r.product_id IS NULL AND r.customer_id = md5('calificacion-demo-' || c.n)::uuid
+   AND r.tenant_id IN (SELECT tenant_id FROM demo);
 COMMIT;
 
 SELECT tenant_id, round(avg(stars), 1) AS promedio, count(*) AS votos FROM orders.ratings

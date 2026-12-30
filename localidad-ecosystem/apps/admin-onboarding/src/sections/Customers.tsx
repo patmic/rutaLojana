@@ -8,6 +8,7 @@ import {
   Notice,
   Sheet,
   Skeleton,
+  Tabs,
   TextField,
   toast,
   useAction,
@@ -17,10 +18,33 @@ import { localPhone } from "@localidad/site-kit";
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { dateTime, Title, type SectionProps } from "../shared";
+import { Reviews } from "./Reviews";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export function Customers({ client, tenant }: SectionProps) {
+export function Customers(props: SectionProps) {
+  const [tab, setTab] = useState<"people" | "reviews">("people");
+  const rates = props.tenant.modules.some((m) => m === "orders" || m === "reservations");
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      <Title>Clientes</Title>
+      {rates && (
+        <Tabs
+          label="Clientes"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { key: "people", label: "Personas" },
+            { key: "reviews", label: "Opiniones" },
+          ]}
+        />
+      )}
+      {tab === "reviews" ? <Reviews client={props.client} /> : <People {...props} />}
+    </div>
+  );
+}
+
+function People({ client, tenant }: SectionProps) {
   const params = { tenant: tenant.tenant_id };
   const list = useAsync(() => client.get("/api/tenants/{tenant}/customers", { params }), [client]);
   const [search, setSearch] = useState("");
@@ -41,7 +65,6 @@ export function Customers({ client, tenant }: SectionProps) {
   );
   return (
     <div className="grid grid-cols-1 gap-5">
-      <Title>Clientes</Title>
       {list.error && !list.data ? (
         <LoadError error={list.error} retry={list.reload} />
       ) : !found ? (

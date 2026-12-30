@@ -337,7 +337,7 @@ function Days({
           <span className="font-heading text-[1.7rem] leading-none tabular-nums">
             {part(d, { day: "numeric" })}
           </span>
-          <span className="text-sm opacity-80">{part(d, { month: "short" }).replace(".", "")}</span>
+          <span className="text-sm">{part(d, { month: "short" }).replace(".", "")}</span>
         </button>
       ))}
     </div>

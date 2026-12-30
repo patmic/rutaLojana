@@ -750,11 +750,7 @@ function Carousel({
   const here = found[at]?.site;
   const pill =
     "h-12 place-items-center rounded-full shadow-float transition-transform duration-150 ease-ui active:scale-95";
-  // Roja si lleva a otra parada; apagada en los extremos de la ruta.
-  const arrow = cx(
-    pill,
-    "grid w-12 bg-[#d23d1f] text-white disabled:bg-surface disabled:text-muted disabled:opacity-60",
-  );
+  const arrow = cx(pill, "grid w-12 bg-surface disabled:text-muted disabled:opacity-60");
 
   return (
     <div className="relative">

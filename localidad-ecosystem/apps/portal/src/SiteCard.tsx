@@ -26,29 +26,14 @@ export function SiteIcon({ site, className }: { site: SiteSummary; className?: s
 /** La ruta de un negocio y si la persona ya fue. */
 export type Badge = { route: string; visited: boolean };
 
-export function Cover({
-  site,
-  badge,
-  className,
-}: {
-  site: SiteSummary;
-  badge?: Badge;
-  className?: string;
-}) {
+export function Cover({ site, className }: { site: SiteSummary; className?: string }) {
   const image = smallUrl(site.image_url);
   return (
     <span
       className={cx("relative block overflow-hidden", className)}
       style={{ background: site.color, color: inkOn(site.color) }}
     >
-      {badge ? (
-        <span className="absolute inset-0 grid place-items-center">
-          <RouteBadge {...badge} className="h-auto w-3/5 max-w-20" />
-          <span className="sr-only">{badge.visited ? "Visitado" : "Por visitar"}</span>
-        </span>
-      ) : (
-        <SiteIcon site={site} className="absolute inset-0 m-auto size-2/5 max-w-14 opacity-90" />
-      )}
+      <SiteIcon site={site} className="absolute inset-0 m-auto size-2/5 max-w-14 opacity-90" />
       {image && (
         <img
           src={image}
@@ -109,10 +94,10 @@ export function StopNumber({ stop, className }: { stop: Stop; className?: string
 const action =
   "press flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[0.92rem] font-semibold lg:h-11 lg:px-3 lg:text-[0.95rem]";
 
-/** `undefined` mientras carga: no se dice "Sin votos" sin saberlo. */
-export type Rating = Partial<Pick<SiteRating, "average">> & Pick<SiteRating, "count">;
+/** Solo con votos: un negocio nuevo no se anuncia con estrellas vacías. */
+export type Rating = Pick<SiteRating, "average" | "count">;
 export const ratingOf = (ratings: SiteRating[] | undefined, id: string): Rating | undefined =>
-  ratings && (ratings.find((r) => r.tenant_id === id) ?? { count: 0 });
+  ratings?.find((r) => r.tenant_id === id && r.count > 0);
 
 /** Ficha de una parada. El primer toque la elige; ya elegida, la abre. */
 export function SiteCard({
@@ -153,12 +138,25 @@ export function SiteCard({
     <article
       data-selected={selected || undefined}
       aria-label={site.display_name}
-      className="stop-card relative grid h-39 grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
+      className="stop-card relative grid h-33 grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
       style={{ "--site": site.color, "--site-ink": inkOn(site.color) } as CSSProperties}
     >
       <span data-photo className="relative">
-        <Cover site={site} badge={badge} className="size-full" />
+        <Cover site={site} className="size-full" />
         <StopNumber stop={stop} className="absolute left-2 top-2 size-8 text-base lg:size-9" />
+        {badge?.visited && (
+          <span className="absolute bottom-2 left-2 grid size-8 place-items-center rounded-full bg-white shadow-float">
+            <RouteBadge {...badge} className="size-6" />
+            <span className="sr-only">Visitado</span>
+          </span>
+        )}
+        {rating && (
+          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-sm font-semibold tabular-nums text-white lg:hidden">
+            <Star aria-hidden="true" className="size-3.5 fill-[#f0b400] text-[#f0b400]" />
+            <span className="sr-only">Calificación de los clientes: </span>
+            {rating.average.toLocaleString("es-EC", { minimumFractionDigits: 1 })}
+          </span>
+        )}
       </span>
       <div className="flex min-w-0 flex-col py-2.5 pl-3 pr-2.5 lg:p-3.5">
         <button
@@ -205,7 +203,9 @@ export function SiteCard({
               )
             )}
           </span>
-          {rating && <Stars average={rating.average} count={rating.count} />}
+          {rating && (
+            <Stars average={rating.average} count={rating.count} className="hidden lg:flex" />
+          )}
         </button>
         <div className="relative z-1 mt-auto flex gap-1.5">
           {has("reservations") && (

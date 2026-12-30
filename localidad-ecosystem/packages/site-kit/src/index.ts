@@ -1,4 +1,6 @@
 export * from "./account";
+export * from "./checkout";
+export * from "./rate-comment";
 export * from "./media-query";
 export * from "./phone";
 export * from "./places";

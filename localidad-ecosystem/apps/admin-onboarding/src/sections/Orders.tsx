@@ -3,6 +3,7 @@ import {
   money,
   whatsappUrl,
   type ApiClient,
+  type Area,
   type KitchenStatus,
   type Order,
   type OrderSettings,
@@ -26,17 +27,19 @@ import {
   useAsync,
   useReadOnly,
 } from "@localidad/design-system";
-import { Banknote, CreditCard, MessageCircle, Plus, QrCode, Settings2 } from "lucide-react";
+import { MessageCircle, Plus, Printer, Settings2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { longDate, time } from "@localidad/site-kit";
+import { ChargeSheet } from "../Charge";
+import { isOpen, owes } from "../floor";
+import { InvoiceData, InvoiceForm } from "../InvoiceForm";
 import { NewOrder } from "../NewOrder";
+import { CancelOrder, EditOrder } from "../OrderActions";
 import { PlaceFilter, usePlaceFilter } from "../places";
+import { printTicket } from "../print";
 import { dateTime, Panel, Title } from "../shared";
-
-/** Un pedido termina cuando se pagó y se entregó, o se canceló. */
-const isOpen = (o: Order) =>
-  o.status !== "cancelled" && !(o.status === "paid" && o.kitchen_status === "delivered");
+import { StockButton } from "../Stock";
 
 const columns: { title: string; empty: string; has: (o: Order) => boolean }[] = [
   {
@@ -58,15 +61,17 @@ const columns: { title: string; empty: string; has: (o: Order) => boolean }[] = 
   },
 ];
 
-export function Orders({ client, tenant, orders, ctx }: LiveProps) {
-  const qr = useAsync(async () => {
-    try {
-      return await client.getBlob("/api/orders/payment-qr");
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
-  }, [client]);
+export function Orders(props: LiveProps) {
+  const { client, tenant, orders, ctx } = props;
+  const qr = useQr(client);
+  // Sin el módulo de reservas no hay mesas registradas: se escriben a mano.
+  const areas = useAsync(
+    () =>
+      tenant.modules.includes("reservations")
+        ? client.get("/api/reservations/areas").catch(() => [])
+        : Promise.resolve([]),
+    [client],
+  );
   const [tab, setTab] = useState<"open" | "done">("open");
   const filter = usePlaceFilter(tenant);
   const readOnly = useReadOnly();
@@ -78,17 +83,8 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
   const here = orders.data.filter(filter.shows);
   const current = here.filter(isOpen);
   const done = here.filter((o) => !isOpen(o));
-  const dispatch = ctx.user.job === "despacho";
   const card = (o: Order) => (
-    <OrderCard
-      key={o.order_id}
-      order={o}
-      client={client}
-      business={tenant.display_name}
-      hasQr={!!qr.data}
-      cooks={dispatch}
-      onChange={orders.reload}
-    />
+    <OrderCard key={o.order_id} order={o} {...props} qr={qr.data ?? null} />
   );
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -100,6 +96,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
                 <Settings2 aria-hidden="true" className="size-5" /> Cobro y opciones
               </Button>
             )}
+            <StockButton client={client} filter={filter} />
             <Button onClick={() => setOpen("new")}>
               <Plus aria-hidden="true" className="size-5" /> Tomar pedido
             </Button>
@@ -164,6 +161,7 @@ export function Orders({ client, tenant, orders, ctx }: LiveProps) {
             client={client}
             places={filter.places}
             place={filter.current}
+            areas={areas.data ?? []}
             onDone={async (n) => {
               setOpen(undefined);
               toast(`Pedido ${n} en la cocina`);
@@ -194,33 +192,61 @@ export const methods: Record<string, string> = {
   qr: "con QR",
   cash: "en efectivo",
   card: "con tarjeta",
+  transfer: "por transferencia",
 };
 
-function OrderCard({
+/** El QR de cobro. Sin subirlo todavía es null, y no es un error. */
+export function useQr(client: ApiClient, enabled = true) {
+  return useAsync(async () => {
+    if (!enabled) return null;
+    try {
+      return await client.getBlob("/api/orders/payment-qr");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  }, [client, enabled]);
+}
+
+type Doing = "charge" | "cancel" | "edit" | "invoice";
+const panelTitle = (panel: Doing | undefined, n: number) =>
+  ({
+    charge: `Cobrar pedido ${n}`,
+    cancel: `¿Por qué se cancela el ${n}?`,
+    edit: `Corregir pedido ${n}`,
+    invoice: "Datos para la factura",
+  })[panel ?? "charge"];
+
+/** Un pedido con lo que le toca hacer ahora a quien atiende. */
+export function OrderCard({
   order: o,
   client,
-  business,
-  hasQr,
-  cooks,
-  onChange,
-}: {
+  tenant,
+  ctx,
+  orders,
+  qr,
+  inTable,
+}: Pick<LiveProps, "client" | "tenant" | "ctx" | "orders"> & {
   order: Order;
-  client: ApiClient;
-  business: string;
-  hasQr: boolean;
-  /** Quien despacha también marca los pasos de la cocina desde el pedido. */
-  cooks: boolean;
-  onChange: () => Promise<void>;
+  qr: Blob | null;
+  areas?: Area[];
+  /** Dentro de una mesa se cobra la mesa entera, y no hace falta repetir cuál es. */
+  inTable?: boolean;
 }) {
   const { busy, error, run } = useAction();
-  const [charging, setCharging] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
+  const [panel, setPanel] = useState<Doing>();
   const params = { id: o.order_id };
+  const onChange = orders.reload;
+  const { job } = ctx.user;
+  /** Quien despacha también marca los pasos de la cocina desde el pedido. */
+  const cooks = job === "despacho";
+  const done = async () => {
+    setPanel(undefined);
+    await onChange();
+  };
   const move = (status: OrderStatus, payment_method?: PaymentMethod) =>
     void run(async () => {
       await client.put("/api/orders/{id}/status", { status, payment_method }, { params });
-      setCharging(false);
-      setCancelling(false);
       await onChange();
     });
   const cook = (kitchen_status: KitchenStatus) =>
@@ -230,6 +256,7 @@ function OrderCard({
     });
   const paid = o.status === "paid";
   const open = isOpen(o);
+  const place = o.mode === "dine_in" ? (o.table_label ?? "Se sirve aquí") : "Pasa a retirar";
   return (
     <article className="grid gap-3 rounded-card border border-line bg-surface p-4">
       <div className="flex items-start justify-between gap-2">
@@ -238,31 +265,61 @@ function OrderCard({
             {o.order_number}. {o.customer_name}
           </h3>
           <p className="text-muted">
-            {o.mode === "dine_in" ? (o.table_label ?? "Se sirve aquí") : "Pasa a retirar"},{" "}
+            {!inTable && `${place}, `}
             {dateTime(o.created_at)}
           </p>
-          {o.location_name && <p className="font-semibold">{o.location_name}</p>}
+          {o.location_name && !inTable && <p className="font-semibold">{o.location_name}</p>}
           {o.scheduled_for && (
             <p className="font-semibold text-primary">
               Para su reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}
             </p>
           )}
         </div>
-        {o.customer_phone && (
-          <a
-            className={buttonClass("secondary", "sm", "shrink-0 px-3")}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Escribir a ${o.customer_name} por WhatsApp`}
-            href={whatsappUrl(
-              o.customer_phone,
-              `Hola ${o.customer_name}, te escribimos de ${business} por tu pedido ${o.order_number}.`,
-            )}
+        <div className="flex shrink-0 gap-1.5">
+          <Button
+            safe
+            variant="secondary"
+            size="sm"
+            className="px-3"
+            aria-label={`Imprimir la comanda del pedido ${o.order_number}`}
+            onClick={() => printTicket(o)}
           >
-            <MessageCircle aria-hidden="true" className="size-5" />
-          </a>
-        )}
+            <Printer aria-hidden="true" className="size-5" />
+          </Button>
+          {o.customer_phone && (
+            <a
+              className={buttonClass("secondary", "sm", "px-3")}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Escribir a ${o.customer_name} por WhatsApp`}
+              href={whatsappUrl(
+                o.customer_phone,
+                `Hola ${o.customer_name}, te escribimos de ${tenant.display_name} por tu pedido ${o.order_number}.`,
+              )}
+            >
+              <MessageCircle aria-hidden="true" className="size-5" />
+            </a>
+          )}
+        </div>
       </div>
+      {o.call && (
+        <div className="flex items-center justify-between gap-2 rounded-control bg-accent px-3 py-2 text-white">
+          <strong>{o.call === "bill" ? "Pide la cuenta" : "Llama al mesero"}</strong>
+          <button
+            type="button"
+            disabled={busy}
+            className="min-h-9 rounded-full bg-white px-4 text-sm font-semibold text-black"
+            onClick={() =>
+              void run(async () => {
+                await client.put("/api/orders/{id}/attend", undefined, { params });
+                await onChange();
+              })
+            }
+          >
+            Atendido
+          </button>
+        </div>
+      )}
       {o.status !== "pending" && (
         <p className="flex flex-wrap gap-1.5">
           {o.status === "cancelled" ? (
@@ -277,22 +334,31 @@ function OrderCard({
               </Badge>
             </>
           )}
+          {o.coupon && <Badge tone="primary">Cupón {o.coupon}</Badge>}
         </p>
       )}
+      {o.cancel_reason && <p>Motivo: {o.cancel_reason}</p>}
       <Items order={o} />
       {o.notes && (
         <p className="rounded-control bg-amber-100 px-3 py-2 text-amber-950">{o.notes}</p>
+      )}
+      {o.discount > 0 && (
+        <p className="flex justify-between gap-3 text-muted">
+          <span className="min-w-0">Descuento: {o.discount_reason}</span>
+          <span className="shrink-0 tabular-nums">−{money(o.discount, o.currency)}</span>
+        </p>
       )}
       <p className="flex justify-between text-lg font-bold">
         <span>Total</span>
         <span className="tabular-nums">{money(o.total, o.currency)}</span>
       </p>
+      {o.invoice && <InvoiceData invoice={o.invoice} />}
       {error && <Notice tone="bad">{error}</Notice>}
       {o.status === "payment" && (
         <Notice>El cliente ve tu QR. Revisa en tu banco que llegó antes de marcarlo pagado.</Notice>
       )}
       {open && (
-        <div className="grid gap-2">
+        <div className="grid gap-2 empty:hidden">
           {o.status === "pending" && (
             <Button busy={busy} onClick={() => move("confirmed")}>
               Confirmar y enviar a cocina
@@ -323,84 +389,61 @@ function OrderCard({
               </Button>
             </div>
           )}
-          {o.status === "confirmed" &&
-            (charging ? (
-              <div className="grid gap-2 rounded-control bg-ink/5 p-3">
-                <p className="font-semibold">¿Cómo paga?</p>
-                <div className="grid grid-cols-3 gap-2">
-                  <PayButton
-                    icon={<QrCode aria-hidden="true" className="size-6" />}
-                    label="QR"
-                    disabled={busy || !hasQr}
-                    onClick={() => move("payment")}
-                  />
-                  <PayButton
-                    icon={<Banknote aria-hidden="true" className="size-6" />}
-                    label="Efectivo"
-                    disabled={busy}
-                    onClick={() => move("paid", "cash")}
-                  />
-                  <PayButton
-                    icon={<CreditCard aria-hidden="true" className="size-6" />}
-                    label="Tarjeta"
-                    disabled={busy}
-                    onClick={() => move("paid", "card")}
-                  />
-                </div>
-                <p className="text-sm text-muted">
-                  Efectivo y tarjeta lo marcan como pagado. El QR se muestra en su celular.
-                </p>
-              </div>
-            ) : (
-              <Button
-                variant={o.kitchen_status === "delivered" ? "primary" : "secondary"}
-                onClick={() => setCharging(true)}
-              >
-                Cobrar
-              </Button>
-            ))}
-          {!paid &&
-            (cancelling ? (
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="danger" busy={busy} onClick={() => move("cancelled")}>
-                  Sí, cancelar
-                </Button>
-                <Button variant="secondary" onClick={() => setCancelling(false)}>
-                  Volver
-                </Button>
-              </div>
-            ) : (
-              <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
-                Cancelar pedido
-              </Button>
-            ))}
+          {o.status === "confirmed" && !inTable && (
+            <Button
+              variant={o.kitchen_status === "delivered" ? "primary" : "secondary"}
+              onClick={() => setPanel("charge")}
+            >
+              Cobrar
+            </Button>
+          )}
         </div>
       )}
+      {o.status !== "cancelled" && (
+        <div className="-mx-2 -mb-2 flex flex-wrap">
+          {!o.invoice && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-2.5"
+              onClick={() => setPanel("invoice")}
+            >
+              Factura
+            </Button>
+          )}
+          {(o.status === "pending" || o.status === "confirmed") && (
+            <Button variant="ghost" size="sm" className="px-2.5" onClick={() => setPanel("edit")}>
+              Corregir
+            </Button>
+          )}
+          {!paid && (
+            <Button variant="ghost" size="sm" className="px-2.5" onClick={() => setPanel("cancel")}>
+              Cancelar pedido
+            </Button>
+          )}
+        </div>
+      )}
+      <ChargeSheet
+        open={panel === "charge"}
+        title={panelTitle("charge", o.order_number)}
+        orders={owes(o) ? [o] : []}
+        client={client}
+        business={tenant.display_name}
+        qr={qr}
+        canDiscount={job !== "salon"}
+        onChange={onChange}
+        onClose={() => setPanel(undefined)}
+      />
+      <Sheet
+        open={!!panel && panel !== "charge"}
+        title={panelTitle(panel, o.order_number)}
+        onClose={() => setPanel(undefined)}
+      >
+        {panel === "cancel" && <CancelOrder client={client} order={o} onDone={done} />}
+        {panel === "edit" && <EditOrder client={client} order={o} onDone={done} />}
+        {panel === "invoice" && <InvoiceForm client={client} order={o} onDone={done} />}
+      </Sheet>
     </article>
-  );
-}
-
-function PayButton({
-  icon,
-  label,
-  disabled,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="grid min-h-18 content-center justify-items-center gap-1 rounded-control border border-line bg-surface font-semibold transition-transform duration-150 ease-ui active:scale-[0.96] disabled:opacity-45"
-    >
-      {icon}
-      {label}
-    </button>
   );
 }
 

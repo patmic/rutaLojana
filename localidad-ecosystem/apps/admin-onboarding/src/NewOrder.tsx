@@ -1,6 +1,7 @@
 import {
   money,
   type ApiClient,
+  type Area,
   type ChosenOption,
   type OrderMode,
   type Product,
@@ -8,9 +9,11 @@ import {
 import {
   Button,
   ChoiceGroup,
+  cx,
   Empty,
   LoadError,
   Notice,
+  SelectField,
   Skeleton,
   Stepper,
   TextField,
@@ -19,8 +22,9 @@ import {
 } from "@localidad/design-system";
 import { isServed, ProductOptions, type Place } from "@localidad/site-kit";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PlaceField } from "./places";
+import { TableOptions } from "./sections/Floor";
 
 interface Line {
   product: Product;
@@ -36,12 +40,18 @@ export function NewOrder({
   client,
   places,
   place,
+  table: fixed,
+  areas,
   onDone,
 }: {
   client: ApiClient;
   places: Place[];
   /** El que atiende este equipo. */
   place: string | null;
+  /** Se toma desde una mesa: ya se sabe cuál es. */
+  table?: string;
+  /** Las mesas registradas. Sin ninguna, se escribe el número. */
+  areas: Area[];
   onDone: (orderNumber: number) => Promise<void>;
 }) {
   const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
@@ -50,8 +60,10 @@ export function NewOrder({
   const [choosing, setChoosing] = useState<Product>();
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<OrderMode>("dine_in");
-  const [table, setTable] = useState("");
+  const [table, setTable] = useState(fixed ?? "");
   const [name, setName] = useState("");
+  const [notes, setNotes] = useState("");
+  const summary = useRef<HTMLDivElement>(null);
   const { busy, error, run } = useAction();
 
   if (menu.error && !menu.data) return <LoadError error={menu.error} retry={menu.reload} />;
@@ -76,7 +88,7 @@ export function NewOrder({
   const send = () =>
     void run(async () => {
       const order = await client.post("/api/orders", {
-        notes: "",
+        notes: notes.trim(),
         mode,
         table_label: mode === "dine_in" ? table.trim() || null : null,
         customer_name: name.trim(),
@@ -102,6 +114,10 @@ export function NewOrder({
       </div>
     );
 
+  const units = lines.reduce((n, l) => n + l.quantity, 0);
+  const inOrder = (id: string) =>
+    lines.filter((l) => l.product.product_id === id).reduce((n, l) => n + l.quantity, 0);
+  const rooms = areas.filter((a) => a.location_id === at && a.tables.some((t) => t.is_active));
   const words = plain(search.trim());
   const found = menu.data
     .map((c) => ({
@@ -115,7 +131,16 @@ export function NewOrder({
   return (
     <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
       <div className="grid gap-4">
-        <PlaceField places={places} value={at} onChange={setAt} />
+        {!fixed && (
+          <PlaceField
+            places={places}
+            value={at}
+            onChange={(id) => {
+              setAt(id);
+              setTable("");
+            }}
+          />
+        )}
         <TextField
           label="Buscar en la carta"
           type="search"
@@ -138,6 +163,12 @@ export function NewOrder({
                     }
                     className="flex min-h-13 w-full items-center gap-3 text-left"
                   >
+                    {inOrder(p.product_id) > 0 && (
+                      <span className="grid min-w-8 place-items-center rounded-full bg-primary px-2 py-1 font-bold tabular-nums text-on-primary">
+                        {inOrder(p.product_id)}
+                        <span className="sr-only"> en el pedido</span>
+                      </span>
+                    )}
                     <span className="flex-1 font-semibold">{p.name}</span>
                     <span className="tabular-nums text-muted">{money(p.price!, p.currency)}</span>
                     <Plus aria-hidden="true" className="size-6 text-primary" />
@@ -147,8 +178,23 @@ export function NewOrder({
             </ul>
           </section>
         ))}
+        {/* En el celular la carta es larga: el pedido se alcanza sin bajar hasta el final. */}
+        <div
+          className={cx(
+            "sticky bottom-0 z-10 -mx-4 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden",
+            units === 0 && "hidden",
+          )}
+        >
+          <Button
+            className="w-full justify-between"
+            onClick={() => summary.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            <span>Revisar {units === 1 ? "1 plato" : `${units} platos`}</span>
+            <span className="tabular-nums">{money(total)}</span>
+          </Button>
+        </div>
       </div>
-      <div className="grid gap-4 sm:sticky sm:top-20">
+      <div ref={summary} className="grid scroll-mt-20 gap-4 sm:sticky sm:top-20">
         {lines.length === 0 ? (
           <Empty title="Toca los platos para agregarlos" />
         ) : (
@@ -180,23 +226,38 @@ export function NewOrder({
             ))}
           </ul>
         )}
-        <ChoiceGroup<OrderMode>
-          label="Cómo lo quiere"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { key: "dine_in", label: "Se sirve aquí" },
-            { key: "pickup", label: "Para llevar" },
-          ]}
-        />
-        {mode === "dine_in" && (
-          <TextField
-            label="Mesa"
-            maxLength={20}
-            value={table}
-            onChange={(e) => setTable(e.target.value)}
+        {!fixed && (
+          <ChoiceGroup<OrderMode>
+            label="Cómo lo quiere"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { key: "dine_in", label: "Se sirve aquí" },
+              { key: "pickup", label: "Para llevar" },
+            ]}
           />
         )}
+        {mode === "dine_in" &&
+          !fixed &&
+          (rooms.length > 0 ? (
+            <SelectField label="Mesa" value={table} onChange={(e) => setTable(e.target.value)}>
+              <option value="">Sin mesa todavía</option>
+              <TableOptions areas={rooms} />
+            </SelectField>
+          ) : (
+            <TextField
+              label="Mesa"
+              maxLength={20}
+              value={table}
+              onChange={(e) => setTable(e.target.value)}
+            />
+          ))}
+        <TextField
+          label="Nota para la cocina (opcional)"
+          maxLength={500}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
         <TextField
           label="Nombre del cliente (opcional)"
           maxLength={120}

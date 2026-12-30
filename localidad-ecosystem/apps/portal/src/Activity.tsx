@@ -160,6 +160,7 @@ export function Activity({
           </span>
         )}
         {p.active && p.help && <span className="block">{p.help}</span>}
+        {o.cancel_reason && <span className="block">Motivo: {o.cancel_reason}</span>}
         {!p.active && o.status === "paid" && !o.rated && (
           <span className="block font-semibold text-primary">Califica tu pedido</span>
         )}

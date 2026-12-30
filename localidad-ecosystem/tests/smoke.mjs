@@ -897,7 +897,9 @@ step("recepción sienta, la cocina marca lo agotado y la gerencia lee opiniones"
   assert.deepEqual([seated.status, seated.table_id], ["seated", table_id]);
   await denied(409, "POST", "/api/reservations/walk-in", { ...s.host, body: walkIn });
   const taken = (await ok("GET", "/api/reservations/now", c)).taken_tables;
-  assert.ok(taken.includes(table_id), "ya no se ofrece en línea");
+  assert.ok(!taken.includes(table_id), "quien está sentado ahí puede pedir desde su celular");
+  const busy = (await ok("GET", "/api/reservations/now", s.dispatch)).taken_tables;
+  assert.ok(busy.includes(table_id), "despacho la ve tomada");
   // Despacho ve las mesas para elegir una, pero no quién reservó.
   assert.ok((await ok("GET", "/api/reservations/areas", s.dispatch)).length);
   await denied(403, "GET", "/api/reservations", s.dispatch);

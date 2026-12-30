@@ -1,0 +1,189 @@
+import type { Area, DiningTable, Order, Reservation } from "@localidad/api-sdk";
+
+/** Un pedido termina cuando se pagó y se entregó, o se canceló. */
+export const isOpen = (o: Order) =>
+  o.status !== "cancelled" && !(o.status === "paid" && o.kitchen_status === "delivered");
+
+export const owes = (o: Order) => o.status !== "paid" && o.status !== "cancelled";
+
+const cents = (n: number) => Math.round(n * 100);
+/** Suma en centavos: 0,1 + 0,2 no debe cobrar 0,30000000000000004. */
+export const sum = (values: number[]) => values.reduce((n, v) => n + cents(v), 0) / 100;
+
+const MINUTE = 60_000;
+/** Un pedido para una reserva ocupa la mesa desde poco antes de su hora. */
+const EARLY = 45 * MINUTE;
+/** Una reserva se anuncia en su mesa con esta anticipación. */
+const SOON = 3 * 60 * MINUTE;
+/** Quien se sentó y nunca se marcó que se fue deja de contar al cambiar el día. */
+const FORGOTTEN = 10 * 60 * MINUTE;
+
+export type TableState = "bill" | "waiter" | "busy" | "seated" | "reserved" | "free";
+
+export interface TableView {
+  key: string;
+  label: string;
+  /** Falta si el pedido trae una mesa que el negocio no registró. */
+  table?: DiningTable;
+  location_id: string | null;
+  location_name: string;
+  orders: Order[];
+  /** Quien está sentado ahora, con reserva o sin ella. */
+  seated?: Reservation;
+  /** La próxima reserva de esta mesa. */
+  next?: Reservation;
+  state: TableState;
+  /** Lo que falta cobrar. */
+  due: number;
+  /** Pedidos listos que nadie ha llevado. */
+  ready: number;
+  since?: string;
+}
+
+const atTable = (o: Order, now: number) =>
+  isOpen(o) &&
+  o.mode === "dine_in" &&
+  !!o.table_label &&
+  (!o.scheduled_for || new Date(o.scheduled_for).getTime() - now < EARLY);
+
+const live = (r: Reservation) => r.status === "confirmed" || r.status === "pending";
+
+function view(
+  label: string,
+  location_id: string | null,
+  orders: Order[],
+  booked: Reservation[],
+  now: number,
+  table?: DiningTable,
+  taken?: boolean,
+): TableView {
+  const seated = booked.find(
+    (r) => r.status === "seated" && now - new Date(r.reserved_for).getTime() < FORGOTTEN,
+  );
+  const next = booked
+    .filter((r) => {
+      const at = new Date(r.reserved_for).getTime();
+      const ends = r.ends_at ? new Date(r.ends_at).getTime() : at + 60 * MINUTE;
+      return live(r) && at - now < SOON && ends > now;
+    })
+    .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for))[0];
+  const calls = new Set(orders.map((o) => o.call));
+  const starts = [...orders.map((o) => o.created_at), ...(seated ? [seated.reserved_for] : [])];
+  return {
+    key: `${location_id ?? ""}|${label}`,
+    label,
+    table,
+    location_id,
+    location_name: orders[0]?.location_name ?? seated?.location_name ?? "",
+    orders,
+    seated,
+    next,
+    state: calls.has("bill")
+      ? "bill"
+      : calls.has("waiter")
+        ? "waiter"
+        : orders.length
+          ? "busy"
+          : seated
+            ? "seated"
+            : next || taken
+              ? "reserved"
+              : "free",
+    due: sum(orders.filter(owes).map((o) => o.total)),
+    ready: orders.filter((o) => o.kitchen_status === "ready").length,
+    since: starts.sort()[0],
+  };
+}
+
+export interface FloorRoom {
+  key: string;
+  name: string;
+  location_id: string | null;
+  tables: TableView[];
+}
+
+/**
+ * El salón ahora: cada mesa con sus pedidos abiertos y su reserva. Una mesa no guarda
+ * estado propio, así que nunca se contradice con los pedidos ni con las reservas.
+ */
+export function floorOf(
+  areas: Area[],
+  orders: Order[],
+  reservations: Reservation[],
+  now: number,
+  /** Mesas tomadas por una reserva, para quien no puede ver de quién es. */
+  taken: string[] = [],
+): FloorRoom[] {
+  const here = orders.filter((o) => atTable(o, now));
+  const used = new Set<string>();
+  const rooms: FloorRoom[] = areas
+    .map((a) => ({
+      key: a.area_id,
+      name: a.name,
+      location_id: a.location_id,
+      tables: a.tables
+        .filter((t) => t.is_active)
+        .map((t) => {
+          const mine = here.filter(
+            (o) => o.table_label === t.label && o.location_id === a.location_id,
+          );
+          mine.forEach((o) => used.add(o.order_id));
+          const booked = reservations.filter((r) => r.table_id === t.table_id);
+          return view(t.label, a.location_id, mine, booked, now, t, taken.includes(t.table_id));
+        }),
+    }))
+    .filter((r) => r.tables.length > 0);
+  // Una mesa escrita a mano, o borrada del panel, no se pierde de vista.
+  const loose = new Map<string, Order[]>();
+  for (const o of here) {
+    if (used.has(o.order_id)) continue;
+    const key = `${o.location_id ?? ""}|${o.table_label}`;
+    loose.set(key, [...(loose.get(key) ?? []), o]);
+  }
+  if (loose.size)
+    rooms.push({
+      key: "otras",
+      name: "Otras mesas",
+      location_id: null,
+      tables: [...loose.values()].map((list) =>
+        view(list[0]!.table_label!, list[0]!.location_id, list, [], now),
+      ),
+    });
+  return rooms;
+}
+
+/** Pedidos abiertos que no están en una mesa: para retirar, o de quien no se ha sentado. */
+export const withoutTable = (orders: Order[], now: number) =>
+  orders.filter((o) => isOpen(o) && !atTable(o, now) && !o.scheduled_for);
+
+/** Billetes con los que se suele pagar un total: exacto y los que siguen. */
+export function billsFor(total: number): number[] {
+  const due = cents(total);
+  if (due <= 0) return [];
+  // Los de un dólar solo sirven para cuentas chicas.
+  const bills = due < 500 ? [100, 500, 1000, 2000] : [500, 1000, 2000, 5000, 10000];
+  const next = bills.map((b) => Math.ceil(due / b) * b);
+  return [...new Set([due, ...next])]
+    .sort((a, b) => a - b)
+    .slice(0, 5)
+    .map((c) => c / 100);
+}
+
+/** Cuánto paga cada uno. Lo que no es exacto lo pone la primera persona. */
+export function splitBill(total: number, people: number): { first: number; each: number } {
+  const due = cents(total);
+  const each = Math.floor(due / people);
+  return { first: (due - each * (people - 1)) / 100, each: each / 100 };
+}
+
+/** Lo que descuenta una promoción de esa cuenta. `null`: hay que calcularlo a mano. */
+export function promoDiscount(
+  promo: { kind: string; discount_value: number | null },
+  subtotal: number,
+): number | null {
+  if (!promo.discount_value) return null;
+  if (promo.kind === "percentage")
+    return Math.round(cents(subtotal) * promo.discount_value) / 10000;
+  if (promo.kind === "fixed_amount") return Math.min(promo.discount_value, subtotal);
+  return null;
+}

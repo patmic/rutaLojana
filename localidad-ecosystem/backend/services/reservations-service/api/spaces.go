@@ -227,7 +227,8 @@ type tablesNow struct {
 }
 
 // reservedNow son las mesas con reserva para este momento o el turno que sigue: a
-// quien pide para servirse en el local no se le ofrecen. La suya sí.
+// quien pide para servirse en el local no se le ofrecen. La suya sí, y también la de
+// quien se sentó sin reserva: el que pide desde ahí es él.
 func (a *API) reservedNow(w http.ResponseWriter, r *http.Request) error {
 	var mine *string
 	if c := auth.From(r.Context()); c.Role == auth.Customer {
@@ -236,8 +237,14 @@ func (a *API) reservedNow(w http.ResponseWriter, r *http.Request) error {
 	return one[tablesNow](a, w, r, http.StatusOK, `SELECT coalesce(array_agg(DISTINCT table_id::text), '{}') AS taken_tables
 		FROM reservations.reservations WHERE table_id IS NOT NULL AND status IN ('pending', 'confirmed', 'seated')
 		AND customer_id IS DISTINCT FROM $1::uuid
+		AND NOT ($2 AND status = 'seated' AND customer_id IS NULL)
 		AND tstzrange(reserved_for, ends_at) && tstzrange(now(), now() +
-			make_interval(mins => coalesce((SELECT slot_minutes FROM reservations.settings), 60)))`, mine)
+			make_interval(mins => coalesce((SELECT slot_minutes FROM reservations.settings), 60)))`, mine, !isStaff(r))
+}
+
+func isStaff(r *http.Request) bool {
+	role := auth.From(r.Context()).Role
+	return role != auth.Customer && role != auth.Visitor
 }
 
 func (a *API) assignTable(w http.ResponseWriter, r *http.Request) error {

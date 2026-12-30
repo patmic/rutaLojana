@@ -1,0 +1,716 @@
+import { money, type ApiClient, type Area, type Order } from "@localidad/api-sdk";
+import {
+  Badge,
+  Button,
+  cx,
+  Empty,
+  LoadError,
+  Notice,
+  SelectField,
+  Sheet,
+  Skeleton,
+  Stepper,
+  TextField,
+  toast,
+  useAction,
+  useAsync,
+  type Tone,
+} from "@localidad/design-system";
+import { people, time } from "@localidad/site-kit";
+import {
+  Armchair,
+  BellRing,
+  CookingPot,
+  HandPlatter,
+  Plus,
+  ReceiptText,
+  ScanQrCode,
+  type LucideIcon,
+} from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import type { LiveProps } from "../Business";
+import { ChargeSheet } from "../Charge";
+import { floorOf, owes, withoutTable, type TableState, type TableView } from "../floor";
+import { useNow } from "../live";
+import { NewOrder } from "../NewOrder";
+import { PlaceFilter, usePlaceFilter } from "../places";
+import { ReadCode } from "../ReadCode";
+import { businessHref } from "../route";
+import { Title } from "../shared";
+import { StockButton } from "../Stock";
+import { OrderCard, useQr } from "./Orders";
+
+/** Cómo se ve cada mesa. El estado siempre va escrito: no depende del color. */
+const looks: Record<TableState, { text: string; tile: string; soft: string }> = {
+  bill: { text: "Pide la cuenta", tile: "border-accent bg-accent text-white", soft: "" },
+  waiter: { text: "Llama", tile: "border-accent bg-accent text-white", soft: "" },
+  busy: { text: "Ocupada", tile: "border-primary bg-primary text-on-primary", soft: "" },
+  seated: { text: "Sentados", tile: "border-primary bg-primary/12", soft: "text-muted" },
+  reserved: { text: "Reservada", tile: "border-amber-500 bg-amber-50", soft: "text-amber-950" },
+  free: { text: "Libre", tile: "border-line bg-surface", soft: "text-muted" },
+};
+
+const minutes = (since: string, now: number) =>
+  Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
+const wait = (since: string, now: number) => {
+  const m = minutes(since, now);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+};
+
+/** El salón de un vistazo: qué mesa llama, cuál está libre y cuánto debe cada una. */
+export function Floor(props: LiveProps) {
+  const { client, tenant, ctx, orders, reservations } = props;
+  const { job } = ctx.user;
+  const has = (m: string) => tenant.modules.includes(m);
+  const serves = has("orders") && job !== "recepcion";
+  const seats = job !== "despacho";
+  const now = useNow();
+  const filter = usePlaceFilter(tenant);
+  const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
+  // Despacho no ve quién reservó: solo qué mesas están tomadas.
+  const taken = useAsync(
+    () =>
+      seats
+        ? Promise.resolve({ taken_tables: [] })
+        : client.get("/api/reservations/now").catch(() => ({ taken_tables: [] })),
+    [client, seats, orders.data],
+  );
+  const qr = useQr(client, serves);
+  const [open, setOpen] = useState<string>();
+  const [taking, setTaking] = useState<{ table?: string; place: string | null }>();
+  const [reading, setReading] = useState(false);
+  const rooms = useMemo(
+    () =>
+      floorOf(
+        areas.data ?? [],
+        orders.data ?? [],
+        reservations.data ?? [],
+        now,
+        taken.data?.taken_tables,
+      ),
+    [areas.data, orders.data, reservations.data, now, taken.data],
+  );
+
+  const failed = (areas.error && !areas.data) || (orders.error && !orders.data);
+  if (failed)
+    return (
+      <LoadError
+        error={(areas.error ?? orders.error)!}
+        retry={() => {
+          void areas.reload();
+          void orders.reload();
+        }}
+      />
+    );
+  if (!areas.data || !orders.data) return <Skeleton className="h-60" />;
+
+  const shown = rooms
+    .map((r) => ({ ...r, tables: r.tables.filter(filter.shows) }))
+    .filter((r) => r.tables.length > 0);
+  const tables = shown.flatMap((r) => r.tables);
+  const current = rooms.flatMap((r) => r.tables).find((t) => t.key === open);
+  const away = withoutTable(orders.data, now).filter(filter.shows);
+  const count = (...s: TableState[]) => tables.filter((t) => s.includes(t.state)).length;
+  const many = filter.many && filter.at === "todos";
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      <Title
+        actions={
+          <>
+            {serves && <StockButton client={client} filter={filter} />}
+            {/* Quien atiende lo tiene en Reservas y en Premios. */}
+            {!serves && has("loyalty") && (
+              <Button variant="secondary" onClick={() => setReading(true)}>
+                <ScanQrCode aria-hidden="true" className="size-5" /> Leer QR
+              </Button>
+            )}
+            {serves && (
+              <Button onClick={() => setTaking({ place: filter.current })}>
+                <Plus aria-hidden="true" className="size-5" /> Tomar pedido
+              </Button>
+            )}
+          </>
+        }
+      >
+        Salón
+      </Title>
+      <PlaceFilter filter={filter} />
+      <Attention
+        tables={tables}
+        away={serves ? away : []}
+        now={now}
+        client={client}
+        serves={serves}
+        onOpen={setOpen}
+        onChange={orders.reload}
+      />
+      {tables.length === 0 ? (
+        <Empty title="Todavía no hay mesas">
+          {ctx.user.role === "tenant_staff" ? (
+            "La gerencia las agrega en Reservas."
+          ) : (
+            <a
+              className="font-semibold underline"
+              href={businessHref(tenant.tenant_id, "reservas")}
+            >
+              Agrégalas en Reservas, Mesas
+            </a>
+          )}
+        </Empty>
+      ) : (
+        <p className="text-muted">
+          <strong className="text-ink">{count("free")}</strong> libres,{" "}
+          <strong className="text-ink">{count("busy", "seated", "bill", "waiter")}</strong> ocupadas
+          y <strong className="text-ink">{count("reserved")}</strong> con reserva
+        </p>
+      )}
+      {shown.map((room) => (
+        <section key={room.key} aria-label={room.name} className="grid gap-3">
+          <h2 className="text-xl font-bold">
+            {room.name}
+            {many && (
+              <span className="ml-2 text-base font-normal text-muted">
+                {filter.places.find((p) => p.id === room.location_id)?.name}
+              </span>
+            )}
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {room.tables.map((t) => (
+              <li key={t.key} className="grid">
+                <Tile t={t} now={now} onOpen={() => setOpen(t.key)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {serves && away.length > 0 && (
+        <section aria-label="Sin mesa" className="grid gap-3">
+          <h2 className="text-xl font-bold">Para llevar y sin mesa</h2>
+          <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {away.map((o) => (
+              <OrderCard
+                key={o.order_id}
+                order={o}
+                {...props}
+                qr={qr.data ?? null}
+                areas={areas.data!}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <Sheet open={!!current} title={current?.label ?? ""} onClose={() => setOpen(undefined)} wide>
+        {current && (
+          <TableDetail
+            key={current.key}
+            t={current}
+            now={now}
+            areas={areas.data}
+            serves={serves}
+            seats={seats}
+            qr={qr.data ?? null}
+            onTake={() => {
+              setOpen(undefined);
+              setTaking({ table: current.label, place: current.location_id });
+            }}
+            onClose={() => setOpen(undefined)}
+            {...props}
+          />
+        )}
+      </Sheet>
+      <Sheet
+        open={!!taking}
+        title={taking?.table ? `Pedido para ${taking.table}` : "Tomar un pedido"}
+        onClose={() => setTaking(undefined)}
+        wide
+      >
+        {taking && (
+          <NewOrder
+            client={client}
+            places={filter.places}
+            place={taking.place}
+            table={taking.table}
+            areas={areas.data}
+            onDone={async (n) => {
+              setTaking(undefined);
+              toast(`Pedido ${n} en la cocina`);
+              await orders.reload();
+            }}
+          />
+        )}
+      </Sheet>
+      <Sheet open={reading} title="Llegó un cliente" onClose={() => setReading(false)} wide>
+        {reading && <ReadCode {...props} />}
+      </Sheet>
+    </div>
+  );
+}
+
+function Tile({ t, now, onOpen }: { t: TableView; now: number; onOpen: () => void }) {
+  const look = looks[t.state];
+  const soon = t.next && t.state !== "free" ? `Reserva ${time(t.next.reserved_for)}` : "";
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cx(
+        "grid min-h-32 content-between gap-2 rounded-card border-2 p-3.5 text-left transition-transform duration-150 ease-ui active:scale-[0.97]",
+        look.tile,
+      )}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0 font-heading text-xl font-bold leading-tight [overflow-wrap:anywhere]">
+          {t.label}
+        </span>
+        {t.table && (
+          <span className={cx("flex shrink-0 items-center gap-1 text-sm", look.soft)}>
+            <Armchair aria-hidden="true" className="size-4" />
+            {t.table.seats}
+            <span className="sr-only"> puestos</span>
+          </span>
+        )}
+      </span>
+      <span className="grid gap-0.5 leading-tight">
+        {t.ready > 0 && (
+          <span className="justify-self-start rounded-full bg-white px-2.5 py-1 text-sm font-bold text-green-900">
+            {t.ready === 1 ? "1 por servir" : `${t.ready} por servir`}
+          </span>
+        )}
+        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="font-semibold">
+            {t.state === "reserved" && t.next
+              ? `Reservada ${time(t.next.reserved_for)}`
+              : look.text}
+          </span>
+          {t.since && <span className={cx("text-sm", look.soft)}>{wait(t.since, now)}</span>}
+        </span>
+        {t.due > 0 && (
+          <strong className="text-lg tabular-nums">{money(t.due, t.orders[0]?.currency)}</strong>
+        )}
+        {soon && t.state !== "reserved" && <span className="text-sm">{soon}</span>}
+      </span>
+    </button>
+  );
+}
+
+/** Lo que no puede esperar, en orden: quién llama, qué está listo y qué falta confirmar. */
+function Attention({
+  tables,
+  away,
+  now,
+  client,
+  serves,
+  onOpen,
+  onChange,
+}: {
+  tables: TableView[];
+  away: Order[];
+  now: number;
+  client: ApiClient;
+  serves: boolean;
+  onOpen: (key: string) => void;
+  onChange: () => Promise<void>;
+}) {
+  const { busy, error, run } = useAction();
+  const all = [
+    ...tables.flatMap((t) => t.orders.map((o) => ({ o, where: t.label, key: t.key }))),
+    ...away.map((o) => ({
+      o,
+      where:
+        o.mode === "pickup" ? `${o.customer_name}, para llevar` : `${o.customer_name}, sin mesa`,
+      key: undefined,
+    })),
+  ];
+  const put = (o: Order, path: "attend" | "delivered" | "confirmed") =>
+    void run(async () => {
+      const params = { id: o.order_id };
+      if (path === "attend") await client.put("/api/orders/{id}/attend", undefined, { params });
+      else if (path === "delivered")
+        await client.put("/api/orders/{id}/kitchen", { kitchen_status: "delivered" }, { params });
+      else await client.put("/api/orders/{id}/status", { status: "confirmed" }, { params });
+      await onChange();
+    });
+  const rows: {
+    id: string;
+    at: string;
+    icon: LucideIcon;
+    text: string;
+    note: string;
+    action: string;
+    act: () => void;
+    loud?: boolean;
+    open?: string;
+  }[] = [
+    ...all
+      .filter(({ o }) => o.call)
+      .map(({ o, where, key }) => ({
+        id: `c${o.order_id}`,
+        at: o.called_at!,
+        icon: o.call === "bill" ? ReceiptText : BellRing,
+        text: o.call === "bill" ? `${where} pide la cuenta` : `${where} llama al mesero`,
+        note: `Hace ${wait(o.called_at!, now)}`,
+        action: o.call === "bill" && key ? "Cobrar" : "Atendido",
+        act: () => (o.call === "bill" && key ? onOpen(key) : put(o, "attend")),
+        loud: true,
+        open: key,
+      })),
+    ...all
+      .filter(({ o }) => o.kitchen_status === "ready")
+      .map(({ o, where, key }) => ({
+        id: `r${o.order_id}`,
+        at: o.ready_at ?? o.created_at,
+        icon: HandPlatter,
+        text: `Pedido ${o.order_number} listo: ${where}`,
+        note: o.items.map((i) => `${i.quantity} × ${i.name}`).join(", "),
+        action: "Entregado",
+        act: () => put(o, "delivered"),
+        open: key,
+      })),
+    ...all
+      .filter(({ o }) => o.status === "pending")
+      .map(({ o, where, key }) => ({
+        id: `p${o.order_id}`,
+        at: o.created_at,
+        icon: CookingPot,
+        text: `Pedido ${o.order_number} por confirmar: ${where}`,
+        note: o.items.map((i) => `${i.quantity} × ${i.name}`).join(", "),
+        action: "A cocina",
+        act: () => put(o, "confirmed"),
+        open: key,
+      })),
+  ];
+  if (!serves || rows.length === 0) return null;
+  return (
+    <section aria-label="Por atender" className="grid gap-2">
+      {error && <Notice tone="bad">{error}</Notice>}
+      <ul className="grid gap-2 lg:grid-cols-2">
+        {rows.map((r) => (
+          <li
+            key={r.id}
+            className={cx(
+              "flex items-center gap-3 rounded-card border-2 bg-surface p-2.5 pl-3.5",
+              r.loud ? "border-accent" : "border-line",
+            )}
+          >
+            <r.icon
+              aria-hidden="true"
+              className={cx("size-7 shrink-0", r.loud ? "text-accent" : "text-primary")}
+            />
+            <button
+              type="button"
+              disabled={!r.open}
+              onClick={() => r.open && onOpen(r.open)}
+              className="min-w-0 flex-1 text-left leading-tight"
+            >
+              <strong className="block">{r.text}</strong>
+              <span className="line-clamp-1 text-sm text-muted">{r.note}</span>
+            </button>
+            <Button size="sm" disabled={busy} className="shrink-0" onClick={r.act}>
+              {r.action}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const reservationTone: Record<string, [string, Tone]> = {
+  pending: ["Por confirmar", "warn"],
+  confirmed: ["Reservada", "good"],
+};
+
+function TableDetail({
+  t,
+  now,
+  areas,
+  serves,
+  seats,
+  qr,
+  onTake,
+  onClose,
+  ...props
+}: LiveProps & {
+  t: TableView;
+  now: number;
+  areas: Area[];
+  serves: boolean;
+  seats: boolean;
+  qr: Blob | null;
+  onTake: () => void;
+  onClose: () => void;
+}) {
+  const { client, orders, reservations, tenant, ctx } = props;
+  const [charging, setCharging] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const { busy, error, run } = useAction();
+  const unpaid = t.orders.filter(owes);
+  const setReservation = (id: string, status: "seated" | "completed") =>
+    client.put("/api/reservations/{id}/status", { status }, { params: { id } });
+  const release = (after?: () => void) =>
+    void run(async () => {
+      await setReservation(t.seated!.reservation_id, "completed");
+      toast(`${t.label} quedó libre`);
+      await reservations.reload();
+      after?.();
+    });
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      {t.next && t.next.reservation_id !== t.seated?.reservation_id && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border-2 border-amber-500 bg-amber-50 p-4 text-amber-950">
+          <p className="min-w-0 flex-1 leading-tight">
+            <strong className="text-lg">{time(t.next.reserved_for)}</strong>, {t.next.customer_name}
+            , {people(t.next.party_size)}
+            {t.next.notes && <span className="block">{t.next.notes}</span>}
+          </p>
+          <Badge tone={reservationTone[t.next.status]?.[1]}>
+            {reservationTone[t.next.status]?.[0]}
+          </Badge>
+          {seats && t.next.status === "confirmed" && !t.seated && (
+            <Button
+              size="sm"
+              busy={busy}
+              onClick={() =>
+                void run(async () => {
+                  await setReservation(t.next!.reservation_id, "seated");
+                  await reservations.reload();
+                })
+              }
+            >
+              Ya llegó
+            </Button>
+          )}
+        </div>
+      )}
+      {t.seated && (
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-ink/5 p-4">
+          <span>
+            <strong>{t.seated.customer_name}</strong>, {people(t.seated.party_size)}, desde las{" "}
+            {time(t.seated.reserved_for)}
+          </span>
+          {seats && unpaid.length === 0 && (
+            <Button size="sm" variant="secondary" busy={busy} onClick={() => release(onClose)}>
+              Liberar mesa
+            </Button>
+          )}
+        </p>
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+
+      {t.orders.length > 0 && serves && (
+        <>
+          {unpaid.length > 0 && (
+            <div className="grid gap-3 rounded-card border border-line p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <p className="leading-tight">
+                <span className="text-muted">
+                  Falta cobrar{t.since && `, llevan ${wait(t.since, now)}`}
+                </span>
+                <strong className="block font-heading text-4xl tabular-nums">
+                  {money(t.due, unpaid[0]!.currency)}
+                </strong>
+              </p>
+              <Button className="min-h-14 text-lg sm:min-w-44" onClick={() => setCharging(true)}>
+                Cobrar
+              </Button>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button variant="secondary" className="px-2 sm:px-5" onClick={onTake}>
+              <Plus aria-hidden="true" className="size-5" /> Agregar pedido
+            </Button>
+            <Button variant="secondary" className="px-2 sm:px-5" onClick={() => setMoving(!moving)}>
+              Cambiar de mesa
+            </Button>
+          </div>
+          {moving && (
+            <MoveTable
+              t={t}
+              areas={areas}
+              client={client}
+              onDone={async () => {
+                onClose();
+                await Promise.all([orders.reload(), reservations.reload()]);
+              }}
+            />
+          )}
+          <div className="grid items-start gap-3 md:grid-cols-2">
+            {t.orders.map((o) => (
+              <OrderCard key={o.order_id} order={o} {...props} qr={qr} areas={areas} inTable />
+            ))}
+          </div>
+        </>
+      )}
+      {t.orders.length > 0 && !serves && (
+        <p>
+          {t.orders.length === 1 ? "Tiene 1 pedido" : `Tiene ${t.orders.length} pedidos`} en curso,
+          desde hace {wait(t.since!, now)}.
+        </p>
+      )}
+
+      {t.orders.length === 0 && (
+        <div className="grid items-start gap-5 sm:grid-cols-2">
+          {serves && (
+            <Button className="min-h-16 text-lg" onClick={onTake}>
+              <Plus aria-hidden="true" className="size-6" /> Tomar pedido
+            </Button>
+          )}
+          {seats && !t.seated && t.table && (
+            <Seat
+              t={t}
+              client={client}
+              onDone={async () => {
+                await reservations.reload();
+                if (!serves) onClose();
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      <ChargeSheet
+        open={charging}
+        title={`Cuenta de ${t.label}`}
+        orders={unpaid}
+        client={client}
+        business={tenant.display_name}
+        qr={qr}
+        canDiscount={ctx.user.job !== "salon"}
+        onChange={orders.reload}
+        onClose={() => setCharging(false)}
+        after={
+          t.seated &&
+          seats && (
+            <Button
+              variant="secondary"
+              busy={busy}
+              onClick={() =>
+                release(() => {
+                  setCharging(false);
+                  onClose();
+                })
+              }
+            >
+              Ya se fueron: liberar {t.label}
+            </Button>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+/** Quien llega sin reserva: con un toque la mesa deja de ofrecerse en línea. */
+function Seat({
+  t,
+  client,
+  onDone,
+}: {
+  t: TableView;
+  client: ApiClient;
+  onDone: () => Promise<void>;
+}) {
+  const [party, setParty] = useState(Math.min(2, t.table!.seats));
+  const [name, setName] = useState("");
+  const { busy, error, run } = useAction();
+  return (
+    <form
+      className="grid gap-3 rounded-card border border-line p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(async () => {
+          await client.post("/api/reservations/walk-in", {
+            table_id: t.table!.table_id,
+            party_size: party,
+            customer_name: name.trim(),
+          });
+          toast(`${t.label}: ${people(party)}`);
+          await onDone();
+        });
+      }}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-semibold">Llegaron sin reserva</span>
+        <Stepper label="Personas" value={party} min={1} max={50} onChange={setParty} />
+      </div>
+      {party > t.table!.seats && (
+        <Notice tone="warn">La mesa es de {people(t.table!.seats)}: faltarán sillas.</Notice>
+      )}
+      <TextField
+        label="A nombre de (opcional)"
+        maxLength={120}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" variant="secondary" busy={busy}>
+        Sentar aquí
+      </Button>
+    </form>
+  );
+}
+
+function MoveTable({
+  t,
+  areas,
+  client,
+  onDone,
+}: {
+  t: TableView;
+  areas: Area[];
+  client: ApiClient;
+  onDone: () => Promise<void>;
+}) {
+  const [to, setTo] = useState("");
+  const { busy, error, run } = useAction();
+  const options = areas.filter((a) => a.location_id === t.location_id);
+  return (
+    <form
+      className="grid gap-3 rounded-control bg-ink/5 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(async () => {
+          await client.post("/api/orders/move", {
+            order_ids: t.orders.map((o) => o.order_id),
+            table_label: to,
+          });
+          const table = options.flatMap((a) => a.tables).find((x) => x.label === to);
+          // La reserva va con ellos; si esa mesa ya estaba tomada, se queda donde estaba.
+          if (t.seated && table)
+            await client
+              .put(
+                "/api/reservations/{id}/table",
+                { table_id: table.table_id },
+                { params: { id: t.seated.reservation_id } },
+              )
+              .catch(() => toast("La cuenta se movió; la reserva no", "info"));
+          toast(`Ahora están en ${to}`);
+          await onDone();
+        });
+      }}
+    >
+      <SelectField label="¿A qué mesa?" required value={to} onChange={(e) => setTo(e.target.value)}>
+        <option value="">Elige</option>
+        <TableOptions areas={options} skip={t.label} />
+      </SelectField>
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button type="submit" busy={busy} disabled={!to} className="justify-self-start">
+        Pasar los pedidos
+      </Button>
+    </form>
+  );
+}
+
+export function TableOptions({ areas, skip }: { areas: Area[]; skip?: string }): ReactNode {
+  return areas.map((a) => (
+    <optgroup key={a.area_id} label={a.name}>
+      {a.tables
+        .filter((x) => x.is_active && x.label !== skip)
+        .map((x) => (
+          <option key={x.table_id} value={x.label}>
+            {x.label}
+          </option>
+        ))}
+    </optgroup>
+  ));
+}

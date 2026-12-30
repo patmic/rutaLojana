@@ -6,6 +6,7 @@ import type { LiveProps } from "../Business";
 import { DayColumns, HourMap, Period, Ranking, Stat, type Days } from "../charts";
 import { businessHref } from "../route";
 import { isoDay, Panel, Title } from "../shared";
+import { Today } from "../Today";
 
 export function Home(props: LiveProps) {
   const { client, tenant, orders, reservations } = props;
@@ -86,6 +87,7 @@ export function Home(props: LiveProps) {
           ))}
         </ul>
       )}
+      {has("orders") && <Today {...props} />}
       <Setup {...props} />
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">

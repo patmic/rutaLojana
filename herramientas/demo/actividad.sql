@@ -50,7 +50,7 @@ SELECT m.order_id, m.tenant_id, coalesce(last.n, 0) + m.n, 'Cliente de prueba ' 
   CASE WHEN m.n % 23 = 0 THEN 'cancelled' ELSE 'paid' END, t.total,
   CASE WHEN m.n % 3 = 0 THEN 'pickup' ELSE 'dine_in' END, CASE WHEN m.n % 3 = 0 THEN NULL ELSE 'Mesa ' || (m.n % 5 + 1) END,
   CASE WHEN m.n % 23 = 0 THEN 'queued' ELSE 'delivered' END,
-  CASE WHEN m.n % 23 = 0 THEN NULL ELSE (ARRAY['qr', 'cash', 'card', 'qr'])[(m.n % 4 + 1)::int] END,
+  CASE WHEN m.n % 23 = 0 THEN NULL ELSE (ARRAY['qr', 'cash', 'card', 'transfer', 'cash'])[(m.n % 5 + 1)::int] END,
   m.created_at, m.created_at, m.created_at + interval '2 min', m.created_at + interval '22 min',
   m.created_at + make_interval(mins => 11 + (m.n % 12)::int), CASE WHEN m.n % 23 = 0 THEN NULL ELSE m.created_at + interval '55 min' END
 FROM moments m
@@ -59,6 +59,35 @@ LEFT JOIN (SELECT tenant_id::text, max(order_number) AS n FROM orders.orders GRO
 
 INSERT INTO orders.order_items (tenant_id, order_id, product_id, name, unit_price, quantity)
 SELECT tenant_id, order_id, product_id, name, price, quantity FROM picks;
+
+-- La bitácora los anotó con la hora de esta carga: pasa a la suya, con quién dio cada paso.
+UPDATE orders.orders o SET cancel_reason = (ARRAY['El cliente se fue', 'Se acabó un plato', 'Pedido repetido', 'Demora'])[(o.order_number % 4) + 1]
+FROM moments m WHERE m.order_id = o.order_id AND o.status = 'cancelled';
+UPDATE orders.order_log l SET logged_at = CASE WHEN l.step = 'paid' THEN m.created_at + interval '55 min' ELSE m.created_at + interval '8 min' END,
+  actor = (ARRAY['María (Salón)', 'Ana (Despachos)', 'Luis (Salón)'])[(m.n % 3 + 1)::int],
+  detail = CASE WHEN l.step = 'cancelled' THEN (SELECT cancel_reason FROM orders.orders o WHERE o.order_id = m.order_id) ELSE '' END
+FROM moments m WHERE m.order_id = l.order_id;
+INSERT INTO orders.order_log (tenant_id, order_id, step, actor, logged_at)
+SELECT m.tenant_id, m.order_id, s.step, s.actor, m.created_at + s.after
+FROM moments m CROSS JOIN (VALUES ('pending', 'Cliente', interval '0'), ('confirmed', 'Ana (Despachos)', interval '2 min'),
+  ('ready', 'José (Cocina)', interval '15 min'), ('delivered', 'María (Salón)', interval '17 min')) AS s (step, actor, after)
+WHERE m.n % 23 <> 0;
+
+-- ---- Cierres de caja de las dos últimas semanas: casi siempre cuadra
+DELETE FROM orders.cash_shifts WHERE tenant_id IN (SELECT tenant_id FROM demo) AND closed_by = 'Ana (Despachos)' AND opened_by = closed_by;
+WITH shifts AS (
+  INSERT INTO orders.cash_shifts (tenant_id, opening, opened_by, opened_at, closed_at, closed_by, counted, expected, note)
+  SELECT d.tenant_id, 40, 'Ana (Despachos)', x.opens, x.closes, 'Ana (Despachos)', x.should - gap, x.should,
+    CASE WHEN gap > 0 THEN 'Me equivoqué en un vuelto' ELSE '' END
+  FROM demo d CROSS JOIN generate_series(1, 14) AS ago
+  CROSS JOIN LATERAL (SELECT ((now() AT TIME ZONE 'America/Guayaquil')::date - ago + make_interval(hours => d.opens)) AT TIME ZONE 'America/Guayaquil' AS opens,
+    ((now() AT TIME ZONE 'America/Guayaquil')::date - ago + make_interval(hours => d.closes, mins => 59)) AT TIME ZONE 'America/Guayaquil' AS closes) h
+  CROSS JOIN LATERAL (SELECT h.opens, h.closes, 40 - 3.50 + coalesce(sum(o.total), 0) AS should FROM orders.orders o WHERE o.tenant_id = d.tenant_id
+    AND o.status = 'paid' AND o.payment_method = 'cash' AND o.location_id IS NULL AND o.paid_at BETWEEN h.opens AND h.closes) x
+  CROSS JOIN LATERAL (SELECT CASE WHEN ago % 5 = 0 THEN 1.25 ELSE 0 END AS gap) g
+  RETURNING tenant_id, shift_id, opened_at)
+INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason, actor, created_at)
+SELECT tenant_id, shift_id, 'out', 3.50, 'Hielo', 'Ana (Despachos)', opened_at + interval '2 hours' FROM shifts;
 
 -- ---- Reservas de los próximos días, con mesa y sin cruzarse
 INSERT INTO reservations.reservations (tenant_id, customer_name, customer_phone, party_size, reserved_for, ends_at, status, table_id, notes)

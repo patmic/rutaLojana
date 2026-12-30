@@ -10,9 +10,11 @@ import {
   TextField,
   useAsync,
 } from "@localidad/design-system";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LiveProps } from "../Business";
+import { downloadCsv } from "../csv";
+import { InvoiceData } from "../InvoiceForm";
 import { dateTime, isoDay, Title } from "../shared";
 import { Items, methods } from "./Orders";
 
@@ -31,6 +33,12 @@ const stepText: Record<LogStep["step"], string> = {
   preparing: "En preparación",
   ready: "Listo",
   delivered: "Entregado",
+  edited: "Corregido",
+  discounted: "Descuento",
+  moved: "Cambio de mesa",
+  call_waiter: "Llamó al mesero",
+  call_bill: "Pidió la cuenta",
+  attended: "Llamado atendido",
 };
 
 /** Pedidos ya cerrados, con cada paso, su hora y quién lo dio. */
@@ -58,7 +66,24 @@ export function Logbook({ client, orders }: LiveProps) {
   return (
     <div className="grid grid-cols-1 gap-5">
       <div>
-        <Title>Bitácora</Title>
+        <Title
+          actions={
+            <Button
+              safe
+              variant="secondary"
+              disabled={!log.data?.length}
+              onClick={() =>
+                void client
+                  .get("/api/orders/log", { query: { from, to, result, q, limit: String(MAX) } })
+                  .then((all) => downloadCsv(`pedidos ${from} a ${to}`, rowsOf(all)))
+              }
+            >
+              <Download aria-hidden="true" className="size-5" /> Excel
+            </Button>
+          }
+        >
+          Bitácora
+        </Title>
         <p className="mt-1 text-muted">
           Los pedidos ya atendidos: cada paso, su hora y quién lo dio.
         </p>
@@ -136,6 +161,40 @@ export function Logbook({ client, orders }: LiveProps) {
   );
 }
 
+/** Una fila por pedido, con lo que pide quien lleva la contabilidad. */
+const rowsOf = (orders: LoggedOrder[]) => [
+  [
+    "Pedido",
+    "Fecha",
+    "Cliente",
+    "Local",
+    "Mesa",
+    "Detalle",
+    "Descuento",
+    "Total",
+    "Pago",
+    "Cédula o RUC",
+    "Razón social",
+    "Correo",
+    "Motivo de cancelación",
+  ],
+  ...orders.map((o) => [
+    o.order_number,
+    dateTime(o.paid_at ?? o.created_at),
+    o.customer_name,
+    o.location_name,
+    o.mode === "dine_in" ? (o.table_label ?? "En el local") : "Para llevar",
+    o.items.map((i) => `${i.quantity} × ${i.name}`).join(", "),
+    o.discount,
+    o.total,
+    o.status === "cancelled" ? "Cancelado" : (methods[o.payment_method ?? ""] ?? ""),
+    o.invoice?.id_number ?? "",
+    o.invoice?.name ?? "",
+    o.invoice?.email ?? "",
+    o.cancel_reason,
+  ]),
+];
+
 function Entry({ order: o }: { order: LoggedOrder }) {
   const last = o.steps.at(-1);
   return (
@@ -163,6 +222,7 @@ function Entry({ order: o }: { order: LoggedOrder }) {
               <Badge tone="good">Pagado {methods[o.payment_method ?? ""] ?? ""}</Badge>
             )}
           </span>
+          {o.cancel_reason && <span>Motivo: {o.cancel_reason}</span>}
           {last?.actor && (
             <span className="text-sm text-muted [overflow-wrap:anywhere]">
               {stepText[last.step]} por {last.actor}
@@ -181,6 +241,7 @@ function Entry({ order: o }: { order: LoggedOrder }) {
                       {dateTime(s.at)}
                     </time>
                   </span>
+                  {s.detail && <span className="block [overflow-wrap:anywhere]">{s.detail}</span>}
                   <span className="block text-sm text-muted [overflow-wrap:anywhere]">
                     {s.actor ?? "No se guardaba quién lo hizo"}
                   </span>
@@ -192,6 +253,17 @@ function Entry({ order: o }: { order: LoggedOrder }) {
             <h3 className="mb-2 font-bold">Detalle</h3>
             <Items order={o} />
             {o.notes && <p className="mt-2 text-muted">{o.notes}</p>}
+            {o.discount > 0 && (
+              <p className="mt-2 flex justify-between gap-3">
+                <span>Descuento: {o.discount_reason}</span>
+                <span className="tabular-nums">−{money(o.discount, o.currency)}</span>
+              </p>
+            )}
+            {o.invoice && (
+              <div className="mt-3">
+                <InvoiceData invoice={o.invoice} />
+              </div>
+            )}
           </section>
         </div>
       </details>

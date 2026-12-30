@@ -11,7 +11,7 @@ import {
 export type Detent = "min" | "card" | "full";
 
 /** Altos a la vista, en píxeles. `full` llega casi hasta la barra de arriba. */
-export const DOCK = { min: 82, card: 250, tabs: 54, top: 60 };
+export const DOCK = { min: 82, card: 226, tabs: 54, top: 60 };
 const MOVE = 8;
 /** Un gesto rápido pasa a la siguiente posición aunque sea corto. */
 const FLICK = 0.45;

@@ -187,10 +187,10 @@ function Stops({
                     </span>
                     {rating && <Stars average={rating.average} count={rating.count} />}
                   </span>
-                  {route && (
+                  {route && visited && (
                     <>
-                      <RouteBadge route={route} visited={visited} />
-                      <span className="sr-only">{visited ? "Visitado" : "Por visitar"}</span>
+                      <RouteBadge route={route} visited />
+                      <span className="sr-only">Visitado</span>
                     </>
                   )}
                   {at ? (

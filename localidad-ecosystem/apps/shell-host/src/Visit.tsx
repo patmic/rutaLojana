@@ -103,7 +103,7 @@ export function Visit({ session }: { session: SiteSession }) {
             </p>
           )}
           <div className="flex items-end justify-between gap-5 border-t border-current/30 pt-4">
-            <p className="max-w-[46ch] opacity-90">
+            <p className="max-w-[46ch]">
               {site.content.notice || `${site.display_name} es parte de Ruta Lojana.`}
               {site.content.hero.image_url && site.content.hero.image_credit && (
                 <span className="mt-1 block text-[0.7rem] leading-tight">

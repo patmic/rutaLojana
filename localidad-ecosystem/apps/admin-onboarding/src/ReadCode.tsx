@@ -21,8 +21,9 @@ export const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`)
 /** Con el mismo QR: qué reservó, en qué mesa va y qué pidió. Desde aquí se lo sienta. */
 function Visit({ client, tenant, ctx, reservations, customer }: LiveProps & { customer: string }) {
   const { job } = ctx.user;
-  // Las reservas son de salón y gerencia; despacho ve solo los pedidos.
-  const floor = tenant.modules.includes("reservations") && (!job || job === "salon");
+  // Las reservas son de salón, recepción y gerencia; despacho ve solo los pedidos.
+  const floor =
+    tenant.modules.includes("reservations") && (!job || job === "salon" || job === "recepcion");
   const visit = useAsync(async () => {
     const query = { customer };
     const [booked, areas, orders] = await Promise.all([
