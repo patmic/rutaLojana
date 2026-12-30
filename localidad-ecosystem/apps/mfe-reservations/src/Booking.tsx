@@ -11,7 +11,15 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { longDate, people as peopleText, time, type SiteSession } from "@localidad/site-kit";
+import {
+  cut,
+  longDate,
+  wasCut,
+  people as peopleText,
+  time,
+  type SiteSession,
+  newKey,
+} from "@localidad/site-kit";
 import { TablePicker, type TableChoice } from "@localidad/viewer-kit";
 import { MapPin } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -80,11 +88,14 @@ export function Booking({
   const hasTables = !!spaces.data?.some((a) => a.tables.length > 0);
   const slot = day.data?.slots.find((s) => s.starts_at === slotStart);
   // Alguien pudo ganar la mesa o el turno mientras se decidía.
-  const taken = !!table?.id && !!slot?.taken_tables.includes(table.id);
-  const full = !!slot && slot.available < people;
+  // Tras un corte, quien la tiene puede ser esta misma reserva: se deja repetir, y el servidor dice.
+  const [unsure, setUnsure] = useState(false);
+  const taken = !unsure && !!table?.id && !!slot?.taken_tables.includes(table.id);
+  const full = !unsure && !!slot && slot.available < people;
 
   const go = (next: Step) => {
     setError(undefined);
+    setUnsure(false);
     setStep(next);
   };
   const top = useRef<HTMLDivElement>(null);
@@ -98,18 +109,28 @@ export function Booking({
     top.current?.focus({ preventScroll: true });
   }, [step]);
 
+  const key = useRef<{ body: string; key: string }>(undefined);
   const reserve = async () => {
     if (!slot) return go("time");
     if (!(await session.requireCustomer("Entra para confirmar tu reserva."))) return;
     let made: Reservation | undefined;
     await run(async () => {
-      made = await client.post("/api/reservations", {
+      const body = {
         reserved_for: slot.starts_at,
         party_size: people,
         notes: notes.trim(),
         table_id: table?.id ?? null,
         location_id: place.id,
-      });
+      };
+      // La misma reserva repetida tras un corte es una sola; otra hora ya es otra.
+      const written = JSON.stringify(body);
+      if (key.current?.body !== written) key.current = { body: written, key: newKey() };
+      made = await client
+        .post("/api/reservations", { ...body, request_key: key.current.key })
+        .catch((e: unknown) => {
+          setUnsure(wasCut(e));
+          throw cut(e);
+        });
     });
     if (made) onDone(made);
     else void day.reload();

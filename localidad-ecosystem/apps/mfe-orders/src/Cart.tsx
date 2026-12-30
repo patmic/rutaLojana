@@ -24,8 +24,12 @@ import {
   saveCoupon,
   saveInvoice,
   time,
+  cut,
+  pendingSend,
+  wasCut,
   type CartLine,
   type SiteSession,
+  newKey,
 } from "@localidad/site-kit";
 import {
   Armchair,
@@ -86,6 +90,9 @@ export function Cart({
   const [invoice, setInvoice] = useState(savedInvoice);
   const problem = invoiceProblem(invoice);
   const { busy, error, run, setError } = useAction();
+  // El error era del pedido como estaba: al cambiarlo ya no aplica.
+  const clear = out.length === 0;
+  useEffect(() => setError(undefined), [clear, setError]);
   const root = useRef<HTMLDivElement>(null);
   const [guestName, setGuestName] = useState(session.guest?.name ?? "");
 
@@ -154,7 +161,7 @@ export function Cart({
     await run(async () => {
       if (asGuest && session.guest?.name !== guestName.trim())
         await session.enterAsGuest(guestName.trim());
-      const order = await client.post("/api/orders", {
+      const body: Parameters<typeof client.post<"/api/orders">>[1] = {
         notes: notes.trim(),
         mode,
         table_label: mode === "dine_in" && !later ? seat || null : null,
@@ -173,7 +180,36 @@ export function Cart({
           options: options.map(({ group, choice }) => ({ group, choice })),
           note,
         })),
-      });
+      };
+      const written = JSON.stringify(body);
+      const lost = pendingSend.read(site.tenant_id);
+      // Un envío anterior se quedó sin respuesta y ahora el pedido es otro: primero se mira si
+      // aquel llegó, o la mesa recibiría los dos.
+      if (lost && lost.body !== written) {
+        const before = (await client.get("/api/orders/mine")).find(
+          (o) => o.request_key === lost.key,
+        );
+        pendingSend.save(site.tenant_id, null);
+        if (before) {
+          session.takeSent(before.items);
+          await onSent();
+          throw Object.assign(
+            new Error(
+              `Tu pedido ${before.order_number} sí había llegado. Aquí quedó solo lo nuevo: envíalo si lo quieres.`,
+            ),
+            { name: "ApiError" },
+          );
+        }
+      }
+      const key = lost?.body === written ? lost.key : newKey();
+      pendingSend.save(site.tenant_id, { key, body: written });
+      const order = await client
+        .post("/api/orders", { ...body, request_key: key })
+        .catch((e: unknown) => {
+          if (!wasCut(e)) pendingSend.save(site.tenant_id, null);
+          throw cut(e);
+        });
+      pendingSend.save(site.tenant_id, null);
       setConfirming(false);
       saveInvoice(order.invoice);
       saveCoupon(site.tenant_id, null);

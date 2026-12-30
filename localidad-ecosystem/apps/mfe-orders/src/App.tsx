@@ -1,14 +1,15 @@
-import { Button, Empty, LoadError, useAsync } from "@localidad/design-system";
+import { Button, Empty, LoadError, toast, useAsync } from "@localidad/design-system";
 import { MotionProvider } from "@localidad/motion-kit";
 import {
   ORDERS_EVENT,
   orderProgress,
+  pendingSend,
   useClient,
   useLive,
   useSession,
   type MfeProps,
 } from "@localidad/site-kit";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Cart } from "./Cart";
 import { OrderCard } from "./OrderCard";
 import { SharedTable, useSharedTable } from "./SharedTable";
@@ -33,6 +34,16 @@ export default function App({ session }: MfeProps) {
   };
   useLive(client, "/api/orders/stream", () => void refresh(), buyerKey.trim());
   const [showAll, setShowAll] = useState(false);
+  // Al volver el internet, el pedido que se quedó sin respuesta aparece aquí si llegó.
+  useEffect(() => {
+    const lost = pendingSend.read(session.tenantId);
+    const arrived = lost && orders.data?.find((o) => o.request_key === lost.key);
+    if (!arrived) return;
+    pendingSend.save(session.tenantId, null);
+    // Lo que haya agregado después se queda, para enviarlo aparte.
+    session.takeSent(arrived.items);
+    toast(`Tu pedido ${arrived.order_number} sí llegó`);
+  }, [orders.data, session]);
 
   const active = orders.data?.filter((o) => orderProgress(o).active) ?? [];
   // La mesa donde está sentado ahora: ahí ve también lo que pidieron los demás.
