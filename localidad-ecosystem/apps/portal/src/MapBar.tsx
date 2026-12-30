@@ -1,4 +1,4 @@
-import { directionsUrl, type SiteSummary } from "@localidad/api-sdk";
+import type { SiteSummary } from "@localidad/api-sdk";
 import { cx, InDevelopment, Sheet } from "@localidad/design-system";
 import type { MapTone } from "@localidad/map-kit";
 import {
@@ -8,7 +8,6 @@ import {
   ChevronDown,
   LocateFixed,
   Moon,
-  Navigation,
   Play,
   Route,
   Search,
@@ -261,18 +260,10 @@ function Guide({
           aria-label="Parada anterior"
           disabled={at === 0}
           onClick={() => onStep(at - 1)}
-          className={cx(button, "bg-white/10 disabled:opacity-40")}
+          className={cx(button, "bg-[#d23d1f] disabled:bg-white/10 disabled:opacity-40")}
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
         </button>
-        <a
-          href={`${directionsUrl({ latitude: site.latitude!, longitude: site.longitude! })}&travelmode=walking`}
-          target="_blank"
-          rel="noreferrer"
-          className={cx(button, "flex-1 whitespace-nowrap bg-white/10")}
-        >
-          <Navigation aria-hidden="true" className="hidden size-4 sm:block" /> Cómo llegar
-        </a>
         <button
           type="button"
           onClick={() => (last ? onStop() : onStep(at + 1))}

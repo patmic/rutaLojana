@@ -5,6 +5,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-30 | En el mapa, las flechas de paradas van en rojo cuando se pueden usar y "Cómo llegar" va entre ellas. Sale del recuadro del recorrido | patmic |
 | 2026-12-30 | El icono de la ruta es el marcador del mapa, con el número abajo a la derecha, y aparece en las tarjetas sin foto. Reemplaza el icono suelto junto al número | patmic |
 | 2026-12-29 | Cada ruta tiene dos archivos SVG de su temática: tono base sin visitar y color fuerte visitado, sueltos junto al número. Reemplaza la insignia opaca | patmic |
 | 2026-12-29 | Las estrellas de cada negocio salen siempre en su tarjeta y en la lista de la ruta, también en el celular. Sin votos van vacías y dicen "Sin votos". En los platos sigue la regla anterior: solo con votos | patmic |

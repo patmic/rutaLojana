@@ -1,4 +1,5 @@
 import {
+  directionsUrl,
   openState,
   sendDemand,
   type SiteRating,
@@ -16,7 +17,16 @@ import {
 } from "@localidad/design-system";
 import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
 import { read, useDesktop, write, type Account } from "@localidad/site-kit";
-import { Camera, ChevronDown, ChevronLeft, ChevronRight, Play, Search, X } from "lucide-react";
+import {
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Navigation,
+  Play,
+  Search,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
@@ -737,20 +747,51 @@ function Carousel({
       onSelect(near);
     }, 90);
   };
-  const arrow =
-    "pointer-events-auto absolute -top-8 z-10 hidden size-12 place-items-center rounded-full bg-surface shadow-float transition-transform duration-150 ease-ui active:scale-95 disabled:text-muted disabled:opacity-60 lg:grid";
+  const here = found[at]?.site;
+  const pill =
+    "h-12 place-items-center rounded-full shadow-float transition-transform duration-150 ease-ui active:scale-95";
+  // Roja si lleva a otra parada; apagada en los extremos de la ruta.
+  const arrow = cx(
+    pill,
+    "grid w-12 bg-[#d23d1f] text-white disabled:bg-surface disabled:text-muted disabled:opacity-60",
+  );
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        aria-label="Parada anterior"
-        disabled={at <= 0}
-        onClick={() => onSelect(found[at - 1]!.site.tenant_id)}
-        className={cx(arrow, "right-19")}
-      >
-        <ChevronLeft aria-hidden="true" className="size-6" />
-      </button>
+      <div className="pointer-events-auto absolute -top-10 right-4 z-10 hidden gap-2 lg:flex">
+        <button
+          type="button"
+          aria-label="Parada anterior"
+          disabled={at <= 0}
+          onClick={() => onSelect(found[at - 1]!.site.tenant_id)}
+          className={arrow}
+        >
+          <ChevronLeft aria-hidden="true" className="size-6" />
+        </button>
+        {here && here.latitude !== null && here.longitude !== null && (
+          <a
+            href={`${directionsUrl({ latitude: here.latitude, longitude: here.longitude })}&travelmode=walking`}
+            target="_blank"
+            rel="noreferrer"
+            className={cx(
+              pill,
+              "flex items-center gap-2 whitespace-nowrap bg-surface px-4 text-base font-semibold",
+            )}
+          >
+            <Navigation aria-hidden="true" className="size-4" /> Cómo llegar
+            <span className="sr-only"> a {here.display_name}</span>
+          </a>
+        )}
+        <button
+          type="button"
+          aria-label="Parada siguiente"
+          disabled={at >= found.length - 1}
+          onClick={() => onSelect(found[at + 1]!.site.tenant_id)}
+          className={arrow}
+        >
+          <ChevronRight aria-hidden="true" className="size-6" />
+        </button>
+      </div>
       <ul
         ref={row}
         onPointerDown={byHand}
@@ -781,15 +822,6 @@ function Carousel({
           );
         })}
       </ul>
-      <button
-        type="button"
-        aria-label="Parada siguiente"
-        disabled={at >= found.length - 1}
-        onClick={() => onSelect(found[at + 1]!.site.tenant_id)}
-        className={cx(arrow, "right-4")}
-      >
-        <ChevronRight aria-hidden="true" className="size-6" />
-      </button>
     </div>
   );
 }

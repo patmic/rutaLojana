@@ -140,6 +140,11 @@ export function SiteCard({
   const has = (m: string) => site.modules.includes(m);
   // Tocar la ficha ya abre la carta: el botón lleva a lo que no se ve desde aquí.
   const [label, view] = has("loyalty") ? ["Premios", "premios"] : ["Ver local", ""];
+  // En pantallas anchas, "Cómo llegar" ya está entre las flechas.
+  const guide =
+    walking && site.latitude !== null && site.longitude !== null
+      ? { latitude: site.latitude, longitude: site.longitude }
+      : undefined;
   const go = () => {
     onSelect();
     prepareOpening(site);
@@ -215,24 +220,23 @@ export function SiteCard({
               {booked ? "Mi reserva" : "Reservar"}
             </a>
           )}
-          {walking && site.latitude !== null && site.longitude !== null ? (
+          {guide && (
             <a
-              href={`${directionsUrl({ latitude: site.latitude, longitude: site.longitude })}&travelmode=walking`}
+              href={`${directionsUrl(guide)}&travelmode=walking`}
               target="_blank"
               rel="noreferrer"
-              className={cx(action, "border border-line")}
+              className={cx(action, "border border-line lg:hidden")}
             >
               Cómo llegar
             </a>
-          ) : (
-            <a
-              href={openHref(site, view)}
-              onClick={go}
-              className={cx(action, "border border-line")}
-            >
-              {label}
-            </a>
           )}
+          <a
+            href={openHref(site, view)}
+            onClick={go}
+            className={cx(action, "border border-line", guide && "hidden lg:flex")}
+          >
+            {label}
+          </a>
         </div>
       </div>
     </article>
