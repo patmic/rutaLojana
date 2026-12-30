@@ -12,6 +12,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "recorridos": "playwright test -c tests/recorridos",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docker:up-all": "docker compose --profile all up --build -d",
@@ -21,6 +22,7 @@
     "docker:down": "docker compose --profile all down --remove-orphans"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "prettier": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
