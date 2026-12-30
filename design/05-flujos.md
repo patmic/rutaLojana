@@ -58,6 +58,9 @@ flowchart TD
 - La mesa no guarda un estado propio: se deduce de sus pedidos abiertos y de su reserva.
 - Cobrar, descontar y cambiar de mesa se aplican a todos los pedidos elegidos o a ninguno. Dos personas no cobran lo mismo.
 - Con el QR a la vista del cliente no se cambia el total: primero se quita.
+- Cada persona puede pedir desde su celular con el mismo código de la mesa, con su cuenta o solo con su nombre. Ve lo de
+  las demás cuando el negocio confirma su pedido: escribir un número de mesa desde fuera no enseña la cuenta de nadie.
+- Al pedir la cuenta dicen si es una sola o cada quien lo suyo. Quien cobra elige a la persona, y después sigue lo que falta.
 - Al corregir solo se quitan platos. Lo que se agrega es otro pedido de la mesa, para que la cocina lo vea entrar.
 
 ### Caja

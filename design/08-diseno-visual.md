@@ -63,6 +63,10 @@ Un negocio nuevo copia una plantilla y después cambia lo que quiera en **Aparie
 | GSAP        | Portada al desplazarse                            |
 | Lottie      | Animación opcional que cada negocio puede enlazar |
 
+Lo que se abre desde algo sale de ahí y vuelve ahí: el negocio, de la foto de su ficha; el pedido, de su cápsula; el panel
+ancho, del borde del angosto. Son transiciones, así que a medio camino se pueden devolver. Quien pidió menos movimiento en su
+equipo no las ve.
+
 Los tres estilos (`suave`, `energico`, `sutil`) están en
 [presets.ts](../localidad-ecosystem/packages/motion-kit/src/presets.ts).
 
@@ -104,6 +108,9 @@ base queda disponible. El marcador del mapa es siempre el número de la parada, 
 | Otra ruta: punto | [otra-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/otra-base.svg) | [otra-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/otra-visitado.svg) |
 
 ## Componentes
+
+Una ventana (`Sheet`) con algo escrito pregunta antes de cerrarse, por cualquier camino. Si guarda cada cambio al hacerlo, lleva
+`autosave`. Los formularios de página completa los cuida `LeaveGuard`, sin agregar nada en cada uno.
 
 Botones, campos, tarjetas, avisos y paneles están en
 [design-system](../localidad-ecosystem/packages/design-system/src/). Las pantallas usan esos componentes y las variables

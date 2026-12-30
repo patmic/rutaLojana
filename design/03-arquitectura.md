@@ -66,13 +66,17 @@ Cada pieza también responde sola en su puerto, para desarrollarla o revisarla a
 | `admin-onboarding` | 4010 | Panel del superAdmin, con el monitoreo en vivo, y de cada negocio con su equipo |
 | `api-gateway` | 8180 | Única entrada: token, permisos, CORS, límite de uso, módulos activos y clientes bloqueados |
 | `tenant-auth-service` | 8001 | Negocios, locales, equipo, plantillas, módulos, cobros, destacados y cuentas |
-| `catalog-service` | 8002 | Categorías, productos y opciones |
+| `catalog-service` | 8002 | Menú de cada local: categorías, productos, opciones y agotados |
 | `promos-service` | 8003 | Promociones |
 | `reservations-service` | 8004 | Reservas, zonas, mesas, horario y cupos |
 | `observability-service` | 8005 | Eventos, trazas, alertas y demanda |
 | `orders-service` | 8006 | Pedidos, cocina, ventas y QR de cobro |
 | `loyalty-service` | 8007 | Programa de estrellas, niveles, premios y códigos |
 | `media-service` | 8008 | Fotos, modelos 3D y fotos de 360 |
+
+El portal abre cada negocio en un marco. Mientras se mira uno, pide los datos, la foto y la letra de los tres vecinos a cada
+lado, y deja cargados de verdad al siguiente y al anterior, o dos a cada lado en una computadora con memoria. Con el ahorro de
+datos del celular no adelanta nada. Está en [ahead.ts](../localidad-ecosystem/apps/portal/src/ahead.ts).
 
 PostgreSQL (5432), Mailpit (8025), Prometheus (9090), Loki (3100) y Grafana (3030) completan el
 entorno. Los perfiles de [docker-compose.yml](../localidad-ecosystem/docker-compose.yml) permiten

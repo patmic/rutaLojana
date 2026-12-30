@@ -5,6 +5,14 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-30 | Cada local tiene su propio menú y se copia de otro cuando hace falta. Cambiar o borrar en uno no toca los demás. Reemplaza la carta única con `absent_at` del 28 | Micha |
+| 2026-12-30 | El equipo puede quedar limitado a uno o varios locales, y así se rota. Lo aplica la base de datos en cada consulta, no solo la pantalla. Quien trabajaba en un local que se borra pasa al principal | Micha |
+| 2026-12-30 | Desde la mesa se pide con solo el nombre, sin crear una cuenta: cuatro personas no esperan cuatro correos para comer. Vale para un negocio, por medio día y solo para servirse ahí; retirar, reservar y juntar premios siguen pidiendo cuenta. El negocio lo puede apagar. Cambia "visitante sin cuenta no compra" | Micha |
+| 2026-12-30 | En una mesa cada quien pide desde su teléfono y ve qué pidió quién. Solo lo ve quien tiene ahí un pedido que el negocio ya confirmó, y de los demás, el primer nombre. Al pedir la cuenta dicen si es una sola o cada quien lo suyo | Micha |
+| 2026-12-30 | Imprimir comandas y cuentas queda apagado. Se prende por equipo en Mi cuenta, para quien tenga impresora: todo está ya en la pantalla | Micha |
+| 2026-12-30 | Lo agotado se vuelve a preguntar a las seis horas, hasta que haya o digan que no | Micha |
+| 2026-12-30 | Un pago de la suscripción dice qué meses cubre y qué día se cobró, y un mes no se paga dos veces | Micha |
+| 2026-12-30 | El mapa adelanta la portada de tres negocios a cada lado y deja abiertos de verdad solo uno o dos, según el equipo. Se descartó tener siete páginas vivas: gastan memoria y datos del celular para ganar décimas | Micha |
 | 2026-12-30 | La cuenta es de la mesa, no de un registro aparte: son sus pedidos abiertos. Cobrar, mover y descontar se aplican a todos o a ninguno | Micha |
 | 2026-12-30 | La caja se cuenta a ciegas: el equipo no ve cuánto debería haber, y la gerencia ve la diferencia. Usarla es opcional | Micha |
 | 2026-12-30 | El equipo suma el puesto de recepción: reservas, mesas y premios, sin tomar pedidos ni cobrar | Micha |

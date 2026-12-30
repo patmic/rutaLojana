@@ -8,7 +8,8 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-**Aviso para patmic (Micha, 2026-12-30):** se cambió `backend/` y el contrato, con la migración `024_salon_y_caja.sql`. En
+**Aviso para patmic (Micha, 2026-12-30):** se cambió `backend/` y el contrato, con las migraciones `024_salon_y_caja.sql` y
+`025_menu_por_local.sql`: el menú pasó a ser de cada local, así que `/api/catalog/menu` acepta `?location=` y ya no existe `absent_at`. En
 el mapa se conservó lo que hicieron tus iconos, tus votos y "Cómo llegar", con el aspecto anterior. Está en
 [DECISIONES.md](DECISIONES.md). **Falta probarlo** en celulares reales y con una impresora de tickets.
 
@@ -56,7 +57,7 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
   color fuerte con un cliente real, la pantalla ancha y celulares. La compilación completa de Docker falló allí por
   la conexión con Docker Hub; solo se reconstruyó el portal. Se cambió `apps/` y `packages/` (patmic).
 - **Mapa siempre a la vista.** En pantallas anchas el panel se esconde, se asoma al acercar el mouse y se
-  amplía; en el celular es una hoja que se arrastra. Hay modo nocturno, "Iniciar ruta" con sus pasos, rutas por antojo y una ruta propia guardada en el equipo.
+  amplía; en el celular es una hoja que se arrastra. Los negocios vecinos se preparan antes de tocarlos. Hay modo nocturno, "Iniciar ruta" con sus pasos, rutas por antojo y una ruta propia guardada en el equipo.
 - **Página del negocio.** Tres secciones iguales en todos: Carta, Reservar y Premios. La portada lleva directo a la
   carta, y el código del cliente sale con un toque. Cada negocio lleva los colores y las letras de su propia web.
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
@@ -72,11 +73,16 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
 - **Cliente en la mesa.** Llama al mesero o pide la cuenta desde su celular, y deja un comentario que solo lee el negocio.
 - **Avisos por puesto.** Cocina, mesero y recepción oyen solo lo suyo. Si se cae el internet, la pantalla lo dice. Un pedido
   cancelado queda a la vista en la cocina hasta que alguien lo lee.
-- **Agotados.** Cocina, salón y despachos apagan un plato desde su pantalla, en un local o en todos.
+- **Agotados.** Cocina, salón y despachos apagan un plato desde su pantalla, en su local. A las seis horas se les
+  pregunta si ya hay.
+- **Mesa compartida.** Cada persona escanea el mismo código y pide desde su celular, con su cuenta o solo con su nombre.
+  Todas ven qué pidió quién. El mesero cobra la mesa junta o persona por persona.
+- **Tomar un pedido con fotos.** El mesero le muestra al cliente cada plato en grande, con lo que lleva. Tocar fuera de
+  una ventana con algo escrito pregunta antes de cerrarla, en todo el panel y en la página del negocio.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
 - **Varios locales.** El nombre del local está siempre arriba, junto al del negocio, y se cambia ahí o en un mapa con
-  solo sus locales y la persona. Cada plato dice en cuáles no hay: allá no se ofrece ni se puede pedir. Las mesas,
-  los cupos, los pedidos y la cocina son de cada local, y sus QR impresos llevan local y mesa.
+  solo sus locales y la persona. Cada local tiene su menú, que se copia de otro al crearlo. Las mesas, los cupos, los
+  pedidos y la cocina son de cada local, y sus QR impresos llevan local y mesa. El equipo ve solo los locales que le tocan.
 - **Pedido para una reserva.** "Servirme aquí" pregunta si la persona ya está en el local. Si va a ir, reserva sin salir
   del pedido y la comida queda para esa hora. Antes de enviar se confirma el local. Lo que no se envió queda como borrador.
 - **Llegada con QR.** El negocio lee el QR del cliente y ve su reserva, su mesa y su pedido; ahí lo sienta o lo cambia de mesa.
@@ -84,7 +90,8 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
   lee con la cámara, o su número de seis cifras. El QR es el mismo en toda la ruta y una guía corta muestra dónde está.
 - **Panel del negocio.** Todo lo anterior, más equipo con permisos, varios locales, horario partido, apariencia,
   clientes con bloqueo y resultados.
-- **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra.
+- **Panel de la agencia.** Negocios, cobros, destacados y demanda: qué busca Loja y no encuentra. Los cobros tienen un
+  registro con el mes que paga, el día en que se cobró, filtros y descarga para Excel.
 - **Servidor.** Una sola dirección, despliegue en un comando y respaldos. Ver [DESPLIEGUE.md](DESPLIEGUE.md).
   Hay una instalación de prueba en línea desde el 2026-12-27, con los 46 negocios de la bitácora como demostración:
   sus premios, niveles y mesas son de ejemplo. No aparece en buscadores. La cuenta del superAdmin ya existe; falta

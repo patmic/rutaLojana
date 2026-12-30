@@ -58,7 +58,7 @@ Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios
 | Despachos | Llevar el pedido del cliente: confirmarlo, pasarlo por la cocina, entregarlo y cobrarlo. Al cobrar, sumar las estrellas y entregar los premios. | Ver ventas, clientes o reservas, ni cambiar la configuración. |
 | Resto del equipo | Salón atiende pedidos, reservas y premios. Cocina mueve los pedidos en su tablero. | Ver las ventas ni cambiar la carta o la configuración. |
 | Cliente del negocio       | Ver la página, pedir, reservar y usar promociones con su cuenta.                                    | Administrar contenido.                                    |
-| Visitante sin cuenta      | Ver la carta y las promociones.                                                                     | Comprar, reservar o usar promociones.                     |
+| Visitante sin cuenta      | Ver la carta y las promociones. Pedir desde su mesa con solo su nombre, si el negocio lo permite.   | Retirar pedidos, reservar, usar promociones o juntar premios. |
 
 ## 2. Requisitos funcionales
 

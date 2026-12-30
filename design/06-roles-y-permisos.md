@@ -5,8 +5,9 @@
 | Ver el menú, las promociones y los premios | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Ver el promedio de las calificaciones; quién votó no lo ve nadie | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Ver el código de un cupón | | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
+| Pedir desde la mesa con solo el nombre, si el negocio lo permite | Sí | Sí | | | | | | |
 | Pedir, reservar y juntar estrellas | | Sí | | | | | | |
-| Llamar al mesero y pedir la cuenta desde su mesa | | Sí | | | | | | |
+| Llamar al mesero, pedir la cuenta y ver qué pidió cada quien en su mesa | Sí, si pidió | Sí | | | | | | |
 | Calificar el negocio, tras un pedido pagado o una reserva cumplida, y los platos que pagó | | Sí | | | | | | |
 | Marcar un plato como agotado | | | Sí | Sí | Sí | Sí | Sí | Sí |
 | Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí | Sí |
@@ -29,6 +30,10 @@
 El equipo y la gerencia trabajan solo en su negocio. El superAdmin puede entrar a todos. El servidor aplica estos
 permisos en cada petición; el panel solo muestra lo que corresponde.
 
+La gerencia puede limitar a cada persona de su equipo a uno o varios locales. Entonces no ve ni toca los pedidos, las
+mesas, las reservas, la caja ni los agotados de los demás. Lo aplica la base de datos, igual que la separación entre negocios.
+Un cambio le llega al actualizar su pantalla, o en menos de una hora.
+
 ## Perfil al entrar
 
 En `/admin` se elige **Equipo** o **Gerencia**.
@@ -45,6 +50,7 @@ En `/admin` se elige **Equipo** o **Gerencia**.
 | --- | --- | --- |
 | Visitante | Token anónimo automático, para un solo negocio | Corta, se renueva sola |
 | Cliente | Google, o correo y contraseña; acepta su cuenta una vez desde un correo | 365 días, se alarga con las visitas |
+| Invitado de una mesa | Solo su nombre, para un negocio | 12 horas; al entrar con su cuenta, sus pedidos pasan a ella |
 | Equipo, gerencia y superAdmin | Correo y contraseña en `/admin` | 60 minutos (`JWT_TTL_MINUTES`); se renueva mientras el panel está abierto |
 
 ## Casos especiales

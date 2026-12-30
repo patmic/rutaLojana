@@ -84,9 +84,24 @@ Abre tres ventanas de Tamal Lojano: **Mesero**, **Cocina** y **Recepción**. Toc
 5. **Mesero:** toca la mesa y **Cobrar**. Se cobra toda la mesa o solo algunos pedidos, y **Dividir la cuenta** dice cuánto pone cada uno.
 6. **Despachos:** con un cupón en el pedido, **Descontar** aplica la promoción. **Descuento** sirve para una cortesía, con su motivo.
 7. **Despachos:** en **Caja**, ábrela con un fondo, anota un gasto y ciérrala contando el dinero. **Gerencia** ve en **Cierres** si cuadró.
-8. **Cocina:** **Agotados** apaga un plato, y sale de la carta al instante.
+8. **Cocina:** **Agotados** apaga un plato, y sale de la carta al instante. A las seis horas la pantalla pregunta si ya hay:
+   **Sí, ya hay**, **Todavía no** o la **X**, que no vuelve a preguntar.
 
-**Imprimir** usa la impresora del equipo, desde el navegador. La cuenta no es una factura.
+Al tomar un pedido, tocar la foto muestra el plato en grande para enseñárselo al cliente, y **Fotos** cambia toda la carta a
+imágenes. Tocar el nombre o el **+** lo agrega. Si tocas fuera con algo a medias, primero pregunta.
+
+**Imprimir** aparece solo en los equipos donde se prende **Tiene una impresora de tickets**, en **Mi cuenta**. Son la comanda
+para la cocina y la cuenta de la mesa. Ninguna es una factura.
+
+### Una mesa, varios celulares
+
+1. Abre `http://localhost:4100/n/tamal-lojano?mesa=Mesa%205` en dos ventanas privadas: son dos personas de la misma mesa.
+2. En cada una agrega un plato, toca **Mi pedido**, **Enviar mi pedido** y escribe un nombre. No hace falta crear una cuenta.
+3. **Mesero:** confirma los dos con **A cocina**. Desde ahí las dos personas ven **Lo que va en Mesa 5**: quién pidió qué, y cuánto va. **Invitar a mi mesa** muestra el mismo código para otra persona.
+4. Una toca **Pedir la cuenta** y elige **Cada quien lo suyo** o **Una sola cuenta**.
+5. **Mesero:** en la mesa, **Cobrar** deja elegir a una persona o **Todo junto**. Después de cobrar a una, sigue lo que falta.
+
+Para pedir siempre con cuenta, Gerencia apaga **Pedir en la mesa sin crear una cuenta** en **Pedidos, Cobro y opciones**.
 
 ### Calificar
 
@@ -148,12 +163,14 @@ ni cobrar. **Cocina** ve solo su pantalla.
 - **Menú:** productos y servicios con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
 - **Clientes:** quienes entraron, con un botón que abre WhatsApp, y sus opiniones. Bloquear impide pedir y reservar solo en ese negocio.
 - **Apariencia:** título, colores, letra y animación, con vista previa.
-- **Locales y horarios:** datos, mapa, horario partido y otros locales. Con más de uno, en Menú se toca el local donde
-  no hay un plato, cada zona de mesas es de un local, y Pedidos, Cocina y Reservas se filtran por local.
+- **Locales y horarios:** datos, mapa, horario partido y otros locales. Un local nuevo empieza con el menú copiado de otro,
+  o vacío. En **Menú** se elige el local y se cambia solo el suyo; **Copiar menú** trae el de otro. Cada zona de mesas es de
+  un local, y Salón, Pedidos, Cocina y Reservas se filtran por local.
 - **QR para imprimir:** en Reservas, Mesas. Hay uno por mesa y uno de la carta, por cada local.
 - **Leer QR:** en Reservas o en Premios. Muestra la reserva, la mesa y el pedido de quien llega.
 - **Promociones:** ofertas y cupones con fecha de inicio y de fin.
 - **Equipo:** cuentas de despacho y caja, de mesero, de recepción y de cocina. Ninguna ve las ventas ni cambia la configuración.
+  Con varios locales se marca en cuáles trabaja cada persona: solo ve los pedidos, las mesas y las reservas de esos.
 
 ### superAdmin
 
@@ -161,7 +178,9 @@ ni cobrar. **Cocina** ve solo su pantalla.
 2. Abre un negocio. El superAdmin hace todo lo anterior y además ve **Plataforma**: módulos, dominio, estado y cobros.
 3. Apaga un módulo. Su sección desaparece del sitio al recargar.
 4. Toca **Suspender**. En unos segundos el sitio deja de verse. Su gerencia todavía entra, pero solo consulta. **Reactivar** lo devuelve.
-5. **Dar de baja** lo saca de la plataforma y conserva sus datos.
+5. En **Cobros**, **Anotar pago** pide desde qué mes paga, cuántos meses y qué día se cobró. **Registro** los filtra por fecha,
+   negocio, forma de pago y concepto, y los descarga para Excel.
+6. **Dar de baja** lo saca de la plataforma y conserva sus datos.
 
 ## 8. Monitoreo en vivo
 

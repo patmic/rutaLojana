@@ -99,6 +99,7 @@ erDiagram
   categories {
     uuid category_id PK
     text tenant_id
+    uuid location_id "cada local tiene su menú"
     text name
     bool is_active
   }
@@ -109,7 +110,8 @@ erDiagram
     jsonb options "preguntas al cliente"
     text model_url "3D"
     bool is_available
-    text[] absent_at "locales donde no hay"
+    uuid location_id "vacío: local principal"
+    timestamptz ask_again_at "cuándo preguntar si ya hay"
   }
   promotions {
     uuid promotion_id PK

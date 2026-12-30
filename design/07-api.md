@@ -14,7 +14,7 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 | `/api/tenants/*` | Negocios, locales, equipo, módulos, clientes y cobros |
 | `/api/routes` | Rutas a pie y sus paradas, solo superAdmin. Se leen en `/api/public/routes` |
 | `/api/templates` | Plantillas visuales |
-| `/api/catalog/*` | Carta |
+| `/api/catalog/*` | Menú de cada local (`?location=`; sin valor, el principal), copia entre locales y agotados |
 | `/api/promos/*` | Promociones y cupones |
 | `/api/reservations/*` | Reservas, zonas, mesas, turnos y horario |
 | `/api/orders/*` | Pedidos, cocina, cuenta de la mesa, descuentos, caja, resumen del día, bitácora, ventas, QR de cobro, calificaciones y opiniones |
