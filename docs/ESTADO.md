@@ -46,9 +46,11 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
   vez, desde un correo; no hay códigos para entrar. Puede corregir sus datos o borrar su cuenta.
 - **Rutas.** El mapa dibuja la ruta elegida, con sus paradas en orden, y la camina al pasar las fichas. Son datos:
   el superAdmin las cambia con `PUT /api/routes`, y un negocio suspendido sale solo de su ruta.
-- **Insignias de ruta.** Cada ruta tiene su dibujo y cada negocio lo lleva en el mapa: opaco hasta que la persona
-  lo visita (pedido pagado, reserva cumplida o estrella). Falta probarlo en celulares reales. Se cambió `apps/` y
-  `packages/` (patmic).
+- **Iconos de ruta.** Cada ruta tiene dos SVG (tono base sin visitar, color fuerte visitado). Es el marcador del
+  mapa, con el número abajo a la derecha, y sale en las tarjetas sin foto. Visita es un pedido pagado, una reserva
+  cumplida o una estrella. Visto en la PC de patmic en tamaño celular, sin sesión iniciada. **Falta comprobar:** el
+  color fuerte con un cliente real, la pantalla ancha y celulares. La compilación completa de Docker falló allí por
+  la conexión con Docker Hub; solo se reconstruyó el portal. Se cambió `apps/` y `packages/` (patmic).
 - **Mapa siempre a la vista.** En pantallas anchas el panel se esconde, se asoma al acercar el mouse y se
   amplía; en el celular es una hoja que se arrastra. Hay modo nocturno, "Iniciar ruta" con sus pasos, rutas por antojo y una ruta propia guardada en el equipo.
 - **Página del negocio.** Tres secciones iguales en todos: Carta, Reservar y Premios. La portada lleva directo a la

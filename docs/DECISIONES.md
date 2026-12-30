@@ -5,6 +5,8 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-30 | El icono de la ruta es el marcador del mapa, con el número abajo a la derecha, y aparece en las tarjetas sin foto. Reemplaza el icono suelto junto al número | patmic |
+| 2026-12-29 | Cada ruta tiene dos archivos SVG de su temática: tono base sin visitar y color fuerte visitado, sueltos junto al número. Reemplaza la insignia opaca | patmic |
 | 2026-12-29 | Las estrellas de cada negocio salen siempre en su tarjeta y en la lista de la ruta, también en el celular. Sin votos van vacías y dicen "Sin votos". En los platos sigue la regla anterior: solo con votos | patmic |
 | 2026-12-29 | Solo existe la rama `main`: se trabaja y se sube ahí, sin pull request. Reemplaza el trabajo en `develop` del 2026-12-28 | patmic |
 | 2026-12-29 | Cada ruta tiene un icono SVG, que es la insignia de sus negocios en el mapa: opaca hasta visitarlos. Visita es un pedido pagado, una reserva cumplida o un movimiento de estrellas | patmic |

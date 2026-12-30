@@ -373,6 +373,7 @@ export function Atlas({
       found={found}
       ratings={ratings}
       walk={walk}
+      walks={walks}
       map={map}
       mine={mine}
       walking={guiding}
@@ -598,6 +599,11 @@ export function Atlas({
 
 const noPins: MapPin[] = [];
 
+function badgeFor(walks: Walk[], walk: Walk | undefined, id: string, visited: Set<string>) {
+  const route = badgeOf(walks, id, walk);
+  return route ? { route, visited: visited.has(id) } : undefined;
+}
+
 function toPins(
   walks: Walk[],
   walk: Walk | undefined,
@@ -636,6 +642,7 @@ function Carousel({
   found,
   ratings,
   walk,
+  walks,
   map,
   mine,
   walking,
@@ -646,6 +653,7 @@ function Carousel({
   found: Stop[];
   ratings?: SiteRating[];
   walk?: Walk;
+  walks: Walk[];
   map: RefObject<RouteMapHandle | null>;
   mine: Mine;
   walking: boolean;
@@ -766,6 +774,7 @@ function Carousel({
                 booked={mine.booked.get(id)}
                 rating={ratingOf(ratings, id)}
                 card={mine.cards.get(id)}
+                badge={badgeFor(walks, walk, id, mine.visited)}
                 onSelect={() => onSelect(id)}
               />
             </li>

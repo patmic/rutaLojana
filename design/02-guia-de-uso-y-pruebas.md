@@ -52,8 +52,8 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
 
 Las ubicaciones son inventadas, y los dos negocios de demostración no traen rutas. El superAdmin las carga con `PUT /api/routes`; sin ellas el mapa muestra todos los negocios a la vez. Se corrigen en el panel, en **Locales y horarios**.
 
-**Insignias:** cada parada lleva el dibujo de su ruta, opaco mientras no se visita. Para probarlo, entra como
-cliente, cumple una reserva o paga un pedido en un negocio y vuelve al mapa: su insignia pasa a color.
+**Insignias:** cada parada lleva el dibujo de su ruta, en tono base mientras no se visita. Para probarlo, entra como
+cliente, cumple una reserva o paga un pedido en un negocio y vuelve al mapa: su insignia pasa a color fuerte.
 
 ## 3. Pedido, cocina y cobro
 

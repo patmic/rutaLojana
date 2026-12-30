@@ -95,12 +95,12 @@ y pasó su hora. Pedidos lo pregunta a reservas, sin guardar una copia.
 Cada ruta tiene su dibujo (la del café, un grano tostado). En el mapa y en la lista de paradas, cada negocio
 lleva la insignia de la ruta que se está viendo; si no se ve ninguna suya, la de su antojo y después la de su zona.
 
-La insignia está **opaca** hasta que la persona visita el lugar, y **a color** después. Cuenta como visita,
+La insignia está en **tono base** hasta que la persona visita el lugar, y en **color fuerte** después. Cuenta como visita,
 en ese negocio: un pedido pagado, una reserva cumplida o un movimiento en la tarjeta de estrellas.
-Sin entrar a la cuenta, todas se ven opacas. No se guarda nada nuevo: se calcula con lo que la persona ya tiene.
+Sin entrar a la cuenta, todas se ven en tono base. No se guarda nada nuevo: se calcula con lo que la persona ya tiene.
 
-Los dibujos están en `localidad-ecosystem/packages/design-system/src/route-icon.tsx`. Una ruta nueva muestra
-un marcador genérico hasta que se le agrega el suyo.
+Los dos dibujos de cada ruta están en `localidad-ecosystem/packages/design-system/src/route-icons/`. Una ruta
+nueva muestra un marcador genérico hasta que se le agregan los suyos.
 
 ## Reserva
 

@@ -6,7 +6,7 @@ import {
   type SiteRating,
   type SiteSummary,
 } from "@localidad/api-sdk";
-import { BusinessIcon, cx, Stars } from "@localidad/design-system";
+import { BusinessIcon, cx, RouteBadge, Stars } from "@localidad/design-system";
 import { inkOn } from "@localidad/map-kit";
 import { CalendarCheck, Star } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -23,14 +23,32 @@ export function SiteIcon({ site, className }: { site: SiteSummary; className?: s
   );
 }
 
-export function Cover({ site, className }: { site: SiteSummary; className?: string }) {
+/** La ruta de un negocio y si la persona ya fue. */
+export type Badge = { route: string; visited: boolean };
+
+export function Cover({
+  site,
+  badge,
+  className,
+}: {
+  site: SiteSummary;
+  badge?: Badge;
+  className?: string;
+}) {
   const image = smallUrl(site.image_url);
   return (
     <span
       className={cx("relative block overflow-hidden", className)}
       style={{ background: site.color, color: inkOn(site.color) }}
     >
-      <SiteIcon site={site} className="absolute inset-0 m-auto size-2/5 max-w-14 opacity-90" />
+      {badge ? (
+        <span className="absolute inset-0 grid place-items-center">
+          <RouteBadge {...badge} className="h-auto w-3/5 max-w-20" />
+          <span className="sr-only">{badge.visited ? "Visitado" : "Por visitar"}</span>
+        </span>
+      ) : (
+        <SiteIcon site={site} className="absolute inset-0 m-auto size-2/5 max-w-14 opacity-90" />
+      )}
       {image && (
         <img
           src={image}
@@ -103,6 +121,7 @@ export function SiteCard({
   booked,
   rating,
   card,
+  badge,
   walking,
   onSelect,
 }: {
@@ -112,6 +131,7 @@ export function SiteCard({
   booked?: string;
   rating?: Rating;
   card?: NetworkCard;
+  badge?: Badge;
   /** Ya se está caminando la ruta: importa más cómo llegar que los premios. */
   walking: boolean;
   onSelect: () => void;
@@ -132,7 +152,7 @@ export function SiteCard({
       style={{ "--site": site.color, "--site-ink": inkOn(site.color) } as CSSProperties}
     >
       <span data-photo className="relative">
-        <Cover site={site} className="size-full" />
+        <Cover site={site} badge={badge} className="size-full" />
         <StopNumber stop={stop} className="absolute left-2 top-2 size-8 text-base lg:size-9" />
       </span>
       <div className="flex min-w-0 flex-col py-2.5 pl-3 pr-2.5 lg:p-3.5">

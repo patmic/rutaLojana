@@ -86,6 +86,23 @@ se llena en parte. En la tarjeta y en la lista de la ruta salen siempre, en celu
 vacías y dicen **Sin votos**. En los platos salen solo con votos. Nunca se muestra un promedio que nadie dio. Para calificar
 son botones de 49 px, cómodos con el dedo. El componente es `Stars`, y `StarInput` para votar.
 
+## Iconos de ruta
+
+Cada ruta tiene dos archivos SVG de su temática: en tono base mientras el lugar no se visita y en color fuerte
+cuando ya se visitó. En una ruta, el icono es el marcador del mapa y el número de la parada va pequeño en su
+esquina inferior derecha. En la tarjeta de un negocio sin foto, el icono ocupa el lugar de la foto.
+
+| Ruta | Sin visitar | Visitado |
+| --- | --- | --- |
+| Café: grano tostado | [cafe-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/cafe-base.svg) | [cafe-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/cafe-visitado.svg) |
+| Norte: aguja de brújula | [norte-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/norte-base.svg) | [norte-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/norte-visitado.svg) |
+| Sur: sol | [sur-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/sur-base.svg) | [sur-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/sur-visitado.svg) |
+| Miradores: cerros | [miradores-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/miradores-base.svg) | [miradores-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/miradores-visitado.svg) |
+| Centro: torre | [centro-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/centro-base.svg) | [centro-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/centro-visitado.svg) |
+| Brasa: llama | [brasa-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/brasa-base.svg) | [brasa-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/brasa-visitado.svg) |
+| Mi ruta: corazón | [mi-ruta-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/mi-ruta-base.svg) | [mi-ruta-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/mi-ruta-visitado.svg) |
+| Otra ruta: punto | [otra-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/otra-base.svg) | [otra-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/otra-visitado.svg) |
+
 ## Componentes
 
 Botones, campos, tarjetas, avisos y paneles están en
