@@ -74,7 +74,7 @@ El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio
 
 1. **Cliente:** con el pedido entregado y pagado, abre **Pedidos** en el portal y toca **Califica tu pedido**.
 2. En **¿Cómo estuvo?**, toca de 1 a 5 estrellas para el negocio y para cada plato. Se guarda al tocar y se puede cambiar.
-3. Vuelve a la carta: el plato ya muestra el promedio. En el portal, en pantallas anchas, la ficha del negocio muestra el suyo.
+3. Vuelve a la carta: el plato ya muestra el promedio. En el portal, la tarjeta del negocio y la lista de la ruta muestran el suyo.
 
 También se califica el negocio tras una reserva cumplida, pida o no comida por la app:
 
@@ -82,7 +82,7 @@ También se califica el negocio tras una reserva cumplida, pida o no comida por 
 2. **Cliente:** abre **Reservas** en el portal y toca **Califica tu visita**. Las estrellas están arriba, en **Reservar**.
    Si el negocio no marcó **Ya se fue**, se puede calificar cuando pasa la hora de la reserva.
 
-Donde nadie votó no salen estrellas. Los seis negocios de demostración traen votos ficticios, cargados con
+Un negocio sin votos dice **Sin votos**; un plato sin votos no lleva estrellas. Los seis negocios de demostración traen votos ficticios, cargados con
 [`calificaciones.sql`](../herramientas/demo/calificaciones.sql); los de la bitácora son reales y empiezan sin votos.
 
 ### Bitácora de pedidos

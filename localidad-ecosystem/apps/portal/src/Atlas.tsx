@@ -29,7 +29,7 @@ import { PassDoor } from "./Pass";
 import { Rewards } from "./Rewards";
 import type { PanelPage } from "./route";
 import { Routes, type RoutesView } from "./Routes";
-import { SiteCard, SiteIcon } from "./SiteCard";
+import { ratingOf, SiteCard, SiteIcon } from "./SiteCard";
 import { SiteFrames } from "./SiteFrame";
 import { useTone } from "./tone";
 import { useDrafts } from "./useDrafts";
@@ -272,6 +272,7 @@ export function Atlas({
       found={found}
       selected={selected}
       mine={mine}
+      ratings={ratings}
       view={routesView}
       onView={setRoutesView}
       search={search}
@@ -763,7 +764,7 @@ function Carousel({
                 selected={id === selected}
                 walking={walking}
                 booked={mine.booked.get(id)}
-                rating={ratings?.find((r) => r.tenant_id === id)}
+                rating={ratingOf(ratings, id)}
                 card={mine.cards.get(id)}
                 onSelect={() => onSelect(id)}
               />

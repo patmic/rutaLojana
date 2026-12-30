@@ -91,6 +91,11 @@ export function StopNumber({ stop, className }: { stop: Stop; className?: string
 const action =
   "press flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[0.92rem] font-semibold lg:h-11 lg:px-3 lg:text-[0.95rem]";
 
+/** `undefined` mientras carga: no se dice "Sin votos" sin saberlo. */
+export type Rating = Partial<Pick<SiteRating, "average">> & Pick<SiteRating, "count">;
+export const ratingOf = (ratings: SiteRating[] | undefined, id: string): Rating | undefined =>
+  ratings && (ratings.find((r) => r.tenant_id === id) ?? { count: 0 });
+
 /** Ficha de una parada. El primer toque la elige; ya elegida, la abre. */
 export function SiteCard({
   stop,
@@ -105,7 +110,7 @@ export function SiteCard({
   selected: boolean;
   /** Hora de su próxima reserva aquí. */
   booked?: string;
-  rating?: SiteRating;
+  rating?: Rating;
   card?: NetworkCard;
   /** Ya se está caminando la ruta: importa más cómo llegar que los premios. */
   walking: boolean;
@@ -123,7 +128,7 @@ export function SiteCard({
     <article
       data-selected={selected || undefined}
       aria-label={site.display_name}
-      className="stop-card relative grid h-33 grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
+      className="stop-card relative grid h-39 grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
       style={{ "--site": site.color, "--site-ink": inkOn(site.color) } as CSSProperties}
     >
       <span data-photo className="relative">
@@ -175,9 +180,7 @@ export function SiteCard({
               )
             )}
           </span>
-          {rating && (
-            <Stars average={rating.average} count={rating.count} className="hidden lg:flex" />
-          )}
+          {rating && <Stars average={rating.average} count={rating.count} />}
         </button>
         <div className="relative z-1 mt-auto flex gap-1.5">
           {has("reservations") && (

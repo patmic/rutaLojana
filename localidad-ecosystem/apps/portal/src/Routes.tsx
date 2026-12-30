@@ -1,4 +1,4 @@
-import type { SiteSummary } from "@localidad/api-sdk";
+import type { SiteRating, SiteSummary } from "@localidad/api-sdk";
 import {
   Button,
   cx,
@@ -7,11 +7,12 @@ import {
   RouteBadge,
   RouteIcon,
   Skeleton,
+  Stars,
   type useAsync,
 } from "@localidad/design-system";
 import { CalendarCheck, Check, ChevronRight, Pencil, Plus, Search, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { OpenNow, StopNumber } from "./SiteCard";
+import { OpenNow, ratingOf, StopNumber } from "./SiteCard";
 import type { Mine } from "./useMine";
 import { badgeOf, metersText, MY_WALK, walkingTime, type Stop, type Walk } from "./walk";
 
@@ -24,6 +25,7 @@ interface Props {
   found: Stop[];
   selected?: string;
   mine: Mine;
+  ratings?: SiteRating[];
   view: RoutesView;
   onView: (v: RoutesView) => void;
   search: string;
@@ -100,6 +102,7 @@ function Stops({
   found,
   selected,
   mine,
+  ratings,
   onView,
   search,
   onSearch,
@@ -162,6 +165,7 @@ function Stops({
             const at = mine.booked.get(id);
             const route = badgeOf(walks, id, walk);
             const visited = mine.visited.has(id);
+            const rating = ratingOf(ratings, id);
             return (
               <li key={id} data-row={id} className="border-b border-line last:border-0">
                 <button
@@ -181,6 +185,7 @@ function Stops({
                     <span className="line-clamp-1 text-base text-muted">
                       {s.site.category || s.site.subtitle}
                     </span>
+                    {rating && <Stars average={rating.average} count={rating.count} />}
                   </span>
                   {route && (
                     <>
