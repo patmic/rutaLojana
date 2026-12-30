@@ -20,16 +20,23 @@ export function registerModules(session: SiteSession) {
   );
 }
 
-/** Trae los módulos cuando la página ya está quieta: las pestañas abren al toque. */
+export const saveData = () =>
+  !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/** Corre cuando la página ya está quieta. Safari no avisa: se le da un momento. */
+export function whenIdle(work: () => void, wait = 1500) {
+  if (!("requestIdleCallback" in window)) {
+    const timer = setTimeout(work, wait);
+    return () => clearTimeout(timer);
+  }
+  const id = requestIdleCallback(work, { timeout: wait });
+  return () => cancelIdleCallback(id);
+}
+
+/** Trae los módulos de las demás secciones: las pestañas abren al toque. */
 export function preloadModules(session: SiteSession) {
-  const { saveData } = (navigator as { connection?: { saveData?: boolean } }).connection ?? {};
-  if (saveData) return;
-  const timer = setTimeout(() => {
-    for (const { key } of session.site.modules) {
-      void loadRemote(`${remoteName(key)}/App`).catch(() => {});
-    }
-  }, 2500);
-  return () => clearTimeout(timer);
+  for (const { key } of session.site.modules)
+    void loadRemote(`${remoteName(key)}/App`).catch(() => {});
 }
 
 function lazyRemote(key: ModuleKey, session: SiteSession) {

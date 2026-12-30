@@ -1,5 +1,5 @@
 import { money, type ChosenOption, type Product, type ProductOption } from "@localidad/api-sdk";
-import { Button, cx, Stepper, TextField } from "@localidad/design-system";
+import { Button, cx, Stepper, TextField, useSheet } from "@localidad/design-system";
 import { Check } from "lucide-react";
 import { useState } from "react";
 
@@ -14,6 +14,7 @@ export function ProductOptions({
   const [chosen, setChosen] = useState<ChosenOption[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState("");
+  const sheet = useSheet();
   const missing = product.options.find(
     (g) => g.required && !chosen.some((c) => c.group === g.name),
   );
@@ -27,7 +28,9 @@ export function ProductOptions({
     const next = on
       ? mine.filter((c) => c.choice !== name)
       : [...(max === 1 ? [] : mine), { group: group.name, choice: name, price }];
-    if (next.length <= max) setChosen([...others, ...next]);
+    if (next.length > max) return;
+    setChosen([...others, ...next]);
+    sheet.touch();
   };
 
   return (

@@ -1,10 +1,12 @@
 import {
   ApiClient,
+  ApiError,
   runtimeConfig,
   sendDemand,
   siteUrl,
   type ChosenOption,
   type DemandKind,
+  type MenuCategory,
   type ModuleKey,
   type Product,
   type Reservation,
@@ -12,7 +14,8 @@ import {
 } from "@localidad/api-sdk";
 import type { Telemetry } from "@localidad/telemetry-sdk";
 import { Account } from "./account";
-import { cartKey, localKey, placeKey, placesOf, type Place } from "./places";
+import { received } from "./handoff";
+import { cartKey, findDish, localKey, placeKey, placesOf, type Place } from "./places";
 import { read, write } from "./store";
 
 export interface CartLine {
@@ -40,6 +43,13 @@ export interface MfeProps {
 const lineKey = (id: string, options: ChosenOption[], note: string) =>
   [id, ...options.map((o) => `${o.group}:${o.choice}`).sort(), note].join("|");
 
+/** Quien pide desde su mesa con solo el nombre. Vale en un negocio y por medio día. */
+export interface Guest {
+  access_token: string;
+  name: string;
+  expires: number;
+}
+
 const MAX_QUANTITY = 99;
 const TABLE_HOURS = 4;
 
@@ -63,6 +73,10 @@ export class SiteSession extends Account {
   /** Hoja abierta encima de la página: elegir local, verlos en el mapa o reservar. */
   asking: "place" | "map" | "booking" | null = null;
 
+  /** Pidió en su mesa sin crear una cuenta. */
+  guest: Guest | null;
+  private claiming = false;
+
   /** El cliente pidió su código: la sección de premios lo abre y lo apaga. */
   codeAsked = false;
 
@@ -80,6 +94,10 @@ export class SiteSession extends Account {
     this.location = startingPlace(site.tenant_id, this.places);
     this.cart = receivedCart() ?? valid(read(this.cartKey));
     this.table = scannedTable(site.tenant_id);
+    const guest = read<Guest>(guestKey(site.tenant_id));
+    this.guest = guest && guest.expires > Date.now() ? guest : null;
+    this.subscribe(() => void this.claim());
+    void this.claim();
     write(this.cartKey, this.cart.length ? this.cart : null);
   }
 
@@ -89,7 +107,7 @@ export class SiteSession extends Account {
       tenantId,
       onRequest: (r) => telemetry.request("shell-host", r),
     });
-    return new SiteSession(await api.get("/api/public/site"), telemetry);
+    return new SiteSession(received(tenantId) ?? (await api.get("/api/public/site")), telemetry);
   }
 
   get tenantId() {
@@ -100,14 +118,64 @@ export class SiteSession extends Account {
     return this.site.modules.some((m) => m.key === module);
   }
 
+  // ---- Pedir sin cuenta --------------------------------------------------------------
+
+  /** Quien tiene pedidos que seguir: su cuenta o, si pidió con su nombre, el invitado. */
+  get buyer(): { access_token: string; name: string } | null {
+    return this.customer ?? this.guest;
+  }
+
+  /** Cambia cuando hay que volver a leer sus pedidos. */
+  get buyerKey() {
+    return [this.buyer?.access_token, this.customer && this.guest ? "por pasar" : ""].join(" ");
+  }
+
+  async enterAsGuest(name: string) {
+    const s = await this.publicClient().post("/api/auth/guest", { name });
+    this.saveGuest({
+      access_token: s.access_token,
+      name: s.name,
+      expires: Date.now() + (s.expires_in - 60) * 1000,
+    });
+  }
+
+  private saveGuest(guest: Guest | null) {
+    this.guest = guest;
+    write(guestKey(this.tenantId), guest);
+    this.emit();
+  }
+
+  /** Al entrar con su cuenta, lo que pidió con su nombre pasa a ella. */
+  private async claim() {
+    if (!this.customer || !this.guest || this.claiming) return;
+    this.claiming = true;
+    try {
+      await this.client("shell-host").post("/api/orders/mine/claim", {
+        guest_token: this.guest.access_token,
+      });
+      this.saveGuest(null);
+    } catch (e) {
+      // Sin conexión se intenta en el siguiente cambio; si no lo aceptan, ya no hay nada que pasar.
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) this.saveGuest(null);
+    } finally {
+      this.claiming = false;
+    }
+  }
+
   /** Cliente HTTP que se identifica como ese módulo en el monitoreo. */
   client(module: string) {
+    // Al invitado solo lo conocen los pedidos; en lo demás es una visita.
+    const orders = module === "mfe-orders" || module === "shell-host";
     return new ApiClient({
       baseUrl: runtimeConfig().apiUrl,
       tenantId: this.tenantId,
-      getToken: () => this.customerToken() ?? this.visitorToken(),
+      getToken: () =>
+        this.customerToken() ??
+        (orders ? this.guest?.access_token : undefined) ??
+        this.visitorToken(),
       onUnauthorized: () => {
         if (this.customer) this.signOut();
+        else if (orders && this.guest) this.saveGuest(null);
         this.visitor = null;
         return true;
       },
@@ -143,6 +211,14 @@ export class SiteSession extends Account {
     if (this.table) url.searchParams.set("mesa", this.table);
     if (this.manyPlaces) url.searchParams.set("local", placeKey(this.location));
     url.hash = view;
+    return url.href;
+  }
+
+  /** Lo que se comparte con quien está en la misma mesa: abre la carta y ya sabe dónde está. */
+  tableUrl(label: string) {
+    const url = new URL(siteUrl(this.site), location.href);
+    if (this.manyPlaces) url.searchParams.set("local", placeKey(this.location));
+    url.searchParams.set("mesa", label);
     return url.href;
   }
 
@@ -221,6 +297,33 @@ export class SiteSession extends Account {
         note,
       },
     ]);
+  }
+
+  /**
+   * Pone el pedido al día con el menú del local: el plato que ahí es otro producto, o que
+   * cambió de precio. Lo que ese menú no tiene se queda como está, para avisarlo.
+   */
+  fit(menu: MenuCategory[]) {
+    const cart = this.cart.map((l) => {
+      const dish = findDish(menu, l);
+      if (!dish) return l;
+      const options = l.options.map((o) => ({
+        ...o,
+        price: dish.options
+          .find((g) => g.name === o.group)!
+          .choices.find((c) => c.name === o.choice)!.price,
+      }));
+      return {
+        ...l,
+        key: lineKey(dish.product_id, options, l.note),
+        product_id: dish.product_id,
+        name: dish.name,
+        price: dish.price! + options.reduce((n, o) => n + o.price, 0),
+        currency: dish.currency,
+        options,
+      };
+    });
+    if (JSON.stringify(cart) !== JSON.stringify(this.cart)) this.saveCart(cart);
   }
 
   setLine(key: string, quantity: number) {
@@ -327,6 +430,7 @@ function startingPlace(tenantId: string, places: Place[]) {
   return found;
 }
 
+const guestKey = (tenantId: string) => `rl:invitado:${tenantId}`;
 const tableKey = (tenantId: string) => `rl:mesa:${tenantId}`;
 
 const saveTable = (tenantId: string, label: string | null) =>

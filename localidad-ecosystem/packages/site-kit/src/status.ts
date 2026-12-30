@@ -20,6 +20,9 @@ export const longDate = (iso: string) =>
 /** Avisa a la carta que cambió una calificación. */
 export const RATED_EVENT = "rl:calificado";
 
+/** Avisa a la cápsula del pedido que algo cambió: así una sola conexión sirve a las dos. */
+export const ORDERS_EVENT = "rl:pedidos";
+
 export const people = (n: number) => (n === 1 ? "1 persona" : `${n} personas`);
 
 export interface OrderProgress {

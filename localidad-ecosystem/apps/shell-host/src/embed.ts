@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 /** Dentro de la app, que trae el mapa y las demás páginas. */
 export const embedded = window.parent !== window;
+// La app ya mostró la misma foto en su sitio: que vuelva a entrar se vería como un salto.
+if (embedded) document.documentElement.dataset.embedded = "";
 /** Lo que lleva al portal sale del marco. */
 export const portalTarget = embedded ? "_top" : undefined;
 
@@ -21,8 +23,10 @@ export function useStage() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       const data = e.data as { type?: string; room?: number } | null;
-      if (e.source === window.parent && data?.type === "rl:visible")
-        setStage({ seen: true, room: data.room ?? 0 });
+      if (e.source !== window.parent) return;
+      if (data?.type === "rl:visible") setStage({ seen: true, room: data.room ?? 0 });
+      // Queda abierta detrás de otra: no gasta conexión mientras nadie la mira.
+      if (data?.type === "rl:oculta") setStage((s) => ({ ...s, seen: false }));
     };
     addEventListener("message", onMessage);
     return () => removeEventListener("message", onMessage);

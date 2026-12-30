@@ -10,14 +10,15 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Bar, Title } from "./Bar";
 import { embedded, goBack, portalTarget, useStage } from "./embed";
 import { Hero } from "./Hero";
 import { OrderPill } from "./OrderBar";
+import { OrderLayer } from "./OrderLayer";
 import { PlaceButton, SiteSheets } from "./PlaceSheet";
-import { preloadModules, RemoteModule } from "./remotes";
-import { usePlaceInPage, useView, type View } from "./view";
+import { preloadModules, RemoteModule, saveData, whenIdle } from "./remotes";
+import { useBehind, usePlaceInPage, useView, type View } from "./view";
 import { Visit } from "./Visit";
 
 const viewModule: Record<View, ModuleKey> = {
@@ -44,17 +45,33 @@ export function SitePage({ session }: { session: SiteSession }) {
     .filter((t) => session.has(viewModule[t.key]))
     .map((t) => (t.key === "carta" && !orders ? { ...t, label: menu, icon: LayoutGrid } : t));
   const view = useView([...shown.map((t) => t.key), ...(orders ? (["pedido"] as const) : [])]);
-  const visited = useVisited(view);
   const { seen, room } = useStage();
+  const [visited, warm] = useVisited(view);
   useDemand(session, view, seen);
-  useEffect(() => preloadModules(session), [session]);
   useEffect(() => tellReady(session), [session]);
+  // La app prepara varias páginas a la vez. Lo que no se ve al abrir llega cuando ya la miran.
+  useEffect(() => {
+    if (!seen || saveData()) return;
+    return whenIdle(() => {
+      preloadModules(session);
+      warm(...shown.map((t) => t.key));
+    }, 2500);
+  }, [session, seen]);
+  // El pedido queda listo desde que hay algo en él: la primera vez abre sin parpadear.
+  const busy = orders && (session.items > 0 || !!session.buyer);
+  useEffect(() => {
+    if (seen && busy) return whenIdle(() => warm("pedido"), 600);
+  }, [seen, busy]);
 
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
-  const home = view === "carta" || split;
-  // Con el pedido al lado de la carta, las dos son una misma sección.
-  usePlaceInPage(split ? "carta" : view);
+  // En el celular se abre encima, y lo que había detrás sigue en su sitio.
+  const [behind, closeOrder] = useBehind(view);
+  const page = split ? "carta" : behind;
+  const home = page === "carta";
+  usePlaceInPage(page);
+  const layered = orders && !split && visited.has("pedido");
+  const covered = layered && view === "pedido";
   const names: Record<View, string> = {
     carta: menu,
     reservar: orders ? "Reserva tu mesa" : "Reserva tu visita",
@@ -67,20 +84,22 @@ export function SitePage({ session }: { session: SiteSession }) {
 
   return (
     <div className="min-h-dvh overflow-x-clip has-[.order-pill]:[--shell-float:4.25rem] pb-[calc(var(--shell-tabs)+env(safe-area-inset-bottom))] [--shell-header:3.5rem] [--shell-tabs:3.5rem] lg:[--shell-header:3.75rem] lg:[--shell-tabs:0rem]">
-      {desktop ? (
-        <Header session={session} overHero={home} room={room}>
-          <Tabs tabs={shown} view={view} session={session} />
-        </Header>
-      ) : (
-        <Bar
-          session={session}
-          overHero={home}
-          back={embedded || session.appUrl() === null}
-          room={room}
-        />
-      )}
+      <div inert={covered}>
+        {desktop ? (
+          <Header session={session} overHero={home} room={room}>
+            <Tabs tabs={shown} view={page} session={session} />
+          </Header>
+        ) : (
+          <Bar
+            session={session}
+            overHero={home}
+            back={embedded || session.appUrl() === null}
+            room={room}
+          />
+        )}
+      </div>
 
-      <main>
+      <main inert={covered}>
         {home && <Hero session={session} menu={menu} />}
         <div
           className={cx(
@@ -103,25 +122,22 @@ export function SitePage({ session }: { session: SiteSession }) {
               </div>
             </Section>
           )}
-          {orders && (split || visited.has("pedido")) && (
+          {split && (
             <Section
-              hidden={!split && view !== "pedido"}
               title={names.pedido}
-              className={cx(
-                split &&
-                  "sticky top-[calc(var(--shell-header)+1.5rem)] max-h-[calc(100dvh-var(--shell-header)-3rem)] overflow-y-auto pb-2",
-              )}
+              scrolls
+              className="sticky top-[calc(var(--shell-header)+1.5rem)] max-h-[calc(100dvh-var(--shell-header)-3rem)] overflow-y-auto pb-2"
             >
               {remote("pedido")}
             </Section>
           )}
           {visited.has("reservar") && (
-            <Section hidden={view !== "reservar"} title={names.reservar}>
+            <Section hidden={page !== "reservar"} title={names.reservar}>
               {remote("reservar")}
             </Section>
           )}
           {visited.has("premios") && (
-            <Section hidden={view !== "premios"} title={names.premios}>
+            <Section hidden={page !== "premios"} title={names.premios}>
               {remote("premios")}
             </Section>
           )}
@@ -129,16 +145,21 @@ export function SitePage({ session }: { session: SiteSession }) {
         {home && <Visit session={session} />}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
-        {orders && view !== "pedido" && (
+      <div inert={covered} className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
+        {orders && (
           <div className="pointer-events-none absolute inset-x-4 bottom-full mb-3 flex justify-center">
-            <OrderPill session={session} />
+            <OrderPill session={session} live={seen && !visited.has("pedido")} />
           </div>
         )}
         <div className="border-t border-line bg-background pb-[env(safe-area-inset-bottom)]">
-          <Tabs tabs={shown} view={view} session={session} />
+          <Tabs tabs={shown} view={page} session={session} />
         </div>
       </div>
+      {layered && (
+        <OrderLayer open={covered} title={names.pedido} room={room} onClose={closeOrder}>
+          {remote("pedido")}
+        </OrderLayer>
+      )}
       <SiteSheets session={session} />
       <SignInSheet session={session} />
       <Toaster />
@@ -150,17 +171,25 @@ function Section({
   title,
   titleHidden,
   hidden,
+  scrolls,
   className,
   children,
 }: {
   title: string;
   titleHidden?: boolean;
-  hidden: boolean;
+  hidden?: boolean;
+  /** Se mueve aparte de la página. */
+  scrolls?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section hidden={hidden} aria-label={title} className={cx("min-w-0", className)}>
+    <section
+      hidden={hidden}
+      aria-label={title}
+      data-scroll={scrolls || undefined}
+      className={cx("min-w-0", className)}
+    >
       {titleHidden ? <h2 className="sr-only">{title}</h2> : <Title className="mb-5">{title}</Title>}
       {children}
     </section>
@@ -335,7 +364,14 @@ function Tabs({
 function useVisited(view: View) {
   const visited = useRef(new Set<View>());
   visited.current.add(view);
-  return visited.current;
+  const [, draw] = useState(0);
+  /** Monta secciones sin mostrarlas, para que abran ya cargadas. */
+  const warm = useCallback((...views: View[]) => {
+    const before = visited.current.size;
+    for (const v of views) visited.current.add(v);
+    if (visited.current.size > before) draw((n) => n + 1);
+  }, []);
+  return [visited.current, warm] as const;
 }
 
 /** Avisa a la app que la portada ya está pintada, con su letra y su foto. */

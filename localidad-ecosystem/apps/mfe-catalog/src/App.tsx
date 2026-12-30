@@ -1,7 +1,7 @@
 import type { MenuCategory, Product } from "@localidad/api-sdk";
-import { Empty, LoadError, Skeleton, useAsync, Words } from "@localidad/design-system";
+import { Button, Empty, LoadError, Skeleton, useAsync, Words } from "@localidad/design-system";
 import { MotionProvider, Reveal } from "@localidad/motion-kit";
-import { isServed, RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/site-kit";
+import { atPlace, RATED_EVENT, useClient, useSession, type MfeProps } from "@localidad/site-kit";
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CategoryNav, categoryId } from "./CategoryNav";
@@ -17,7 +17,15 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 export default function App({ session }: MfeProps) {
   useSession(session);
   const client = useClient(session, "mfe-catalog");
-  const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
+  // Cada local tiene su menú. Al cambiar de local se ve el anterior hasta que llega el nuevo.
+  const menu = useAsync(
+    () => client.get("/api/catalog/menu", atPlace(session.location)),
+    [client, session.location],
+    true,
+  );
+  useEffect(() => {
+    if (menu.data) session.fit(menu.data);
+  }, [session, menu.data]);
   // Solo se califica lo que se pide aquí. Si no responden, la carta sigue igual.
   const rated = session.has("orders");
   const ratings = useAsync(
@@ -44,13 +52,9 @@ export default function App({ session }: MfeProps) {
           plain([p.name, p.description, ...p.tags, ...p.ingredients].join(" ")).includes(w),
         );
     return (menu.data ?? [])
-      .map((c) => ({
-        ...c,
-        // Cada local tiene su carta: lo que ahí no hay, no se ofrece.
-        products: c.products.filter((p) => isServed(p, session.location) && (!words || has(p))),
-      }))
+      .map((c) => ({ ...c, products: words ? c.products.filter(has) : c.products }))
       .filter((c) => c.products.length > 0);
-  }, [menu.data, words, session.location]);
+  }, [menu.data, words]);
 
   // Qué se busca en la carta, y sobre todo qué no se encuentra.
   const found = menu.data && visible.length > 0;
@@ -70,7 +74,15 @@ export default function App({ session }: MfeProps) {
       </div>
     );
   if (menu.data.length === 0)
-    return <Empty title="Todavía estamos preparando esto">Vuelve pronto.</Empty>;
+    return session.manyPlaces ? (
+      <Empty title={`Todavía no hay carta en ${session.place.name}`}>
+        <Button variant="secondary" onClick={() => session.ask("place")}>
+          Ver otro local
+        </Button>
+      </Empty>
+    ) : (
+      <Empty title="Todavía estamos preparando esto">Vuelve pronto.</Empty>
+    );
 
   // Con pocos productos se ven todos de una pasada: no hace falta buscar.
   const many = menu.data.reduce((n, c) => n + c.products.length, 0) >= MANY;

@@ -56,7 +56,7 @@ export function TableSheet({
   onPick: (label: string | null) => void;
 }) {
   return (
-    <Sheet open={open} title="¿Dónde te sientas?" onClose={onClose} wide>
+    <Sheet open={open} title="¿Dónde te sientas?" autosave onClose={onClose} wide>
       {open && <Picker tables={tables} current={current} onPick={onPick} />}
     </Sheet>
   );

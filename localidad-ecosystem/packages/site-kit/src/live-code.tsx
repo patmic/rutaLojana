@@ -119,7 +119,7 @@ export function LiveCode({
 const LIFE_SECONDS = 180;
 
 /** Un solo trazo: liviano y nítido en cualquier pantalla. */
-function Qr({ value, dim }: { value: string; dim: boolean }) {
+export function Qr({ value, dim }: { value: string; dim?: boolean }) {
   const { path, size } = useMemo(() => {
     const qr = encode(value, { ecc: "M", border: 0 });
     const dots = qr.data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")));

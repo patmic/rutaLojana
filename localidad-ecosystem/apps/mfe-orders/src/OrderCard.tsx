@@ -1,4 +1,4 @@
-import { money, type ApiClient, type Order } from "@localidad/api-sdk";
+import { money, type ApiClient, type Order, type SharedTable } from "@localidad/api-sdk";
 import {
   Badge,
   Button,
@@ -22,11 +22,14 @@ const steps: { label: string; icon: LucideIcon }[] = [
 export function OrderCard({
   order: o,
   client,
+  table,
   onChange,
   children,
 }: {
   order: Order;
   client: ApiClient;
+  /** Lo que lleva su mesa, si está sentado en una. */
+  table?: SharedTable;
   onChange: () => Promise<void>;
   /** Al pie de un pedido cerrado. */
   children?: ReactNode;
@@ -125,7 +128,7 @@ export function OrderCard({
       </ol>
       {o.status === "payment" && <PaymentQr order={o} client={client} />}
       {o.mode === "dine_in" && o.table_label && o.status !== "paid" && !o.scheduled_for && (
-        <CallStaff order={o} client={client} onChange={onChange} />
+        <CallStaff order={o} client={client} table={table} onChange={onChange} />
       )}
       <div className="border-t border-line pt-4">
         {items}
@@ -169,24 +172,65 @@ export function OrderCard({
 function CallStaff({
   order: o,
   client,
+  table,
   onChange,
 }: {
   order: Order;
   client: ApiClient;
+  table?: SharedTable;
   onChange: () => Promise<void>;
 }) {
   const { busy, error, run } = useAction();
-  const call = (kind: "waiter" | "bill") =>
+  const [choosing, setChoosing] = useState(false);
+  const call = (kind: "waiter" | "bill", bill_mode?: "together" | "each") =>
     void run(async () => {
-      await client.post("/api/orders/mine/{id}/call", { kind }, { params: { id: o.order_id } });
+      await client.post(
+        "/api/orders/mine/{id}/call",
+        { kind, bill_mode },
+        { params: { id: o.order_id } },
+      );
+      setChoosing(false);
       await onChange();
     });
+  // Solo si hay más de una persona hay algo que decidir.
+  const others = (table?.people.length ?? 0) > 1;
+  const due = (mine: boolean) =>
+    (table?.people ?? []).reduce((n, p) => n + (p.mine || !mine ? p.due : 0), 0);
+  if (choosing)
+    return (
+      <div className="grid gap-2.5">
+        <p className="text-lg font-bold">¿Cómo van a pagar?</p>
+        <Button busy={busy} className="justify-between" onClick={() => call("bill", "each")}>
+          <span>Cada quien lo suyo</span>
+          <span className="tabular-nums">{money(due(true), o.currency)}</span>
+        </Button>
+        <Button
+          variant="secondary"
+          busy={busy}
+          className="justify-between"
+          onClick={() => call("bill", "together")}
+        >
+          <span>Una sola cuenta</span>
+          <span className="tabular-nums">{money(due(false), o.currency)}</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setChoosing(false)}>
+          Todavía no
+        </Button>
+        {error && <Notice tone="bad">{error}</Notice>}
+      </div>
+    );
   return (
     <div className="grid gap-2" aria-live="polite">
       {o.call && (
         <p className="rounded-control bg-primary px-4 py-3 text-center text-lg font-semibold text-on-primary">
-          {o.call === "bill" ? "Pediste la cuenta." : "Llamaste al mesero."} Ya van a{" "}
-          {o.table_label}.
+          {o.call === "bill"
+            ? o.bill_mode === "together"
+              ? "Pediste una sola cuenta."
+              : o.bill_mode === "each"
+                ? "Pediste tu cuenta aparte."
+                : "Pediste la cuenta."
+            : "Llamaste al mesero."}{" "}
+          Ya van a {o.table_label}.
         </p>
       )}
       <div className="grid grid-cols-2 gap-2.5">
@@ -205,7 +249,7 @@ function CallStaff({
             variant="secondary"
             busy={busy}
             className={o.call ? "col-span-2" : "px-2"}
-            onClick={() => call("bill")}
+            onClick={() => (others ? setChoosing(true) : call("bill"))}
           >
             <ReceiptText aria-hidden="true" className="size-5 shrink-0" /> Pedir la cuenta
           </Button>

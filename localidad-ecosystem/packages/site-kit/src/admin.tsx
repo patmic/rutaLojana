@@ -47,6 +47,8 @@ class AdminSession extends Store {
     const saved = read<Saved>(KEY, inTab) ?? read<Saved>(KEY, inDevice);
     this.remember = read<Saved>(KEY, inDevice) !== null;
     this.user = saved && saved.expires > Date.now() ? saved : null;
+    // Su puesto o sus locales pudieron cambiar desde la última vez.
+    if (this.user) void this.renew(true);
   }
 
   client(tenantId?: string) {
@@ -72,8 +74,9 @@ class AdminSession extends Store {
     return this.user.access_token;
   }
 
-  async renew() {
-    if (this.renewing || !this.user || this.user.expires - Date.now() > RENEW_BEFORE) return;
+  async renew(now = false) {
+    if (this.renewing || !this.user) return;
+    if (!now && this.user.expires - Date.now() > RENEW_BEFORE) return;
     this.renewing = true;
     const { access_token } = this.user;
     const api = new ApiClient({
@@ -176,7 +179,9 @@ export function AdminGate({
   }, [session]);
 
   // Renovar cambia el token, no quién entró: las pantallas abiertas no se recargan.
-  const who = user && `${user.email}|${user.role}|${user.tenant_id}|${user.name}`;
+  const who =
+    user &&
+    [user.email, user.role, user.tenant_id, user.name, user.job, ...(user.places ?? [])].join("|");
   const ctx = useMemo<AdminContext | null>(
     () =>
       who

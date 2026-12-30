@@ -1,6 +1,7 @@
 import { directionsUrl, openState, type MenuCategory } from "@localidad/api-sdk";
 import { Button, cx, Notice, Sheet, Skeleton, toast, useAsync } from "@localidad/design-system";
 import {
+  atPlace,
   longDate,
   missingAt,
   time,
@@ -53,6 +54,7 @@ export function SiteSheets({ session }: { session: SiteSession }) {
     <>
       <Sheet
         open={asking === "place" || asking === "map"}
+        autosave
         title={session.manyPlaces ? "¿En qué local?" : "Dónde queda"}
         onClose={close}
       >
@@ -85,7 +87,14 @@ const distance = (m: number) =>
 
 function Places({ session, onClose }: { session: SiteSession; onClose: () => void }) {
   const client = useClient(session, "shell-host");
-  const menu = useAsync(() => client.get("/api/catalog/menu"), [client]);
+  // Solo con algo en el pedido: el menú de cada local dice qué de eso no tiene.
+  const menus = useAsync(async () => {
+    if (!session.items || !session.manyPlaces) return new Map<string | null, MenuCategory[]>();
+    const each = session.places.map(
+      async ({ id }) => [id, await client.get("/api/catalog/menu", atPlace(id))] as const,
+    );
+    return new Map(await Promise.all(each));
+  }, [client]);
   const [at, setAt] = useState(session.location);
   const [away, setAway] = useState<Record<string, number>>({});
   const { places, asking } = session;
@@ -125,7 +134,7 @@ function Places({ session, onClose }: { session: SiteSession; onClose: () => voi
               selected={p.id === at}
               alone={!session.manyPlaces}
               away={away[p.id ?? ""]}
-              menu={menu.data}
+              menu={menus.data?.get(p.id)}
               session={session}
               onSelect={() => setAt(p.id)}
             />
@@ -174,7 +183,7 @@ function PlaceCard({
   onSelect: () => void;
 }) {
   const state = openState(place.opening_hours);
-  const out = menu ? missingAt(menu, session.cart, place.id) : [];
+  const out = menu ? missingAt(menu, session.cart) : [];
   return (
     <button
       type="button"

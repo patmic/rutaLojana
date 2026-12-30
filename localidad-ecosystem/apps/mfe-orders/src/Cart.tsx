@@ -14,6 +14,7 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import {
+  atPlace,
   isUpcoming,
   longDate,
   missingAt,
@@ -38,7 +39,7 @@ import {
   Store,
   Utensils,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Extras, invoiceProblem } from "./Extras";
 import { TableSheet, useTables } from "./TableSheet";
 
@@ -53,8 +54,15 @@ export function Cart({
 }) {
   const { cart, total, table, site, place, reservation, customer } = session;
   // La carta dice qué hay hoy en este local: se compara con lo que ya se eligió.
-  const menu = useAsync(() => client.get("/api/catalog/menu"), [client, session.location]);
-  const out = menu.data ? missingAt(menu.data, cart, session.location) : [];
+  const menu = useAsync(
+    () => client.get("/api/catalog/menu", atPlace(session.location)),
+    [client, session.location],
+    true,
+  );
+  useEffect(() => {
+    if (menu.data) session.fit(menu.data);
+  }, [session, menu.data]);
+  const out = menu.data ? missingAt(menu.data, cart) : [];
   const gone = new Set(out.map((l) => l.key));
   /** Servirse en el local: ya está sentado, o va a ir y reserva. */
   const [visit, setVisit] = useState<"here" | "later">();
@@ -77,9 +85,11 @@ export function Cart({
   const [coupon, setCoupon] = useState<string | null>(() => savedCoupon(site.tenant_id) || null);
   const [invoice, setInvoice] = useState(savedInvoice);
   const problem = invoiceProblem(invoice);
-  const { busy, error, run } = useAction();
+  const { busy, error, run, setError } = useAction();
+  const root = useRef<HTMLDivElement>(null);
+  const [guestName, setGuestName] = useState(session.guest?.name ?? "");
 
-  const { dine_in = true, pickup = true, prep_minutes } = settings.data ?? {};
+  const { dine_in = true, pickup = true, prep_minutes, guests } = settings.data ?? {};
   // Con el QR de la mesa ya se sabe: está sentado en el local.
   const mode: OrderMode | undefined =
     choice ??
@@ -95,6 +105,9 @@ export function Cart({
   const canBook = session.has("reservations");
   const when = !canBook || table ? "here" : reservation ? "later" : visit;
   const later = mode === "dine_in" && when === "later";
+  const seat = table || typedTable.trim();
+  // En la mesa basta el nombre. Para retirar o reservar hace falta saber a quién buscar.
+  const asGuest = !customer && !!guests && mode === "dine_in" && when === "here" && !!seat;
   const ready =
     out.length === 0 &&
     !problem &&
@@ -133,12 +146,18 @@ export function Cart({
   };
   const send = async () => {
     if (!mode) return;
-    if (!(await session.requireCustomer("Entra para enviar tu pedido."))) return;
+    if (asGuest && !guestName.trim())
+      return setError("Escribe tu nombre, para saber de quién es el pedido.");
+    if (!asGuest && !(await session.requireCustomer("Entra para enviar tu pedido."))) return;
+    // El pedido puede ir en una hoja encima de la página: se sube la suya.
+    const top = root.current?.closest("[data-scroll]") ?? window;
     await run(async () => {
+      if (asGuest && session.guest?.name !== guestName.trim())
+        await session.enterAsGuest(guestName.trim());
       const order = await client.post("/api/orders", {
         notes: notes.trim(),
         mode,
-        table_label: mode === "dine_in" && !later ? table || typedTable.trim() || null : null,
+        table_label: mode === "dine_in" && !later ? seat || null : null,
         location_id: session.location,
         reservation_id: later ? reservation!.reservation_id : null,
         // Con menos de tres letras es un cupón a medio escribir.
@@ -162,7 +181,7 @@ export function Cart({
       setNotes("");
       toast(`Pedido ${order.order_number} enviado`);
       await onSent();
-      scrollTo({ top: 0, behavior: "smooth" });
+      top.scrollTo({ top: 0, behavior: "smooth" });
     });
     // Si lo rechazaron porque algo se acabó, la carta de ahora dice qué.
     void menu.reload();
@@ -172,12 +191,12 @@ export function Cart({
       ? "Pasas a retirarlo"
       : later && reservation
         ? `Te servimos el ${longDate(reservation.reserved_for)} a las ${time(reservation.reserved_for)}${reservation.table_label ? `, en ${reservation.table_label}` : ""}`
-        : table || typedTable.trim()
-          ? `Te servimos ahora en ${table || typedTable.trim()}`
+        : seat
+          ? `Te servimos ahora en ${seat}`
           : "Te servimos ahora en el local";
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div ref={root} className="grid grid-cols-1 gap-6">
       <ul className="divide-y divide-line border-y border-line">
         {cart.map((l) => (
           <Line
@@ -453,10 +472,28 @@ export function Cart({
             <span>{session.items === 1 ? "1 producto" : `${session.items} productos`}</span>
             <span className="tabular-nums">{money(total, cart[0]?.currency)}</span>
           </p>
+          {asGuest && (
+            <TextField
+              label="¿A nombre de quién?"
+              autoComplete="given-name"
+              maxLength={60}
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void send()}
+            />
+          )}
           {error && <Notice tone="bad">{error}</Notice>}
           <Button busy={busy} className="min-h-16 text-lg" onClick={() => void send()}>
             Sí, enviar pedido
           </Button>
+          {asGuest && (
+            <Button
+              variant="ghost"
+              onClick={() => void session.requireCustomer("Con tu cuenta juntas premios.")}
+            >
+              Entrar con mi cuenta y juntar premios
+            </Button>
+          )}
         </div>
       </Sheet>
     </div>

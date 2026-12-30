@@ -1,18 +1,37 @@
 import { money } from "@localidad/api-sdk";
 import { useAsync } from "@localidad/design-system";
-import { orderProgress, useClient, useLive, type SiteSession } from "@localidad/site-kit";
+import {
+  ORDERS_EVENT,
+  orderProgress,
+  useClient,
+  useLive,
+  type SiteSession,
+} from "@localidad/site-kit";
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 /** El pedido que se arma o, si ya se envió, cómo va. Flota encima de la barra de abajo. */
-export function OrderPill({ session }: { session: SiteSession }) {
-  const { customer, items, total, cart } = session;
+export function OrderPill({
+  session,
+  live,
+}: {
+  session: SiteSession;
+  /** Escucha por su cuenta. No hace falta si el pedido ya está montado: él avisa. */
+  live: boolean;
+}) {
+  const { buyer, buyerKey, items, total, cart } = session;
   const client = useClient(session, "shell-host");
   const orders = useAsync(
-    () => (customer ? client.get("/api/orders/mine") : Promise.resolve([])),
-    [client, customer?.access_token],
+    () => (buyer ? client.get("/api/orders/mine") : Promise.resolve([])),
+    [client, buyerKey],
+    true,
   );
-  useLive(client, "/api/orders/stream", () => void orders.reload(), !!customer);
+  useLive(client, "/api/orders/stream", () => void orders.reload(), live && buyerKey.trim());
+  useEffect(() => {
+    const refresh = () => void orders.reload();
+    addEventListener(ORDERS_EVENT, refresh);
+    return () => removeEventListener(ORDERS_EVENT, refresh);
+  }, [orders.reload]);
   const active = orders.data?.map((o) => ({ o, p: orderProgress(o) })).find(({ p }) => p.active);
 
   if (items > 0)

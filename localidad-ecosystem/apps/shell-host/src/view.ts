@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 /** Las secciones son iguales en todos los negocios, con el mismo orden. */
 export type View = "carta" | "reservar" | "premios" | "pedido";
@@ -13,6 +13,26 @@ export function useView(available: View[]): View {
   return available.find((v) => v === name) ?? available[0] ?? "carta";
 }
 
+/** Lo que hay detrás del pedido, y cómo volver a ello. */
+export function useBehind(view: View) {
+  const last = useRef<View>("carta");
+  const inside = useRef(false);
+  if (view !== "pedido") {
+    last.current = view;
+    inside.current = true;
+  }
+  const back = useCallback(() => {
+    // Si se abrió desde esta página, cerrar es volver: así el botón "atrás" no lo reabre.
+    if (!inside.current) return location.replace(`#${last.current}`);
+    history.back();
+    // El historial es de toda la app: si "atrás" fue a otra cosa, se cierra igual.
+    setTimeout(() => {
+      if (location.hash === "#pedido") location.replace(`#${last.current}`);
+    }, 250);
+  }, []);
+  return [view === "pedido" ? last.current : view, back] as const;
+}
+
 /** Dónde quedó cada sección, para volver al mismo plato. */
 const places = new Map<View, number>();
 history.scrollRestoration = "manual";
@@ -20,8 +40,7 @@ history.scrollRestoration = "manual";
 /** Al volver a una sección, queda donde la persona la dejó. */
 export function usePlaceInPage(view: View) {
   useLayoutEffect(() => {
-    // El pedido se lee siempre desde el principio.
-    const top = view === "pedido" ? 0 : (places.get(view) ?? 0);
+    const top = places.get(view) ?? 0;
     let frames = 0;
     let turn = 0;
     // La portada vuelve a medirse en los primeros cuadros: se insiste hasta que asiente.

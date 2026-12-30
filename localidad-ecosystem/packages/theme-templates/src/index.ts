@@ -79,7 +79,7 @@ export function isVivid(hex: string) {
   return Math.max(...c) - Math.min(...c) > 60;
 }
 
-export function loadFonts(theme: Theme) {
+export function fontsUrl(theme: Theme) {
   const { heading, body } = theme.fonts;
   const weights = new Map([[body, new Set([400, 600, 700])]]);
   weights.set(heading, (weights.get(heading) ?? new Set()).add(fontSpec(heading).weight));
@@ -89,7 +89,24 @@ export function loadFonts(theme: Theme) {
         `family=${encodeURIComponent(f).replaceAll("%20", "+")}:wght@${[...w].sort((a, b) => a - b).join(";")}`,
     )
     .join("&");
-  const href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
+  return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+}
+
+/** Baja la letra de los títulos sin usarla: quien la pida después ya la encuentra. */
+export function warmHeading(theme: Theme) {
+  const { heading } = theme.fonts;
+  const href = fontsUrl(theme);
+  if (document.querySelector(`link[href="${CSS.escape(href)}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  link.onload = () =>
+    void document.fonts.load(`${fontSpec(heading).weight} 48px "${heading}"`).catch(() => {});
+  document.head.append(link);
+}
+
+export function loadFonts(theme: Theme) {
+  const href = fontsUrl(theme);
   let link = document.querySelector<HTMLLinkElement>("link[data-rl-fonts]");
   if (!link) {
     link = document.createElement("link");

@@ -10,6 +10,7 @@ export * from "./sign-in";
 export * from "./status";
 export * from "./hooks";
 export * from "./levels";
+export { APP_FRAME, handOver } from "./handoff";
 export { read, write } from "./store";
 export * from "./qr";
 export * from "./live-code";

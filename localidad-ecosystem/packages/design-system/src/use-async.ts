@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Carga datos y los vuelve a pedir con reload(). Al recargar conserva lo que ya
- * se ve, y descarta respuestas que llegan fuera de orden.
+ * se ve, y descarta respuestas que llegan fuera de orden. Con `keep`, también lo conserva
+ * cuando cambia lo que se pide: la pantalla pasa de una cosa a la otra sin quedar en blanco.
  */
-export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
+export function useAsync<T>(load: () => Promise<T>, deps: unknown[], keep = false) {
   const [state, setState] = useState<{ data?: T; error?: Error }>({});
   const loadRef = useRef(load);
   loadRef.current = load;
@@ -21,7 +22,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
   }, []);
 
   useEffect(() => {
-    setState({});
+    if (!keep) setState({});
     void reload();
     return () => {
       turn.current++;

@@ -1,4 +1,4 @@
-import type { Location, MenuCategory, Product, Site } from "@localidad/api-sdk";
+import type { ChosenOption, Location, MenuCategory, Product, Site } from "@localidad/api-sdk";
 import { read } from "./store";
 
 /** Un local del negocio. El principal no tiene identificador: es null. */
@@ -7,7 +7,7 @@ export interface Place extends Omit<Location, "location_id"> {
 }
 
 const MAIN = "principal";
-/** Cómo se nombra un local en las direcciones y en "dónde no hay". */
+/** Cómo se nombra un local en las direcciones y en lo que se guarda. */
 export const placeKey = (id: string | null) => id ?? MAIN;
 
 export function placesOf(
@@ -30,20 +30,35 @@ export function placesOf(
   ];
 }
 
-export const isServed = (p: Pick<Product, "absent_at">, place: string | null) =>
-  !p.absent_at.includes(placeKey(place));
+/** Para pedir algo de un local. Sin valor, el servidor responde por el principal. */
+export const atPlace = (id: string | null): { query: Record<string, string> } => ({
+  query: id ? { location: id } : {},
+});
 
-/** Lo que ese local no tiene, de una lista de productos pedidos. */
-export function missingAt<T extends { product_id: string }>(
-  menu: MenuCategory[],
-  lines: T[],
-  place: string | null,
-): T[] {
-  const served = new Set(
-    menu.flatMap((c) => c.products.filter((p) => isServed(p, place)).map((p) => p.product_id)),
-  );
-  return lines.filter((l) => !served.has(l.product_id));
+interface Wanted {
+  product_id: string;
+  name: string;
+  options: ChosenOption[];
 }
+
+/**
+ * Cada local tiene su propio menú, así que el mismo plato es otro producto en cada uno. Es
+ * el mismo si se llama igual y tiene las opciones que la persona eligió.
+ */
+export function findDish(menu: MenuCategory[], line: Wanted): Product | undefined {
+  const all = menu.flatMap((c) => c.products);
+  const name = line.name.trim().toLowerCase();
+  const dish =
+    all.find((p) => p.product_id === line.product_id) ??
+    all.find((p) => p.name.trim().toLowerCase() === name);
+  const has = (o: ChosenOption) =>
+    dish!.options.some((g) => g.name === o.group && g.choices.some((c) => c.name === o.choice));
+  return dish && dish.price !== null && line.options.every(has) ? dish : undefined;
+}
+
+/** Lo que ese menú no tiene, de una lista de productos pedidos. */
+export const missingAt = <T extends Wanted>(menu: MenuCategory[], lines: T[]) =>
+  lines.filter((l) => !findDish(menu, l));
 
 export const cartKey = (tenantId: string) => `rl:pedido:${tenantId}`;
 export const localKey = (tenantId: string) => `rl:local:${tenantId}`;

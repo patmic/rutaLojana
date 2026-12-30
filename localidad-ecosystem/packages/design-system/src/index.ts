@@ -9,6 +9,7 @@ export * from "./surfaces";
 export * from "./sheet";
 export * from "./stamps";
 export * from "./toast";
+export { Confirm, LeaveGuard } from "./unsaved";
 export * from "./error-boundary";
 export * from "./use-async";
 export * from "./words";
