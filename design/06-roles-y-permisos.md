@@ -12,8 +12,9 @@
 | Marcar un plato como agotado | | | Sí | Sí | Sí | Sí | Sí | Sí |
 | Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí | Sí |
 | Ver el salón y qué mesa está libre | | | | Sí | Sí | Sí | Sí | Sí |
-| Sentar a quien llega sin reserva, y atender reservas | | | | Sí | Sí | | Sí | Sí |
+| Sentar a quien llega sin reserva, llevar la lista de espera, y atender y cambiar reservas | | | | Sí | Sí | | Sí | Sí |
 | Confirmar, corregir, entregar y cobrar pedidos; tomar uno en el local | | | | | Sí | Sí | Sí | Sí |
+| Corregir con qué se pagó, con la caja abierta | | | | | | Sí | Sí | Sí |
 | Poner un descuento; abrir, anotar y cerrar la caja | | | | | | Sí | Sí | Sí |
 | Ver cuánto debía haber en la caja y los cierres | | | | | | | Sí | Sí |
 | Ver la bitácora de pedidos atendidos | | | | | | Sí | Sí | Sí |
@@ -30,9 +31,12 @@
 El equipo y la gerencia trabajan solo en su negocio. El superAdmin puede entrar a todos. El servidor aplica estos
 permisos en cada petición; el panel solo muestra lo que corresponde.
 
+Una persona puede cubrir varios puestos: suma los permisos de todos. El principal decide con qué pantalla abre y cómo firma
+en la bitácora.
+
 La gerencia puede limitar a cada persona de su equipo a uno o varios locales. Entonces no ve ni toca los pedidos, las
 mesas, las reservas, la caja ni los agotados de los demás. Lo aplica la base de datos, igual que la separación entre negocios.
-Un cambio le llega al actualizar su pantalla, o en menos de una hora.
+Un cambio de puesto o de local le llega al volver a la app, o en unos diez minutos si la tiene abierta.
 
 ## Perfil al entrar
 
@@ -51,7 +55,8 @@ En `/admin` se elige **Equipo** o **Gerencia**.
 | Visitante | Token anónimo automático, para un solo negocio | Corta, se renueva sola |
 | Cliente | Google, o correo y contraseña; acepta su cuenta una vez desde un correo | 365 días, se alarga con las visitas |
 | Invitado de una mesa | Solo su nombre, para un negocio | 12 horas; al entrar con su cuenta, sus pedidos pasan a ella |
-| Equipo, gerencia y superAdmin | Correo y contraseña en `/admin` | 60 minutos (`JWT_TTL_MINUTES`); se renueva mientras el panel está abierto |
+| Equipo y gerencia | Correo y contraseña en `/admin` | El token dura 60 minutos (`JWT_TTL_MINUTES`) y se renueva solo. Con **No pedirme la clave en este equipo**, hasta siete días sin abrir la app |
+| superAdmin | Correo y contraseña en `/admin` | 60 minutos; se renueva mientras el panel está abierto |
 
 ## Casos especiales
 

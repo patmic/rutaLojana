@@ -76,13 +76,17 @@ El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio
 
 Abre tres ventanas de Tamal Lojano: **Mesero**, **Cocina** y **Recepción**. Toca la pantalla una vez para que suenen los avisos.
 
+La primera vez del día, quien trabaja en varios locales dice en cuál está. Queda arriba a la izquierda, y ahí se cambia. Arriba
+a la derecha está su sesión: quién es, sus puestos y **Cerrar sesión**.
+
 1. **Recepción:** en **Salón**, toca una mesa libre y **Sentar aquí**. Esa mesa deja de ofrecerse en las reservas en línea.
 2. **Mesero:** toca la mesa, **Tomar pedido**, elige platos y envíalo. La **Cocina** suena y lo muestra.
 3. **Cocina:** **Empezar** y **Está listo**. El mesero oye el aviso y toca **Entregado**.
 4. **Cliente:** abre `http://localhost:4100/n/tamal-lojano?mesa=Mesa%204`, pide y toca **Llamar al mesero** o **Pedir la cuenta**.
    La mesa cambia de color en el salón.
-5. **Mesero:** toca la mesa y **Cobrar**. Se cobra toda la mesa o solo algunos pedidos, y **Dividir la cuenta** dice cuánto pone cada uno.
+5. **Mesero:** toca la mesa y **Cobrar**. Se cobra toda la mesa o solo algunos pedidos, y **Dividir la cuenta** dice cuánto pone cada uno. Si pagan parte en efectivo y parte por transferencia, usa **De varias formas**.
 6. **Despachos:** con un cupón en el pedido, **Descontar** aplica la promoción. **Descuento** sirve para una cortesía, con su motivo.
+   Si alguien se equivocó de forma de pago, **Corregir pago** lo arregla mientras la caja siga abierta.
 7. **Despachos:** en **Caja**, ábrela con un fondo, anota un gasto y ciérrala contando el dinero. **Gerencia** ve en **Cierres** si cuadró.
 8. **Cocina:** **Agotados** apaga un plato, y sale de la carta al instante. A las seis horas la pantalla pregunta si ya hay:
    **Sí, ya hay**, **Todavía no** o la **X**, que no vuelve a preguntar.
@@ -141,7 +145,9 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 1. En El Fogón, toca **Reservar**. Elige día, personas y hora. Los lunes está cerrado.
 2. Elige una mesa en la lista. Si el negocio subió su foto de 360, también se elige dentro de la foto.
 3. Como gerencia de El Fogón, abre **Reservas** y toca **Confirmar**. El cliente ve el cambio sin recargar.
-4. Ahí mismo se configuran zonas, mesas, cupos y anticipación mínima. **QR para las mesas** imprime un letrero por mesa: al escanearlo, el pedido llega con su número.
+4. **Cambiar** corrige la hora, las personas o la nota. Si su mesa sigue ocupada cuando llegan, **Ya llegó** pide elegir otra.
+5. **Anotar grupo** lleva la lista de espera, en orden de llegada. Está en **Reservas** y en **Salón**.
+6. Ahí mismo se configuran zonas, mesas, cupos, anticipación mínima y cada cuánto empieza un turno. **QR para las mesas** imprime un letrero por mesa: al escanearlo, el pedido llega con su número.
 
 ## 6. Premios
 
@@ -150,6 +156,8 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 3. En **Premios y reglas** se decide si la estrella es por visita o por consumo, qué premios hay y qué niveles, con el beneficio de cada uno. Canjear no baja de nivel.
 
 ## 7. Perfiles de un negocio
+
+Quien cubre varios puestos ve las secciones de todos. En el acceso rápido, **Varios puestos** es mesero, recepción y despacho.
 
 **Mesero** ve **Salón**, **Pedidos**, **Reservas** y **Premios**. **Recepción** ve **Salón**, **Reservas** y **Premios**, sin tomar pedidos
 ni cobrar. **Cocina** ve solo su pantalla.
@@ -181,6 +189,23 @@ ni cobrar. **Cocina** ve solo su pantalla.
 5. En **Cobros**, **Anotar pago** pide desde qué mes paga, cuántos meses y qué día se cobró. **Registro** los filtra por fecha,
    negocio, forma de pago y concepto, y los descarga para Excel.
 6. **Dar de baja** lo saca de la plataforma y conserva sus datos.
+
+### Recorridos automáticos
+
+`pnpm recorridos`, desde `localidad-ecosystem/` y con el entorno levantado, abre Chrome del tamaño de un celular y hace de
+cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nombre de un archivo corre solo ese.
+
+| Archivo | Qué hace la persona |
+| --- | --- |
+| `cliente` | Pide con el QR y solo su nombre, cambia de idea, cancela a tiempo y tarde, le cancelan, comparte la mesa, se le agota un plato, pide para llevar, reserva y cancela |
+| `cliente-fallos` | Se le corta el internet antes y después de enviar, recarga, toca dos veces, el servidor falla, su pedido ya no existe, su sesión vence, la carta no carga |
+| `mesero` | Toma, corrige y mueve pedidos, recarga a la mitad, se agota un plato, cancela una mesa entera, se le corta el internet |
+| `cocina` | Toca dos veces, se equivoca, le corrigen y le cancelan lo que ya empezó, marca sin internet |
+| `recepcion` | Lista de espera, reserva por teléfono, cambio de hora, mesa ocupada, cancelar por error |
+| `despacho` | Busca un pedido, cobra de varias formas, se corta al cobrar, otro ya cobró, corrige el pago |
+| `sesion` | Cierra sesión en cada puesto, elige su local del día, varios puestos, celular guardado, le quitan el acceso |
+
+Dejan datos de prueba en Tamal Lojano.
 
 ## 8. Monitoreo en vivo
 

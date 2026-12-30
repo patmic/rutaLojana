@@ -42,6 +42,12 @@ Todos tienen la misma forma. El mensaje está listo para mostrarse a una persona
 { "code": "tenant_read_only", "message": "Tu negocio no está activo…", "trace_id": "00ce2e7d…" }
 ```
 
+## Repetir sin duplicar
+
+Al crear un pedido, una reserva o un movimiento de caja, el navegador manda `request_key`, un UUID que conserva entre
+intentos. Si la respuesta se perdió y lo envía otra vez, recibe lo mismo que ya se guardó. Un código que respondió el
+intermediario y no el servicio (502, 503 o 504 sin cuerpo JSON) se trata como un corte: no se sabe si llegó.
+
 ## Cómo cambiar la API
 
 1. Corrige `openapi.yaml`.

@@ -62,7 +62,10 @@ erDiagram
     text tenant_id "vacío en el superAdmin"
     text email
     text role "superadmin, tenant_admin, tenant_staff"
-    text job "despacho, salon o cocina, solo en el equipo"
+    text job "puesto principal, solo en el equipo"
+    text[] other_jobs "los demás que cubre"
+    text[] places "sus locales; vacío, todos"
+    timestamptz sessions_since "corta las sesiones anteriores"
     bool is_active
   }
   customers {
@@ -163,7 +166,9 @@ erDiagram
     uuid location_id "vacío: local principal"
     uuid reservation_id "si es para una reserva"
     timestamptz scheduled_for "hora de esa reserva"
-    text payment_method "qr, cash, card"
+    text payment_method "qr, cash, card, transfer, mixed"
+    jsonb pay_split "cuánto por cada forma, si fue mixed"
+    uuid request_key "repetir el envío no lo duplica"
     numeric total
   }
   order_items {

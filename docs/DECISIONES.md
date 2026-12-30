@@ -5,6 +5,16 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-30 | Una persona del equipo puede cubrir varios puestos. Uno es el principal: con ese abre el panel y firma en la bitácora. Los permisos se suman | Micha |
+| 2026-12-30 | La sesión del equipo y de la gerencia se renueva hasta siete días después de cerrar la app; el token para trabajar sigue durando una hora. Quitarle el acceso a alguien, o cambiarle la contraseña, corta sus sesiones en diez minutos con la app abierta, y al volver si la tenía cerrada. El superAdmin no tiene ese margen. Antes había que entrar otra vez cada hora que el celular pasaba guardado | Micha |
+| 2026-12-30 | Quien trabaja en varios locales confirma en cuál está la primera vez de cada día, y el local se ve siempre arriba. El día empieza a las 5 de la mañana, para no preguntar a medianoche en pleno servicio. Los avisos y los contadores son solo de ese local | Micha |
+| 2026-12-30 | Cada envío que crea algo lleva una clave (`request_key`): si se corta el internet y la persona repite, recibe lo mismo y no un duplicado. Vale para pedidos, reservas, lista de espera y movimientos de caja | Micha |
+| 2026-12-30 | En las tareas que se repiten todo el día no se pregunta antes: se ofrece Deshacer unos segundos, y por un instante no cuenta un segundo toque, porque caería en el de abajo | Micha |
+| 2026-12-30 | Una cuenta se puede pagar de varias formas a la vez. Con qué se pagó se corrige mientras la caja de ese cobro siga abierta, solo despachos y gerencia, y queda en la bitácora. Precisa lo del 30: lo demás de un pedido cobrado sigue sin cambiarse | Micha |
+| 2026-12-30 | La lista de espera es una reserva sin mesa, en estado `waiting`: no ocupa cupos ni mesas | Micha |
+| 2026-12-30 | Un turno de reserva puede empezar más seguido que lo que dura, por ejemplo cada media hora. Si el negocio no lo cambia, todo sigue igual | Micha |
+| 2026-12-30 | El navegador guarda la pantalla del panel, nunca sus datos, para que recargar sin internet no saque a la cocina de la app. Cambia lo que decía `sw.js` | Micha |
+| 2026-12-30 | Se suma Playwright (`@playwright/test`), solo para pruebas: `pnpm recorridos` hace de cliente y de cada puesto en un celular, también cuando falla el internet o el servidor | Micha |
 | 2026-12-30 | Cada local tiene su propio menú y se copia de otro cuando hace falta. Cambiar o borrar en uno no toca los demás. Reemplaza la carta única con `absent_at` del 28 | Micha |
 | 2026-12-30 | El equipo puede quedar limitado a uno o varios locales, y así se rota. Lo aplica la base de datos en cada consulta, no solo la pantalla. Quien trabajaba en un local que se borra pasa al principal | Micha |
 | 2026-12-30 | Desde la mesa se pide con solo el nombre, sin crear una cuenta: cuatro personas no esperan cuatro correos para comer. Vale para un negocio, por medio día y solo para servirse ahí; retirar, reservar y juntar premios siguen pidiendo cuenta. El negocio lo puede apagar. Cambia "visitante sin cuenta no compra" | Micha |

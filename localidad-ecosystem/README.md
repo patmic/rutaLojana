@@ -72,6 +72,7 @@ El contrato de la API está en `backend/openapi/openapi.yaml`. Después de cambi
 
 ```sh
 node tests/smoke.mjs                  # API completa; usa el entorno levantado y le deja datos
+pnpm recorridos                       # personas en un celular, con Playwright y Chrome
 docker compose --profile core run --rm db-migrate /database/tests/run.sh   # aislamiento
 docker run --rm -v ./backend:/w -w /w golang:1.27-alpine go test ./...
 pnpm typecheck && pnpm test
@@ -88,7 +89,7 @@ packages/   design-system, theme-templates, motion-kit, map-kit, viewer-kit, sit
             telemetry-sdk
 backend/    api-gateway, services/, shared/ (Go), openapi/, database/, infra/monitoring/
 docker/     Nginx de los frontends, edge (la dirección única) y Caddy
-tests/      prueba de punta a punta
+tests/      prueba de punta a punta y recorridos en el navegador
 ```
 
 ## Reglas del proyecto

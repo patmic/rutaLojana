@@ -8,8 +8,9 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-**Aviso para patmic (Micha, 2026-12-30):** se cambió `backend/` y el contrato, con las migraciones `024_salon_y_caja.sql` y
-`025_menu_por_local.sql`: el menú pasó a ser de cada local, así que `/api/catalog/menu` acepta `?location=` y ya no existe `absent_at`. En
+**Aviso para patmic (Micha, 2026-12-30):** se cambió `backend/` y el contrato, con las migraciones 024 a 027. La 026 suma
+varios puestos por persona, `request_key` y pagos de varias formas; la 027, la lista de espera y el cambio de reservas. Con la
+`025_menu_por_local.sql`, el menú pasó a ser de cada local, así que `/api/catalog/menu` acepta `?location=` y ya no existe `absent_at`. En
 el mapa se conservó lo que hicieron tus iconos, tus votos y "Cómo llegar", con el aspecto anterior. Está en
 [DECISIONES.md](DECISIONES.md). **Falta probarlo** en celulares reales y con una impresora de tickets.
 
@@ -66,20 +67,26 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
 - **Salón en vivo.** Cada mesa dice si está libre, ocupada, reservada, si llama o si pide la cuenta, y cuánto debe. Desde
   ahí se toma el pedido, se cobra toda la mesa o por pedidos, se divide, se da vuelto y se cambia de mesa. Recepción
   sienta a quien llega sin reserva.
-- **Cobro.** Efectivo con vuelto, transferencia, tarjeta o QR en la pantalla del mesero. Descuento con motivo, cupón del
+- **Cobro.** Efectivo con vuelto, transferencia, tarjeta o QR en la pantalla del mesero, o de varias formas a la vez. Descuento con motivo, cupón del
   cliente, datos para la factura, y comanda y cuenta para imprimir desde el navegador.
 - **Caja.** Se abre con un fondo, se anota lo que entra y sale, y se cierra contando. La gerencia ve la diferencia y los cierres.
 - **Resumen del día.** Cuánto se vendió y cómo, quién cobró, qué se canceló y por qué, demoras y reservas. Se envía por WhatsApp.
 - **Cliente en la mesa.** Llama al mesero o pide la cuenta desde su celular, y deja un comentario que solo lee el negocio.
-- **Avisos por puesto.** Cocina, mesero y recepción oyen solo lo suyo. Si se cae el internet, la pantalla lo dice. Un pedido
-  cancelado queda a la vista en la cocina hasta que alguien lo lee.
+- **Avisos por puesto.** Cada quien oye solo lo suyo y lo de su local. Un pedido cancelado, o corregido después de empezar,
+  queda a la vista en la cocina hasta que alguien lo lee, aunque se recargue.
+- **El turno en el celular.** Arriba se ve en qué local se trabaja y de quién es la sesión, que se cierra ahí mismo. Una
+  persona puede tener varios puestos, con uno principal. La cocina y los pedidos van por pestañas, y despachos busca un
+  pedido por nombre.
+- **Sin internet.** Lo que se envía dos veces no se duplica, un pedido a medio tomar se conserva en su mesa, y lo que la
+  cocina marca se guarda al volver la señal. Después de un corte, la app dice si se cobró y cuánto es el vuelto.
 - **Agotados.** Cocina, salón y despachos apagan un plato desde su pantalla, en su local. A las seis horas se les
   pregunta si ya hay.
 - **Mesa compartida.** Cada persona escanea el mismo código y pide desde su celular, con su cuenta o solo con su nombre.
   Todas ven qué pidió quién. El mesero cobra la mesa junta o persona por persona.
 - **Tomar un pedido con fotos.** El mesero le muestra al cliente cada plato en grande, con lo que lleva. Tocar fuera de
   una ventana con algo escrito pregunta antes de cerrarla, en todo el panel y en la página del negocio.
-- **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
+- **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima. El negocio cambia la hora o
+  las personas sin volver a anotarla, y lleva la lista de espera de quienes llegan sin reserva.
 - **Varios locales.** El nombre del local está siempre arriba, junto al del negocio, y se cambia ahí o en un mapa con
   solo sus locales y la persona. Cada local tiene su menú, que se copia de otro al crearlo. Las mesas, los cupos, los
   pedidos y la cocina son de cada local, y sus QR impresos llevan local y mesa. El equipo ve solo los locales que le tocan.
@@ -151,6 +158,8 @@ de aplicaciones.
 | Calificar tras una reserva: tipos, Go, `tests/smoke.mjs` 25 de 25, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-29 |
 | Salón, caja, recepción y avisos (migración 024): tipos, 8 pruebas del panel, Go, `tests/smoke.mjs` 26 de 26 y aislamiento en 8 servicios | Pasa | PC de Micha, 2026-12-30 |
 | Mesero, cocina, despachos y recepción a la vez; dueño, superAdmin y cliente de principio a fin, en Chrome a 390, 820 y 1440 px | Pasa | PC de Micha, 2026-12-30 |
+| Turnos del equipo (migraciones 026 y 027): tipos, 14 pruebas del panel, Go, `tests/smoke.mjs` 33 de 33, aislamiento, y 68 recorridos con Playwright a 390 px | Pasa | PC de Micha, 2026-12-30 |
+| Avisos con el celular bloqueado, corte de wifi real, sonido y cámara en un celular | Sin hacer | |
 | Imprimir en una impresora de tickets, y sonido en una tableta real | Sin hacer | |
 | Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |
