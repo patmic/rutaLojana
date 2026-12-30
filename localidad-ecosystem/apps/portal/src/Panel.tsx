@@ -1,23 +1,32 @@
 import { cx } from "@localidad/design-system";
-import {
-  ChevronRight,
-  Maximize2,
-  Minimize2,
-  PanelLeftClose,
-  PanelLeftOpen,
-  type LucideIcon,
-} from "lucide-react";
+import { Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 export type PanelMode = "open" | "hidden" | "wide";
+
+/**
+ * Al ampliarlo o achicarlo, el panel se despliega hasta su nuevo tamaño. Lo anima el
+ * navegador con una imagen de antes y otra de después: la página de adentro se acomoda una
+ * sola vez. Donde no existe, cambia de golpe, como antes.
+ */
+export function changePanel(from: PanelMode, to: PanelMode, set: (m: PanelMode) => void) {
+  const grows = (from === "wide") !== (to === "wide") && from !== "hidden" && to !== "hidden";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!grows || calm || !document.startViewTransition) return set(to);
+  document.startViewTransition(() => flushSync(() => set(to)));
+}
 
 function Control({
   label,
   icon: Icon,
+  on,
   onClick,
 }: {
   label: string;
   icon: LucideIcon;
+  /** Marcado: lo que hizo sigue así, y con otro toque se deshace. */
+  on?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -25,8 +34,14 @@ function Control({
       type="button"
       aria-label={label}
       title={label}
+      aria-pressed={on}
       onClick={onClick}
-      className="press grid size-11 shrink-0 place-items-center rounded-full opacity-80 hover:bg-current/12 hover:opacity-100"
+      className={cx(
+        "press grid size-11 shrink-0 place-items-center rounded-full",
+        on
+          ? "bg-[#f6c465] text-[#17203a] ring-2 ring-[#f6c465]/40"
+          : "opacity-80 hover:bg-current/12 hover:opacity-100",
+      )}
     >
       <Icon aria-hidden="true" className="size-5" />
     </button>
@@ -74,9 +89,9 @@ export function SidePanel({
             aria-label="Mostrar el panel"
             title="Mostrar el panel"
             onClick={() => onMode("open")}
-            className="grid h-20 w-7 shrink-0 place-items-center rounded-r-xl bg-surface shadow-float"
+            className="press grid h-20 w-9 shrink-0 place-items-center rounded-r-xl bg-[#f6c465] text-[#17203a] shadow-float"
           >
-            <ChevronRight aria-hidden="true" className="size-5" />
+            <PanelLeftOpen aria-hidden="true" className="size-5" />
           </button>
         </div>
       )}
@@ -116,8 +131,9 @@ export function SidePanel({
             onClick={() => onMode(mode === "wide" ? "open" : "wide")}
           />
           <Control
-            label={hidden ? "Dejar abierto el panel" : "Esconder el panel"}
+            label={hidden ? "El panel está escondido. Dejarlo fijo" : "Esconder el panel"}
             icon={hidden ? PanelLeftOpen : PanelLeftClose}
+            on={hidden}
             onClick={() => onMode(hidden ? "open" : "hidden")}
           />
         </div>

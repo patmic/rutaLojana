@@ -1,28 +1,26 @@
 import { smallUrl, type SiteSummary } from "@localidad/api-sdk";
 import { cx, Empty } from "@localidad/design-system";
 import { useEffect, useRef, useState } from "react";
+import { APP_FRAME } from "@localidad/site-kit";
+import { isDark, isVivid } from "@localidad/theme-templates";
+import { knownSite } from "./ahead";
 import { frameUrl } from "./open";
 
-/** La que se ve, la que viene y la anterior. */
-const KEEP = 3;
 const FADE_MS = 320;
 /** Si la página no avisa que está lista, se muestra igual. */
 const PATIENCE_MS = 2500;
-
-const thrifty = () => !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 /**
  * Las páginas de los negocios, dentro del panel. Van en marcos porque cada una
  * trae su propio tema y sus módulos, y así el mapa no se vuelve a cargar.
  *
- * La siguiente se prepara antes de que la pidan y la anterior queda detrás hasta
- * que la nueva está pintada: el cambio es un fundido, sin pantallas a medias.
+ * Las que siguen se preparan antes de que las pidan, de una en una, y la anterior queda
+ * detrás hasta que la nueva está pintada: el cambio es un fundido, sin pantallas a medias.
  */
 export function SiteFrames({
   active,
   view,
-  next,
-  patience,
+  ahead,
   room,
   sites,
 }: {
@@ -30,10 +28,8 @@ export function SiteFrames({
   active?: string;
   /** La sección pedida. Sin valor, se deja como está: se está yendo, o se regresa a ella. */
   view?: string;
-  /** El que probablemente se abra después. */
-  next?: string;
-  /** Cuánto esperar, en milisegundos, antes de prepararlo. */
-  patience: number;
+  /** Los que probablemente se abran después, del más al menos probable. */
+  ahead: string[];
   /** Lo que ocupan arriba a la derecha los botones del panel, en píxeles. */
   room: number;
   sites?: SiteSummary[];
@@ -41,7 +37,7 @@ export function SiteFrames({
   const list = useRef<{ id: string; src: string }[]>([]);
   const frames = useRef(new Map<string, HTMLIFrameElement>());
   const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
-  const [warm, setWarm] = useState<string>();
+  const [warm, setWarm] = useState<string[]>([]);
   // El que ya terminó de aparecer: hasta entonces, detrás sigue el anterior.
   const [settled, setSettled] = useState<string>();
   const siteOf = (id?: string) => sites?.find((s) => s.tenant_id === id);
@@ -54,9 +50,10 @@ export function SiteFrames({
     created.current = id;
   };
   add(active, view ?? "");
-  add(warm, "");
-  while (list.current.length > KEEP) {
-    const old = list.current.find((f) => ![active, warm, settled].includes(f.id));
+  for (const id of warm) if (ahead.includes(id)) add(id, "");
+  // La que se ve, las que vienen y una más: la última que se dejó.
+  while (list.current.length > ahead.length + 2) {
+    const old = list.current.find((f) => ![active, settled, ...ahead].includes(f.id));
     if (!old) break;
     list.current = list.current.filter((f) => f !== old);
   }
@@ -72,7 +69,10 @@ export function SiteFrames({
     // La página cuenta la visita solo cuando de verdad se ve.
     frames.current.get(active)?.contentWindow?.postMessage({ type: "rl:visible", room }, "*");
     const timer = setTimeout(() => setSettled(active), FADE_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      frames.current.get(active)?.contentWindow?.postMessage({ type: "rl:oculta" }, "*");
+    };
   }, [active, isReady, room]);
 
   // Una página que ya estaba abierta va a la sección que se pidió.
@@ -87,20 +87,27 @@ export function SiteFrames({
     frames.current.get(active!)?.contentWindow?.location.replace(url);
   }, [active, view]);
 
-  // Se prepara con la abierta ya lista y el equipo desocupado: no estorba al mapa.
+  // De una en una, con la anterior ya lista y el equipo desocupado: no estorba al mapa. Si la
+  // persona sigue moviéndose, la espera empieza de nuevo y solo se prepara donde se detiene.
+  const loading = list.current.some((f) => !ready.has(f.id));
+  const next = loading ? undefined : ahead.find((id) => !list.current.some((f) => f.id === id));
+  const order = ahead.join();
   useEffect(() => {
-    if (!next || thrifty() || (active && !isReady)) return;
+    if (!next) return;
     let idle = 0;
-    const timer = setTimeout(() => {
-      if ("requestIdleCallback" in window)
-        idle = requestIdleCallback(() => setWarm(next), { timeout: 2000 });
-      else setWarm(next);
-    }, patience);
+    const go = () => setWarm((w) => [...w.filter((id) => id !== next).slice(-7), next]);
+    const timer = setTimeout(
+      () => {
+        if ("requestIdleCallback" in window) idle = requestIdleCallback(go, { timeout: 1500 });
+        else go();
+      },
+      list.current.length ? 350 : 800,
+    );
     return () => {
       clearTimeout(timer);
       if (idle) cancelIdleCallback(idle);
     };
-  }, [next, active, isReady, patience]);
+  }, [next, order]);
 
   // La barra del navegador toma el color del negocio que se ve, y al salir, el de la app.
   const colors = useRef(new Map<string, string>());
@@ -142,6 +149,9 @@ export function SiteFrames({
       </div>
     );
   const image = site && smallUrl(site.image_url);
+  // Con los datos ya adelantados, la espera tiene la forma de su portada.
+  const palette = site && knownSite(site.tenant_id)?.theme.colors;
+  const block = !!image && !!palette && isVivid(palette.background) && !isDark(palette.background);
   return (
     <div className="absolute inset-0 overflow-hidden bg-background">
       {site && !isReady && settled !== active && (
@@ -153,12 +163,18 @@ export function SiteFrames({
           {/* La misma portada, en el mismo lugar que tendrá en su página. */}
           <div
             className="relative h-[calc(100%-3.5rem)] overflow-hidden"
-            style={{ background: site.color }}
+            style={{ background: block ? palette.background : site.color }}
           >
             {image && (
-              <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+              <img
+                src={image}
+                alt=""
+                className={cx("absolute inset-0 w-full object-cover", block ? "h-3/5" : "h-full")}
+              />
             )}
-            <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/35 via-50% to-black/10" />
+            {!block && (
+              <div className="absolute inset-0 bg-linear-to-t from-black/92 via-black/45 via-52% to-black/15" />
+            )}
           </div>
 
           <span className="sr-only">Abriendo {site.display_name}</span>
@@ -174,6 +190,7 @@ export function SiteFrames({
               if (el) frames.current.set(id, el);
               else frames.current.delete(id);
             }}
+            name={APP_FRAME}
             title={siteOf(id)?.display_name}
             src={src}
             allow="fullscreen; camera; geolocation; accelerometer; gyroscope"

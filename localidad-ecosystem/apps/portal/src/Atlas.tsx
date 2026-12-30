@@ -30,11 +30,12 @@ import {
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Activity } from "./Activity";
+import { useAhead, useHint } from "./ahead";
 import { AccountLink, Brand, Tabs } from "./App";
 import { Dock, DOCK, type Detent } from "./Dock";
 import { EntranceSheet, MapBar, MapTools } from "./MapBar";
 import { openHref, prepareOpening, shortName } from "./open";
-import { SidePanel, type PanelMode } from "./Panel";
+import { changePanel, SidePanel, type PanelMode } from "./Panel";
 import { PassDoor } from "./Pass";
 import { Rewards } from "./Rewards";
 import type { PanelPage } from "./route";
@@ -309,16 +310,20 @@ export function Atlas({
     return () => clearTimeout(timer);
   }, [desktop, page, param]);
 
-  // La página que sigue se prepara antes: la parada elegida, o la próxima si ya se
-  // está dentro de un negocio o caminando la ruta.
-  const upcoming =
-    walk && (page === "n" || (guiding && desktop)) ? walk.stops[at + 1]?.site.tenant_id : selected;
+  const [hint, look] = useHint();
+  const ahead = useAhead({
+    line: (walk?.stops ?? found).map((s) => s.site.tenant_id),
+    here: page === "n" ? param : selected,
+    inside: page === "n",
+    hint: hint !== param ? hint : undefined,
+    desktop,
+    sites: sites.data,
+  });
   const frames = (
     <SiteFrames
       active={page === "n" ? param : leaving}
       view={page === "n" && resumed !== openHref({ tenant_id: param }, view) ? view : undefined}
-      next={upcoming}
-      patience={1600}
+      ahead={ahead}
       room={desktop ? 128 : 0}
       sites={sites.data}
     />
@@ -393,6 +398,8 @@ export function Atlas({
   );
   return (
     <div
+      onPointerOver={look}
+      onPointerDown={look}
       className="fixed inset-0 overflow-clip [--rl-map-credits:0.75rem] lg:[--rl-map-credits:3.5rem]"
       style={
         {
@@ -485,7 +492,7 @@ export function Atlas({
       {desktop ? (
         <SidePanel
           mode={mode}
-          onMode={setMode}
+          onMode={(m) => changePanel(mode, m, setMode)}
           onPeek={setPeek}
           bare={page === "n"}
           header={
