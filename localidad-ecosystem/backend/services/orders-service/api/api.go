@@ -3,8 +3,10 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -513,13 +515,24 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	// Cobrado después de mostrar el QR es un pago por QR, salvo que digan otra cosa.
-	return a.update(w, r, `UPDATE orders.orders SET status = $2,
+	id := chi.URLParam(r, "id")
+	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) (out Order, err error) {
+		heads, err := lock(ctx, tx, []string{id})
+		if err != nil {
+			return out, err
+		}
+		// Repetir un paso no es darlo: un segundo "pagado" cambiaría cómo se pagó.
+		if o := heads[0]; o.Status == in.Status || o.Status == "paid" || o.Status == "cancelled" {
+			return out, conflict("order_closed", fmt.Sprintf("El pedido %d ya cambió. Actualiza la pantalla.", o.Number))
+		}
+		// Cobrado después de mostrar el QR es un pago por QR, salvo que digan otra cosa.
+		return db.One[Order](ctx, tx, `UPDATE orders.orders SET status = $2,
 		payment_method = CASE WHEN $2 = 'paid' THEN coalesce($3, CASE WHEN status = 'payment' THEN 'qr' END) ELSE payment_method END,
 		ready_by = CASE WHEN $2 = 'confirmed' AND status = 'pending' THEN greatest(scheduled_for, now() + make_interval(mins =>
 			coalesce((SELECT prep_minutes FROM orders.settings), 20))) ELSE ready_by END,
 		cancel_reason = CASE WHEN $2 = 'cancelled' THEN $4 ELSE cancel_reason END
-		WHERE order_id = $1`, chi.URLParam(r, "id"), in.Status, in.PaymentMethod, in.CancelReason)
+		WHERE order_id = $1 RETURNING `+cols, id, in.Status, in.PaymentMethod, in.CancelReason)
+	})
 }
 
 func (a *API) setKitchen(w http.ResponseWriter, r *http.Request) error {

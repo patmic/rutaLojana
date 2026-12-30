@@ -868,6 +868,14 @@ step("caja: se cuenta a ciegas y la gerencia ve la diferencia", async () => {
   assert.equal(cents(seen.expected), cents(17.75 + dish.price), "solo cuenta el efectivo");
   assert.equal(cents(seen.takings.card), cents(dish.price));
   assert.equal(seen.movements.length, 2);
+  // Un pedido cobrado no se vuelve a cobrar de otra forma, ni se cancela.
+  const [last_paid] = (await ok("GET", "/api/orders", d)).filter((o) => o.status === "paid");
+  for (const body of [
+    { status: "paid", payment_method: "card" },
+    { status: "paid" },
+    { status: "cancelled" },
+  ])
+    await denied(409, "PUT", `/api/orders/${last_paid.order_id}/status`, { ...d, body });
   const closed = (await post("close", { counted: 17.75, note: "Faltó un vuelto" })).shift;
   assert.equal(closed.expected, null);
   const [last] = await ok("GET", "/api/orders/cash/history", a);
@@ -876,6 +884,42 @@ step("caja: se cuenta a ciegas y la gerencia ve la diferencia", async () => {
   assert.equal(last.closed_by, "Despacho (Despachos)");
   await denied(403, "GET", "/api/orders/cash/history", d);
   assert.equal((await ok("GET", "/api/orders/cash", a)).shift, null);
+
+  // Cobros y gastos justo cuando se cierra: cada uno queda antes o después, nunca en medio.
+  for (let round = 0; round < 4; round++) {
+    await post("open", { opening: 0 });
+    const ids = [];
+    for (let i = 0; i < 5; i++) {
+      const body = {
+        notes: "",
+        mode: "pickup",
+        items: [{ product_id: dish.product_id, quantity: 1 }],
+      };
+      ids.push((await ok("POST", "/api/orders", { ...d, body }, 201)).order_id);
+    }
+    const results = await Promise.all([
+      ...ids.map((id) =>
+        call("POST", "/api/orders/charge", {
+          ...d,
+          body: { order_ids: [id], payment_method: "cash" },
+        }),
+      ),
+      call("POST", "/api/orders/cash/close", { ...d, body: { counted: 0, note: "" } }),
+      call("POST", "/api/orders/cash/movements", {
+        ...d,
+        body: { kind: "in", amount: 7, reason: "Monedas" },
+      }),
+    ]);
+    assert.ok(results.slice(0, 6).every((r) => r.status === 200));
+    assert.ok([200, 409].includes(results[6].status), "o entra antes, o la caja ya cerró");
+    const [shift] = await ok("GET", "/api/orders/cash/history", a);
+    const moved = shift.movements.reduce((sum, m) => sum + m.amount, 0);
+    assert.equal(
+      cents(shift.expected),
+      cents(shift.takings.cash + moved),
+      "el cierre cuadra consigo mismo",
+    );
+  }
 });
 
 step("recepción sienta, la cocina marca lo agotado y la gerencia lee opiniones", async () => {

@@ -51,6 +51,51 @@ END $$;
 CREATE TRIGGER end_call BEFORE UPDATE ON orders.orders
   FOR EACH ROW EXECUTE FUNCTION orders.end_call();
 
+-- Lo cobrado y lo cancelado no se reescribe: ni cuánto, ni cómo se pagó, ni por qué. Los
+-- datos de la persona sí se pueden borrar, y la factura se puede pedir al final.
+CREATE FUNCTION orders.guard_closed() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF OLD.status IN ('paid', 'cancelled')
+     AND (NEW.status, NEW.payment_method, NEW.total, NEW.discount, NEW.discount_reason, NEW.cancel_reason, NEW.paid_at)
+         IS DISTINCT FROM
+         (OLD.status, OLD.payment_method, OLD.total, OLD.discount, OLD.discount_reason, OLD.cancel_reason, OLD.paid_at) THEN
+    RAISE EXCEPTION 'un pedido cerrado no se cambia' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER guard_closed BEFORE UPDATE ON orders.orders
+  FOR EACH ROW EXECUTE FUNCTION orders.guard_closed();
+
+-- Cobrar y cerrar la caja no se cruzan. Los cobros comparten el turno de este candado y
+-- cerrar lo pide entero: así cada cobro queda antes o después del cierre, nunca en medio.
+CREATE FUNCTION orders.cash_lock(tenant text, whole boolean) RETURNS void
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF whole THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended('cash:' || tenant, 0));
+  ELSE
+    PERFORM pg_advisory_xact_lock_shared(hashtextextended('cash:' || tenant, 0));
+  END IF;
+END $$;
+
+-- Corre después de guard_status, que pone la hora en que empezó la transacción. Si esperó a
+-- que cerraran la caja, el cobro es de después del cierre.
+CREATE FUNCTION orders.stamp_payment() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.status = 'paid' AND OLD.status <> 'paid' THEN
+    PERFORM orders.cash_lock(NEW.tenant_id, false);
+    NEW.paid_at := clock_timestamp();
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER stamp_payment BEFORE UPDATE ON orders.orders
+  FOR EACH ROW EXECUTE FUNCTION orders.stamp_payment();
+
 -- La bitácora anota también el motivo de una cancelación y los llamados.
 CREATE OR REPLACE FUNCTION orders.log_step() RETURNS trigger
 LANGUAGE plpgsql
@@ -148,6 +193,19 @@ CREATE TABLE orders.cash_movements (
   FOREIGN KEY (tenant_id, shift_id) REFERENCES orders.cash_shifts (tenant_id, shift_id) ON DELETE CASCADE
 );
 CREATE INDEX cash_movements_shift_idx ON orders.cash_movements (tenant_id, shift_id, movement_id);
+
+CREATE FUNCTION orders.guard_movement() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM orders.cash_shifts
+              WHERE tenant_id = NEW.tenant_id AND shift_id = NEW.shift_id AND closed_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'esa caja ya está cerrada' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER guard_movement BEFORE INSERT ON orders.cash_movements
+  FOR EACH ROW EXECUTE FUNCTION orders.guard_movement();
 
 DO $$
 DECLARE t text;

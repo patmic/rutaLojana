@@ -96,6 +96,10 @@ func openShift(ctx context.Context, tx pgx.Tx, place *string) (cashShift, error)
 // respondShift ejecuta fn y devuelve la caja abierta, o la que fn cerró.
 func (a *API) respondShift(w http.ResponseWriter, r *http.Request, place *string, fn func(ctx context.Context, tx pgx.Tx) (string, error)) error {
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) (out cashState, err error) {
+		// Abrir, anotar y cerrar van de a uno, y esperan a los cobros que estén a medias.
+		if _, err := tx.Exec(ctx, `SELECT orders.cash_lock($1, true)`, auth.Tenant(r)); err != nil {
+			return out, err
+		}
 		id, err := fn(ctx, tx)
 		if err != nil {
 			return out, err
@@ -144,7 +148,8 @@ func (a *API) openCash(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Invalid("Escribe con cuánto efectivo empieza la caja.")
 	}
 	return a.respondShift(w, r, in.LocationID, func(ctx context.Context, tx pgx.Tx) (id string, err error) {
-		err = tx.QueryRow(ctx, `INSERT INTO orders.cash_shifts (tenant_id, location_id, opening, opened_by) VALUES ($1, $2, round($3::float8::numeric, 2), $4)
+		err = tx.QueryRow(ctx, `INSERT INTO orders.cash_shifts (tenant_id, location_id, opening, opened_by, opened_at)
+			VALUES ($1, $2, round($3::float8::numeric, 2), $4, clock_timestamp())
 			ON CONFLICT DO NOTHING RETURNING shift_id::text`, auth.Tenant(r), in.LocationID, in.Opening, actor(auth.From(ctx))).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", conflict("cash_open", "La caja ya está abierta.")
@@ -197,7 +202,7 @@ func (a *API) closeCash(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return "", err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE orders.cash_shifts SET closed_at = now(), closed_by = $2, counted = round($3::float8::numeric, 2),
+		tag, err := tx.Exec(ctx, `UPDATE orders.cash_shifts SET closed_at = clock_timestamp(), closed_by = $2, counted = round($3::float8::numeric, 2),
 			expected = round($4::float8::numeric, 2), note = $5 WHERE shift_id = $1 AND closed_at IS NULL`,
 			s.ID, actor(auth.From(ctx)), in.Counted, *s.Expected, in.Note)
 		if err == nil && tag.RowsAffected() == 0 {

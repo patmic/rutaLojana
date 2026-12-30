@@ -39,9 +39,14 @@ func lock(ctx context.Context, tx pgx.Tx, ids []string) ([]orderHead, error) {
 	if len(ids) == 0 || len(ids) > maxTogether {
 		return nil, httpx.Invalid("Elige al menos un pedido.")
 	}
+	unique := make([]string, len(ids))
+	for i, id := range ids {
+		unique[i] = strings.ToLower(id)
+	}
+	slices.Sort(unique)
 	heads, err := db.List[orderHead](ctx, tx, `SELECT order_id::text, order_number, status, mode, table_label, (total + discount)::float8 AS subtotal
 		FROM orders.orders WHERE order_id = ANY($1::uuid[]) ORDER BY order_number FOR UPDATE`, ids)
-	if err == nil && len(heads) != len(slices.Compact(slices.Sorted(slices.Values(ids)))) {
+	if err == nil && len(heads) != len(slices.Compact(unique)) {
 		return nil, pgx.ErrNoRows
 	}
 	return heads, err

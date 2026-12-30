@@ -37,6 +37,14 @@ BEGIN
     RAISE EXCEPTION 'se pudo borrar la bitácora';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
+  -- Lo cobrado no se reescribe; los datos de la persona sí se pueden borrar.
+  UPDATE orders.orders SET status = 'paid', payment_method = 'cash' WHERE order_id = o;
+  BEGIN
+    UPDATE orders.orders SET payment_method = 'card' WHERE order_id = o;
+    RAISE EXCEPTION 'se cambió cómo se pagó un pedido cobrado';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  UPDATE orders.orders SET customer_name = 'Cuenta eliminada', invoice = NULL WHERE order_id = o;
+
   -- La caja: una abierta por local, y cerrada ya no se cambia. Lo anotado no se borra.
   UPDATE orders.cash_shifts SET closed_at = now(), counted = 0, expected = 0 WHERE closed_at IS NULL;
   INSERT INTO orders.cash_shifts (tenant_id, opening) VALUES ('tamal-lojano', 10) RETURNING shift_id INTO turno;
@@ -53,6 +61,10 @@ BEGIN
   BEGIN
     UPDATE orders.cash_shifts SET counted = 100 WHERE shift_id = turno;
     RAISE EXCEPTION 'se cambió una caja cerrada';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason) VALUES ('tamal-lojano', turno, 'in', 1, 'Tarde');
+    RAISE EXCEPTION 'anotó un gasto en una caja cerrada';
   EXCEPTION WHEN check_violation THEN NULL; END;
 
   -- Un voto por cliente, y otro negocio no lo ve.
