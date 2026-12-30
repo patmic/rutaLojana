@@ -24,6 +24,8 @@ export const billingState: Record<BillingState, [string, Tone]> = {
   vencida: ["Vencida", "bad"],
 };
 
+export { cut, wasCut } from "@localidad/site-kit";
+
 export const orNull = (s: string) => s.trim() || null;
 
 const ZONE = "America/Guayaquil";

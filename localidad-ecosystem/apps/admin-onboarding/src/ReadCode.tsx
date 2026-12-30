@@ -9,6 +9,9 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { orderProgress, time } from "@localidad/site-kit";
+import { does } from "@localidad/site-kit/admin";
+import { cut, wasCut } from "./shared";
+import { useUndo } from "./undo";
 import { CircleCheck, ScanQrCode } from "lucide-react";
 import { useRef, useState } from "react";
 import type { LiveProps } from "./Business";
@@ -19,11 +22,17 @@ import { Panel } from "./shared";
 export const stamps = (n: number) => (n === 1 ? "1 estrella" : `${n} estrellas`);
 
 /** Con el mismo QR: qué reservó, en qué mesa va y qué pidió. Desde aquí se lo sienta. */
-function Visit({ client, tenant, ctx, reservations, customer }: LiveProps & { customer: string }) {
-  const { job } = ctx.user;
+function Visit({
+  client,
+  tenant,
+  ctx,
+  orders: allOrders,
+  reservations,
+  customer,
+}: LiveProps & { customer: string }) {
+  const undo = useUndo();
   // Las reservas son de salón, recepción y gerencia; despacho ve solo los pedidos.
-  const floor =
-    tenant.modules.includes("reservations") && (!job || job === "salon" || job === "recepcion");
+  const floor = tenant.modules.includes("reservations") && does(ctx.user, "salon", "recepcion");
   const visit = useAsync(async () => {
     const query = { customer };
     const [booked, areas, orders] = await Promise.all([
@@ -41,6 +50,7 @@ function Visit({ client, tenant, ctx, reservations, customer }: LiveProps & { cu
   const { booked, areas, orders } = visit.data;
   return (
     <>
+      {undo.bar}
       {floor && booked.length === 0 && <Notice>No tiene reservas próximas aquí.</Notice>}
       {booked.map((r) => (
         <ReservationRow
@@ -50,6 +60,8 @@ function Visit({ client, tenant, ctx, reservations, customer }: LiveProps & { cu
           client={client}
           business={tenant.display_name}
           areas={areas}
+          orders={allOrders.data}
+          offer={undo.show}
           onChange={async () => {
             await Promise.all([visit.reload(), reservations.reload()]);
           }}
@@ -93,24 +105,49 @@ export function ReadCode(props: LiveProps) {
   const { busy, error, run, setError } = useAction();
   const input = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
+  /** Se cortó el internet al usarlo: pudo haberse sumado. */
+  const [unsure, setUnsure] = useState(false);
+  const [already, setAlready] = useState(false);
   const params = { code };
   const read = (value = code) =>
     client.get("/api/loyalty/codes/{code}", { params: { code: value } });
   const use = () =>
-    client.post(
-      "/api/loyalty/codes/{code}/use",
-      { amount: info!.needs_amount ? Number(amount) : null },
-      { params },
-    );
+    client
+      .post(
+        "/api/loyalty/codes/{code}/use",
+        { amount: info!.needs_amount ? Number(amount) : null },
+        { params },
+      )
+      .catch((e: unknown) => {
+        // El código sirve una sola vez y lo tenía este equipo: si ya no existe, sí se usó.
+        const code = (e as { code?: string }).code;
+        if (unsure && (code === "code_used" || code === "not_found")) {
+          setAlready(true);
+          return undefined;
+        }
+        setUnsure(wasCut(e));
+        throw cut(e);
+      });
   const restart = () => {
     setCode("");
     setAmount("");
     setInfo(undefined);
     setReceipt(undefined);
+    setUnsure(false);
+    setAlready(false);
     setError(undefined);
     setTimeout(() => input.current?.focus());
   };
 
+  if (already)
+    return (
+      <Panel title="Sí había llegado" className="max-w-xl">
+        <p className="text-lg">
+          El código de {info?.customer_name} ya quedó usado antes del corte. No le pidas otro.
+        </p>
+        <Button onClick={restart}>Leer otro código</Button>
+      </Panel>
+    );
   if (receipt)
     return (
       <Panel

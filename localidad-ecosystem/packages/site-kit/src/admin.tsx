@@ -5,6 +5,7 @@ import {
   type AccessProfile,
   type DemoProfile,
   type Session,
+  type StaffJob,
 } from "@localidad/api-sdk";
 import { Button, Notice, TextField, Toaster, useAction, useAsync } from "@localidad/design-system";
 import { Logo } from "@localidad/design-system/logo";
@@ -27,9 +28,18 @@ const PROFILE = "rl:admin-profile";
 const MINUTE = 60_000;
 /** La sesión dura una hora; con menos de esto se renueva sola mientras se usa. */
 const RENEW_BEFORE = 30 * MINUTE;
+/** Lo que el servidor acepta renovar: el celular del equipo pasa guardado los días libres. */
+const KEEP = 7 * 24 * 60 * MINUTE;
+/** Cada cuánto se pregunta si le cambiaron el puesto o el local, o si ya no trabaja aquí. */
+const CHECK_EVERY = 10 * MINUTE;
 
 const inTab = () => sessionStorage;
 const inDevice = () => localStorage;
+
+/** Pedidos a medio tomar y lo que la cocina tenía a la vista. */
+const leftovers = () => Object.keys(localStorage).filter((k) => /^rl:(borrador|cocina)/.test(k));
+/** Lo que se perdería al cerrar la sesión: un pedido sin enviar, o un paso tocado sin internet. */
+export const hasUnsent = () => leftovers().some((k) => /^rl:(borrador|cocina-pasos):/.test(k));
 
 /** Sesión del superAdmin, de la gerencia de un negocio o de su equipo. */
 class AdminSession extends Store {
@@ -37,16 +47,20 @@ class AdminSession extends Store {
   notice = "";
   /** Recordar en este equipo: la tableta de la cocina no pide entrar cada día. */
   private remember: boolean;
-  private renewing = false;
+  private renewing: Promise<void> | null = null;
+  private checked = 0;
 
   constructor(
     private readonly app: string,
     private readonly telemetry: Telemetry,
   ) {
     super();
-    const saved = read<Saved>(KEY, inTab) ?? read<Saved>(KEY, inDevice);
+    const kept = read<Saved>(KEY, inTab) ?? read<Saved>(KEY, inDevice);
+    // Lo guardado por una versión anterior no trae los puestos ni los locales.
+    const saved = kept && { ...kept, other_jobs: kept.other_jobs ?? [], places: kept.places ?? [] };
     this.remember = read<Saved>(KEY, inDevice) !== null;
-    this.user = saved && saved.expires > Date.now() ? saved : null;
+    const late = saved?.role === "superadmin" ? 0 : KEEP;
+    this.user = saved && saved.expires + late > Date.now() ? saved : null;
     // Su puesto o sus locales pudieron cambiar desde la última vez.
     if (this.user) void this.renew(true);
   }
@@ -56,41 +70,57 @@ class AdminSession extends Store {
       baseUrl: runtimeConfig().apiUrl,
       tenantId,
       getToken: () => this.token(),
-      onUnauthorized: () => {
-        this.signOut("Tu sesión terminó. Entra de nuevo.");
-        return false;
+      // Pudo vencer con el celular guardado: antes de sacarlo, se intenta renovar.
+      onUnauthorized: async () => {
+        await this.renew(true);
+        return !!this.user && this.user.expires > Date.now();
       },
       onRequest: (r) => this.telemetry.request(this.app, r),
     });
   }
 
-  private token() {
+  private async token() {
     if (!this.user) return null;
     if (this.user.expires <= Date.now()) {
-      this.signOut("Tu sesión terminó. Entra de nuevo.");
-      return null;
-    }
-    if (this.user.expires - Date.now() < RENEW_BEFORE) void this.renew();
+      await this.renew(true);
+      if (!this.user) return null;
+      // Sin internet no se renueva, y tampoco es motivo para sacarlo.
+      if (this.user.expires <= Date.now())
+        throw new ApiError(
+          0,
+          "network",
+          "No hay conexión con el servidor. Revisa tu internet.",
+          "",
+        );
+    } else if (this.user.expires - Date.now() < RENEW_BEFORE) void this.renew();
     return this.user.access_token;
   }
 
-  async renew(now = false) {
-    if (this.renewing || !this.user) return;
-    if (!now && this.user.expires - Date.now() > RENEW_BEFORE) return;
-    this.renewing = true;
-    const { access_token } = this.user;
+  /** Cambia el token por otro. Si se pide a la vez desde varios lados, es una sola petición. */
+  renew(now = false) {
+    if (!this.user) return Promise.resolve();
+    const due =
+      this.user.expires - Date.now() < RENEW_BEFORE || Date.now() - this.checked > CHECK_EVERY;
+    if (!now && !due) return Promise.resolve();
+    this.renewing ??= this.swap(this.user.access_token).finally(() => {
+      this.renewing = null;
+    });
+    return this.renewing;
+  }
+
+  private async swap(access_token: string) {
     const api = new ApiClient({
       baseUrl: runtimeConfig().apiUrl,
       getToken: () => access_token,
     });
     try {
-      this.save(await api.post("/api/auth/refresh", undefined));
+      const session = await api.post("/api/auth/refresh", undefined);
+      // Mientras tanto pudo cerrar la sesión, o entrar otra persona.
+      if (this.user?.access_token === access_token) this.save(session);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         this.signOut("Tu sesión terminó. Entra de nuevo.");
       }
-    } finally {
-      this.renewing = false;
     }
   }
 
@@ -105,18 +135,26 @@ class AdminSession extends Store {
     this.save(await this.client().put("/api/auth/name", { name }));
   }
 
+  /** Las sesiones de otros equipos se cortan; esta sigue con el token nuevo. */
+  async changePassword(current_password: string, new_password: string) {
+    this.save(await this.client().put("/api/auth/password", { current_password, new_password }));
+  }
+
   demoProfiles() {
     return this.client().get("/api/auth/demo");
   }
 
   async quickSignIn(email: string) {
     const session = await this.client().post("/api/auth/demo", { email });
-    this.remember = false;
+    this.remember = session.role === "tenant_staff";
     this.notice = "";
     this.save(session);
   }
 
   signOut(notice = "") {
+    // Quien cierra su sesión deja el equipo para otra persona: lo suyo no se queda. Si la
+    // sesión se venció sola, al volver a entrar sigue donde estaba.
+    if (!notice) for (const key of leftovers()) write(key, null);
     this.user = null;
     this.notice = notice;
     write(KEY, null, inTab);
@@ -125,22 +163,36 @@ class AdminSession extends Store {
   }
 
   private save(session: Session) {
+    this.checked = Date.now();
     this.user = { ...session, expires: Date.now() + (session.expires_in - 30) * 1000 };
     write(KEY, this.user, this.remember ? inDevice : inTab);
     this.emit();
   }
 }
 
-const jobNames: Record<string, string> = {
-  despacho: "Despachos",
-  salon: "Salón",
+export const jobNames: Record<StaffJob, string> = {
+  despacho: "Despacho y caja",
+  salon: "Mesero",
   recepcion: "Recepción",
   cocina: "Cocina",
 };
 
-/** Con qué perfil se entró. */
+type Worker = Pick<Session, "role" | "job" | "other_jobs">;
+
+/** Con qué perfil se entró. Del equipo, su puesto principal. */
 export const profileName = ({ role, job }: Pick<Session, "role" | "job">) =>
-  role === "superadmin" ? "superAdmin" : role === "tenant_admin" ? "Gerencia" : jobNames[job];
+  role === "superadmin"
+    ? "superAdmin"
+    : role === "tenant_admin"
+      ? "Gerencia"
+      : jobNames[job as StaffJob];
+
+/** Sus puestos, primero el principal. La gerencia no tiene ninguno: lo ve todo. */
+export const jobsOf = (u: Worker) => (u.job ? [u.job as StaffJob, ...u.other_jobs] : []);
+
+/** Si le toca eso por alguno de sus puestos. A la gerencia le toca todo. */
+export const does = (u: Worker, ...jobs: StaffJob[]) =>
+  !u.job || jobsOf(u).some((j) => jobs.includes(j));
 
 export interface AdminContext {
   user: Session;
@@ -149,6 +201,7 @@ export interface AdminContext {
   signOut: () => void;
   /** Cómo se llama quien administra: así firma en la bitácora y en la caja. */
   rename: (name: string) => Promise<void>;
+  changePassword: (current: string, next: string) => Promise<void>;
 }
 
 /** Pide correo y contraseña antes de mostrar un panel. */
@@ -175,13 +228,21 @@ export function AdminGate({
   // La pantalla de la cocina puede pasar horas sin que nadie la toque.
   useEffect(() => {
     const timer = setInterval(() => void session.renew(), 5 * MINUTE);
-    return () => clearInterval(timer);
+    // Los navegadores duermen los relojes de una página guardada: al volver, se pregunta.
+    const back = () => document.visibilityState === "visible" && void session.renew();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
   }, [session]);
 
   // Renovar cambia el token, no quién entró: las pantallas abiertas no se recargan.
   const who =
     user &&
-    [user.email, user.role, user.tenant_id, user.name, user.job, ...(user.places ?? [])].join("|");
+    [user.email, user.role, user.tenant_id, user.name, ...jobsOf(user), "", ...user.places].join(
+      "|",
+    );
   const ctx = useMemo<AdminContext | null>(
     () =>
       who
@@ -190,6 +251,7 @@ export function AdminGate({
             client: (tenantId) => session.client(tenantId),
             signOut: () => session.signOut(),
             rename: (name) => session.rename(name),
+            changePassword: (current, next) => session.changePassword(current, next),
           }
         : null,
     [session, who],
@@ -222,7 +284,9 @@ function Login({
   };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  // El equipo entra y sale de la app todo el turno, casi siempre en su propio celular.
+  const [keep, setKeep] = useState<boolean>();
+  const remember = keep ?? (!!profiles && profile === "despacho");
   const { busy, error, run } = useAction();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -284,10 +348,10 @@ function Login({
           <input
             type="checkbox"
             checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
+            onChange={(e) => setKeep(e.target.checked)}
             className="size-5"
           />
-          Recordarme en este equipo
+          No pedirme la clave en este equipo
         </label>
         {error && <Notice tone="bad">{error}</Notice>}
         <Button type="submit" busy={busy}>
@@ -361,7 +425,7 @@ function QuickAccess({ session, profile }: { session: AdminSession; profile?: Ac
                     onClick={() => enter(p)}
                     className="min-h-10 rounded-control bg-primary/8 px-1 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:opacity-60"
                   >
-                    {p.job === "salon" ? "Mesero" : jobNames[p.job]}
+                    {p.other_jobs.length ? "Varios puestos" : jobNames[p.job as StaffJob]}
                   </button>
                 ))}
             </span>

@@ -16,7 +16,8 @@ import type { LiveProps } from "../Business";
 import { csvDate, downloadCsv } from "../csv";
 import { InvoiceData } from "../InvoiceForm";
 import { dateTime, isoDay, Title } from "../shared";
-import { Items, methods } from "./Orders";
+import { paidText } from "../Charge";
+import { Items } from "./Orders";
 
 const DAY = 86_400_000;
 const PAGE = 50;
@@ -36,6 +37,7 @@ const stepText: Record<LogStep["step"], string> = {
   edited: "Corregido",
   discounted: "Descuento",
   moved: "Cambio de mesa",
+  payment_fixed: "Se corrigió el pago",
   call_waiter: "Llamó al mesero",
   call_bill: "Pidió la cuenta",
   attended: "Llamado atendido",
@@ -187,7 +189,7 @@ const rowsOf = (orders: LoggedOrder[]) => [
     o.items.map((i) => `${i.quantity} × ${i.name}`).join(", "),
     o.discount,
     o.total,
-    o.status === "cancelled" ? "Cancelado" : (methods[o.payment_method ?? ""] ?? ""),
+    o.status === "cancelled" ? "Cancelado" : paidText(o),
     o.invoice?.id_number ?? "",
     o.invoice?.name ?? "",
     o.invoice?.email ?? "",
@@ -219,7 +221,7 @@ function Entry({ order: o }: { order: LoggedOrder }) {
             {o.status === "cancelled" ? (
               <Badge>Cancelado</Badge>
             ) : (
-              <Badge tone="good">Pagado {methods[o.payment_method ?? ""] ?? ""}</Badge>
+              <Badge tone="good">Pagado {paidText(o)}</Badge>
             )}
           </span>
           {o.cancel_reason && <span>Motivo: {o.cancel_reason}</span>}

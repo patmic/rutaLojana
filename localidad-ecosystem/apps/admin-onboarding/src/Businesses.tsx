@@ -9,13 +9,12 @@ import {
   TextField,
   useAsync,
 } from "@localidad/design-system";
+import { plain } from "@localidad/site-kit";
 import type { AdminContext } from "@localidad/site-kit/admin";
 import { ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { businessHref } from "./route";
 import { billingState, tenantStatus, Title } from "./shared";
-
-const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function Businesses({ ctx }: { ctx: AdminContext }) {
   const list = useAsync(async () => {

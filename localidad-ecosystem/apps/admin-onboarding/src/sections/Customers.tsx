@@ -14,13 +14,11 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { localPhone } from "@localidad/site-kit";
+import { localPhone, plain } from "@localidad/site-kit";
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { dateTime, Title, type SectionProps } from "../shared";
 import { Reviews } from "./Reviews";
-
-const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function Customers(props: SectionProps) {
   const [tab, setTab] = useState<"people" | "reviews">("people");

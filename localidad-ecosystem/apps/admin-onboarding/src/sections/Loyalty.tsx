@@ -27,6 +27,7 @@ import {
 import { CircleCheck, Plus, ScanQrCode } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
+import { does } from "@localidad/site-kit/admin";
 import { MediaField } from "../media";
 import { ReadCode, stamps } from "../ReadCode";
 import { dateTime, DeleteButton, Panel, Title } from "../shared";
@@ -37,7 +38,7 @@ export function Loyalty(props: LiveProps) {
   const [tab, setTab] = useState<"code" | "rules" | "members">(readOnly ? "members" : "code");
   const manager = ctx.user.role !== "tenant_staff";
   // Quien despacha solo lee el código al cobrar: sin más que ver, no hay pestañas.
-  const onlyCode = ctx.user.job === "despacho";
+  const onlyCode = !does(ctx.user, "salon", "recepcion");
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title>Premios</Title>

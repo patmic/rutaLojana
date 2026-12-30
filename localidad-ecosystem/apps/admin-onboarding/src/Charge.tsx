@@ -22,8 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { billsFor, promoDiscount, splitBill, sum } from "./floor";
+import { billsFor, promoDiscount, settle, splitBill, sum, type Part } from "./floor";
 import { printBill, usePrinter } from "./print";
+import { cut, wasCut } from "./shared";
 
 const ways: { key: PaymentMethod; label: string; icon: LucideIcon }[] = [
   { key: "cash", label: "Efectivo", icon: Banknote },
@@ -77,7 +78,11 @@ function Charge({
   after,
 }: ChargeProps & { orders: Order[]; onClose: () => void; after?: ReactNode }) {
   const [out, setOut] = useState<string[]>([]);
-  const [way, setWay] = useState<PaymentMethod>();
+  const [way, setWay] = useState<PaymentMethod | "mixed">();
+  const [mix, setMix] = useState<Partial<Record<PaymentMethod, string>>>({});
+  /** Se cortó el internet al cobrar: lo que se intentó, para saber si quedó hecho. */
+  const [tried, setTried] = useState<{ ids: string[]; change: number }>();
+  const [other, setOther] = useState<Order[]>();
   const [people, setPeople] = useState(1);
   const [given, setGiven] = useState("");
   const [panel, setPanel] = useState<"discount" | "split">();
@@ -94,6 +99,8 @@ function Charge({
     if (way) next.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [way]);
 
+  const before = useRef<string[]>([]);
+  if (all.length) before.current = all.map((o) => o.order_id);
   const orders = all.filter((o) => !out.includes(o.order_id));
   const pending = orders.filter((o) => o.status === "pending");
   const currency = all[0]?.currency;
@@ -103,6 +110,11 @@ function Charge({
   const received = Number(given.replace(",", "."));
   const change = given && received >= total ? sum([received, -total]) : 0;
   const short = !!given && !(received >= total);
+  const parts: Part[] = ways.map(({ key }) => ({
+    method: key,
+    amount: Number((mix[key] ?? "").replace(",", ".")) || 0,
+  }));
+  const mixed = settle(total, parts);
 
   /** Después de cobrar a una persona, sigue la que falta. */
   const another = () => {
@@ -110,6 +122,7 @@ function Charge({
     setOut([]);
     setWay(undefined);
     setGiven("");
+    setMix({});
     setPeople(1);
   };
   const only = (name: string) => {
@@ -120,6 +133,51 @@ function Charge({
 
   // La lista llega un instante después de cobrar: lo recién pagado ya no cuenta.
   const rest = all.filter((o) => !paid?.orders.some((p) => p.order_id === o.order_id));
+
+  /** Mira cómo quedaron de verdad esos pedidos. Null si siguen por cobrar. */
+  const asPaid = async (ids: string[]) => {
+    const now = (await client.get("/api/orders")).filter((o) => ids.includes(o.order_id));
+    return now.length === ids.length && now.every((o) => o.status === "paid") ? now : null;
+  };
+  const finish = async (done: Order[], back: number) => {
+    setTried(undefined);
+    setPaid({ orders: done, change: back });
+    sheet.saved();
+    await onChange();
+  };
+
+  // La cuenta se vació sin que esta pantalla la cobrara: o llegó el intento que se cortó, o la
+  // cobró otra persona. En los dos casos hay que decirlo, no enseñar un cero.
+  const vanished = !paid && all.length === 0;
+  useEffect(() => {
+    if (!vanished) return;
+    let on = true;
+    const ids = tried?.ids ?? before.current;
+    asPaid(ids).then(
+      (done) => {
+        if (!on || !done) return;
+        if (tried) void finish(done, tried.change);
+        else setOther(done);
+      },
+      () => {},
+    );
+    return () => {
+      on = false;
+    };
+  }, [vanished]);
+  if (vanished)
+    return (
+      <div className="grid gap-4">
+        <Notice>
+          {other
+            ? `Otra persona ya cobró ${money(sum(other.map((o) => o.total)), other[0]?.currency)}, ${paidText(other[0]!)}.`
+            : tried
+              ? "Revisando si se cobró…"
+              : "Esta cuenta ya no tiene nada por cobrar."}
+        </Notice>
+        <Button onClick={onClose}>Cerrar</Button>
+      </div>
+    );
 
   if (paid)
     return (
@@ -160,13 +218,24 @@ function Charge({
 
   const charge = () =>
     void run(async () => {
-      const done = await client.post("/api/orders/charge", {
-        order_ids: orders.map((o) => o.order_id),
-        payment_method: way!,
-      });
-      setPaid({ orders: done, change: way === "cash" ? change : 0 });
-      sheet.saved();
-      await onChange();
+      const ids = tried?.ids ?? orders.map((o) => o.order_id);
+      const back = tried?.change ?? (way === "mixed" ? mixed.change : way === "cash" ? change : 0);
+      try {
+        const body = way === "mixed" ? { payments: mixed.parts } : { payment_method: way! };
+        await finish(await client.post("/api/orders/charge", { order_ids: ids, ...body }), back);
+      } catch (e) {
+        if (wasCut(e)) {
+          setTried({ ids, change: back });
+          throw cut(
+            e,
+            "Se cortó el internet y no sabemos si se cobró. Toca otra vez: no se cobra dos veces.",
+          );
+        }
+        // El primer intento sí había llegado: se termina como si la respuesta no se hubiera perdido.
+        const done = tried && (await asPaid(ids).catch(() => null));
+        if (!done) throw e;
+        await finish(done, back);
+      }
     });
   // Solo quien sigue su pedido en el celular puede ver ahí el QR.
   const phone = orders.length === 1 && orders[0]!.from_app ? orders[0] : undefined;
@@ -174,7 +243,7 @@ function Charge({
   return (
     <div className="grid grid-cols-1 gap-5">
       {all.length > 1 && (
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="mb-1 font-semibold">¿Qué pedidos paga?</legend>
           {guests.length > 1 && (
             <div className="mb-2 grid gap-2">
@@ -332,7 +401,61 @@ function Charge({
             </button>
           ))}
         </div>
+        <div className="mt-2">
+          <Chip
+            on={way === "mixed"}
+            onClick={() => {
+              setWay(way === "mixed" ? undefined : "mixed");
+              setError(undefined);
+            }}
+          >
+            De varias formas
+          </Chip>
+        </div>
       </div>
+
+      {way === "mixed" && (
+        <div className="grid gap-2 rounded-control bg-ink/5 p-3">
+          {ways.map(({ key, label }) => (
+            <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+              <TextField
+                label={label}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0,00"
+                value={mix[key] ?? ""}
+                onChange={(e) => setMix({ ...mix, [key]: e.target.value.replace(/[^\d.,]/g, "") })}
+              />
+              <Button
+                variant="secondary"
+                className="px-3"
+                disabled={mixed.missing === 0}
+                aria-label={`Poner en ${label} lo que falta`}
+                onClick={() => {
+                  const has = parts.find((p) => p.method === key)!.amount;
+                  setMix({ ...mix, [key]: sum([has, mixed.missing]).toFixed(2) });
+                }}
+              >
+                El resto
+              </Button>
+            </div>
+          ))}
+          <p aria-live="polite" className="flex items-baseline justify-between text-2xl font-bold">
+            <span>
+              {mixed.missing
+                ? "Falta"
+                : mixed.over
+                  ? "Sobra"
+                  : mixed.change
+                    ? "Vuelto"
+                    : "Completo"}
+            </span>
+            <span className="tabular-nums">
+              {money(mixed.missing || mixed.over || mixed.change || total, currency)}
+            </span>
+          </p>
+        </div>
+      )}
 
       {way === "cash" && total > 0 && (
         <div className="grid gap-3">
@@ -370,10 +493,19 @@ function Charge({
           <Button
             busy={busy}
             className="min-h-14 text-lg"
-            disabled={orders.length === 0 || pending.length > 0 || (way === "cash" && short)}
+            disabled={
+              orders.length === 0 ||
+              pending.length > 0 ||
+              (way === "cash" && short) ||
+              (way === "mixed" && (mixed.missing > 0 || mixed.over > 0))
+            }
             onClick={charge}
           >
-            {way === "cash" || way === "card" ? "Cobrar" : "Ya llegó el pago de"}{" "}
+            {tried
+              ? "Revisar y cobrar"
+              : way === "qr" || way === "transfer"
+                ? "Ya llegó el pago de"
+                : "Cobrar"}{" "}
             {money(total, currency)}
           </Button>
           {way === "qr" && qr && phone && phone.status === "confirmed" && (
@@ -397,6 +529,65 @@ function Charge({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+const wayText: Record<string, string> = {
+  cash: "en efectivo",
+  card: "con tarjeta",
+  qr: "con QR",
+  transfer: "por transferencia",
+};
+/** Con qué se pagó, en palabras: "en efectivo", o "$15,00 en efectivo y $10,50 por transferencia". */
+export const paidText = (o: Pick<Order, "payment_method" | "pay_split" | "currency">) =>
+  o.pay_split
+    ? Object.entries(o.pay_split)
+        .map(([way, amount]) => `${money(amount, o.currency)} ${wayText[way]}`)
+        .join(" y ")
+    : (wayText[o.payment_method ?? ""] ?? "");
+
+/** "Era efectivo y puse tarjeta": se corrige mientras la caja de ese cobro siga abierta. */
+export function FixPayment({
+  client,
+  order: o,
+  onDone,
+}: {
+  client: ApiClient;
+  order: Order;
+  onDone: () => Promise<void>;
+}) {
+  const { busy, error, run } = useAction();
+  return (
+    <div className="grid gap-4">
+      <p>
+        Está cobrado <strong>{money(o.total, o.currency)}</strong> {paidText(o)}. ¿Cómo pagó en
+        realidad?
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {ways.map(({ key, label, icon: Icon }) => (
+          <Button
+            key={key}
+            variant="secondary"
+            className="min-h-14 justify-start"
+            disabled={busy || key === o.payment_method}
+            onClick={() =>
+              void run(async () => {
+                await client.put(
+                  "/api/orders/{id}/payment",
+                  { payment_method: key },
+                  { params: { id: o.order_id } },
+                );
+                await onDone();
+              })
+            }
+          >
+            <Icon aria-hidden="true" className="size-6 shrink-0" /> {label}
+          </Button>
+        ))}
+      </div>
+      <p className="text-sm text-muted">Queda anotado en la bitácora quién lo corrigió.</p>
+      {error && <Notice tone="bad">{error}</Notice>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { ApiClient, StockItem } from "@localidad/api-sdk";
+import type { ApiClient, Order, StockItem } from "@localidad/api-sdk";
 import {
   Button,
   Empty,
@@ -11,13 +11,11 @@ import {
   useAction,
   useAsync,
 } from "@localidad/design-system";
-import { atPlace } from "@localidad/site-kit";
+import { atPlace, plain } from "@localidad/site-kit";
 import { PackageX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PlaceTag, type PlaceFilterState } from "./places";
 import { ago } from "./shared";
-
-const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** "Ya no hay cecina": quien lo sabe primero lo apaga, y deja de poder pedirse. */
 export function StockButton({ client, filter }: { client: ApiClient; filter: PlaceFilterState }) {
@@ -33,6 +31,31 @@ export function StockButton({ client, filter }: { client: ApiClient; filter: Pla
     </>
   );
 }
+
+/** Lo que hoy no hay, para avisar si un pedido por confirmar lo trae. */
+export function useSoldOut(client: ApiClient, enabled: boolean, orders: Order[] | undefined) {
+  // Solo importa con algo por confirmar, y se vuelve a mirar cuando llega otro.
+  const waiting = enabled
+    ? (orders ?? [])
+        .filter((o) => o.status === "pending")
+        .map((o) => o.order_id)
+        .join()
+    : "";
+  const list = useAsync(
+    () =>
+      waiting
+        ? client.get("/api/catalog/stock", { query: { location: "all" } }).catch(() => [])
+        : Promise.resolve([]),
+    [client, waiting],
+    true,
+  );
+  return new Set(list.data?.filter((p) => !p.is_available).map((p) => p.product_id));
+}
+/** "Horchata lojana, Repe": lo que ese pedido pide y ya se acabó. */
+export const goneFrom = (o: Order, soldOut: Set<string>) =>
+  o.status === "pending"
+    ? [...new Set(o.items.filter((i) => soldOut.has(i.product_id)).map((i) => i.name))].join(", ")
+    : "";
 
 const CHECK_EVERY = 5 * 60_000;
 

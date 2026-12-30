@@ -6,9 +6,11 @@ import {
   Notice,
   ReadOnly,
   Skeleton,
+  toast,
   useAsync,
 } from "@localidad/design-system";
-import type { AdminContext } from "@localidad/site-kit/admin";
+import { does, jobsOf, type AdminContext } from "@localidad/site-kit/admin";
+import { placeKey } from "@localidad/site-kit";
 import {
   Armchair,
   ArrowLeft,
@@ -31,9 +33,10 @@ import {
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Layout } from "./Layout";
 import { useOrders, useReservations, type Watcher } from "./live";
+import { PlaceCapsule, PlaceSheet, usePlaceFilter } from "./places";
 import { businessHref } from "./route";
 import { AccountSection } from "./sections/Account";
 import { Appearance } from "./sections/Appearance";
@@ -243,27 +246,41 @@ export function Business({
     [client, tenantId],
   );
   const [saved, setSaved] = useState<TenantDetail>();
+  const [picking, setPicking] = useState(false);
   const tenant = saved ?? loaded.data;
 
-  const { role, job } = ctx.user;
-  const superadmin = role === "superadmin";
-  const who: Who[] = superadmin
-    ? ["manager", "superadmin"]
-    : role === "tenant_admin"
-      ? ["manager"]
-      : [job as Watcher];
+  const { user } = ctx;
+  const superadmin = user.role === "superadmin";
+  const jobs = jobsOf(user);
+  const who: Who[] = superadmin ? ["manager", "superadmin"] : jobs.length ? jobs : ["manager"];
   const has = (m: string) => !!tenant?.modules.includes(m);
-  const watcher: Watcher = job ? (job as Watcher) : "manager";
-  const orders = useOrders(client, has("orders"), watcher);
+  // Lo del otro local ni suena ni se cuenta aquí.
+  const filter = usePlaceFilter(tenant, user);
+  const orders = useOrders(client, has("orders"), jobs.length ? jobs : ["manager"], filter.shows);
   const reservations = useReservations(
     client,
-    has("reservations") && (!job || job === "salon" || job === "recepcion"),
+    has("reservations") && does(user, "salon", "recepcion"),
+    filter.shows,
   );
 
-  const pending = waitingOrders(orders.data);
+  const pending = waitingOrders(orders.data?.filter(filter.shows));
   useEffect(() => {
     if (tenant) document.title = `${pending ? `(${pending}) ` : ""}${tenant.display_name} | admin`;
   }, [tenant, pending]);
+
+  // Se abrió sin internet: en cuanto vuelva, entra sola.
+  const stuck = !!loaded.error && !tenant;
+  const { reload } = loaded;
+  useEffect(() => {
+    if (!stuck) return;
+    const again = () => void reload();
+    const timer = setInterval(again, 8000);
+    addEventListener("online", again);
+    return () => {
+      clearInterval(timer);
+      removeEventListener("online", again);
+    };
+  }, [stuck, reload]);
 
   if (loaded.error && !tenant)
     return (
@@ -278,16 +295,19 @@ export function Business({
       </main>
     );
 
-  const available = sections.filter(
-    (s) => s.who.some((x) => who.includes(x)) && (!s.module || has(s.module)),
-  );
+  const main = jobs[0];
+  const isMain = (s: Section) => !main || s.who.includes(main);
+  // Primero lo de su puesto principal: eso queda en la barra de abajo del celular.
+  const available = sections
+    .filter((s) => s.who.some((x) => who.includes(x)) && (!s.module || has(s.module)))
+    .sort((a, b) => Number(isMain(b)) - Number(isMain(a)));
   // Quien despacha empieza en sus pedidos; los demás, en la primera de su menú.
-  const start = job === "despacho" ? available.find((s) => s.key === "pedidos") : undefined;
+  const start = main === "despacho" ? available.find((s) => s.key === "pedidos") : undefined;
   const current = available.find((s) => s.key === section) ?? start ?? available[0]!;
   const counts: Record<string, number | undefined> = {
     pedidos: pending,
-    cocina: inKitchen(orders.data),
-    reservas: waitingReservations(reservations.data),
+    cocina: inKitchen(orders.data?.filter(filter.shows)),
+    reservas: waitingReservations(reservations.data?.filter(filter.shows)),
   };
   const [status, tone] = tenantStatus[tenant.status];
   const link =
@@ -297,15 +317,23 @@ export function Business({
       ctx={ctx}
       title={tenant.display_name}
       current={current.key}
-      nav={available.map(({ key, label, icon, group, pin }) => ({
-        key,
-        label,
-        icon,
-        group,
-        pin,
-        href: businessHref(tenantId, key),
-        count: counts[key],
+      nav={available.map((s) => ({
+        key: s.key,
+        label: s.label,
+        icon: s.icon,
+        group: s.group,
+        pin: s.pin && isMain(s),
+        href: businessHref(tenantId, s.key),
+        count: counts[s.key],
       }))}
+      account={
+        available.some((s) => s.key === "cuenta") ? businessHref(tenantId, "cuenta") : undefined
+      }
+      place={
+        filter.many || filter.only ? (
+          <PlaceCapsule filter={filter} onPick={() => setPicking(true)} />
+        ) : undefined
+      }
       top={
         <span className="flex shrink-0 flex-wrap items-center gap-x-4">
           {superadmin && (
@@ -331,6 +359,7 @@ export function Business({
           </Notice>
         </div>
       )}
+      <PlaceSheet filter={filter} open={picking} onClose={() => setPicking(false)} />
       <Signals offline={orders.offline || reservations.offline} listens={isLive(current.key)} />
       <ReadOnly value={tenant.status !== "active" && !superadmin}>
         <current.View
@@ -357,7 +386,7 @@ function Signals({ offline, listens }: { offline: boolean; listens: boolean }) {
     return (
       <div
         role="alert"
-        className="sticky top-2 z-20 mb-5 flex items-center gap-3 rounded-card bg-red-700 px-4 py-3 text-white shadow-float"
+        className="sticky top-[calc(var(--rl-top)+0.5rem)] z-10 mb-5 lg:top-2 flex items-center gap-3 rounded-card bg-red-700 px-4 py-3 text-white shadow-float"
       >
         <WifiOff aria-hidden="true" className="size-6 shrink-0" />
         <p className="leading-snug">

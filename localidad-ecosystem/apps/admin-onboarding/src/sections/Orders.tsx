@@ -29,8 +29,10 @@ import {
 import { MessageCircle, Plus, Printer, Settings2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
-import { longDate, time } from "@localidad/site-kit";
-import { ChargeSheet } from "../Charge";
+import { longDate, plain, time, useDesktop } from "@localidad/site-kit";
+import { does } from "@localidad/site-kit/admin";
+import { ChargeSheet, FixPayment, paidText } from "../Charge";
+import { draftId, saveDraft } from "../draft";
 import { isOpen, owes } from "../floor";
 import { InvoiceData, InvoiceForm } from "../InvoiceForm";
 import { NewOrder } from "../NewOrder";
@@ -38,21 +40,35 @@ import { CancelOrder, EditOrder } from "../OrderActions";
 import { PlaceFilter, PlaceTag, usePlaceFilter } from "../places";
 import { printTicket, usePrinter } from "../print";
 import { dateTime, Panel, Title } from "../shared";
-import { StockAsk, StockButton } from "../Stock";
+import { goneFrom, StockAsk, StockButton, useSoldOut } from "../Stock";
 
-const columns: { title: string; empty: string; has: (o: Order) => boolean }[] = [
+type Column = "new" | "cooking" | "deliver";
+const columns: {
+  key: Column;
+  title: string;
+  /** Para la pestaña del celular. */
+  short: string;
+  empty: string;
+  has: (o: Order) => boolean;
+}[] = [
   {
+    key: "new",
+    short: "Nuevos",
     title: "Nuevos",
     empty: "Los pedidos nuevos aparecen aquí al instante.",
     has: (o) => o.status === "pending",
   },
   {
+    key: "cooking",
+    short: "En cocina",
     title: "En la cocina",
     empty: "Nada en preparación.",
     has: (o) =>
       o.status !== "pending" && (o.kitchen_status === "queued" || o.kitchen_status === "preparing"),
   },
   {
+    key: "deliver",
+    short: "Entregar",
     title: "Entregar y cobrar",
     empty: "Nada pendiente.",
     has: (o) =>
@@ -63,6 +79,7 @@ const columns: { title: string; empty: string; has: (o: Order) => boolean }[] = 
 export function Orders(props: LiveProps) {
   const { client, tenant, orders, ctx } = props;
   const qr = useQr(client);
+  const soldOut = useSoldOut(client, true, orders.data);
   // Sin el módulo de reservas no hay mesas registradas: se escriben a mano.
   const areas = useAsync(
     () =>
@@ -71,7 +88,9 @@ export function Orders(props: LiveProps) {
         : Promise.resolve([]),
     [client],
   );
-  const [tab, setTab] = useState<"open" | "done">("open");
+  const desktop = useDesktop();
+  const [tab, setTab] = useState<"open" | Column | "done">();
+  const [search, setSearch] = useState("");
   const filter = usePlaceFilter(tenant, ctx.user);
   const readOnly = useReadOnly();
   const [open, setOpen] = useState<"new" | "settings">();
@@ -82,8 +101,27 @@ export function Orders(props: LiveProps) {
   const here = orders.data.filter(filter.shows);
   const current = here.filter(isOpen);
   const done = here.filter((o) => !isOpen(o));
+  // En el celular, tres listas seguidas serían doce pantallas: una pestaña por cada una. Se
+  // abre en la que tiene algo que hacer.
+  const start = columns.find((c) => c.key !== "cooking" && current.some(c.has))?.key ?? "cooking";
+  const at = desktop ? (tab === "done" ? "done" : "open") : !tab || tab === "open" ? start : tab;
+  const words = plain(search.trim());
+  const found = words
+    ? here
+        .filter((o) =>
+          plain(`${o.order_number} ${o.customer_name} ${o.table_label ?? ""}`).includes(words),
+        )
+        .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)))
+    : undefined;
   const card = (o: Order) => (
-    <OrderCard key={o.order_id} order={o} {...props} qr={qr.data ?? null} />
+    <OrderCard
+      key={o.order_id}
+      order={o}
+      {...props}
+      qr={qr.data ?? null}
+      place={filter.nameOf(o)}
+      gone={goneFrom(o, soldOut)}
+    />
   );
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -118,24 +156,55 @@ export function Orders(props: LiveProps) {
       )}
       <PlaceFilter filter={filter} />
       <StockAsk client={client} filter={filter} />
-      <Tabs
-        label="Pedidos"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { key: "open", label: "En curso", count: current.length },
-          { key: "done", label: "Terminados" },
-        ]}
+      <TextField
+        label="Buscar por nombre, número o mesa"
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
       />
-      {tab === "open" ? (
+      {!found && (
+        <div className="max-lg:sticky max-lg:top-(--rl-top) max-lg:z-10 max-lg:-mx-4 max-lg:bg-background max-lg:px-4 max-lg:py-2">
+          <Tabs
+            label="Pedidos"
+            value={at}
+            onChange={setTab}
+            tabs={[
+              ...(desktop
+                ? [{ key: "open" as const, label: "En curso", count: current.length }]
+                : columns.map((c) => ({
+                    key: c.key,
+                    label: c.short,
+                    count: current.filter(c.has).length,
+                  }))),
+              { key: "done", label: "Terminados" },
+            ]}
+          />
+        </div>
+      )}
+      {found ? (
+        found.length === 0 ? (
+          <Empty title="No hay pedidos con ese nombre">
+            Se buscan los que están en curso y los últimos terminados.
+          </Empty>
+        ) : (
+          <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {found.slice(0, 12).map(card)}
+          </div>
+        )
+      ) : at !== "done" ? (
         <div className="grid items-start gap-6 lg:grid-cols-3 lg:gap-4">
-          {columns.map((c) => {
+          {(desktop ? columns : columns.filter((c) => c.key === at)).map((c) => {
             const list = current
               .filter(c.has)
-              .sort((a, b) => a.created_at.localeCompare(b.created_at));
+              // Primero lo que ya se puede entregar.
+              .sort(
+                (a, b) =>
+                  Number(b.kitchen_status === "ready") - Number(a.kitchen_status === "ready") ||
+                  a.created_at.localeCompare(b.created_at),
+              );
             return (
               <section key={c.title} aria-label={c.title} className="grid min-w-0 gap-3">
-                <h2 className="flex items-center gap-2 text-lg font-bold">
+                <h2 className="flex items-center gap-2 text-lg font-bold max-lg:sr-only">
                   {c.title}
                   {list.length > 0 && <Badge tone="primary">{list.length}</Badge>}
                 </h2>
@@ -159,14 +228,19 @@ export function Orders(props: LiveProps) {
         open={open === "new"}
         title="Tomar un pedido"
         leave="Este pedido todavía no se envió a la cocina. Si sales, se borra."
-        onClose={() => setOpen(undefined)}
+        onClose={() => {
+          saveDraft(draftId(tenant.tenant_id, filter.current), null);
+          setOpen(undefined);
+        }}
         wide
       >
         {open === "new" && (
           <NewOrder
+            tenant={tenant.tenant_id}
             client={client}
             places={filter.places}
             place={filter.current}
+            mode={ctx.user.job === "despacho" ? "pickup" : undefined}
             areas={areas.data ?? []}
             onDone={async (n) => {
               setOpen(undefined);
@@ -194,12 +268,6 @@ const kitchenText = {
   ready: "Listo",
   delivered: "Entregado",
 };
-export const methods: Record<string, string> = {
-  qr: "con QR",
-  cash: "en efectivo",
-  card: "con tarjeta",
-  transfer: "por transferencia",
-};
 
 /** El QR de cobro. Sin subirlo todavía es null, y no es un error. */
 export function useQr(client: ApiClient, enabled = true) {
@@ -210,13 +278,14 @@ export function useQr(client: ApiClient, enabled = true) {
   }, [client, enabled]);
 }
 
-type Doing = "charge" | "cancel" | "edit" | "invoice";
+type Doing = "charge" | "cancel" | "edit" | "invoice" | "fix";
 const panelTitle = (panel: Doing | undefined, n: number) =>
   ({
     charge: `Cobrar pedido ${n}`,
     cancel: `¿Por qué se cancela el ${n}?`,
     edit: `Corregir pedido ${n}`,
     invoice: "Datos para la factura",
+    fix: `¿Cómo pagó el ${n}?`,
   })[panel ?? "charge"];
 
 /** Un pedido con lo que le toca hacer ahora a quien atiende. */
@@ -227,10 +296,16 @@ export function OrderCard({
   ctx,
   orders,
   qr,
+  place: at,
+  gone,
   inTable,
 }: Pick<LiveProps, "client" | "tenant" | "ctx" | "orders"> & {
   order: Order;
   qr: Blob | null;
+  /** De qué local es, si se ven todos juntos. */
+  place?: string;
+  /** Lo que pide y ya se acabó. */
+  gone?: string;
   areas?: Area[];
   /** Dentro de una mesa se cobra la mesa entera, y no hace falta repetir cuál es. */
   inTable?: boolean;
@@ -240,9 +315,8 @@ export function OrderCard({
   const [prints] = usePrinter();
   const params = { id: o.order_id };
   const onChange = orders.reload;
-  const { job } = ctx.user;
   /** Quien despacha también marca los pasos de la cocina desde el pedido. */
-  const cooks = job === "despacho";
+  const cooks = !!ctx.user.job && does(ctx.user, "despacho");
   const done = async () => {
     setPanel(undefined);
     await onChange();
@@ -271,7 +345,7 @@ export function OrderCard({
             {!inTable && `${place}, `}
             {dateTime(o.created_at)}
           </p>
-          {!inTable && <PlaceTag name={o.location_name} className="mt-1.5" />}
+          {!inTable && <PlaceTag name={at} className="mt-1.5" />}
           {o.scheduled_for && (
             <p className="font-semibold text-primary">
               Para su reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}
@@ -335,7 +409,7 @@ export function OrderCard({
                 {kitchenText[o.kitchen_status]}
               </Badge>
               <Badge tone={paid ? "good" : "warn"}>
-                {paid ? `Pagado ${methods[o.payment_method ?? ""] ?? ""}` : "Por cobrar"}
+                {paid ? `Pagado ${paidText(o)}` : "Por cobrar"}
               </Badge>
             </>
           )}
@@ -344,6 +418,11 @@ export function OrderCard({
       )}
       {o.cancel_reason && <p>Motivo: {o.cancel_reason}</p>}
       <Items order={o} />
+      {gone && (
+        <Notice tone="warn">
+          Ya no hay {gone}. Avísale al cliente y quítalo en Corregir antes de confirmar.
+        </Notice>
+      )}
       {o.notes && (
         <p className="rounded-control bg-amber-100 px-3 py-2 text-amber-950">{o.notes}</p>
       )}
@@ -416,6 +495,11 @@ export function OrderCard({
               Factura
             </Button>
           )}
+          {paid && does(ctx.user, "despacho") && (
+            <Button variant="ghost" size="sm" className="px-2.5" onClick={() => setPanel("fix")}>
+              Corregir pago
+            </Button>
+          )}
           {(o.status === "pending" || o.status === "confirmed") && (
             <Button variant="ghost" size="sm" className="px-2.5" onClick={() => setPanel("edit")}>
               Corregir
@@ -435,7 +519,7 @@ export function OrderCard({
         client={client}
         business={tenant.display_name}
         qr={qr}
-        canDiscount={job !== "salon"}
+        canDiscount={does(ctx.user, "despacho")}
         onChange={onChange}
         onClose={() => setPanel(undefined)}
       />
@@ -444,8 +528,9 @@ export function OrderCard({
         title={panelTitle(panel, o.order_number)}
         onClose={() => setPanel(undefined)}
       >
-        {panel === "cancel" && <CancelOrder client={client} order={o} onDone={done} />}
+        {panel === "cancel" && <CancelOrder client={client} orders={[o]} onDone={done} />}
         {panel === "edit" && <EditOrder client={client} order={o} onDone={done} />}
+        {panel === "fix" && <FixPayment client={client} order={o} onDone={done} />}
         {panel === "invoice" && <InvoiceForm client={client} order={o} onDone={done} />}
       </Sheet>
     </article>
@@ -454,14 +539,16 @@ export function OrderCard({
 
 export function Items({ order: o, large }: { order: Order; large?: boolean }) {
   return (
-    <ul className={large ? "grid gap-2 text-xl" : "grid gap-1"}>
+    <ul className={large ? "grid gap-2.5 text-2xl leading-tight" : "grid gap-1"}>
       {o.items.map((i) => (
         <li key={i.item_id} className="flex gap-2.5">
           <strong className="shrink-0 tabular-nums">{i.quantity} ×</strong>
           <span className="min-w-0 flex-1">
             <span className={large ? "font-semibold" : ""}>{i.name}</span>
             {i.options.length > 0 && (
-              <span className="block text-muted">{i.options.map((x) => x.choice).join(", ")}</span>
+              <span className={large ? "block text-xl" : "block text-muted"}>
+                {i.options.map((x) => x.choice).join(", ")}
+              </span>
             )}
             {i.note && <span className="block font-semibold text-accent">{i.note}</span>}
           </span>

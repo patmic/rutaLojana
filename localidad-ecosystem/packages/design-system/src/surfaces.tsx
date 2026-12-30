@@ -77,8 +77,11 @@ export function Tabs<T extends string>({
   tabs,
   value,
   onChange,
+  fit,
 }: {
   label: string;
+  /** Pocas y cortas: se reparten el ancho y se ven todas sin deslizar. */
+  fit?: boolean;
   tabs: { key: T; label: string; count?: number }[];
   value: T;
   onChange: (v: T) => void;
@@ -96,7 +99,10 @@ export function Tabs<T extends string>({
       ref={ref}
       role="group"
       aria-label={label}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]"
+      className={cx(
+        "flex py-1",
+        fit ? "gap-1.5" : "-mx-4 gap-2 overflow-x-auto px-4 [scrollbar-width:none]",
+      )}
     >
       {tabs.map((t) => (
         <button
@@ -105,14 +111,19 @@ export function Tabs<T extends string>({
           aria-pressed={t.key === value}
           onClick={() => onChange(t.key)}
           className={cx(
-            "min-h-12 shrink-0 rounded-full px-5 font-semibold transition-[transform,background-color,color] duration-150 ease-ui active:scale-[0.97]",
+            fit ? "flex-auto px-2" : "shrink-0 px-5",
+            "min-h-12 rounded-full font-semibold transition-[transform,background-color,color] duration-150 ease-ui active:scale-[0.97]",
             t.key === value
               ? "bg-primary text-on-primary"
               : "border border-line bg-surface text-ink",
           )}
         >
           {t.label}
-          {!!t.count && <span className="ml-2 tabular-nums opacity-80">{t.count}</span>}
+          {!!t.count && (
+            <span className={cx("tabular-nums opacity-80", fit ? "ml-1.5" : "ml-2")}>
+              {t.count}
+            </span>
+          )}
         </button>
       ))}
     </div>

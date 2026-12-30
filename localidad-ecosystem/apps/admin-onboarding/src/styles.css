@@ -5,6 +5,8 @@
 :root {
   --rl-size: 100%;
   --rl-control: 3rem;
+  /* Encabezado fijo del celular: lo que se pega arriba al bajar queda debajo de él. */
+  --rl-top: 3.75rem;
 
   /* Gráficos del monitoreo: identidad de cada serie y estados reservados. */
   --viz-1: #257de0;

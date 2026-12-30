@@ -10,12 +10,10 @@ export function PasswordForm({ ctx }: { ctx: AdminContext }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await ctx
-        .client()
-        .put("/api/auth/password", { current_password: current, new_password: next });
+      await ctx.changePassword(current, next);
       setCurrent("");
       setNext("");
-      toast("Contraseña cambiada");
+      toast("Contraseña cambiada. En otros equipos habrá que entrar de nuevo");
     });
   };
   return (

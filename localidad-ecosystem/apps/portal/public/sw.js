@@ -1,5 +1,6 @@
-// Guarda lo justo para que la app abra rápido y muestre la lista sin señal. No
-// toca los paneles, ni guarda pedidos, cuentas o cualquier dato personal.
+// Guarda lo justo para que la app abra rápido y muestre la lista sin señal. Del panel guarda
+// solo la pantalla, para que recargar sin internet no saque a la cocina de la app. Nunca
+// guarda pedidos, cuentas o cualquier dato personal.
 const VERSION = "v2";
 const STATIC = `rl-archivos-${VERSION}`;
 const PHOTOS = `rl-fotos-${VERSION}`;
@@ -61,13 +62,27 @@ const fromNetwork = async (request, key = request) => {
   }
 };
 
+// La primera vez, la página se abrió antes que esto: manda lo que ya cargó para guardarlo.
+self.addEventListener("message", (e) => {
+  const files = (e.data?.keep ?? []).filter((u) => new URL(u).pathname.includes("/assets/"));
+  e.waitUntil(
+    Promise.all([
+      e.data?.page === "/admin" ? fromNetwork(new Request("/admin"), "/admin") : null,
+      ...files.map((u) => fromCache(STATIC, new Request(u))),
+    ]).catch(() => {}),
+  );
+});
+
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
   const path = url.pathname;
-  if (/^\/(admin|panel|monitoreo)(\/|$)/.test(path) || /^\/assets\/(panel|monitoreo)\//.test(path))
+  if (request.mode === "navigate" && /^\/admin\/?$/.test(path)) {
+    e.respondWith(fromNetwork(request, "/admin"));
     return;
+  }
+  if (/^\/(admin|panel|monitoreo)(\/|$)/.test(path)) return;
   if (path.startsWith("/api/media/files/")) {
     e.respondWith(fromCache(PHOTOS, request, MAX_PHOTOS));
   } else if (path === "/api/public/sites" || path === "/config.js") {

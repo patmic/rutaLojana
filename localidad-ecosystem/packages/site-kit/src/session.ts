@@ -339,6 +339,23 @@ export class SiteSession extends Account {
     this.emit();
   }
 
+  /** Quita del pedido en curso lo que ya llegó al negocio en un envío que se quedó sin respuesta. */
+  takeSent(items: Pick<CartLine, "product_id" | "quantity" | "options" | "note">[]) {
+    const sent = new Map<string, number>();
+    for (const i of items) {
+      const key = lineKey(i.product_id, i.options, i.note.trim());
+      sent.set(key, (sent.get(key) ?? 0) + i.quantity);
+    }
+    this.saveCart(
+      this.cart
+        .map((l) => ({
+          ...l,
+          quantity: l.quantity - (sent.get(lineKey(l.product_id, l.options, l.note.trim())) ?? 0),
+        }))
+        .filter((l) => l.quantity > 0),
+    );
+  }
+
   clearCart() {
     this.reservation = null;
     this.saveCart([]);

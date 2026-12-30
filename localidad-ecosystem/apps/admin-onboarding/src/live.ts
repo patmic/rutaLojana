@@ -1,8 +1,9 @@
 import type { ApiClient, Order, Reservation } from "@localidad/api-sdk";
 import { toast, useAsync } from "@localidad/design-system";
-import { useLive } from "@localidad/site-kit";
+import { longDate, people, time, useLive } from "@localidad/site-kit";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { orderNews, type Watcher } from "./news";
+import { isoDay } from "./shared";
 import { ring, type Tune } from "./sound";
 
 export type { Watcher };
@@ -65,28 +66,57 @@ function useOffline(connected: boolean | undefined, enabled: boolean) {
   return down && late;
 }
 
-export function useOrders(client: ApiClient, enabled: boolean, who: Watcher) {
+/** Mientras no se sabe qué tiene contratado el negocio. No es "no hay pedidos". */
+const UNKNOWN: never[] = [];
+const known = <T>(data: T[] | undefined, enabled: boolean) =>
+  enabled && data === UNKNOWN ? undefined : data;
+
+export function useOrders(
+  client: ApiClient,
+  enabled: boolean,
+  who: Watcher[],
+  mine: (o: Order) => boolean,
+) {
   const orders = useAsync<Order[]>(
-    () => (enabled ? client.get("/api/orders") : Promise.resolve([])),
+    () => (enabled ? client.get("/api/orders") : Promise.resolve(UNKNOWN)),
     [client, enabled],
   );
   const connected = useLive(client, "/api/orders/stream", () => void orders.reload(), enabled);
-  usePrevious(orders.data, enabled, (was, now) => announce(orderNews(was, now, who)));
-  return { ...orders, offline: useOffline(connected, enabled) };
+  usePrevious(orders.data, enabled, (was, now) => announce(orderNews(was, now.filter(mine), who)));
+  return { ...orders, data: known(orders.data, enabled), offline: useOffline(connected, enabled) };
 }
 
-export function useReservations(client: ApiClient, enabled: boolean) {
+/** "hoy 19:00", "mañana 13:00" o el día completo. */
+function when(iso: string) {
+  const day = isoDay(new Date(iso));
+  const name =
+    day === isoDay() ? "hoy" : day === isoDay(Date.now() + 86_400_000) ? "mañana" : longDate(iso);
+  return `${name} ${time(iso)}`;
+}
+
+export function useReservations(
+  client: ApiClient,
+  enabled: boolean,
+  mine: (r: Reservation) => boolean,
+) {
   const list = useAsync<Reservation[]>(
-    () => (enabled ? client.get("/api/reservations") : Promise.resolve([])),
+    () => (enabled ? client.get("/api/reservations") : Promise.resolve(UNKNOWN)),
     [client, enabled],
   );
   const connected = useLive(client, "/api/reservations/stream", () => void list.reload(), enabled);
   usePrevious(list.data, enabled, (was, now) => {
     const known = new Set(was.map((r) => r.reservation_id));
-    const fresh = now.filter((r) => r.status === "pending" && !known.has(r.reservation_id));
-    announce(fresh.map((r) => ["new", `Reserva nueva: ${r.customer_name}`]));
+    const fresh = now.filter(
+      (r) => r.status === "pending" && !known.has(r.reservation_id) && mine(r),
+    );
+    announce(
+      fresh.map((r) => [
+        "new",
+        `Reserva nueva: ${r.customer_name}, ${people(r.party_size)}, ${when(r.reserved_for)}`,
+      ]),
+    );
   });
-  return { ...list, offline: useOffline(connected, enabled) };
+  return { ...list, data: known(list.data, enabled), offline: useOffline(connected, enabled) };
 }
 
 /** La hora, para los minutos de espera. */

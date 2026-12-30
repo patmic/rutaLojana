@@ -1,5 +1,7 @@
 import { money } from "@localidad/api-sdk";
 import { Badge, LoadError, Skeleton, Switch, useAsync } from "@localidad/design-system";
+import { does } from "@localidad/site-kit/admin";
+import { SignOut, Who } from "../Layout";
 import { periodText } from "../months";
 import { NameForm, PasswordForm } from "../PasswordForm";
 import { usePrinter } from "../print";
@@ -11,10 +13,16 @@ export function AccountSection(props: SectionProps) {
     <div className="grid grid-cols-1 gap-5">
       <Title>Mi cuenta</Title>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <Panel title="Tu sesión">
+          <Who user={user} business={props.tenant.display_name} />
+          <SignOut ctx={props.ctx} big />
+        </Panel>
         {user.role === "tenant_admin" && <Subscription {...props} />}
         {user.role === "tenant_admin" && <NameForm ctx={props.ctx} />}
         <PasswordForm ctx={props.ctx} />
-        {props.tenant.modules.includes("orders") && user.job !== "recepcion" && <Device />}
+        {props.tenant.modules.includes("orders") && does(user, "despacho", "salon", "cocina") && (
+          <Device />
+        )}
       </div>
     </div>
   );

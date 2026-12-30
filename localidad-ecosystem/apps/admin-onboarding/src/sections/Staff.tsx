@@ -15,19 +15,23 @@ import {
   useAsync,
 } from "@localidad/design-system";
 import { placeKey, type Place } from "@localidad/site-kit";
-import { ChefHat, ConciergeBell, PackageCheck, Plus, Utensils } from "lucide-react";
+import { jobNames } from "@localidad/site-kit/admin";
+import { ChefHat, ConciergeBell, PackageCheck, Plus, Star, Utensils } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { tenantPlaces } from "../places";
 import { Title, type SectionProps } from "../shared";
 
 const jobs: Record<StaffJob, { label: string; hint: string }> = {
   despacho: {
-    label: "Despacho y caja",
+    label: jobNames.despacho,
     hint: "El pedido completo: confirmar, cocina, entrega, cobro, caja y premios",
   },
-  salon: { label: "Mesero", hint: "Mesas, pedidos, cobro, reservas y premios" },
-  recepcion: { label: "Recepción", hint: "Recibe y sienta: reservas, mesas y premios. No cobra" },
-  cocina: { label: "Cocina", hint: "Solo la pantalla de cocina" },
+  salon: { label: jobNames.salon, hint: "Mesas, pedidos, cobro, reservas y premios" },
+  recepcion: {
+    label: jobNames.recepcion,
+    hint: "Recibe y sienta: reservas, mesas y premios. No cobra",
+  },
+  cocina: { label: jobNames.cocina, hint: "Solo la pantalla de cocina" },
 };
 
 export function Staff({ client, tenant }: SectionProps) {
@@ -69,7 +73,7 @@ export function Staff({ client, tenant }: SectionProps) {
               <button
                 type="button"
                 onClick={() => setEditing(m)}
-                className="flex min-h-16 w-full items-center gap-4 text-left"
+                className="flex min-h-16 w-full items-center gap-4 py-2.5 text-left"
               >
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate">{m.name}</strong>
@@ -77,7 +81,17 @@ export function Staff({ client, tenant }: SectionProps) {
                   {places.length > 1 && <span className="block truncate text-sm">{where(m)}</span>}
                 </span>
                 {!m.is_active && <Badge>Sin acceso</Badge>}
-                <Badge tone="primary">{jobs[m.job].label}</Badge>
+                <span className="flex max-w-[50%] flex-wrap items-center justify-end gap-1.5">
+                  <Badge tone="primary">
+                    {m.other_jobs.length > 0 && (
+                      <Star aria-label="Principal:" className="mr-1 inline size-3.5 fill-current" />
+                    )}
+                    {jobs[m.job].label}
+                  </Badge>
+                  {m.other_jobs.map((j) => (
+                    <Badge key={j}>{jobs[j].label}</Badge>
+                  ))}
+                </span>
               </button>
             </li>
           ))}
@@ -123,6 +137,7 @@ function StaffForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [job, setJob] = useState<StaffJob>(item?.job ?? "despacho");
+  const [others, setOthers] = useState<StaffJob[]>(item?.other_jobs ?? []);
   const [active, setActive] = useState(item?.is_active ?? true);
   // Vacío es en todos los locales, también en los que se abran después.
   const [at, setAt] = useState<string[]>(item?.places ?? []);
@@ -133,17 +148,25 @@ function StaffForm({
     e.preventDefault();
     if (nowhere) return setError("Marca al menos un local donde trabaja.");
     const mine = some ? at : [];
+    const other_jobs = others.filter((j) => j !== job);
     void run(async () => {
       if (item)
         await client.put(
           "/api/tenants/{tenant}/staff/{user}",
-          { name: name.trim(), job, is_active: active, password: password || null, places: mine },
+          {
+            name: name.trim(),
+            job,
+            other_jobs,
+            is_active: active,
+            password: password || null,
+            places: mine,
+          },
           { params: { tenant, user: item.user_id } },
         );
       else
         await client.post(
           "/api/tenants/{tenant}/staff",
-          { name: name.trim(), email: email.trim(), password, job, places: mine },
+          { name: name.trim(), email: email.trim(), password, job, other_jobs, places: mine },
           { params: { tenant } },
         );
       await onDone();
@@ -159,9 +182,9 @@ function StaffForm({
         onChange={(e) => setName(e.target.value)}
       />
       <div>
-        <p className="mb-1 text-sm font-semibold">Qué hace</p>
+        <p className="mb-1 text-sm font-semibold">Puesto principal</p>
         <ChoiceGroup<StaffJob>
-          label="Qué hace"
+          label="Puesto principal"
           value={job}
           onChange={setJob}
           columns={1}
@@ -189,6 +212,23 @@ function StaffForm({
           ]}
         />
       </div>
+      <fieldset className="grid gap-1 rounded-control bg-ink/5 p-3">
+        <legend className="float-left mb-1 text-sm font-semibold">También cubre</legend>
+        {(Object.keys(jobs) as StaffJob[])
+          .filter((j) => j !== job)
+          .map((j) => (
+            <Switch
+              key={j}
+              label={jobs[j].label}
+              checked={others.includes(j)}
+              onChange={(on) => setOthers((x) => (on ? [...x, j] : x.filter((o) => o !== j)))}
+            />
+          ))}
+        <p className="text-sm text-muted">
+          Entra con todo lo de sus puestos. El panel se abre en el principal, y con ese firma en la
+          bitácora.
+        </p>
+      </fieldset>
       {places.length > 1 && (
         <fieldset className="grid gap-1 rounded-control bg-ink/5 p-3">
           <legend className="float-left mb-1 text-sm font-semibold">Dónde trabaja</legend>

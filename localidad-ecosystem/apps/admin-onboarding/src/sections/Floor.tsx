@@ -2,6 +2,7 @@ import { money, type ApiClient, type Area, type Order } from "@localidad/api-sdk
 import {
   Badge,
   Button,
+  Confirm,
   cx,
   Empty,
   LoadError,
@@ -16,7 +17,8 @@ import {
   useAsync,
   type Tone,
 } from "@localidad/design-system";
-import { people, time } from "@localidad/site-kit";
+import { people, time, newKey } from "@localidad/site-kit";
+import { does } from "@localidad/site-kit/admin";
 import {
   Armchair,
   BellRing,
@@ -35,9 +37,13 @@ import { useNow } from "../live";
 import { NewOrder } from "../NewOrder";
 import { PlaceFilter, PlaceTag, usePlaceFilter, type PlaceFilterState } from "../places";
 import { ReadCode } from "../ReadCode";
+import { WaitList } from "../WaitList";
 import { businessHref } from "../route";
-import { Title } from "../shared";
-import { StockAsk, StockButton } from "../Stock";
+import { cut, Title } from "../shared";
+import { draftId, saveDraft, unsent } from "../draft";
+import { CancelOrder } from "../OrderActions";
+import { useSteady, useUndo } from "../undo";
+import { goneFrom, StockAsk, StockButton, useSoldOut } from "../Stock";
 import { OrderCard, useQr } from "./Orders";
 
 /** Cómo se ve cada mesa. El estado siempre va escrito: no depende del color. */
@@ -60,10 +66,9 @@ const wait = (since: string, now: number) => {
 /** El salón de un vistazo: qué mesa llama, cuál está libre y cuánto debe cada una. */
 export function Floor(props: LiveProps) {
   const { client, tenant, ctx, orders, reservations } = props;
-  const { job } = ctx.user;
   const has = (m: string) => tenant.modules.includes(m);
-  const serves = has("orders") && job !== "recepcion";
-  const seats = job !== "despacho";
+  const serves = has("orders") && does(ctx.user, "salon", "despacho");
+  const seats = does(ctx.user, "salon", "recepcion");
   const now = useNow();
   const filter = usePlaceFilter(tenant, ctx.user);
   const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
@@ -76,8 +81,9 @@ export function Floor(props: LiveProps) {
     [client, seats, orders.data],
   );
   const qr = useQr(client, serves);
+  const soldOut = useSoldOut(client, serves, orders.data);
   const [open, setOpen] = useState<string>();
-  const [taking, setTaking] = useState<{ table?: string; place: string | null }>();
+  const [taking, setTaking] = useState<{ table?: string; place: string | null; who?: string }>();
   const [reading, setReading] = useState(false);
   const rooms = useMemo(
     () =>
@@ -142,6 +148,7 @@ export function Floor(props: LiveProps) {
         now={now}
         client={client}
         serves={serves}
+        soldOut={soldOut}
         onOpen={setOpen}
         onChange={orders.reload}
       />
@@ -159,11 +166,22 @@ export function Floor(props: LiveProps) {
           )}
         </Empty>
       ) : (
-        <p className="text-muted">
-          <strong className="text-ink">{count("free")}</strong> libres,{" "}
-          <strong className="text-ink">{count("busy", "seated", "bill", "waiter")}</strong> ocupadas
-          y <strong className="text-ink">{count("reserved")}</strong> con reserva
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted">
+            <strong className="text-ink">{count("free")}</strong> libres,{" "}
+            <strong className="text-ink">{count("busy", "seated", "bill", "waiter")}</strong>{" "}
+            ocupadas y <strong className="text-ink">{count("reserved")}</strong> con reserva
+          </p>
+          {seats && (
+            <WaitList
+              client={client}
+              filter={filter}
+              reservations={reservations}
+              orders={orders}
+              areas={areas.data}
+            />
+          )}
+        </div>
       )}
       {shown.map((room) => (
         <section key={room.key} aria-label={room.name} className="grid gap-3">
@@ -176,7 +194,12 @@ export function Floor(props: LiveProps) {
           >
             {room.tables.map((t) => (
               <li key={t.key} className="relative grid">
-                <Tile t={t} now={now} onOpen={() => setOpen(t.key)} />
+                <Tile
+                  t={t}
+                  now={now}
+                  waiting={serves ? unsent(draftId(tenant.tenant_id, t.location_id, t.label)) : 0}
+                  onOpen={() => setOpen(t.key)}
+                />
                 <PlaceTag
                   name={filter.nameOf(t)}
                   className="pointer-events-none absolute -top-3 left-2.5 max-w-[calc(100%-1.25rem)] shadow-float ring-2 ring-background"
@@ -196,6 +219,8 @@ export function Floor(props: LiveProps) {
                 order={o}
                 {...props}
                 qr={qr.data ?? null}
+                place={filter.nameOf(o)}
+                gone={goneFrom(o, soldOut)}
                 areas={areas.data!}
               />
             ))}
@@ -210,12 +235,18 @@ export function Floor(props: LiveProps) {
             t={current}
             now={now}
             areas={areas.data}
+            tables={rooms.flatMap((r) => r.tables)}
             serves={serves}
             seats={seats}
             qr={qr.data ?? null}
+            soldOut={soldOut}
             onTake={() => {
               setOpen(undefined);
-              setTaking({ table: current.label, place: current.location_id });
+              setTaking({
+                table: current.label,
+                place: current.location_id,
+                who: current.seated?.customer_name,
+              });
             }}
             onClose={() => setOpen(undefined)}
             {...props}
@@ -226,11 +257,17 @@ export function Floor(props: LiveProps) {
         open={!!taking}
         title={taking?.table ? `Pedido para ${taking.table}` : "Tomar un pedido"}
         leave="Este pedido todavía no se envió a la cocina. Si sales, se borra."
-        onClose={() => setTaking(undefined)}
+        onClose={() => {
+          // Eligió salir: ese pedido ya no va.
+          if (taking) saveDraft(draftId(tenant.tenant_id, taking.place, taking.table), null);
+          setTaking(undefined);
+        }}
         wide
       >
         {taking && (
           <NewOrder
+            tenant={tenant.tenant_id}
+            who={taking.who === "Sin reserva" ? "" : taking.who}
             client={client}
             places={filter.places}
             place={taking.place}
@@ -257,7 +294,18 @@ export function Floor(props: LiveProps) {
   );
 }
 
-function Tile({ t, now, onOpen }: { t: TableView; now: number; onOpen: () => void }) {
+function Tile({
+  t,
+  now,
+  waiting,
+  onOpen,
+}: {
+  t: TableView;
+  now: number;
+  /** Platos anotados que todavía no van a la cocina. */
+  waiting: number;
+  onOpen: () => void;
+}) {
   const look = looks[t.state];
   const soon = t.next && t.state !== "free" ? `Reserva ${time(t.next.reserved_for)}` : "";
   return (
@@ -282,6 +330,11 @@ function Tile({ t, now, onOpen }: { t: TableView; now: number; onOpen: () => voi
         )}
       </span>
       <span className="grid gap-0.5 leading-tight">
+        {waiting > 0 && (
+          <span className="justify-self-start rounded-full bg-amber-100 px-2.5 py-1 text-sm font-bold text-amber-950">
+            {waiting === 1 ? "1 sin enviar" : `${waiting} sin enviar`}
+          </span>
+        )}
         {t.ready > 0 && (
           <span className="justify-self-start rounded-full bg-white px-2.5 py-1 text-sm font-bold text-green-900">
             {t.ready === 1 ? "1 por servir" : `${t.ready} por servir`}
@@ -291,10 +344,15 @@ function Tile({ t, now, onOpen }: { t: TableView; now: number; onOpen: () => voi
           <span className="font-semibold">
             {t.state === "reserved" && t.next
               ? `Reservada ${time(t.next.reserved_for)}`
-              : look.text}
+              : t.state === "busy" && t.due === 0
+                ? "Ya pagó"
+                : look.text}
           </span>
           {t.since && <span className={cx("text-sm", look.soft)}>{wait(t.since, now)}</span>}
         </span>
+        {t.seated && t.seated.customer_name !== "Sin reserva" && (
+          <span className={cx("truncate text-sm", look.soft)}>{t.seated.customer_name}</span>
+        )}
         {t.due > 0 && (
           <strong className="text-lg tabular-nums">{money(t.due, t.orders[0]?.currency)}</strong>
         )}
@@ -304,6 +362,9 @@ function Tile({ t, now, onOpen }: { t: TableView; now: number; onOpen: () => voi
   );
 }
 
+/** Cuántos avisos caben sin tapar las mesas. */
+const FIRST = 3;
+
 /** Lo que no puede esperar, en orden: quién llama, qué está listo y qué falta confirmar. */
 function Attention({
   filter,
@@ -312,6 +373,7 @@ function Attention({
   now,
   client,
   serves,
+  soldOut,
   onOpen,
   onChange,
 }: {
@@ -321,10 +383,14 @@ function Attention({
   now: number;
   client: ApiClient;
   serves: boolean;
+  soldOut: Set<string>;
   onOpen: (key: string) => void;
   onChange: () => Promise<void>;
 }) {
   const { busy, error, run } = useAction();
+  const steady = useSteady();
+  const { show, bar } = useUndo();
+  const [more, setMore] = useState(false);
   const all = [
     ...tables.flatMap((t) => t.orders.map((o) => ({ o, where: t.label, key: t.key }))),
     ...away.map((o) => ({
@@ -334,15 +400,30 @@ function Attention({
       key: undefined,
     })),
   ];
-  const put = (o: Order, path: "attend" | "delivered" | "confirmed") =>
+  const put = (o: Order, path: "attend" | "delivered" | "confirmed" | "ready") =>
     void run(async () => {
       const params = { id: o.order_id };
       if (path === "attend") await client.put("/api/orders/{id}/attend", undefined, { params });
-      else if (path === "delivered")
-        await client.put("/api/orders/{id}/kitchen", { kitchen_status: "delivered" }, { params });
+      else if (path === "delivered" || path === "ready")
+        await client.put("/api/orders/{id}/kitchen", { kitchen_status: path }, { params });
       else await client.put("/api/orders/{id}/status", { status: "confirmed" }, { params });
       await onChange();
+      if (path === "delivered")
+        show(
+          <>
+            Pedido <strong>{o.order_number}</strong> entregado
+          </>,
+          () => put(o, "ready"),
+        );
     });
+  /** Con opciones y notas: ahí es donde alguien avisa que es alérgico. */
+  const whole = (o: Order) =>
+    o.items
+      .map(
+        (i) =>
+          `${i.quantity} × ${[i.name, ...i.options.map((x) => x.choice)].join(", ")}${i.note ? ` (${i.note})` : ""}`,
+      )
+      .join("; ");
   const rows: {
     id: string;
     at: string;
@@ -352,6 +433,8 @@ function Attention({
     action: string;
     act: () => void;
     loud?: boolean;
+    /** Lo que el cliente escribió: se lee antes de pasarlo a la cocina. */
+    said?: string;
     open?: string;
     place?: string;
   }[] = [
@@ -395,19 +478,29 @@ function Attention({
         at: o.created_at,
         icon: CookingPot,
         text: `Pedido ${o.order_number} por confirmar: ${where}`,
-        note: o.items.map((i) => `${i.quantity} × ${i.name}`).join(", "),
+        note: whole(o),
+        said: [goneFrom(o, soldOut) && `Ya no hay ${goneFrom(o, soldOut)}`, o.notes]
+          .filter(Boolean)
+          .join(". "),
         action: "A cocina",
         act: () => put(o, "confirmed"),
         open: key,
         place: filter.nameOf(o),
       })),
   ];
-  if (!serves || rows.length === 0) return null;
+  if (!serves || rows.length === 0) return bar || null;
+  // Las mesas tienen que verse al entrar: de una cola larga, primero lo que más apura.
+  const shown = more ? rows : rows.slice(0, FIRST);
+  const act = (go: () => void) => {
+    if (!steady.ok()) return;
+    steady.hold();
+    go();
+  };
   return (
     <section aria-label="Por atender" className="grid gap-2">
       {error && <Notice tone="bad">{error}</Notice>}
       <ul className="grid gap-2 lg:grid-cols-2">
-        {rows.map((r) => (
+        {shown.map((r) => (
           <li
             key={r.id}
             className={cx(
@@ -427,14 +520,30 @@ function Attention({
             >
               <PlaceTag name={r.place} className="mb-1" />
               <strong className="block">{r.text}</strong>
-              <span className="line-clamp-1 text-sm text-muted">{r.note}</span>
+              <span className="line-clamp-3 text-sm text-muted">{r.note}</span>
+              {r.said && (
+                <span className="mt-1 block rounded-control bg-amber-100 px-2 py-1 font-semibold text-amber-950">
+                  {r.said}
+                </span>
+              )}
             </button>
-            <Button size="sm" disabled={busy} className="shrink-0" onClick={r.act}>
+            <Button
+              size="sm"
+              disabled={busy}
+              className="min-h-12 shrink-0"
+              onClick={() => act(r.act)}
+            >
               {r.action}
             </Button>
           </li>
         ))}
       </ul>
+      {rows.length > FIRST && (
+        <Button variant="secondary" onClick={() => setMore(!more)}>
+          {more ? "Ver menos" : `Ver ${rows.length - FIRST} más por atender`}
+        </Button>
+      )}
+      {bar}
     </section>
   );
 }
@@ -448,9 +557,11 @@ function TableDetail({
   t,
   now,
   areas,
+  tables,
   serves,
   seats,
   qr,
+  soldOut,
   onTake,
   onClose,
   ...props
@@ -458,15 +569,19 @@ function TableDetail({
   t: TableView;
   now: number;
   areas: Area[];
+  /** Todas, para saber cuáles están ocupadas. */
+  tables: TableView[];
   serves: boolean;
   seats: boolean;
   qr: Blob | null;
+  soldOut: Set<string>;
   onTake: () => void;
   onClose: () => void;
 }) {
   const { client, orders, reservations, tenant, ctx } = props;
   const [charging, setCharging] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const { busy, error, run } = useAction();
   const unpaid = t.orders.filter(owes);
   const setReservation = (id: string, status: "seated" | "completed") =>
@@ -510,12 +625,15 @@ function TableDetail({
         <p className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-ink/5 p-4">
           <span>
             <strong>{t.seated.customer_name}</strong>, {people(t.seated.party_size)}, desde las{" "}
-            {time(t.seated.reserved_for)}
+            {time(t.seated.seated_at ?? t.seated.reserved_for)}
           </span>
           {seats && unpaid.length === 0 && (
             <Button size="sm" variant="secondary" busy={busy} onClick={() => release(onClose)}>
               Liberar mesa
             </Button>
+          )}
+          {seats && unpaid.length > 0 && (
+            <span className="text-sm text-muted">Se libera después de cobrar.</span>
           )}
         </p>
       )}
@@ -550,6 +668,7 @@ function TableDetail({
             <MoveTable
               t={t}
               areas={areas}
+              tables={tables}
               client={client}
               onDone={async () => {
                 onClose();
@@ -559,9 +678,38 @@ function TableDetail({
           )}
           <div className="grid items-start gap-3 md:grid-cols-2">
             {t.orders.map((o) => (
-              <OrderCard key={o.order_id} order={o} {...props} qr={qr} areas={areas} inTable />
+              <OrderCard
+                key={o.order_id}
+                order={o}
+                {...props}
+                qr={qr}
+                areas={areas}
+                gone={goneFrom(o, soldOut)}
+                inTable
+              />
             ))}
           </div>
+          {unpaid.length > 1 && (
+            <Button variant="ghost" className="text-red-700" onClick={() => setLeaving(true)}>
+              Se fueron: cancelar los {unpaid.length} pedidos
+            </Button>
+          )}
+          <Sheet
+            open={leaving}
+            title={`¿Por qué se cancela ${t.label}?`}
+            onClose={() => setLeaving(false)}
+          >
+            {leaving && (
+              <CancelOrder
+                client={client}
+                orders={unpaid}
+                onDone={async () => {
+                  setLeaving(false);
+                  await orders.reload();
+                }}
+              />
+            )}
+          </Sheet>
         </>
       )}
       {t.orders.length > 0 && !serves && (
@@ -598,7 +746,7 @@ function TableDetail({
         client={client}
         business={tenant.display_name}
         qr={qr}
-        canDiscount={ctx.user.job !== "salon"}
+        canDiscount={does(ctx.user, "despacho")}
         onChange={orders.reload}
         onClose={() => setCharging(false)}
         after={
@@ -634,6 +782,7 @@ function Seat({
   onDone: () => Promise<void>;
 }) {
   const [party, setParty] = useState(Math.min(2, t.table!.seats));
+  const [key] = useState(() => newKey());
   const [name, setName] = useState("");
   const { busy, error, run } = useAction();
   return (
@@ -642,11 +791,19 @@ function Seat({
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          await client.post("/api/reservations/walk-in", {
-            table_id: t.table!.table_id,
-            party_size: party,
-            customer_name: name.trim(),
-          });
+          await client
+            .post("/api/reservations/walk-in", {
+              request_key: key,
+              table_id: t.table!.table_id,
+              party_size: party,
+              customer_name: name.trim(),
+            })
+            .catch((e: unknown) => {
+              // Si otra persona la ocupó, esta hoja ya cambió sola: el aviso va por encima.
+              if ((e as { code?: string }).code === "table_taken")
+                toast(`Otra persona acaba de ocupar ${t.label}`, "info");
+              throw cut(e);
+            });
           toast(`${t.label}: ${people(party)}`);
           await onDone();
         });
@@ -676,55 +833,140 @@ function Seat({
 function MoveTable({
   t,
   areas,
+  tables,
   client,
   onDone,
 }: {
   t: TableView;
   areas: Area[];
+  tables: TableView[];
   client: ApiClient;
   onDone: () => Promise<void>;
 }) {
   const [to, setTo] = useState("");
+  const [stay, setStay] = useState<string[]>([]);
+  const [joining, setJoining] = useState(false);
   const { busy, error, run } = useAction();
   const options = areas.filter((a) => a.location_id === t.location_id);
+  const going = t.orders.filter((o) => !stay.includes(o.order_id));
+  const all = going.length === t.orders.length;
+  const target = tables.find((x) => x.label === to && x.location_id === t.location_id);
+  const taken = !!target && (target.orders.length > 0 || !!target.seated);
+  const move = () =>
+    void run(async () => {
+      setJoining(false);
+      await client.post("/api/orders/move", {
+        order_ids: going.map((o) => o.order_id),
+        table_label: to,
+      });
+      // Si se cambia todo el grupo a una mesa libre, su reserva va con ellos.
+      const moved =
+        all && t.seated && target?.table && !target.seated
+          ? await client
+              .put(
+                "/api/reservations/{id}/table",
+                { table_id: target.table.table_id },
+                { params: { id: t.seated.reservation_id } },
+              )
+              .then(
+                () => true,
+                () => false,
+              )
+          : !t.seated || !all;
+      toast(
+        moved
+          ? all
+            ? `Ahora están en ${to}`
+            : `Pasó a ${to}`
+          : `La cuenta pasó a ${to}. Libera ${t.label} cuando se levanten`,
+        moved ? "good" : "info",
+      );
+      await onDone();
+    });
   return (
     <form
       className="grid gap-3 rounded-control bg-ink/5 p-3"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(async () => {
-          await client.post("/api/orders/move", {
-            order_ids: t.orders.map((o) => o.order_id),
-            table_label: to,
-          });
-          const table = options.flatMap((a) => a.tables).find((x) => x.label === to);
-          // La reserva va con ellos; si esa mesa ya estaba tomada, se queda donde estaba.
-          if (t.seated && table)
-            await client
-              .put(
-                "/api/reservations/{id}/table",
-                { table_id: table.table_id },
-                { params: { id: t.seated.reservation_id } },
-              )
-              .catch(() => toast("La cuenta se movió; la reserva no", "info"));
-          toast(`Ahora están en ${to}`);
-          await onDone();
-        });
+        if (taken) setJoining(true);
+        else move();
       }}
     >
+      {t.orders.length > 1 && (
+        <fieldset className="grid">
+          <legend className="font-semibold">¿Qué pedidos se pasan?</legend>
+          {t.orders.map((o) => (
+            <label
+              key={o.order_id}
+              className="flex min-h-12 cursor-pointer items-center gap-3 leading-tight"
+            >
+              <input
+                type="checkbox"
+                className="size-6 shrink-0"
+                checked={!stay.includes(o.order_id)}
+                onChange={(e) =>
+                  setStay(
+                    e.target.checked ? stay.filter((x) => x !== o.order_id) : [...stay, o.order_id],
+                  )
+                }
+              />
+              <span className="line-clamp-2 min-w-0">
+                <strong>{o.order_number}.</strong> {o.customer_name},{" "}
+                {o.items.map((i) => i.name).join(", ")}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <SelectField label="¿A qué mesa?" required value={to} onChange={(e) => setTo(e.target.value)}>
         <option value="">Elige</option>
-        <TableOptions areas={options} skip={t.label} />
+        <TableOptions
+          areas={options}
+          skip={t.label}
+          busy={tables
+            .filter((x) => x.location_id === t.location_id && (x.orders.length || x.seated))
+            .map((x) => x.label)}
+        />
       </SelectField>
       {error && <Notice tone="bad">{error}</Notice>}
-      <Button type="submit" busy={busy} disabled={!to} className="justify-self-start">
-        Pasar los pedidos
+      <Button
+        type="submit"
+        busy={busy}
+        disabled={!to || going.length === 0}
+        className="justify-self-start"
+      >
+        {all
+          ? "Pasar todo"
+          : going.length === 1
+            ? "Pasar 1 pedido"
+            : `Pasar ${going.length} pedidos`}
       </Button>
+      <Confirm
+        open={joining}
+        title={`${to} está ocupada`}
+        yes="Sí, juntarlas"
+        no="Elegir otra mesa"
+        onYes={move}
+        onNo={() => setJoining(false)}
+      >
+        {target?.due
+          ? `Ya debe ${money(target.due, target.orders[0]?.currency)}. Quedaría una sola cuenta.`
+          : "Hay gente sentada ahí. Quedarían en la misma mesa."}
+      </Confirm>
     </form>
   );
 }
 
-export function TableOptions({ areas, skip }: { areas: Area[]; skip?: string }): ReactNode {
+export function TableOptions({
+  areas,
+  skip,
+  busy = [],
+}: {
+  areas: Area[];
+  skip?: string;
+  /** Las que tienen gente ahora. */
+  busy?: string[];
+}): ReactNode {
   return areas.map((a) => (
     <optgroup key={a.area_id} label={a.name}>
       {a.tables
@@ -732,6 +974,7 @@ export function TableOptions({ areas, skip }: { areas: Area[]; skip?: string }):
         .map((x) => (
           <option key={x.table_id} value={x.label}>
             {x.label}
+            {busy.includes(x.label) && ", ocupada"}
           </option>
         ))}
     </optgroup>

@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from "react";
 
-const desktop = matchMedia("(min-width: 1024px)");
-const subscribe = (cb: () => void) => {
-  desktop.addEventListener("change", cb);
-  return () => desktop.removeEventListener("change", cb);
+const watch = (query: string) => {
+  const media = matchMedia(query);
+  const subscribe = (cb: () => void) => {
+    media.addEventListener("change", cb);
+    return () => media.removeEventListener("change", cb);
+  };
+  return () => useSyncExternalStore(subscribe, () => media.matches);
 };
 
 /** Pantalla ancha: hay espacio para dos columnas. */
-export const useDesktop = () => useSyncExternalStore(subscribe, () => desktop.matches);
+export const useDesktop = watch("(min-width: 1024px)");
+/** De tableta para arriba: caben tres columnas angostas. */
+export const useTablet = watch("(min-width: 768px)");

@@ -1,4 +1,4 @@
-import type { Area, DiningTable, Order, Reservation } from "@localidad/api-sdk";
+import type { Area, DiningTable, Order, PaymentMethod, Reservation } from "@localidad/api-sdk";
 
 /** Un pedido termina cuando se pagó y se entregó, o se canceló. */
 export const isOpen = (o: Order) =>
@@ -58,7 +58,8 @@ function view(
   taken?: boolean,
 ): TableView {
   const seated = booked.find(
-    (r) => r.status === "seated" && now - new Date(r.reserved_for).getTime() < FORGOTTEN,
+    (r) =>
+      r.status === "seated" && now - new Date(r.seated_at ?? r.reserved_for).getTime() < FORGOTTEN,
   );
   const next = booked
     .filter((r) => {
@@ -68,7 +69,10 @@ function view(
     })
     .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for))[0];
   const calls = new Set(orders.map((o) => o.call));
-  const starts = [...orders.map((o) => o.created_at), ...(seated ? [seated.reserved_for] : [])];
+  const starts = [
+    ...orders.map((o) => o.created_at),
+    ...(seated ? [seated.seated_at ?? seated.reserved_for] : []),
+  ];
   return {
     key: `${location_id ?? ""}|${label}`,
     label,
@@ -174,6 +178,31 @@ export function splitBill(total: number, people: number): { first: number; each:
   const due = cents(total);
   const each = Math.floor(due / people);
   return { first: (due - each * (people - 1)) / 100, each: each / 100 };
+}
+
+export interface Part {
+  method: PaymentMethod;
+  amount: number;
+}
+
+/**
+ * Una cuenta pagada de varias formas. Si dan de más, el vuelto sale del efectivo: con
+ * tarjeta o transferencia se cobra lo justo.
+ */
+export function settle(total: number, parts: Part[]) {
+  const given = sum(parts.map((p) => p.amount));
+  const cash = sum(parts.filter((p) => p.method === "cash").map((p) => p.amount));
+  const extra = sum([given, -total]);
+  const change = extra > 0 && extra < cash ? extra : 0;
+  return {
+    missing: extra < 0 ? -extra : 0,
+    /** Pasaron de más por algo que no se devuelve en billetes. */
+    over: extra > 0 && !change ? extra : 0,
+    change,
+    parts: parts
+      .filter((p) => p.amount > 0)
+      .map((p) => (p.method === "cash" ? { ...p, amount: sum([p.amount, -change]) } : p)),
+  };
 }
 
 /** Lo que descuenta una promoción de esa cuenta. `null`: hay que calcularlo a mano. */

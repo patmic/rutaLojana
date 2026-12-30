@@ -15,14 +15,14 @@ import {
   useAsync,
   type Tone,
 } from "@localidad/design-system";
-import { time } from "@localidad/site-kit";
+import { time, newKey } from "@localidad/site-kit";
 import { ChevronDown, Download, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { csvDate, downloadCsv } from "../csv";
 import { sum } from "../floor";
 import { PlaceField, usePlaceFilter } from "../places";
-import { dateTime, Panel, Title } from "../shared";
+import { cut, dateTime, Panel, Title } from "../shared";
 
 const amountOf = (text: string) => Number(text.replace(",", ".")) || 0;
 const onlyMoney = (text: string) => text.replace(/[^\d.,]/g, "");
@@ -316,6 +316,7 @@ function Movement({
   place: string | null;
   onDone: () => Promise<void>;
 }) {
+  const [key] = useState(() => newKey());
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const { busy, error, run } = useAction();
@@ -325,12 +326,17 @@ function Movement({
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          await client.post("/api/orders/cash/movements", {
-            kind,
-            amount: amountOf(amount),
-            reason: reason.trim(),
-            location_id: place,
-          });
+          await client
+            .post("/api/orders/cash/movements", {
+              request_key: key,
+              kind,
+              amount: amountOf(amount),
+              reason: reason.trim(),
+              location_id: place,
+            })
+            .catch((e: unknown) => {
+              throw cut(e);
+            });
           toast("Anotado");
           await onDone();
         });

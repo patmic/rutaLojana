@@ -3,23 +3,25 @@ import { Button, cx, Notice, Stepper, TextField, toast, useAction } from "@local
 import { useState } from "react";
 
 const whyCancel = [
-  "El cliente se fue",
+  "Se fue sin esperar",
+  "Se fue sin pagar",
   "Se acabó un plato",
   "Pedido repetido",
   "Error al anotarlo",
   "Demora",
 ];
 
-/** Cancelar pide el motivo: es lo primero que pregunta quien no estuvo. */
+/** Cancelar pide el motivo: es lo primero que pregunta quien no estuvo. Vale para una mesa entera. */
 export function CancelOrder({
   client,
-  order,
+  orders,
   onDone,
 }: {
   client: ApiClient;
-  order: Order;
+  orders: Order[];
   onDone: () => Promise<void>;
 }) {
+  const one = orders.length === 1 ? orders[0]! : undefined;
   const [reason, setReason] = useState("");
   const { busy, error, run } = useAction();
   return (
@@ -28,18 +30,23 @@ export function CancelOrder({
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          await client.put(
-            "/api/orders/{id}/status",
-            { status: "cancelled", cancel_reason: reason.trim() },
-            { params: { id: order.order_id } },
+          // Si uno falla, los que ya se cancelaron salen de la lista y se repite con el resto.
+          for (const o of orders)
+            await client.put(
+              "/api/orders/{id}/status",
+              { status: "cancelled", cancel_reason: reason.trim() },
+              { params: { id: o.order_id } },
+            );
+          toast(
+            one ? `Pedido ${one.order_number} cancelado` : `${orders.length} pedidos cancelados`,
+            "info",
           );
-          toast(`Pedido ${order.order_number} cancelado`, "info");
           await onDone();
         });
       }}
     >
       <p>
-        {order.from_app
+        {orders.some((o) => o.from_app)
           ? "El cliente verá en su celular que se canceló y por qué."
           : "Sale de la cocina y queda en la bitácora."}
       </p>
@@ -68,7 +75,7 @@ export function CancelOrder({
       />
       {error && <Notice tone="bad">{error}</Notice>}
       <Button type="submit" variant="danger" busy={busy} disabled={!reason.trim()}>
-        Cancelar pedido {order.order_number}
+        {one ? `Cancelar pedido ${one.order_number}` : `Cancelar los ${orders.length} pedidos`}
       </Button>
     </form>
   );

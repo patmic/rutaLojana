@@ -17,27 +17,46 @@ export function toast(text: string, tone: Message["tone"] = "good") {
   dispatchEvent(new CustomEvent(EVENT, { detail: { text, tone } }));
 }
 
+/** Cuánto se ve cada aviso, y cuánto como mínimo si ya hay otro esperando. */
+const SHOWN = 3200;
+const AT_LEAST = 1600;
+
 export function Toaster() {
   const [message, setMessage] = useState<Message>();
   useEffect(() => {
     let id = 0;
+    let since = 0;
     let timer: ReturnType<typeof setTimeout>;
-    const show = (e: Event) => {
-      const { text, tone } = (e as CustomEvent<Omit<Message, "id">>).detail;
+    let queue: Omit<Message, "id">[] = [];
+    const next = () => {
       clearTimeout(timer);
-      setMessage({ id: ++id, text, tone });
-      timer = setTimeout(() => setMessage(undefined), 3200);
+      const m = queue.shift();
+      setMessage(m && { id: ++id, ...m });
+      since = m ? Date.now() : 0;
+      if (m) timer = setTimeout(next, queue.length ? AT_LEAST : SHOWN);
     };
+    // Dos avisos casi a la vez: el segundo espera su turno en vez de tapar al primero.
+    const show = (e: Event) => {
+      queue = [...queue, (e as CustomEvent<Omit<Message, "id">>).detail].slice(-3);
+      clearTimeout(timer);
+      timer = setTimeout(next, since ? Math.max(0, since + AT_LEAST - Date.now()) : 0);
+    };
+    // Lo que se tocó ya no existe: su tarjeta desaparece, y con ella el error que mostraba.
+    const gone = (e: Event) =>
+      (e as CustomEvent<number>).detail === 404 &&
+      toast("Eso ya no existe. Actualizamos la pantalla.", "info");
+    addEventListener("rl:desfasado", gone);
     addEventListener(EVENT, show);
     return () => {
       clearTimeout(timer);
+      removeEventListener("rl:desfasado", gone);
       removeEventListener(EVENT, show);
     };
   }, []);
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-50 grid justify-items-center"
+      className="pointer-events-none fixed inset-x-4 top-[calc(max(0.75rem,env(safe-area-inset-top))+var(--rl-top,0px))] z-50 grid justify-items-center"
     >
       {message && (
         <p

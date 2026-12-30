@@ -1,7 +1,13 @@
-import { cx, Sheet, LeaveGuard } from "@localidad/design-system";
+import { Confirm, cx, LeaveGuard, Sheet } from "@localidad/design-system";
 import { Logo } from "@localidad/design-system/logo";
-import { profileName, type AdminContext } from "@localidad/site-kit/admin";
-import { LogOut, Menu, type LucideIcon } from "lucide-react";
+import {
+  hasUnsent,
+  jobNames,
+  jobsOf,
+  profileName,
+  type AdminContext,
+} from "@localidad/site-kit/admin";
+import { ChevronRight, LogOut, Menu, Star, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 export interface NavItem {
@@ -23,6 +29,8 @@ export function Layout({
   ctx,
   title,
   top,
+  place,
+  account,
   nav,
   current,
   children,
@@ -31,11 +39,16 @@ export function Layout({
   title: string;
   /** Enlaces junto al título: volver, ver el sitio. */
   top?: ReactNode;
+  /** En qué local se trabaja, si hay varios. */
+  place?: ReactNode;
+  /** Dirección de Mi cuenta. */
+  account?: string;
   nav: NavItem[];
   current: string;
   children: ReactNode;
 }) {
   const [more, setMore] = useState(false);
+  const [me, setMe] = useState(false);
   // Con más de cinco secciones, abajo van las fijadas y se completa con las que siguen.
   const chosen = [...nav.filter((i) => i.pin), ...nav.filter((i) => !i.pin)].slice(0, 4);
   const main = nav.length > 5 ? nav.filter((i) => chosen.includes(i)) : nav;
@@ -73,15 +86,27 @@ export function Layout({
       </aside>
 
       <div className="min-w-0">
-        <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 lg:hidden">
-          <Logo className="h-10 w-auto shrink-0" />
-          <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold leading-tight">
-            {title}
-            <span className="block font-sans text-sm font-normal text-muted">
-              {profileName(ctx.user)}
-            </span>
-          </p>
-          {top}
+        {/* Queda fija: el local donde se trabaja se ve siempre, y la sesión está a un toque. */}
+        <header className="sticky top-0 z-20 flex h-(--rl-top) items-center gap-2.5 border-b border-line bg-surface px-3 lg:hidden">
+          {place ? (
+            <div className="min-w-0 flex-1">{place}</div>
+          ) : (
+            <>
+              <Logo className="h-10 w-auto shrink-0" />
+              <p className="min-w-0 flex-1 truncate font-heading text-lg font-bold leading-tight">
+                {title}
+              </p>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setMe(true)}
+            aria-label={`Tu sesión: ${ctx.user.name || ctx.user.email}, ${profileName(ctx.user)}`}
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line py-1 pl-3 pr-1 font-semibold transition-transform duration-150 ease-ui active:scale-95"
+          >
+            {profileName(ctx.user)}
+            <Face user={ctx.user} />
+          </button>
         </header>
         <main className="mx-auto max-w-6xl p-4 pb-28 lg:px-8 lg:py-8">{children}</main>
         <LeaveGuard />
@@ -116,13 +141,30 @@ export function Layout({
           </button>
         )}
       </nav>
+      <Sheet autosave open={me} title="Tu sesión" onClose={() => setMe(false)}>
+        <div className="grid gap-4">
+          <Who user={ctx.user} business={title} />
+          {place && <div className="flex">{place}</div>}
+          <nav aria-label="Tu sesión" className="grid gap-1" onClick={() => setMe(false)}>
+            {account && (
+              <a
+                href={account}
+                className="flex min-h-12 items-center justify-between gap-3 rounded-control px-3 font-semibold hover:bg-ink/5"
+              >
+                Mi cuenta y contraseña
+                <ChevronRight aria-hidden="true" className="size-5 text-muted" />
+              </a>
+            )}
+            {top && <div className="px-3">{top}</div>}
+          </nav>
+          <SignOut ctx={ctx} big />
+        </div>
+      </Sheet>
       <Sheet open={more} title={title} onClose={() => setMore(false)}>
         <nav aria-label="Más secciones" className="grid gap-1" onClick={() => setMore(false)}>
           {rest.map((i) => (
             <SideLink key={i.key} item={i} active={i.key === current} />
           ))}
-          <hr className="my-2 border-line" />
-          <SignOut ctx={ctx} />
         </nav>
       </Sheet>
     </div>
@@ -175,14 +217,73 @@ function SideLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-function SignOut({ ctx }: { ctx: AdminContext }) {
+export function SignOut({ ctx, big }: { ctx: AdminContext; big?: boolean }) {
+  const [asking, setAsking] = useState(false);
   return (
-    <button
-      type="button"
-      onClick={ctx.signOut}
-      className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left font-semibold hover:bg-ink/5"
+    <>
+      <button
+        type="button"
+        onClick={() => (hasUnsent() ? setAsking(true) : ctx.signOut())}
+        className={cx(
+          "flex w-full items-center gap-3 rounded-control font-semibold",
+          big
+            ? "min-h-14 justify-center border-2 border-red-700 text-lg text-red-700 active:bg-red-50"
+            : "min-h-11 px-3 text-left hover:bg-ink/5",
+        )}
+      >
+        <LogOut aria-hidden="true" className="size-5" /> Cerrar sesión
+      </button>
+      <Confirm
+        open={asking}
+        title="Tienes algo sin enviar"
+        no="Seguir aquí"
+        yes="Cerrar sesión y borrarlo"
+        onNo={() => setAsking(false)}
+        onYes={ctx.signOut}
+      >
+        Hay un pedido a medio tomar, o un cambio que espera el internet.
+      </Confirm>
+    </>
+  );
+}
+
+/** Sus iniciales, para reconocer de quién es la sesión sin leer. */
+function Face({ user }: { user: AdminContext["user"] }) {
+  const words = (user.name || user.email).trim().split(/\s+/);
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-9 place-items-center rounded-full bg-primary text-sm font-bold uppercase text-on-primary"
     >
-      <LogOut aria-hidden="true" className="size-5" /> Salir
-    </button>
+      {words[0]![0]}
+      {words.length > 1 && words.at(-1)![0]}
+    </span>
+  );
+}
+
+/** Quién es y qué hace: el puesto principal resaltado, los demás al lado. */
+export function Who({ user, business }: { user: AdminContext["user"]; business: string }) {
+  const [main, ...others] = jobsOf(user);
+  return (
+    <div className="grid gap-2">
+      <p className="leading-snug">
+        <strong className="block text-xl">{user.name || user.email}</strong>
+        <span className="text-muted">{business}</span>
+      </p>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 font-bold text-on-primary">
+          {others.length > 0 && <Star aria-hidden="true" className="size-4 fill-current" />}
+          {main ? jobNames[main] : profileName(user)}
+        </span>
+        {others.map((j) => (
+          <span key={j} className="rounded-full border border-line px-3 py-1.5 font-semibold">
+            {jobNames[j]}
+          </span>
+        ))}
+      </p>
+      {others.length > 0 && (
+        <p className="text-sm text-muted">Con la estrella, tu puesto principal.</p>
+      )}
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { ApiClient } from "@localidad/api-sdk";
+import { STALE_EVENT, type ApiClient } from "@localidad/api-sdk";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Account } from "./account";
 import type { SiteSession } from "./session";
@@ -26,6 +26,28 @@ export function useLive(
   const callback = useRef(onChange);
   callback.current = onChange;
   const [online, setOnline] = useState<boolean>();
+  // Lo que se ve puede estar viejo aunque nadie avise: el teléfono durmió la página, o el
+  // servidor respondió que eso ya cambió o ya no existe.
+  useEffect(() => {
+    if (!enabled) return;
+    const again = () => document.visibilityState === "visible" && callback.current();
+    // Al volver la señal, el primer intento a veces falla: se repite un poco después.
+    let later: ReturnType<typeof setTimeout>;
+    const back = () => {
+      again();
+      clearTimeout(later);
+      later = setTimeout(again, 3000);
+    };
+    document.addEventListener("visibilitychange", again);
+    addEventListener(STALE_EVENT, again);
+    addEventListener("online", back);
+    return () => {
+      clearTimeout(later);
+      removeEventListener("online", back);
+      document.removeEventListener("visibilitychange", again);
+      removeEventListener(STALE_EVENT, again);
+    };
+  }, [enabled]);
   useEffect(() => {
     if (!enabled) return;
     let first = true;
@@ -36,9 +58,10 @@ export function useLive(
       (connected) => {
         // El que se acaba de cerrar no habla por el nuevo.
         if (open) setOnline(connected);
-        // Al reconectar pudo perderse un aviso: se consulta de nuevo.
+        // Al reconectar pudo perderse un aviso, o la primera consulta falló por estar sin
+        // internet: se pide de nuevo.
         if (connected && !first) callback.current();
-        if (connected) first = false;
+        first = false;
       },
     );
     return () => {

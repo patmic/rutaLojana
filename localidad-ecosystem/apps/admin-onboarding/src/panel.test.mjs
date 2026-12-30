@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toCsv } from "./csv.ts";
-import { billsFor, floorOf, promoDiscount, splitBill, sum, withoutTable } from "./floor.ts";
+import { applyMoves, emptyBoard, nextStep, toMake, turnedLate, watchBoard } from "./board.ts";
+import { billsFor, floorOf, promoDiscount, settle, splitBill, sum, withoutTable } from "./floor.ts";
 import { addMonths, periodText, unpaidMonths } from "./months.ts";
 import { orderNews } from "./news.ts";
 
@@ -103,8 +104,91 @@ test("billetes, división y promociones", () => {
   assert.equal(promoDiscount({ kind: "two_for_one", discount_value: null }, 11.75), null);
 });
 
+test("una cuenta pagada de varias formas", () => {
+  const pay = (total, cash, transfer) =>
+    settle(total, [
+      { method: "cash", amount: cash },
+      { method: "transfer", amount: transfer },
+    ]);
+  assert.equal(pay(25.5, 15, 0).missing, 10.5);
+  assert.deepEqual(
+    pay(25.5, 15, 10.5).parts.map((p) => p.amount),
+    [15, 10.5],
+  );
+  // Da un billete de 20 cuando le tocaban 15: el vuelto sale del efectivo.
+  const extra = pay(25.5, 20, 10.5);
+  assert.equal(extra.change, 5);
+  assert.deepEqual(
+    extra.parts.map((p) => p.amount),
+    [15, 10.5],
+  );
+  assert.equal(pay(10, 2, 11).over, 3, "de una transferencia no se da vuelto");
+});
+
+const dish = (name, quantity = 1, extra = {}) => ({
+  item_id: name,
+  product_id: name,
+  name,
+  quantity,
+  options: [],
+  note: "",
+  ...extra,
+});
+
+test("la cocina se entera de lo que cambia o se cancela después de empezar", () => {
+  const o = order({ kitchen_status: "preparing", items: [dish("Cecina", 2)], notes: "" });
+  let board = watchBoard(emptyBoard, [o], NOW);
+  assert.deepEqual(board.alerts, []);
+  const less = { ...o, items: [dish("Cecina", 1)] };
+  board = watchBoard(board, [less], NOW);
+  assert.deepEqual(board.alerts[0].lines, ["Ya no: 2 × Cecina", "Ahora: 1 × Cecina"]);
+  // Guardado y vuelto a abrir, sigue ahí hasta que alguien lo lea.
+  board = watchBoard(JSON.parse(JSON.stringify(board)), [less], NOW);
+  assert.equal(board.alerts.length, 1);
+  board = watchBoard(board, [{ ...less, status: "cancelled", cancel_reason: "Demora" }], NOW);
+  assert.deepEqual(
+    board.alerts.map((a) => [a.kind, a.reason]),
+    [["cancelled", "Demora"]],
+  );
+  // Lo que todavía no empieza se lee al prepararlo, sin interrumpir.
+  const queued = order({ items: [dish("Humita")], notes: "" });
+  board = watchBoard(watchBoard(emptyBoard, [queued], NOW), [{ ...queued, notes: "Sin sal" }], NOW);
+  assert.deepEqual(board.alerts, []);
+});
+
+test("avisa una vez que un pedido va tarde", () => {
+  const o = order({ items: [dish("Repe")], notes: "", ready_by: at(-1) });
+  const board = watchBoard(emptyBoard, [o], NOW);
+  assert.equal(turnedLate(board, [o], NOW).length, 1);
+  board.seen[o.order_id].late = true;
+  assert.equal(turnedLate(watchBoard(board, [o], NOW), [o], NOW).length, 0);
+});
+
+test("suma los tamales sin importar con qué van, y respeta lo tocado sin internet", () => {
+  const list = [
+    order({ items: [dish("Tamal", 2), dish("Café")] }),
+    order({ items: [dish("Tamal", 3, { options: [{ group: "Con", choice: "ají", price: 0 }] })] }),
+    order({ items: [dish("Tamal", 9)], kitchen_status: "ready" }),
+  ];
+  const [first] = toMake(list, NOW);
+  assert.deepEqual([first.name, first.quantity], ["Tamal", 5]);
+  assert.deepEqual(first.ways, [{ name: "ají", quantity: 3 }]);
+  assert.deepEqual(
+    [nextStep("queued", "ready"), nextStep("preparing", "ready"), nextStep("ready", "queued")],
+    ["preparing", "ready", "preparing"],
+    "de a un paso, como lo pide el servidor",
+  );
+  const moved = applyMoves(list, { [list[0].order_id]: "ready" });
+  assert.equal(moved[0].kitchen_status, "ready");
+  assert.equal(
+    applyMoves([{ ...list[0], status: "cancelled" }], { [list[0].order_id]: "ready" })[0]
+      .kitchen_status,
+    "queued",
+  );
+});
+
 test("cada puesto se entera solo de lo suyo", () => {
-  const tunes = (was, now, who) => orderNews(was, now, who).map(([tune]) => tune);
+  const tunes = (was, now, who) => orderNews(was, now, [who].flat()).map(([tune]) => tune);
   const waiting = order({ status: "pending" });
   const cooking = { ...waiting, status: "confirmed" };
   assert.deepEqual(tunes([], [waiting], "salon"), ["new"]);
@@ -124,6 +208,23 @@ test("cada puesto se entera solo de lo suyo", () => {
   assert.deepEqual(tunes([ready], [{ ...ready, call: "bill" }], "manager"), ["call"]);
   assert.deepEqual(tunes([ready], [{ ...ready, call: "bill" }], "recepcion"), []);
   assert.deepEqual(tunes([ready], [ready], "salon"), []);
+  const pickup = { ...cooking, mode: "pickup", table_label: null };
+  assert.deepEqual(
+    tunes([pickup], [{ ...pickup, kitchen_status: "ready" }], "despacho"),
+    ["ready"],
+    "quien entrega en el mostrador sabe que ya está",
+  );
+  assert.deepEqual(tunes([cooking], [ready], "despacho"), [], "lo de las mesas lo lleva el mesero");
+  assert.deepEqual(
+    tunes([waiting], [{ ...waiting, status: "cancelled", cancel_reason: "" }], "despacho"),
+    ["cancelled"],
+    "el cliente se arrepintió",
+  );
+  assert.deepEqual(
+    tunes([waiting], [cooking], ["recepcion", "cocina"]),
+    ["new"],
+    "también el otro",
+  );
 });
 
 test("el archivo para Excel no ejecuta fórmulas y respeta comas y comillas", () => {
