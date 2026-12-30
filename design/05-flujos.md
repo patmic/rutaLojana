@@ -31,23 +31,61 @@ stateDiagram-v2
   cancelled --> [*]
 ```
 
-También puede cobrarse en efectivo o con tarjeta, sin mostrar el QR. La base de datos rechaza cualquier
+También puede cobrarse en efectivo, con tarjeta o por transferencia, sin mostrar el QR. Si quien pide no usa la app, el
+QR se le muestra en la pantalla del mesero. La base de datos rechaza cualquier
 otro cambio de estado. El cliente puede cancelar solo antes de la confirmación. Los precios los pone el
 servidor, y el sistema no comprueba el pago con el banco.
+
+### La cuenta de la mesa
+
+```mermaid
+flowchart TD
+  A[Llegan sin reserva] --> S[Recepción o salón los sienta]
+  R[Llegan con reserva] --> L[Ya llegó, o se lee su QR]
+  S --> P[Uno o varios pedidos en la misma mesa]
+  L --> P
+  P --> K[Cocina] --> E[Entregado]
+  P --> C[El cliente llama o pide la cuenta]
+  E --> Q[Cobrar la mesa entera o algunos pedidos]
+  C --> Q
+  Q --> D{¿Descuento o cupón?}
+  D -- Sí --> M[Despachos o gerencia, con el motivo]
+  D -- No --> F[Efectivo, transferencia, tarjeta o QR]
+  M --> F
+  F --> G[Liberar la mesa]
+```
+
+- La mesa no guarda un estado propio: se deduce de sus pedidos abiertos y de su reserva.
+- Cobrar, descontar y cambiar de mesa se aplican a todos los pedidos elegidos o a ninguno. Dos personas no cobran lo mismo.
+- Con el QR a la vista del cliente no se cambia el total: primero se quita.
+- Al corregir solo se quitan platos. Lo que se agrega es otro pedido de la mesa, para que la cocina lo vea entrar.
+
+### Caja
+
+```mermaid
+stateDiagram-v2
+  [*] --> abierta: con cuánto efectivo empieza
+  abierta --> abierta: entra o sale dinero, con su motivo
+  abierta --> cerrada: se cuenta el efectivo
+  cerrada --> [*]
+```
+
+Lo que debería haber es el fondo inicial, más las ventas en efectivo del turno, más lo que entró y menos lo que salió. Al
+cerrar queda escrito y no cambia. Hay una sola caja abierta por local. Se puede cobrar con la caja cerrada.
 
 ## Ingreso a `/admin`
 
 ```mermaid
 flowchart TD
-  A[Elige Despachos o Gerencia] --> B{Correo y contraseña correctos}
+  A[Elige Equipo o Gerencia] --> B{Correo y contraseña correctos}
   B -- No --> A
   B -- Sí --> C{Tipo de cuenta}
   C -- superAdmin --> D[Acceso a todo, sin mirar el perfil]
   C -- Gerencia --> E{Perfil elegido}
   E -- Gerencia --> F[Personaliza su negocio]
-  E -- Despachos --> G[Pedidos, cocina, bitácora y código de premios]
+  E -- Equipo --> G[Salón, pedidos, cocina, caja, bitácora y código de premios]
   C -- Equipo --> H{Perfil elegido}
-  H -- Despachos --> I[Lo de su puesto]
+  H -- Equipo --> I[Lo de su puesto]
   H -- Gerencia --> J[No entra: su cuenta no es de Gerencia]
 ```
 
@@ -90,14 +128,16 @@ El negocio lo califica quien pagó un pedido o cumplió una reserva; un plato, s
 tiene un voto y puede cambiarlo. Una reserva está cumplida cuando el negocio marca **Ya se fue**, o cuando marcó **Ya llegó**
 y pasó su hora. Pedidos lo pregunta a reservas, sin guardar una copia.
 
+Al calificar el negocio puede dejar unas palabras. Las lee solo la gerencia, en **Clientes, Opiniones**, sin el nombre.
+
 ## Insignias de la ruta
 
-Cada ruta tiene su dibujo (la del café, un grano tostado). En el mapa y en la lista de paradas, cada negocio
-lleva la insignia de la ruta que se está viendo; si no se ve ninguna suya, la de su antojo y después la de su zona.
+Cada ruta tiene su dibujo (la del café, un grano tostado). Un negocio gana la insignia de la ruta que se está viendo; si
+no se ve ninguna suya, la de su antojo y después la de su zona.
 
-La insignia está en **tono base** hasta que la persona visita el lugar, y en **color fuerte** después. Cuenta como visita,
-en ese negocio: un pedido pagado, una reserva cumplida o un movimiento en la tarjeta de estrellas.
-Sin entrar a la cuenta, todas se ven en tono base. No se guarda nada nuevo: se calcula con lo que la persona ya tiene.
+La insignia aparece junto al número, en el mapa, en la tarjeta y en la lista, cuando la persona ya visitó el lugar. Cuenta
+como visita, en ese negocio: un pedido pagado, una reserva cumplida o un movimiento en la tarjeta de estrellas.
+Sin entrar a la cuenta no hay insignias. No se guarda nada nuevo: se calcula con lo que la persona ya tiene.
 
 Los dos dibujos de cada ruta están en `localidad-ecosystem/packages/design-system/src/route-icons/`. Una ruta
 nueva muestra un marcador genérico hasta que se le agregan los suyos.

@@ -17,7 +17,7 @@ Para verlo con formato, ábrelo en VS Code con una extensión de OpenAPI o péga
 | `/api/catalog/*` | Carta |
 | `/api/promos/*` | Promociones y cupones |
 | `/api/reservations/*` | Reservas, zonas, mesas, turnos y horario |
-| `/api/orders/*` | Pedidos, cocina, bitácora, ventas, QR de cobro y calificaciones |
+| `/api/orders/*` | Pedidos, cocina, cuenta de la mesa, descuentos, caja, resumen del día, bitácora, ventas, QR de cobro, calificaciones y opiniones |
 | `/api/loyalty/*` | Estrellas, niveles, premios y códigos |
 | `/api/media/*` | Fotos, modelos 3D y fotos de 360 |
 | `/api/me/*` | Pedidos, reservas, calificaciones y premios del cliente en toda la ruta |

@@ -91,6 +91,7 @@ erDiagram
   orders ||--|{ order_items : ""
   orders ||--|{ order_log : "bitácora"
   orders ||--o{ ratings : "habilita el voto"
+  cash_shifts ||--o{ cash_movements : "entra o sale"
   areas ||--o{ tables : ""
   tables ||--o{ reservations : "mesa elegida"
   members ||--o{ movements : "suma y canjea"
@@ -204,7 +205,7 @@ erDiagram
 | `catalog` | `categories`, `products` |
 | `promos` | `promotions` |
 | `reservations` | `reservations`, `settings`, `areas`, `tables` |
-| `orders` | `orders`, `order_items`, `order_log`, `ratings`, `payment_settings`, `settings` |
+| `orders` | `orders`, `order_items`, `order_log`, `ratings`, `payment_settings`, `settings`, `cash_shifts`, `cash_movements` |
 | `loyalty` | `programs`, `rewards`, `members`, `movements`, `codes` |
 | `media` | `files` (los archivos van en un volumen de Docker) |
 | `observability` | `events`, `alerts`, `demand` |

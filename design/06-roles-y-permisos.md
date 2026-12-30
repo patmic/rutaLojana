@@ -1,37 +1,42 @@
 # Roles y permisos
 
-| Acción | Visitante | Cliente | Cocina | Salón | Despachos | Gerencia | superAdmin |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Ver el menú, las promociones y los premios | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
-| Ver el promedio de las calificaciones; quién votó no lo ve nadie | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
-| Ver el código de un cupón | | Sí | Sí | Sí | Sí | Sí | Sí |
-| Pedir, reservar y juntar estrellas | | Sí | | | | | |
-| Calificar el negocio, tras un pedido pagado o una reserva cumplida, y los platos que pagó | | Sí | | | | | |
-| Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí |
-| Confirmar, entregar y cobrar pedidos; tomar uno en el local | | | | Sí | Sí | Sí | Sí |
-| Ver la bitácora de pedidos atendidos | | | | | Sí | Sí | Sí |
-| Leer el código de premios: sumar estrellas y entregar premios | | | | Sí | Sí | Sí | Sí |
-| Atender reservas | | | | Sí | | Sí | Sí |
-| Cambiar menú, imágenes, promociones, horarios, locales y apariencia | | | | | | Sí | Sí |
-| Subir el QR de cobro | | | | | | Sí | Sí |
-| Ver ventas y resultados | | | | | | Sí | Sí |
-| Ver y bloquear clientes | | | | | | Sí | Sí |
-| Crear cuentas del equipo | | | | | | Sí | Sí |
-| Crear, suspender o dar de baja negocios | | | | | | | Sí |
-| Módulos, dominios, cobros y destacados | | | | | | | Sí |
-| Ver el monitoreo y la demanda | | | | | | | Sí |
+| Acción | Visitante | Cliente | Cocina | Recepción | Salón | Despachos | Gerencia | superAdmin |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Ver el menú, las promociones y los premios | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
+| Ver el promedio de las calificaciones; quién votó no lo ve nadie | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
+| Ver el código de un cupón | | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
+| Pedir, reservar y juntar estrellas | | Sí | | | | | | |
+| Llamar al mesero y pedir la cuenta desde su mesa | | Sí | | | | | | |
+| Calificar el negocio, tras un pedido pagado o una reserva cumplida, y los platos que pagó | | Sí | | | | | | |
+| Marcar un plato como agotado | | | Sí | Sí | Sí | Sí | Sí | Sí |
+| Mover los pedidos en el tablero de cocina | | | Sí | | Sí | Sí | Sí | Sí |
+| Ver el salón y qué mesa está libre | | | | Sí | Sí | Sí | Sí | Sí |
+| Sentar a quien llega sin reserva, y atender reservas | | | | Sí | Sí | | Sí | Sí |
+| Confirmar, corregir, entregar y cobrar pedidos; tomar uno en el local | | | | | Sí | Sí | Sí | Sí |
+| Poner un descuento; abrir, anotar y cerrar la caja | | | | | | Sí | Sí | Sí |
+| Ver cuánto debía haber en la caja y los cierres | | | | | | | Sí | Sí |
+| Ver la bitácora de pedidos atendidos | | | | | | Sí | Sí | Sí |
+| Leer el código de premios: sumar estrellas y entregar premios | | | | Sí | Sí | Sí | Sí | Sí |
+| Cambiar menú, imágenes, promociones, horarios, locales y apariencia | | | | | | | Sí | Sí |
+| Subir el QR de cobro | | | | | | | Sí | Sí |
+| Ver ventas, resultados, el resumen del día y las opiniones | | | | | | | Sí | Sí |
+| Ver y bloquear clientes | | | | | | | Sí | Sí |
+| Crear cuentas del equipo | | | | | | | Sí | Sí |
+| Crear, suspender o dar de baja negocios | | | | | | | | Sí |
+| Módulos, dominios, cobros y destacados | | | | | | | | Sí |
+| Ver el monitoreo y la demanda | | | | | | | | Sí |
 
 El equipo y la gerencia trabajan solo en su negocio. El superAdmin puede entrar a todos. El servidor aplica estos
 permisos en cada petición; el panel solo muestra lo que corresponde.
 
 ## Perfil al entrar
 
-En `/admin` se elige **Despachos** o **Gerencia**.
+En `/admin` se elige **Equipo** o **Gerencia**.
 
-| Cuenta | Con Despachos | Con Gerencia |
+| Cuenta | Con Equipo | Con Gerencia |
 | --- | --- | --- |
 | Gerencia | Entra solo a despachar, con esos permisos | Entra con todo lo de su negocio |
-| Despacho, salón o cocina | Entra con los permisos de su puesto | No entra |
+| Despacho, salón, recepción o cocina | Entra con los permisos de su puesto | No entra |
 | superAdmin | Entra con acceso a todo | Entra con acceso a todo |
 
 ## Cómo se identifica cada uno
@@ -51,5 +56,5 @@ En `/admin` se elige **Despachos** o **Gerencia**.
 - **Cuenta borrada:** el cliente puede borrar su cuenta desde la app. Se cancelan sus reservas
   pendientes y los pedidos quedan sin sus datos personales.
 - **Acceso rápido de demostración:** permite entrar sin contraseña al superAdmin y a las
-  cuentas de gerencia y despacho de los dos negocios de demostración. Exige `DEMO_QUICK_LOGIN=true`, `SEED_DEMO_DATA=true` y
+  cuentas de gerencia y de cada puesto del equipo en los dos negocios de demostración. Exige `DEMO_QUICK_LOGIN=true`, `SEED_DEMO_DATA=true` y
   `ENVIRONMENT=development` a la vez. En un servidor queda apagado.

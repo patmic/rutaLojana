@@ -24,12 +24,12 @@ El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso
 | Perfil | Dirección | Cómo entra |
 | --- | --- | --- |
 | Cliente | http://localhost:4100 | Con su correo y contraseña. La primera vez toca **Crear cuenta** y la acepta desde el correo que llega al buzón de prueba, http://localhost:8025. Con `GOOGLE_CLIENT_ID` en `.env`, también con Google |
-| Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` y `despacho@el-fogon.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env` |
+| Equipo | http://localhost:4100/admin | Marca **Equipo** y toca el puesto en el acceso rápido: **Mesero**, **Cocina**, **Recepción** o **Despachos**. También con `salon@`, `cocina@`, `recepcion@` o `despacho@tamal-lojano.test` y la clave `DEMO_ADMIN_PASSWORD` de `.env` |
 | Gerencia | http://localhost:4100/admin | Marca **Gerencia** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
 | superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |
 | superAdmin, monitoreo | http://localhost:4100/admin | La misma cuenta, en **Monitoreo**. `/monitoreo` lleva ahí |
 
-La dirección anterior, `/panel`, lleva a `/admin`. La gerencia también puede marcar **Despachos** con su propia
+La dirección anterior, `/panel`, lleva a `/admin`. La gerencia también puede marcar **Equipo** con su propia
 cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo no puede entrar como Gerencia.
 
 | También | Dirección |
@@ -47,19 +47,19 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
 
 1. Abre la app. Deben verse dos marcadores sobre Loja.
 2. Escribe un antojo en el buscador o toca **Abiertos ahora**. Si hay rutas cargadas, elige una arriba: el mapa la dibuja con sus paradas en orden.
-3. En computadora, las flechas sobre las tarjetas pasan de una parada a otra: van en rojo, y apagadas al inicio y al final.
+3. En computadora, las flechas sobre las tarjetas pasan de una parada a otra, y se apagan al inicio y al final.
    Entre las dos, **Cómo llegar** abre el camino a pie hasta la parada elegida.
 4. Toca la tarjeta para ver el negocio. En su página, **Cómo llegar** abre el mapa del celular.
 5. Abajo están **Pedidos**, **Premios** y **Yo**: reúnen lo del cliente en todos los negocios.
 
 Las ubicaciones son inventadas, y los dos negocios de demostración no traen rutas. El superAdmin las carga con `PUT /api/routes`; sin ellas el mapa muestra todos los negocios a la vez. Se corrigen en el panel, en **Locales y horarios**.
 
-**Insignias:** cada parada lleva el dibujo de su ruta, en tono base mientras no se visita. Para probarlo, entra como
-cliente, cumple una reserva o paga un pedido en un negocio y vuelve al mapa: su insignia pasa a color fuerte.
+**Insignias:** al visitar un lugar, su número gana el dibujo de la ruta. Para probarlo, entra como cliente, cumple una
+reserva o paga un pedido en un negocio y vuelve al mapa.
 
 ## 3. Pedido, cocina y cobro
 
-Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despachos**. El primer paso es de **Gerencia**.
+Usa dos ventanas: Tamal Lojano como cliente, y `/admin` como **Equipo**, puesto **Despachos**. El primer paso es de **Gerencia**.
 
 1. **Gerencia:** en **Pedidos**, abre **Cobro y opciones** y sube tu QR en PNG o JPG de hasta 1 MB. Sin QR se puede cobrar en efectivo o con tarjeta.
 2. **Cliente:** agrega platos y toca **Ver mi pedido**. Elige **Servirme aquí** o **Pasar a retirar**. Con **Servirme aquí** se abre **¿Dónde te sientas?**: elige la mesa en la foto de 360 o en la lista. Hasta aquí no se pide cuenta.
@@ -67,10 +67,26 @@ Usa dos ventanas: Tamal Lojano como cliente, y `/admin` con el perfil **Despacho
 4. **Cliente:** toca **Crear cuenta** y escribe correo y contraseña. Abre el correo en el buzón de prueba, toca el enlace, escribe nombre y celular, y **Aceptar y entrar**. Vuelve al negocio con su pedido guardado para enviarlo. Desde entonces entra solo con correo y contraseña.
 5. **Despachos:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.
 6. **Despachos:** toca **Empezar a preparar**, **Está listo** y, al darlo al cliente, **Entregado**. La pantalla **Cocina** muestra lo mismo en grande. El cliente ve cada paso al instante.
-7. **Despachos:** toca **Cobrar** y elige QR, efectivo o tarjeta. Con QR, la imagen y el total aparecen en el celular del cliente.
+7. **Despachos:** toca **Cobrar** y elige efectivo, transferencia, tarjeta o QR. En efectivo calcula el vuelto. El QR sale en esa pantalla, y con **Mostrarlo en su celular** aparece en el del cliente.
 8. **Despachos:** revisa en tu banco que el dinero llegó y márcalo como pagado.
 
 El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio.
+
+### Salón y caja
+
+Abre tres ventanas de Tamal Lojano: **Mesero**, **Cocina** y **Recepción**. Toca la pantalla una vez para que suenen los avisos.
+
+1. **Recepción:** en **Salón**, toca una mesa libre y **Sentar aquí**. Esa mesa deja de ofrecerse en las reservas en línea.
+2. **Mesero:** toca la mesa, **Tomar pedido**, elige platos y envíalo. La **Cocina** suena y lo muestra.
+3. **Cocina:** **Empezar** y **Está listo**. El mesero oye el aviso y toca **Entregado**.
+4. **Cliente:** abre `http://localhost:4100/n/tamal-lojano?mesa=Mesa%204`, pide y toca **Llamar al mesero** o **Pedir la cuenta**.
+   La mesa cambia de color en el salón.
+5. **Mesero:** toca la mesa y **Cobrar**. Se cobra toda la mesa o solo algunos pedidos, y **Dividir la cuenta** dice cuánto pone cada uno.
+6. **Despachos:** con un cupón en el pedido, **Descontar** aplica la promoción. **Descuento** sirve para una cortesía, con su motivo.
+7. **Despachos:** en **Caja**, ábrela con un fondo, anota un gasto y ciérrala contando el dinero. **Gerencia** ve en **Cierres** si cuadró.
+8. **Cocina:** **Agotados** apaga un plato, y sale de la carta al instante.
+
+**Imprimir** usa la impresora del equipo, desde el navegador. La cuenta no es una factura.
 
 ### Calificar
 
@@ -84,7 +100,8 @@ También se califica el negocio tras una reserva cumplida, pida o no comida por 
 2. **Cliente:** abre **Reservas** en el portal y toca **Califica tu visita**. Las estrellas están arriba, en **Reservar**.
    Si el negocio no marcó **Ya se fue**, se puede calificar cuando pasa la hora de la reserva.
 
-Un negocio sin votos dice **Sin votos**; un plato sin votos no lleva estrellas. Los seis negocios de demostración traen votos ficticios, cargados con
+Al calificar el negocio, **Decirle algo al negocio** envía un comentario privado: la gerencia lo lee en **Clientes, Opiniones**, sin
+saber de quién es. Lo que no tiene votos no lleva estrellas. Los seis negocios de demostración traen votos ficticios, cargados con
 [`calificaciones.sql`](../herramientas/demo/calificaciones.sql); los de la bitácora son reales y empiezan sin votos.
 
 ### Bitácora de pedidos
@@ -119,20 +136,24 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 
 ## 7. Perfiles de un negocio
 
-**Despachos** ve **Pedidos**, **Cocina**, **Bitácora**, **Premios** y **Mi cuenta**: recibe, prepara, entrega y cobra. En **Premios** solo lee el código del cliente. No ve los resultados de ventas, clientes ni configuración.
+**Mesero** ve **Salón**, **Pedidos**, **Reservas** y **Premios**. **Recepción** ve **Salón**, **Reservas** y **Premios**, sin tomar pedidos
+ni cobrar. **Cocina** ve solo su pantalla.
+
+**Despachos** ve **Salón**, **Pedidos**, **Cocina**, **Caja**, **Bitácora**, **Premios** y **Mi cuenta**: recibe, prepara, entrega y cobra. En **Premios** solo lee el código del cliente. No ve los resultados de ventas, clientes ni configuración.
 
 **Gerencia** personaliza su negocio y puede consultar y atender el día a día:
 
-- **Inicio:** lo pendiente, lo que le falta a la página y los resultados.
+- **Inicio:** lo pendiente, el resumen de hoy o de otro día, lo que le falta a la página y los resultados.
+- **Caja:** el turno abierto con lo que debería haber, y los cierres anteriores.
 - **Menú:** productos y servicios con foto, precio, opciones, ingredientes y modelo 3D. Agotado, deja de poder pedirse.
-- **Clientes:** quienes entraron, con un botón que abre WhatsApp. Bloquear impide pedir y reservar solo en ese negocio.
+- **Clientes:** quienes entraron, con un botón que abre WhatsApp, y sus opiniones. Bloquear impide pedir y reservar solo en ese negocio.
 - **Apariencia:** título, colores, letra y animación, con vista previa.
 - **Locales y horarios:** datos, mapa, horario partido y otros locales. Con más de uno, en Menú se toca el local donde
   no hay un plato, cada zona de mesas es de un local, y Pedidos, Cocina y Reservas se filtran por local.
 - **QR para imprimir:** en Reservas, Mesas. Hay uno por mesa y uno de la carta, por cada local.
 - **Leer QR:** en Reservas o en Premios. Muestra la reserva, la mesa y el pedido de quien llega.
 - **Promociones:** ofertas y cupones con fecha de inicio y de fin.
-- **Equipo:** cuentas de despacho, de salón (pedidos, reservas y premios) y de cocina (solo su pantalla). Ninguna ve las ventas ni cambia la configuración.
+- **Equipo:** cuentas de despacho y caja, de mesero, de recepción y de cocina. Ninguna ve las ventas ni cambia la configuración.
 
 ### superAdmin
 
@@ -220,7 +241,7 @@ Mueve `base.dump` fuera del repositorio: tiene datos de clientes.
 node tests/smoke.mjs
 ```
 
-Recorre la API completa en 21 pasos y termina con “Todo correcto”. Deja clientes, pedidos y dos cuentas de prueba en la base.
+Recorre la API completa en 26 pasos y termina con “Todo correcto”. Deja clientes, pedidos y dos cuentas de prueba en la base.
 
 ```powershell
 docker compose --profile core run --rm db-migrate /database/tests/run.sh

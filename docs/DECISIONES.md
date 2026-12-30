@@ -5,6 +5,16 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-30 | La cuenta es de la mesa, no de un registro aparte: son sus pedidos abiertos. Cobrar, mover y descontar se aplican a todos o a ninguno | Micha |
+| 2026-12-30 | La caja se cuenta a ciegas: el equipo no ve cuánto debería haber, y la gerencia ve la diferencia. Usarla es opcional | Micha |
+| 2026-12-30 | El equipo suma el puesto de recepción: reservas, mesas y premios, sin tomar pedidos ni cobrar | Micha |
+| 2026-12-30 | Descuentos y caja son de despachos y gerencia. El mesero ve el cupón, pero no lo aplica | Micha |
+| 2026-12-30 | Cancelar un pedido pide el motivo. Corregirlo solo quita platos; agregar es otro pedido en la misma mesa | Micha |
+| 2026-12-30 | El comentario del cliente lo lee solo la gerencia y no dice quién lo escribió. Cambia lo del 28: además del promedio, el negocio lee esas palabras | Micha |
+| 2026-12-30 | Se piden los datos para la factura, pero no se emite: el negocio los copia en su facturador del SRI | Micha |
+| 2026-12-30 | En el ingreso, el perfil Despachos se llama Equipo, porque ahí entran también meseros, cocina y recepción. El puesto Despachos no cambia | Micha |
+| 2026-12-30 | En el mapa vuelven los marcadores con número, la tarjeta compacta y las flechas claras. El icono de la ruta aparece solo en los lugares ya visitados. "Cómo llegar" sigue entre las flechas. Reemplaza el aspecto de los iconos de ruta del 29 y 30 | Micha |
+| 2026-12-30 | Las estrellas de un negocio salen solo cuando ya tiene votos, también en el celular. Reemplaza "Sin votos" del 29 | Micha |
 | 2026-12-30 | En el mapa, las flechas de paradas van en rojo cuando se pueden usar y "Cómo llegar" va entre ellas. Sale del recuadro del recorrido | patmic |
 | 2026-12-30 | El icono de la ruta es el marcador del mapa, con el número abajo a la derecha, y aparece en las tarjetas sin foto. Reemplaza el icono suelto junto al número | patmic |
 | 2026-12-29 | Cada ruta tiene dos archivos SVG de su temática: tono base sin visitar y color fuerte visitado, sueltos junto al número. Reemplaza la insignia opaca | patmic |

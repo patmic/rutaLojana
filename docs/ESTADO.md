@@ -2,11 +2,15 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-29, patmic.
+**Última actualización:** 2026-12-30, Micha.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
 ## En curso
+
+**Aviso para patmic (Micha, 2026-12-30):** se cambió `backend/` y el contrato, con la migración `024_salon_y_caja.sql`. En
+el mapa se conservó lo que hicieron tus iconos, tus votos y "Cómo llegar", con el aspecto anterior. Está en
+[DECISIONES.md](DECISIONES.md). **Falta probarlo** en celulares reales y con una impresora de tickets.
 
 **Aviso para Micha:** desde el 2026-12-29 solo existe `main`. `develop` y las ramas `feat/` se borraron, con todo su
 contenido ya en `main`. En tu PC: `git fetch --prune`, `git switch main` y `git pull`. No vuelvas a subir `develop`.
@@ -58,6 +62,17 @@ instalación de prueba. Se cambió `backend/`: el pedido y la reserva guardan su
 - **Carta.** Precio opcional, opciones por plato, ingredientes, foto y modelo 3D.
 - **Pedidos.** Servirse o retirar, mesa por QR, cocina en vivo, cobro con QR, efectivo o tarjeta.
 - **Calificaciones.** Quien pagó un pedido califica el negocio y sus platos. Quien cumplió una reserva califica el negocio.
+- **Salón en vivo.** Cada mesa dice si está libre, ocupada, reservada, si llama o si pide la cuenta, y cuánto debe. Desde
+  ahí se toma el pedido, se cobra toda la mesa o por pedidos, se divide, se da vuelto y se cambia de mesa. Recepción
+  sienta a quien llega sin reserva.
+- **Cobro.** Efectivo con vuelto, transferencia, tarjeta o QR en la pantalla del mesero. Descuento con motivo, cupón del
+  cliente, datos para la factura, y comanda y cuenta para imprimir desde el navegador.
+- **Caja.** Se abre con un fondo, se anota lo que entra y sale, y se cierra contando. La gerencia ve la diferencia y los cierres.
+- **Resumen del día.** Cuánto se vendió y cómo, quién cobró, qué se canceló y por qué, demoras y reservas. Se envía por WhatsApp.
+- **Cliente en la mesa.** Llama al mesero o pide la cuenta desde su celular, y deja un comentario que solo lee el negocio.
+- **Avisos por puesto.** Cocina, mesero y recepción oyen solo lo suyo. Si se cae el internet, la pantalla lo dice. Un pedido
+  cancelado queda a la vista en la cocina hasta que alguien lo lee.
+- **Agotados.** Cocina, salón y despachos apagan un plato desde su pantalla, en un local o en todos.
 - **Reservas.** Mesa elegida dentro del 360 o en una lista, sin cruces, con anticipación mínima.
 - **Varios locales.** El nombre del local está siempre arriba, junto al del negocio, y se cambia ahí o en un mapa con
   solo sus locales y la persona. Cada plato dice en cuáles no hay: allá no se ofrece ni se puede pedir. Las mesas,
@@ -127,6 +142,9 @@ de aplicaciones.
 | `ver-en-mi-pc.ps1` desde cero: seis ejemplos, los de la bitácora, cuatro rutas y reserva en 360. Otra vez encima: no cambia ningún negocio | Pasa | PC de patmic, 2026-12-28 |
 | Calificaciones: tipos, Go, `tests/smoke.mjs` 23 de 23, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-28 |
 | Calificar tras una reserva: tipos, Go, `tests/smoke.mjs` 25 de 25, aislamiento, y pantallas a 375 px y 1366 px | Pasa | PC de patmic, 2026-12-29 |
+| Salón, caja, recepción y avisos (migración 024): tipos, 8 pruebas del panel, Go, `tests/smoke.mjs` 26 de 26 y aislamiento en 8 servicios | Pasa | PC de Micha, 2026-12-30 |
+| Mesero, cocina, despachos y recepción a la vez; dueño, superAdmin y cliente de principio a fin, en Chrome a 390, 820 y 1440 px | Pasa | PC de Micha, 2026-12-30 |
+| Imprimir en una impresora de tickets, y sonido en una tableta real | Sin hacer | |
 | Correo real para aceptar una cuenta | Sin hacer | |
 | Celulares reales | Sin hacer | |
 | Código QR de toda la ruta (migración 022): tipos, Go, `tests/smoke.mjs` 24 de 24, aislamiento, y pantallas a 360 px y 1536 px | Pasa | PC de Micha, 2026-12-28 |
