@@ -7,13 +7,13 @@ Al terminar, tu IA y la del otro leen las mismas reglas y el mismo estado.
 En PowerShell, dentro de la carpeta donde guardas tus proyectos:
 
 ```powershell
-git clone -b develop https://github.com/patmic/rutaLojana.git
+git clone https://github.com/patmic/rutaLojana.git
 ```
 
-Si ya lo tienes, no lo clones otra vez: entra a esa carpeta y pásate a la rama de trabajo.
+Si ya lo tienes, no lo clones otra vez: entra a esa carpeta y pásate a `main`.
 
 ```powershell
-git fetch origin; git switch develop; git pull
+git fetch origin; git switch main; git pull
 ```
 
 ## 2. Revisar e instalar lo que falta

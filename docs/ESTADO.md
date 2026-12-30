@@ -8,7 +8,9 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-El trabajo de los dos va en `develop`. `main` queda para las versiones estables.
+**Aviso para Micha:** desde el 2026-12-29 solo existe `main`. `develop` y las ramas `feat/` se borraron, con todo su
+contenido ya en `main`. En tu PC: `git fetch --prune`, `git switch main` y `git pull`. No vuelvas a subir `develop`.
+Si tenías ahí algo sin subir, súbelo a `main`.
 
 La carpeta `Webs` de la PC de Micha ya no se usa: las webs están en `webs/`. Lo privado quedó en su PC, en `privado/`.
 

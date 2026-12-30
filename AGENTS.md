@@ -12,17 +12,12 @@ La desarrollan dos personas en dos computadoras, cada una con su IA. Ninguna IA 
 
 ## Antes de cambiar algo
 
-1. Ponte en `develop`, trae lo último y lee [`docs/ESTADO.md`](docs/ESTADO.md) y [`docs/DECISIONES.md`](docs/DECISIONES.md).
-2. Trabaja en `develop`. Es la rama de los dos.
-3. Al terminar, actualiza esos dos archivos, trae otra vez lo último y sube a `develop` el mismo día.
+1. Ponte en `main`, trae lo último y lee [`docs/ESTADO.md`](docs/ESTADO.md) y [`docs/DECISIONES.md`](docs/DECISIONES.md).
+2. Trabaja en `main`. Es la única rama: no crees otras.
+3. Al terminar, actualiza esos dos archivos, trae otra vez lo último y sube a `main` el mismo día.
 
-| Rama | Para qué | Quién la cambia |
-| --- | --- | --- |
-| `develop` | El trabajo de cada día | Los dos, directo |
-| `main` | Solo versiones estables | Un pull request de `develop` a `main`, cuando los dos la probaron |
-
-Nunca subas cambios directo a `main` ni fuerces una subida. Si algo grande va a dejar `develop` sin funcionar
-varios días, usa una rama corta que salga de `develop` y vuelva a ella.
+Sube solo lo que pasó las comprobaciones y nunca fuerces una subida. Las versiones estables se marcan con una
+etiqueta, como `v0.2.0`.
 
 En Claude Code, `/empezar` y `/cerrar` hacen esos pasos.
 

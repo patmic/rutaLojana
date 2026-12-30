@@ -5,6 +5,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-29 | Solo existe la rama `main`: se trabaja y se sube ahí, sin pull request. Reemplaza el trabajo en `develop` del 2026-12-28 | patmic |
 | 2026-12-29 | Cada ruta tiene un icono SVG, que es la insignia de sus negocios en el mapa: opaca hasta visitarlos. Visita es un pedido pagado, una reserva cumplida o un movimiento de estrellas | patmic |
 | 2026-12-29 | El negocio se califica también tras una reserva cumplida, así sirve para los que no reciben pedidos. Los platos, solo quien los pagó | patmic |
 | 2026-12-28 | "Atrás" retrocede un paso dentro del negocio, al mismo punto donde estaba la persona. Desde la primera sección, vuelve al mapa | Micha |
