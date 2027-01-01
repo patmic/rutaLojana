@@ -133,13 +133,24 @@ export function Cart({
     setChoice(next);
     if (next === "pickup") session.useReservation(null);
   };
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!waiting || tables.data === undefined) return;
+    setWaiting(false);
+    if (tables.data && !seat) pickTable();
+  }, [waiting, tables.data, seat]);
   const chooseVisit = (next: "here" | "later") => {
     setVisit(next);
     if (next === "here") {
       session.useReservation(null);
-      if (!table && tables.data) pickTable();
+      if (table) return;
+      if (tables.data) return pickTable();
+      // Todavía no llegan las mesas, o se cortó al pedirlas: se abre apenas lleguen.
+      setWaiting(true);
+      if (tables.error) void tables.reload();
       return;
     }
+    setWaiting(false);
     session.chooseTable(null);
     // Sin ninguna reserva todavía, se empieza de una vez.
     if (!reservation && booked.length === 0) session.ask("booking");
@@ -404,6 +415,7 @@ export function Cart({
         ))}
       {tables.data && (
         <TableSheet
+          session={session}
           open={picking}
           tables={tables.data}
           current={table}

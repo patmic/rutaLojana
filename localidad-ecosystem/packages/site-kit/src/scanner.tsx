@@ -1,5 +1,5 @@
 import { Button, Notice } from "@localidad/design-system";
-import { readQr } from "@localidad/site-kit";
+import { readQr } from "./qr";
 import { useEffect, useRef, useState } from "react";
 
 interface Detector {

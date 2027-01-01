@@ -16,6 +16,7 @@
     "@localidad/design-system": "workspace:*",
     "@localidad/telemetry-sdk": "workspace:*",
     "@localidad/theme-templates": "workspace:*",
+    "jsqr": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

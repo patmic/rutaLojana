@@ -51,7 +51,7 @@ export interface Guest {
 }
 
 const MAX_QUANTITY = 99;
-const TABLE_HOURS = 4;
+const TABLE_HOURS = 3;
 
 /**
  * Estado que comparten el shell y los microfrontends de un negocio: tema,
@@ -62,8 +62,7 @@ const TABLE_HOURS = 4;
  */
 export class SiteSession extends Account {
   cart: CartLine[];
-  /** Mesa del cliente: la del código QR que escaneó ("?mesa=5") o la que eligió. */
-  table: string | null;
+  private seat: Seat | null;
 
   /** Local que se mira y en el que se pide. null es el principal. */
   location: string | null;
@@ -93,7 +92,7 @@ export class SiteSession extends Account {
     this.places = placesOf(site);
     this.location = startingPlace(site.tenant_id, this.places);
     this.cart = receivedCart() ?? valid(read(this.cartKey));
-    this.table = scannedTable(site.tenant_id);
+    this.seat = scannedTable(site.tenant_id);
     const guest = read<Guest>(guestKey(site.tenant_id));
     this.guest = guest && guest.expires > Date.now() ? guest : null;
     this.subscribe(() => void this.claim());
@@ -112,6 +111,14 @@ export class SiteSession extends Account {
 
   get tenantId() {
     return this.site.tenant_id;
+  }
+
+  /**
+   * Mesa del cliente: la del código QR que escaneó ("?mesa=5") o la que eligió. Se olvida a las
+   * horas, también con la app abierta todo ese tiempo: mañana ya no está sentado ahí.
+   */
+  get table() {
+    return this.seat && this.seat.until > Date.now() ? this.seat.label : null;
   }
 
   has(module: ModuleKey) {
@@ -238,8 +245,7 @@ export class SiteSession extends Account {
     this.location = id;
     write(localKey(this.tenantId), id);
     if (this.reservation?.location_id !== id) this.reservation = null;
-    this.table = null;
-    saveTable(this.tenantId, null);
+    this.seat = saveTable(this.tenantId, null);
     this.emit();
   }
 
@@ -363,8 +369,7 @@ export class SiteSession extends Account {
 
   /** Se recuerda unas horas: el siguiente pedido va a la misma mesa. */
   chooseTable(label: string | null) {
-    this.table = label;
-    saveTable(this.tenantId, label);
+    this.seat = saveTable(this.tenantId, label);
     this.emit();
   }
 
@@ -450,19 +455,25 @@ function startingPlace(tenantId: string, places: Place[]) {
 const guestKey = (tenantId: string) => `rl:invitado:${tenantId}`;
 const tableKey = (tenantId: string) => `rl:mesa:${tenantId}`;
 
-const saveTable = (tenantId: string, label: string | null) =>
-  write(
-    tableKey(tenantId),
-    label && { label, until: Date.now() + TABLE_HOURS * 3_600_000 },
-    () => sessionStorage,
-  );
+interface Seat {
+  label: string;
+  until: number;
+}
+
+function saveTable(tenantId: string, label: string | null) {
+  const seat: Seat | null = label ? { label, until: Date.now() + TABLE_HOURS * 3_600_000 } : null;
+  write(tableKey(tenantId), seat, () => sessionStorage);
+  return seat;
+}
 
 function scannedTable(tenantId: string) {
-  const label = new URLSearchParams(location.search).get("mesa")?.trim().slice(0, 20);
+  const url = new URL(location.href);
+  const label = url.searchParams.get("mesa")?.trim().slice(0, 20);
   if (label) {
-    saveTable(tenantId, label);
-    return label;
+    // Se lee una vez: recargar esta dirección otro día no lo vuelve a sentar.
+    url.searchParams.delete("mesa");
+    history.replaceState(history.state, "", url);
+    return saveTable(tenantId, label);
   }
-  const saved = read<{ label: string; until: number }>(tableKey(tenantId), () => sessionStorage);
-  return saved && saved.until > Date.now() ? saved.label : null;
+  return read<Seat>(tableKey(tenantId), () => sessionStorage);
 }

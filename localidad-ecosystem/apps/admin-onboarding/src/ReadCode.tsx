@@ -11,14 +11,13 @@ import {
   useAsync,
   useReadOnly,
 } from "@localidad/design-system";
-import { orderProgress, readCard, readQr, time } from "@localidad/site-kit";
+import { orderProgress, readCard, readQr, Scanner, time } from "@localidad/site-kit";
 import { does } from "@localidad/site-kit/admin";
 import { useUndo } from "./undo";
 import { CircleCheck, ScanQrCode } from "lucide-react";
 import { useRef, useState } from "react";
 import type { LiveProps } from "./Business";
 import { CustomerCoupons, whyNot } from "./Coupons";
-import { Scanner } from "./Scanner";
 import { OrderCard, useQr } from "./sections/Orders";
 import { ReservationRow } from "./sections/Reservations";
 import { cut, isoDay, Panel, wasCut } from "./shared";

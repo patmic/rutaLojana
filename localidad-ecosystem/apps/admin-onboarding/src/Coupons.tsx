@@ -18,11 +18,10 @@ import {
   useAsync,
   useSheet,
 } from "@localidad/design-system";
-import { cardText, readCard } from "@localidad/site-kit";
+import { cardText, readCard, Scanner } from "@localidad/site-kit";
 import { ScanQrCode, TicketPercent } from "lucide-react";
 import { useState } from "react";
 import { promoDiscount, sum, type Deal } from "./floor";
-import { Scanner } from "./Scanner";
 
 /** Las promociones vigentes que traen cupón. Con el módulo apagado, ninguna. */
 const withCoupon = (client: ApiClient) =>

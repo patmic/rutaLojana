@@ -21,3 +21,15 @@ export function readQr(value: string) {
   const code = value.startsWith(PREFIX) ? value.slice(PREFIX.length) : "";
   return /^\d{6}$/.test(code) ? code : null;
 }
+
+/**
+ * La mesa que dice el letrero de este negocio: { table, place }. Null si es de otro negocio, o
+ * el de la carta, que no dice mesa. La dirección pudo cambiar desde que se imprimió.
+ */
+export function readTable(value: string, tenantId: string) {
+  if (!URL.canParse(value)) return null;
+  const { pathname, hostname, searchParams } = new URL(value);
+  const ours = pathname.split("/").includes(tenantId) || hostname.split(".")[0] === tenantId;
+  const table = searchParams.get("mesa")?.trim().slice(0, 20);
+  return ours && table ? { table, place: searchParams.get("local") } : null;
+}

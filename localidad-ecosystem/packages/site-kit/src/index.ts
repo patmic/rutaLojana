@@ -16,3 +16,4 @@ export { APP_FRAME, handOver } from "./handoff";
 export { read, Store, write } from "./store";
 export * from "./qr";
 export * from "./live-code";
+export * from "./scanner";

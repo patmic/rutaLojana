@@ -296,9 +296,6 @@ importers:
       '@localidad/viewer-kit':
         specifier: workspace:*
         version: link:../../packages/viewer-kit
-      jsqr:
-        specifier: 'catalog:'
-        version: 1.4.0
       lucide-react:
         specifier: 'catalog:'
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -775,6 +772,9 @@ importers:
       '@localidad/theme-templates':
         specifier: workspace:*
         version: link:../theme-templates
+      jsqr:
+        specifier: 'catalog:'
+        version: 1.4.0
       lucide-react:
         specifier: 'catalog:'
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
