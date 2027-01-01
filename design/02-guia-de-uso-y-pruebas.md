@@ -109,9 +109,18 @@ Para pedir siempre con cuenta, Gerencia apaga **Pedir en la mesa sin crear una c
 
 ### Calificar
 
-1. **Cliente:** con el pedido entregado y pagado, abre **Pedidos** en el portal y toca **Califica tu pedido**.
-2. En **¿Cómo estuvo?**, toca de 1 a 5 estrellas para el negocio y para cada plato. Se guarda al tocar y se puede cambiar.
-3. Vuelve a la carta: el plato ya muestra el promedio. En el portal, la tarjeta del negocio y la lista de la ruta muestran el suyo.
+1. **Cliente:** con el pedido entregado y pagado, la app ofrece calificar una vez, sola. Después queda **Calificar** en ese
+   pedido, y **Califica tu pedido** en el portal.
+2. Son tres pasos: los platos, el local y el trato. Cada estrella se guarda al tocarla y se puede cambiar.
+3. La X o **Más tarde** lo dejan para después. Tocar fuera pregunta antes.
+4. En el paso del local, **Ver dónde te sentaste** abre el 360 en esa mesa, con las demás zonas abajo. Sale si el negocio subió
+   sus fotos de 360.
+5. En el paso del trato, **Ver quién te atendió** muestra al mesero, la cocina y el despacho. Se anota solo, con el nombre que
+   cada persona tiene en **Equipo**.
+6. **Gerencia:** en **Clientes, Opiniones**, está el trato del personal. La nota de cada persona sale desde 3 votos, para que no
+   se sepa quién votó.
+
+Vuelve a la carta: el plato ya muestra el promedio. En el portal, la tarjeta del negocio y la lista de la ruta muestran el suyo.
 
 También se califica el negocio tras una reserva cumplida, pida o no comida por la app:
 
@@ -119,7 +128,7 @@ También se califica el negocio tras una reserva cumplida, pida o no comida por 
 2. **Cliente:** abre **Reservas** en el portal y toca **Califica tu visita**. Las estrellas están arriba, en **Reservar**.
    Si el negocio no marcó **Ya se fue**, se puede calificar cuando pasa la hora de la reserva.
 
-Al calificar el negocio, **Decirle algo al negocio** envía un comentario privado: la gerencia lo lee en **Clientes, Opiniones**, sin
+El comentario es privado: la gerencia lo lee en **Clientes, Opiniones**, sin
 saber de quién es. Lo que no tiene votos no lleva estrellas. Los seis negocios de demostración traen votos ficticios, cargados con
 [`calificaciones.sql`](../herramientas/demo/calificaciones.sql); los de la bitácora son reales y empiezan sin votos.
 
@@ -136,9 +145,17 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 
 ## 4. Promociones y cupones
 
-1. Abre un negocio sin haber entrado. Las promociones con cupón muestran **Ver cupón**, no el código.
-2. Entra con tu cuenta de cliente. Ahora se ve el código y se puede copiar.
-3. Como gerencia, abre **Promociones** y crea una con su fecha de inicio y de fin.
+1. **Gerencia:** en **Promociones**, crea una con cupón, su fecha de inicio y de fin y, si quieres, cuántos hay. La lista dice
+   cuántos se entregaron y cuántos se usaron.
+2. **Cliente:** en la página del negocio, toca **Reclamar cupón** y entra con su cuenta. Es uno por persona, y queda también en
+   **Premios, Tus cupones**.
+3. **Mesero o despacho:** al tocar **Cobrar**, el cupón de esa persona sale solo. **Descontar** lo aplica y **Quitar** lo
+   devuelve.
+4. **Alguien que no usa la app:** en **Cobrar**, toca **Usar un cupón** y elígelo de la lista. En la bitácora queda quién lo puso.
+5. **Darle un cupón**, después de leer el QR de alguien, se lo guarda en su cuenta.
+
+El 2 × 1 depende de los platos: lo calcula despacho o gerencia. Con la promoción en pausa o terminada, ningún cupón descuenta. Si
+se cancela el pedido, el cupón vuelve a su dueño.
 
 ## 5. Reservas y mesas
 
@@ -175,7 +192,8 @@ ni cobrar. **Cocina** ve solo su pantalla.
   o vacío. En **Menú** se elige el local y se cambia solo el suyo; **Copiar menú** trae el de otro. Cada zona de mesas es de
   un local, y Salón, Pedidos, Cocina y Reservas se filtran por local.
 - **QR para imprimir:** en Reservas, Mesas. Hay uno por mesa y uno de la carta, por cada local.
-- **Leer QR:** en Reservas o en Premios. Muestra la reserva, la mesa y el pedido de quien llega.
+- **Leer QR:** en Salón, Pedidos, Reservas y Premios. Es un solo QR por persona: muestra su reserva, su pedido y sus cupones, y
+  desde ahí se la sienta, se le entrega y se le cobra, según el puesto. Sirve aunque el negocio no dé premios.
 - **Promociones:** ofertas y cupones con fecha de inicio y de fin.
 - **Equipo:** cuentas de despacho y caja, de mesero, de recepción y de cocina. Ninguna ve las ventas ni cambia la configuración.
   Con varios locales se marca en cuáles trabaja cada persona: solo ve los pedidos, las mesas y las reservas de esos.
@@ -203,6 +221,9 @@ cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nomb
 | `cocina` | Toca dos veces, se equivoca, le corrigen y le cancelan lo que ya empezó, marca sin internet |
 | `recepcion` | Lista de espera, reserva por teléfono, cambio de hora, mesa ocupada, cancelar por error |
 | `despacho` | Busca un pedido, cobra de varias formas, se corta al cobrar, otro ya cobró, corrige el pago |
+| `qr-y-cupones` | Llega con un QR y tiene reserva y pedido, reclama un cupón, recibe uno sin usar la app, dos piden el último |
+| `calificar` | Califica por pasos, toca fuera, lo deja para más tarde y lo termina |
+| `equipo` | Dos cocineros y dos meseros sobre los mismos pedidos, cada uno con su celular |
 | `sesion` | Cierra sesión en cada puesto, elige su local del día, varios puestos, celular guardado, le quitan el acceso |
 
 Dejan datos de prueba en Tamal Lojano.

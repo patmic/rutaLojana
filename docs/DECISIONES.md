@@ -5,6 +5,14 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-31 | Un cupón se reclama, uno por persona y promoción, y la gerencia puede limitar cuántos hay. El equipo se lo puede dar a quien no usa la app | Micha |
+| 2026-12-31 | El mesero aplica cupones, porque ya dicen cuánto valen. Los descuentos libres y el 2 × 1 siguen siendo de despachos y gerencia. Cambia lo del 30 | Micha |
+| 2026-12-31 | Los cupones entregados viven en `orders`, junto al pedido que los usa: descontar y gastar es una sola operación. `promos` solo dice cuánto valen y hasta cuándo | Micha |
+| 2026-12-31 | El QR es uno por persona y sirve para recibirla en cualquier negocio, tenga o no premios. Quien lo lee ve todo lo pendiente y lo atiende ahí mismo | Micha |
+| 2026-12-31 | Se califica en tres pasos: platos, local y trato. Quién atendió se anota solo y está a un toque, no a la vista | Micha |
+| 2026-12-31 | La gerencia ve la nota de cada persona del equipo desde 3 votos: con menos se sabría quién votó | Micha |
+| 2026-12-31 | Un paso de cocina dice desde cuál estado se tocó (`from`). Si un compañero ya lo movió, no se le pasa por encima | Micha |
+| 2026-12-31 | En las pantallas se dice mesero, cocina y despacho, en todos los negocios | Micha |
 | 2026-12-30 | Una persona del equipo puede cubrir varios puestos. Uno es el principal: con ese abre el panel y firma en la bitácora. Los permisos se suman | Micha |
 | 2026-12-30 | La sesión del equipo y de la gerencia se renueva hasta siete días después de cerrar la app; el token para trabajar sigue durando una hora. Quitarle el acceso a alguien, o cambiarle la contraseña, corta sus sesiones en diez minutos con la app abierta, y al volver si la tenía cerrada. El superAdmin no tiene ese margen. Antes había que entrar otra vez cada hora que el celular pasaba guardado | Micha |
 | 2026-12-30 | Quien trabaja en varios locales confirma en cuál está la primera vez de cada día, y el local se ve siempre arriba. El día empieza a las 5 de la mañana, para no preguntar a medianoche en pleno servicio. Los avisos y los contadores son solo de ese local | Micha |

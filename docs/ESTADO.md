@@ -2,11 +2,16 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-30, Micha.
+**Última actualización:** 2026-12-31, Micha.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
 ## En curso
+
+**Aviso para patmic (Micha, 2026-12-31):** se cambió `backend/` y el contrato, con la migración 028: cupones que se reclaman
+(`orders.coupons`), quién atendió cada pedido y la calificación del trato. `orders-service` ahora consulta a `promos-service`
+(`PROMOS_URL`, con valor por defecto). Está en [DECISIONES.md](DECISIONES.md) y se prueba con la
+[guía](../design/02-guia-de-uso-y-pruebas.md). Falta verlo en celulares reales.
 
 **Aviso para patmic (Micha, 2026-12-30):** se cambió `backend/` y el contrato, con las migraciones 024 a 027. La 026 suma
 varios puestos por persona, `request_key` y pagos de varias formas; la 027, la lista de espera y el cambio de reservas. Con la
