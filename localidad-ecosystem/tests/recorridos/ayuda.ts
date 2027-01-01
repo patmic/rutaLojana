@@ -91,6 +91,7 @@ export interface Placed {
   customer_name: string;
   total: number;
   payment_method: string | null;
+  still_seated: boolean;
   items: { item_id: number; name: string; quantity: number }[];
 }
 /** Pedido que toma el mesero: nace confirmado y en la cocina. */
@@ -120,13 +121,19 @@ export const status = async (id: string, to: string, extra: object = {}) =>
 
 /** Deja cerrado lo que creó un recorrido: por el nombre con el que lo hizo. */
 export async function sweep(...names: string[]) {
-  for (const o of await orders())
-    if (
-      names.some((n) => o.customer_name.startsWith(n)) &&
-      !["paid", "cancelled"].includes(o.status)
-    )
+  const mine = (await orders()).filter((o) => names.some((n) => o.customer_name.startsWith(n)));
+  for (const o of mine)
+    if (!["paid", "cancelled"].includes(o.status))
       await status(o.order_id, "cancelled").catch(() => {});
+  await left(mine.filter((o) => o.still_seated).map((o) => o.order_id));
 }
+/** Dejan la mesa. */
+export const left = async (order_ids: string[]) =>
+  order_ids.length &&
+  (await api("POST", "/api/orders/left", {
+    token: await token("salon"),
+    body: { order_ids, left: true },
+  }));
 
 /** Un nombre que no se repite entre corridas: así se reconoce lo propio. */
 export const unique = (name: string) => `${name} ${randomUUID().slice(0, 4)}`;

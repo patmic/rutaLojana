@@ -89,14 +89,14 @@ test("dos toques seguidos en Está listo mueven un solo pedido", async ({ page }
   expect(await server(second)).toBe("preparing");
 });
 
-test("toca Entregado sin querer y Deshacer le devuelve el pedido", async ({ page }) => {
+test("toca Entregar sin querer y Deshacer le devuelve el pedido", async ({ page }) => {
   const name = `${who} entregado`;
   const o = await order(name);
   await kitchen(o.order_id, "preparing");
   await kitchen(o.order_id, "ready");
   await open(page);
   await tab(page, "Listo");
-  await card(page, name).getByRole("button", { name: "Entregado" }).tap();
+  await card(page, name).getByRole("button", { name: "Entregar" }).tap();
   await expect(card(page, name)).toHaveCount(0);
   await expect.poll(() => server(o)).toBe("delivered");
   await page.getByRole("button", { name: "Deshacer" }).tap();

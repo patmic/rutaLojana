@@ -166,7 +166,7 @@ test("un plato se agota mientras lo anota y se lo dicen por su nombre", async ({
   }
 });
 
-test("dos toques en Entregado no marcan el de abajo, y Deshacer lo devuelve", async ({ page }) => {
+test("dos toques en Entregar no marcan el de abajo, y Deshacer lo devuelve", async ({ page }) => {
   const first = await at("Mesa 2", `${who} primero`);
   const second = await at("Mesa 3", `${who} segundo`);
   for (const o of [first, second]) {
@@ -178,7 +178,7 @@ test("dos toques en Entregado no marcan el de abajo, y Deshacer lo devuelve", as
   await salon(page);
   const queue = page.getByRole("region", { name: "Por atender" });
   const row = (n: number) => queue.getByRole("listitem").filter({ hasText: `Pedido ${n} listo` });
-  const button = row(first.order_number).getByRole("button", { name: "Entregado" });
+  const button = row(first.order_number).getByRole("button", { name: "Entregar" });
   await button.scrollIntoViewIfNeeded();
   const box = (await button.boundingBox())!;
   const point = [box.x + box.width / 2, box.y + box.height / 2] as const;

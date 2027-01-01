@@ -92,11 +92,12 @@ const day = (plus: number) =>
   new Date(Date.now() + plus * 86_400_000).toLocaleDateString("en-CA", {
     timeZone: "America/Guayaquil",
   });
-/** Los turnos de dentro de dos días: siempre son futuros y hay varios. */
+/** Dentro de dos días los turnos siempre son futuros. El domingo no abre: entonces, el lunes. */
+const later = new Date(`${day(2)}T12:00:00-05:00`).getUTCDay() === 0 ? day(3) : day(2);
 async function slots() {
   const data = await api<{ slots: { starts_at: string }[] }>(
     "GET",
-    `/api/reservations/availability?date=${day(2)}&location=${park}`,
+    `/api/reservations/availability?date=${later}&location=${park}`,
     { token: await token("recepcion") },
   );
   return data.slots.map((s) => s.starts_at);
@@ -125,7 +126,7 @@ const waiting = (page: Page, name: string) =>
 async function form(page: Page, name: string, phone: string) {
   await page.getByRole("button", { name: "Anotar reserva" }).tap();
   const f = sheet(page);
-  await f.getByLabel("Día").fill(day(2));
+  await f.getByLabel("Día").fill(later);
   const [first] = await slots();
   await f.getByLabel("Hora").selectOption(first!);
   await f.getByLabel("Nombre", { exact: true }).fill(name);

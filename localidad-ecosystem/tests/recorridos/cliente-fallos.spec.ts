@@ -165,6 +165,17 @@ test("el pedido ya no existe: al cancelar se le dice y la tarjeta desaparece", a
   await expect(page.getByText(/No existe|ya no existe/)).toBeVisible();
 });
 
+test("se corta al pedir las mesas: al decir que ya está ahí, se abren igual", async ({ page }) => {
+  const cut = await cutOnce(page, "GET", /\/api\/orders\/tables/, "antes");
+  await visit(page);
+  await agregar(page, "Humita");
+  await verPedido(page);
+  await expect.poll(cut).toBe(true);
+  await page.getByText("Servirme aquí").tap();
+  await page.getByText("Sí, ya estoy aquí").tap();
+  await expect(page.getByRole("button", { name: "Escanear el código de mi mesa" })).toBeVisible();
+});
+
 test("toca dos veces Sí, enviar pedido y sale uno solo", async ({ page }) => {
   const name = who("Pepe");
   await armed(page, name);

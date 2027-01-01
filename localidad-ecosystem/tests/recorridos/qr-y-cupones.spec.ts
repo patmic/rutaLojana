@@ -112,7 +112,7 @@ test("con un solo QR salen su reserva y su pedido, y el mesero se lo entrega", a
   await expect(s.getByRole("status").first()).toContainText("1 reserva y 1 pedido");
   await expect(s.getByRole("region", { name: "Su reserva" })).toBeVisible();
   const order = s.getByRole("region", { name: "Su pedido" });
-  await order.getByRole("button", { name: "Entregado", exact: true }).tap();
+  await order.getByRole("button", { name: "Entregar", exact: true }).tap();
   await expect
     .poll(async () => (await orders()).find((x) => x.order_id === o.order_id)!.kitchen_status)
     .toBe("delivered");
