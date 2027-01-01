@@ -31,6 +31,8 @@ type orderHead struct {
 	Mode     string  `db:"mode"`
 	Table    *string `db:"table_label"`
 	Subtotal float64 `db:"subtotal"`
+	Discount float64 `db:"discount"`
+	CouponID *string `db:"coupon_id"`
 }
 
 // lock reserva los pedidos para esta transacción, en orden de llegada: dos meseros que
@@ -44,7 +46,8 @@ func lock(ctx context.Context, tx pgx.Tx, ids []string) ([]orderHead, error) {
 		unique[i] = strings.ToLower(id)
 	}
 	slices.Sort(unique)
-	heads, err := db.List[orderHead](ctx, tx, `SELECT order_id::text, order_number, status, mode, table_label, (total + discount)::float8 AS subtotal
+	heads, err := db.List[orderHead](ctx, tx, `SELECT order_id::text, order_number, status, mode, table_label, (total + discount)::float8 AS subtotal,
+		discount::float8 AS discount, coupon_id::text
 		FROM orders.orders WHERE order_id = ANY($1::uuid[]) ORDER BY order_number FOR UPDATE`, ids)
 	if err == nil && len(heads) != len(slices.Compact(unique)) {
 		return nil, pgx.ErrNoRows
@@ -188,36 +191,46 @@ func (a *API) setDiscount(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return nil, err
 		}
-		subtotals, sum := make([]int64, len(heads)), int64(0)
-		for i, o := range heads {
-			if err := o.editable(); err != nil {
-				return nil, err
-			}
-			subtotals[i] = toCents(o.Subtotal)
-			sum += subtotals[i]
-		}
-		if amount > sum {
-			return nil, httpx.Invalid("El descuento no puede ser mayor que la cuenta.")
-		}
-		for i, part := range spread(subtotals, amount) {
-			reason, detail := "", "Sin descuento"
-			if part > 0 {
-				reason, detail = in.Reason, fmt.Sprintf("$%d,%02d: %s", part/100, part%100, in.Reason)
-			}
-			tag, err := tx.Exec(ctx, `UPDATE orders.orders SET discount = $2::float8, discount_reason = $3, total = $4::float8
-				WHERE order_id = $1 AND (discount <> $2::float8::numeric OR discount_reason <> $3)`,
-				heads[i].ID, float64(part)/100, reason, float64(subtotals[i]-part)/100)
-			if err != nil {
-				return nil, err
-			}
-			if tag.RowsAffected() > 0 {
-				if err := note(ctx, tx, r, heads[i].ID, "discounted", detail); err != nil {
-					return nil, err
-				}
-			}
-		}
-		return together(ctx, tx, in.OrderIDs)
+		return cut(ctx, tx, r, heads, amount, in.Reason, nil)
 	})
+}
+
+// cut deja ese descuento en los pedidos ya reservados con lock. Si no viene de un cupón, suelta
+// el que tuvieran: esa persona lo puede volver a usar.
+func cut(ctx context.Context, tx pgx.Tx, r *http.Request, heads []orderHead, amount int64, why string, coupon *string) ([]Order, error) {
+	ids, subtotals, sum := make([]string, len(heads)), make([]int64, len(heads)), int64(0)
+	for i, o := range heads {
+		if err := o.editable(); err != nil {
+			return nil, err
+		}
+		ids[i], subtotals[i] = o.ID, toCents(o.Subtotal)
+		sum += subtotals[i]
+	}
+	if amount > sum {
+		return nil, httpx.Invalid("El descuento no puede ser mayor que la cuenta.")
+	}
+	for i, part := range spread(subtotals, amount) {
+		reason, detail := "", "Sin descuento"
+		if part > 0 {
+			reason, detail = why, fmt.Sprintf("$%d,%02d: %s", part/100, part%100, why)
+		}
+		tag, err := tx.Exec(ctx, `UPDATE orders.orders SET discount = $2::float8, discount_reason = $3, total = $4::float8
+			WHERE order_id = $1 AND (discount <> $2::float8::numeric OR discount_reason <> $3)`,
+			ids[i], float64(part)/100, reason, float64(subtotals[i]-part)/100)
+		if err != nil {
+			return nil, err
+		}
+		if tag.RowsAffected() > 0 {
+			if err := note(ctx, tx, r, ids[i], "discounted", detail); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE orders.orders SET coupon_id = $2::uuid WHERE order_id = ANY($1::uuid[])
+		AND coupon_id IS DISTINCT FROM $2::uuid`, ids, coupon); err != nil {
+		return nil, err
+	}
+	return together(ctx, tx, ids)
 }
 
 type itemQuantity struct {
@@ -274,6 +287,16 @@ func (a *API) editItems(w http.ResponseWriter, r *http.Request) error {
 			return out, conflict("order_empty", "El pedido se quedaría vacío. Cancélalo y di por qué.")
 		}
 		if len(changes) > 0 {
+			// Un cupón se calculó con lo que había antes: se suelta, y al cobrar sale otra vez con su valor nuevo.
+			if c := heads[0].CouponID; c != nil {
+				if _, err := tx.Exec(ctx, `UPDATE orders.orders SET total = total + discount, discount = 0, discount_reason = '', coupon_id = NULL
+					WHERE coupon_id = $1 AND status IN ('pending', 'confirmed')`, *c); err != nil {
+					return out, err
+				}
+				if err := note(ctx, tx, r, id, "discounted", "Se quitó el cupón al corregir el pedido"); err != nil {
+					return out, err
+				}
+			}
 			// El descuento nunca pasa de lo que queda en la cuenta.
 			if _, err := tx.Exec(ctx, `UPDATE orders.orders o SET discount = least(o.discount, s.sum), total = s.sum - least(o.discount, s.sum)
 				FROM (SELECT sum(quantity * unit_price) AS sum FROM orders.order_items WHERE order_id = $1) s WHERE o.order_id = $1`, id); err != nil {

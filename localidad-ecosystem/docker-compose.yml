@@ -226,6 +226,7 @@ services:
       DATABASE_URL: postgresql://svc_orders:${DB_PASSWORD_ORDERS}@postgres:5432/${POSTGRES_DB:-localidad}
       CATALOG_URL: http://catalog-service:8000
       RESERVATIONS_URL: http://reservations-service:8000
+      PROMOS_URL: http://promos-service:8000
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${ORDERS_PORT:-8006}:8000"
     healthcheck: *backend-healthcheck

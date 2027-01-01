@@ -112,8 +112,27 @@ type reviews struct {
 	// Cuántos votos de 1, 2, 3, 4 y 5 estrellas.
 	Stars []int `json:"stars" db:"stars"`
 	// Con comentario, de la más nueva a la más antigua.
-	Comments []review `json:"comments" db:"-"`
+	Comments []review  `json:"comments" db:"-"`
+	Service  treatment `json:"service" db:"-"`
 }
+
+// treatment es el trato del personal.
+type treatment struct {
+	Average float64  `json:"average" db:"average"`
+	Count   int      `json:"count" db:"count"`
+	People  []person `json:"people" db:"-"`
+}
+
+type person struct {
+	Name string `json:"name" db:"name"`
+	// served, cooked o dispatched.
+	Part string `json:"part" db:"part"`
+	// null mientras tenga menos de minVotes: con uno o dos se sabría quién votó.
+	Average *float64 `json:"average" db:"average"`
+	Count   int      `json:"count" db:"count"`
+}
+
+const minVotes = 3
 
 // reviews es lo que la gerencia lee de sus clientes. Nunca dice quién lo escribió.
 func (a *API) reviews(w http.ResponseWriter, r *http.Request) error {
@@ -126,6 +145,17 @@ func (a *API) reviews(w http.ResponseWriter, r *http.Request) error {
 		}
 		out.Comments, err = db.List[review](ctx, tx, `SELECT stars::int AS stars, comment, updated_at AS at FROM orders.ratings
 			WHERE product_id IS NULL AND comment <> '' ORDER BY updated_at DESC LIMIT 100`)
+		if err != nil {
+			return out, err
+		}
+		if out.Service, err = db.One[treatment](ctx, tx, `SELECT coalesce(round(avg(service_stars), 1), 0)::float8 AS average, count(*)::int AS count
+			FROM orders.orders WHERE service_stars IS NOT NULL`); err != nil {
+			return out, err
+		}
+		out.Service.People, err = db.List[person](ctx, tx, `SELECT name, part, CASE WHEN count(*) >= $1 THEN round(avg(service_stars), 1)::float8 END AS average,
+			count(*)::int AS count
+			FROM orders.orders, LATERAL (VALUES (served_by, 'served'), (cooked_by, 'cooked'), (dispatched_by, 'dispatched')) AS who (name, part)
+			WHERE service_stars IS NOT NULL AND name <> '' GROUP BY name, part ORDER BY part DESC, average DESC NULLS LAST, name LIMIT 100`, minVotes)
 		return out, err
 	})
 }

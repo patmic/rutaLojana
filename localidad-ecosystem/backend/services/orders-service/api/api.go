@@ -36,11 +36,13 @@ type API struct {
 	catalogURL string
 	// Confirma de quién es una reserva y a qué hora.
 	reservationsURL string
-	client          *http.Client
+	// Dice qué cupones valen hoy.
+	promosURL string
+	client    *http.Client
 }
 
-func New(d *db.DB, t *auth.Tokens, h *sse.Hub, catalogURL, reservationsURL string) *API {
-	return &API{d, t, h, catalogURL, reservationsURL, &http.Client{Timeout: 5 * time.Second}}
+func New(d *db.DB, t *auth.Tokens, h *sse.Hub, catalogURL, reservationsURL, promosURL string) *API {
+	return &API{d, t, h, catalogURL, reservationsURL, promosURL, &http.Client{Timeout: 5 * time.Second}}
 }
 
 func CustomerTopic(tenantID, customerID string) string { return tenantID + "/" + customerID }
@@ -53,6 +55,7 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("GET", "/api/public/ratings", httpx.Handler(a.publicRatings))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/orders", httpx.Handler(a.network))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/ratings", httpx.Handler(a.networkRatings))
+	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/coupons", httpx.Handler(a.networkCoupons))
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		people := auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)
@@ -74,6 +77,8 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("POST", "/mine/{id}/call", httpx.Handler(a.callStaff))
 			r.Method("GET", "/mine/{id}/table", httpx.Handler(a.sharedTable))
 			r.Method("POST", "/mine/claim", httpx.Handler(a.claimOrders))
+			r.Method("GET", "/coupons/mine", httpx.Handler(a.myCoupons))
+			r.Method("POST", "/coupons/mine", httpx.Handler(a.claimCoupon))
 			r.Method("GET", "/mine/{id}/payment-qr", httpx.Handler(a.customerQR))
 		})
 		r.Group(func(r chi.Router) {
@@ -87,6 +92,12 @@ func (a *API) Routes(r chi.Router) {
 			r.With(serve).Method("PUT", "/{id}/attend", httpx.Handler(a.attend))
 			r.With(cashier).Method("POST", "/discount", httpx.Handler(a.setDiscount))
 			r.With(cashier).Method("PUT", "/{id}/payment", httpx.Handler(a.fixPayment))
+			// Un cupón ya dice cuánto vale: lo aplica quien atiende, sin esperar a la caja.
+			r.With(serve).Method("POST", "/coupons/apply", httpx.Handler(a.applyCoupon))
+			r.With(serve).Method("POST", "/coupons/remove", httpx.Handler(a.removeCoupon))
+			welcome := auth.RequireJob(auth.Dispatch, auth.Floor, auth.Reception)
+			r.With(welcome).Method("GET", "/coupons", httpx.Handler(a.customerCoupons))
+			r.With(welcome).Method("POST", "/coupons/give", httpx.Handler(a.giveCoupon))
 			r.With(serve).Method("POST", "/charge", httpx.Handler(a.charge))
 			r.With(serve).Method("POST", "/move", httpx.Handler(a.move))
 			r.With(cashier).Method("GET", "/cash", httpx.Handler(a.cash))
@@ -102,6 +113,7 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("GET", "/summary", httpx.Handler(a.summary))
 			r.Method("GET", "/day", httpx.Handler(a.day))
 			r.Method("GET", "/reviews", httpx.Handler(a.reviews))
+			r.Method("GET", "/coupons/summary", httpx.Handler(a.couponSummary))
 			r.Method("GET", "/cash/history", httpx.Handler(a.cashHistory))
 		})
 	})
@@ -171,12 +183,20 @@ type Order struct {
 	BillMode *string `json:"bill_mode" db:"bill_mode"`
 	// La clave con la que se envió: quien se quedó sin respuesta reconoce así su pedido.
 	RequestKey *string `json:"request_key" db:"request_key"`
+
+	// El descuento viene de un cupón.
+	CouponApplied bool `json:"coupon_applied" db:"coupon_applied"`
+	// Nombre de quien lo tomó, lo preparó y lo despachó. Vacío si no se sabe.
+	ServedBy     string `json:"served_by" db:"served_by"`
+	CookedBy     string `json:"cooked_by" db:"cooked_by"`
+	DispatchedBy string `json:"dispatched_by" db:"dispatched_by"`
 }
 
 const cols = `order_id::text, order_number, customer_name, customer_phone, status, total::float8 AS total, currency::text,
 	notes, created_at, mode, table_label, kitchen_status, payment_method, pay_split, confirmed_at, ready_by, ready_at, paid_at,
 	location_id::text, location_name, reservation_id::text, scheduled_for,
 	discount::float8 AS discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, customer_id IS NOT NULL AS from_app, is_guest, bill_mode, request_key::text,
+	coupon_id IS NOT NULL AS coupon_applied, served_by, cooked_by, dispatched_by,
 	(SELECT coalesce(jsonb_agg(jsonb_build_object('item_id', i.item_id, 'product_id', i.product_id, 'name', i.name,
 	'unit_price', i.unit_price, 'quantity', i.quantity, 'options', i.options, 'note', i.note) ORDER BY i.item_id), '[]')
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`
@@ -559,11 +579,13 @@ func (a *API) mine(w http.ResponseWriter, r *http.Request) error {
 }
 
 // list devuelve primero los pedidos en curso y después los cerrados recientes. Con
-// ?customer=, solo los que esa persona tiene en curso.
+// ?customer=, lo que hay que atender de esa persona: en curso, o pagado y sin entregar.
 func (a *API) list(w http.ResponseWriter, r *http.Request) error {
 	if who := r.URL.Query().Get("customer"); who != "" {
 		return a.query(w, r, `SELECT `+cols+` FROM orders.orders WHERE customer_id = $1
-			AND status IN ('pending', 'confirmed', 'payment') ORDER BY created_at LIMIT 10`, who)
+			AND (status IN ('pending', 'confirmed', 'payment')
+				OR (status = 'paid' AND kitchen_status <> 'delivered' AND paid_at > now() - interval '1 day'))
+			ORDER BY created_at LIMIT 10`, who)
 	}
 	return a.query(w, r, `SELECT `+cols+` FROM orders.orders
 		ORDER BY status IN ('paid', 'cancelled'), created_at DESC LIMIT 200`)
@@ -632,11 +654,31 @@ func (a *API) setStatus(w http.ResponseWriter, r *http.Request) error {
 func (a *API) setKitchen(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		KitchenStatus string `json:"kitchen_status"`
+		// Cómo lo veía quien lo tocó. Si otra persona ya lo movió, no se le pasa por encima.
+		From string `json:"from"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	return a.update(w, r, `UPDATE orders.orders SET kitchen_status = $2 WHERE order_id = $1`, chi.URLParam(r, "id"), in.KitchenStatus)
+	id := chi.URLParam(r, "id")
+	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) (out Order, err error) {
+		if out, err = db.One[Order](ctx, tx, `SELECT `+cols+` FROM orders.orders WHERE order_id = $1 FOR UPDATE`, id); err != nil {
+			return out, err
+		}
+		if in.From != "" && out.KitchenStatus != in.From {
+			var who string
+			if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT actor FROM orders.order_log WHERE order_id = $1 AND step = $2
+				ORDER BY log_id DESC LIMIT 1), '')`, id, out.KitchenStatus).Scan(&who); err != nil {
+				return out, err
+			}
+			// Fue esta misma persona: se quedó sin respuesta y lo repite.
+			if out.KitchenStatus == in.KitchenStatus && who == actor(auth.From(ctx)) {
+				return out, nil
+			}
+			return out, conflict("already_moved", fmt.Sprintf("%s ya cambió el pedido %d. Así está ahora.", firstName(who), out.Number))
+		}
+		return db.One[Order](ctx, tx, `UPDATE orders.orders SET kitchen_status = $2 WHERE order_id = $1 RETURNING `+cols, id, in.KitchenStatus)
+	})
 }
 
 func (a *API) update(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {

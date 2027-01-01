@@ -105,6 +105,7 @@ func (g *Gateway) Routes(r chi.Router) {
 			r.Use(auth.RequireRole(auth.Customer), auth.RefuseGuests)
 			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/ratings", proxy(g.cfg.OrdersURL))
+			r.Handle("/api/me/coupons", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
 			r.Handle("/api/me/loyalty", proxy(g.cfg.LoyaltyURL))
 			r.Handle("/api/me/loyalty/code", proxy(g.cfg.LoyaltyURL))
@@ -113,6 +114,15 @@ func (g *Gateway) Routes(r chi.Router) {
 		// Se califica tras un pedido o una reserva: basta con uno de los dos módulos.
 		r.With(auth.RequireTenant).Handle("/api/orders/mine/ratings",
 			g.module("orders", "reservations")(auth.RefuseGuests(g.customerGate(proxy(g.cfg.OrdersURL)))))
+
+		// El QR del cliente dice quién es. Sirve para recibirlo aunque el negocio no dé premios;
+		// sumar estrellas sí es de ese módulo.
+		r.With(auth.RequireTenant, auth.RequireStaff).Get("/api/loyalty/codes/{code}",
+			g.module("loyalty", "orders", "reservations")(proxy(g.cfg.LoyaltyURL)).ServeHTTP)
+		// Un cupón necesita la promoción que lo define y un pedido donde descontarlo.
+		coupons := g.module("promos")(g.module("orders")(auth.RefuseGuests(g.customerGate(proxy(g.cfg.OrdersURL)))))
+		r.With(auth.RequireTenant).Handle("/api/orders/coupons", coupons)
+		r.With(auth.RequireTenant).Handle("/api/orders/coupons/*", coupons)
 
 		for _, m := range []struct{ path, key, url string }{
 			{"/api/catalog", "catalog", g.cfg.CatalogURL},

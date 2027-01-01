@@ -1,6 +1,6 @@
 BEGIN;
 DO $$
-DECLARE o uuid; turno uuid;
+DECLARE o uuid; turno uuid; firmado uuid;
 BEGIN
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
   INSERT INTO orders.orders (tenant_id, order_number, customer_id, customer_name, customer_phone, total)
@@ -66,6 +66,33 @@ BEGIN
     INSERT INTO orders.cash_movements (tenant_id, shift_id, kind, amount, reason) VALUES ('tamal-lojano', turno, 'in', 1, 'Tarde');
     RAISE EXCEPTION 'anotó un gasto en una caja cerrada';
   EXCEPTION WHEN check_violation THEN NULL; END;
+
+  -- Quién atendió se anota solo: el nombre sin el perfil, y nunca un correo.
+  PERFORM set_config('app.actor', 'Ana Ruiz (Salón)', true);
+  INSERT INTO orders.orders (tenant_id, order_number, customer_name, customer_phone, total, status, confirmed_at)
+  VALUES ('tamal-lojano', 999998, 'Prueba', '', 5, 'confirmed', now()) RETURNING order_id INTO firmado;
+  PERFORM set_config('app.actor', 'Luis (Cocina)', true);
+  UPDATE orders.orders SET kitchen_status = 'preparing' WHERE order_id = firmado;
+  PERFORM set_config('app.actor', 'caja@negocio.test (Despachos)', true);
+  UPDATE orders.orders SET status = 'paid', payment_method = 'cash' WHERE order_id = firmado;
+  PERFORM set_config('app.actor', '', true);
+  ASSERT (SELECT (served_by, cooked_by, dispatched_by) = ('Ana Ruiz', 'Luis', '') FROM orders.orders WHERE order_id = firmado),
+         'no quedó quién atendió el pedido';
+
+  -- Un cupón por persona y promoción. Borrar su cuenta deja de señalarla.
+  INSERT INTO orders.coupons (tenant_id, promotion_id, code, title, customer_id, customer_name, expires_at)
+  VALUES ('tamal-lojano', turno, 'PRUEBA', 'Prueba', o, 'Prueba', now() + interval '1 day');
+  BEGIN
+    INSERT INTO orders.coupons (tenant_id, promotion_id, code, title, customer_id, expires_at)
+    VALUES ('tamal-lojano', turno, 'PRUEBA', 'Prueba', o, now() + interval '1 day');
+    RAISE EXCEPTION 'una persona tuvo dos veces el mismo cupón';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+  PERFORM orders.forget_customer(o);
+  ASSERT NOT EXISTS (SELECT 1 FROM orders.coupons WHERE customer_id = o OR (promotion_id = turno AND customer_name <> '')),
+         'el cupón siguió a nombre de quien borró su cuenta';
+  PERFORM set_config('app.tenant_id', 'el-fogon', true);
+  ASSERT NOT EXISTS (SELECT 1 FROM orders.coupons WHERE promotion_id = turno), 'un negocio vio los cupones de otro';
+  PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
 
   -- Un voto por cliente, y otro negocio no lo ve.
   INSERT INTO orders.ratings (tenant_id, customer_id, stars) VALUES ('tamal-lojano', o, 5);

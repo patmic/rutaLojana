@@ -1813,6 +1813,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/orders/coupons/mine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Los cupones del cliente en este negocio */
+    get: operations["listMyCoupons"];
+    put?: never;
+    /** El cliente reclama el cupón de una promoción. Repetirlo devuelve el mismo; coupon_gone si se acabaron */
+    post: operations["claimCoupon"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cupones que una persona, o quienes hicieron unos pedidos, pueden usar hoy */
+    get: operations["listCustomerCoupons"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/give": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** El equipo guarda un cupón en la cuenta de quien mostró su QR */
+    post: operations["giveCoupon"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/apply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Descuenta un cupón en una cuenta, también a quien no usa la app. Despachos, salón y gerencia */
+    post: operations["applyCoupon"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Quita el cupón de una cuenta. Vuelve a su dueño */
+    post: operations["removeCoupon"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cuántos cupones se entregaron y se usaron de cada promoción */
+    get: operations["couponSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/orders/cash": {
     parameters: {
       query?: never;
@@ -1941,6 +2044,23 @@ export interface paths {
     };
     /** Pedidos del cliente en toda la ruta */
     get: operations["myNetworkOrders"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/coupons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cupones sin usar del cliente, en toda la ruta */
+    get: operations["myNetworkCoupons"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2760,6 +2880,8 @@ export interface components {
       discount_value: number | null;
       coupon_code: string | null;
       has_coupon: boolean;
+      /** @description Cuántas personas pueden tenerlo. null es sin límite */
+      coupon_limit: number | null;
       /** Format: date-time */
       starts_at: string;
       /** Format: date-time */
@@ -2777,6 +2899,7 @@ export interface components {
       kind: components["schemas"]["PromotionKind"];
       discount_value: number | null;
       coupon_code: string | null;
+      coupon_limit?: number | null;
       /** Format: date-time */
       starts_at: string;
       /** Format: date-time */
@@ -2947,6 +3070,14 @@ export interface components {
       bill_mode: "together" | "each" | null;
       /** @description La clave con la que se envió */
       request_key: string | null;
+      /** @description El descuento viene de un cupón */
+      coupon_applied: boolean;
+      /** @description Nombre de quien lo tomó en el salón. Vacío si no se sabe */
+      served_by: string;
+      /** @description Nombre de quien lo preparó */
+      cooked_by: string;
+      /** @description Nombre de quien lo despachó o lo cobró */
+      dispatched_by: string;
     };
     NetworkRating: {
       tenant_id: string;
@@ -2963,12 +3094,52 @@ export interface components {
       average: number;
       count: number;
     };
+    Coupon: {
+      coupon_id: string;
+      promotion_id: string;
+      code: string;
+      title: string;
+      /** Format: date-time */
+      expires_at: string;
+      /**
+       * @description applied: ya va en un pedido que no se ha pagado
+       * @enum {string}
+       */
+      state: "free" | "applied" | "used" | "expired";
+    };
+    NetworkCoupon: components["schemas"]["Coupon"] & {
+      tenant_id: string;
+    };
+    CouponCount: {
+      promotion_id: string;
+      claimed: number;
+      used: number;
+    };
+    ClaimCouponInput: {
+      promotion_id: string;
+    };
+    GiveCouponInput: {
+      promotion_id: string;
+      customer_id: string;
+      customer_name: string;
+    };
+    ApplyCouponInput: {
+      order_ids: string[];
+      promotion_id: string;
+      /** @description Solo en un 2 × 1, y solo despachos o gerencia: cuánto valen los platos que no se cobran */
+      amount?: number | null;
+    };
+    OrderIdsInput: {
+      order_ids: string[];
+    };
     OwnRating: {
       /** @description null es la calificación del negocio */
       product_id: string | null;
       stars: number;
       /** @description Solo con product_id null. Lo lee la gerencia, sin saber de quién es. Sin valor queda como estaba */
       comment?: string | null;
+      /** @description Con valor, las estrellas son para el trato del personal en ese pedido, y product_id va en null */
+      order_id?: string | null;
     };
     LoggedOrder: components["schemas"]["Order"] & {
       steps: components["schemas"]["LogStep"][];
@@ -3181,6 +3352,20 @@ export interface components {
       /** @description Cuántos votos de 1, 2, 3, 4 y 5 estrellas */
       stars: number[];
       comments: components["schemas"]["Review"][];
+      service: components["schemas"]["ServiceReview"];
+    };
+    /** @description El trato del personal */
+    ServiceReview: {
+      average: number;
+      count: number;
+      people: {
+        name: string;
+        /** @enum {string} */
+        part: "served" | "cooked" | "dispatched";
+        /** @description null con menos de 3 votos: se sabría quién votó */
+        average: number | null;
+        count: number;
+      }[];
     };
     WalkInInput: {
       /**
@@ -3601,6 +3786,8 @@ export interface components {
     };
     KitchenInput: {
       kitchen_status: components["schemas"]["KitchenStatus"];
+      /** @description Cómo lo veía quien lo tocó. Si otra persona ya lo movió responde already_moved */
+      from?: components["schemas"]["KitchenStatus"];
     };
     OrderSettings: {
       dine_in: boolean;
@@ -7022,6 +7209,187 @@ export interface operations {
       default: components["responses"]["Error"];
     };
   };
+  listMyCoupons: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Coupon"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  claimCoupon: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClaimCouponInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Coupon"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCustomerCoupons: {
+    parameters: {
+      query?: {
+        customer?: string;
+        /** @description Pedidos separados por comas */
+        orders?: string;
+      };
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Coupon"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  giveCoupon: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GiveCouponInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Coupon"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  applyCoupon: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApplyCouponInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  removeCoupon: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrderIdsInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  couponSummary: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponCount"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
   getCash: {
     parameters: {
       query?: {
@@ -7215,6 +7583,27 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["NetworkOrder"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  myNetworkCoupons: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkCoupon"][];
         };
       };
       default: components["responses"]["Error"];

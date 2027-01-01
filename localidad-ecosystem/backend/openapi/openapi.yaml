@@ -1886,6 +1886,114 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/mine:
+    get:
+      tags: [Pedidos]
+      operationId: listMyCoupons
+      summary: "Los cupones del cliente en este negocio"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Coupon" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Pedidos]
+      operationId: claimCoupon
+      summary: "El cliente reclama el cupón de una promoción. Repetirlo devuelve el mismo; coupon_gone si se acabaron"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ClaimCouponInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Coupon" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons:
+    get:
+      tags: [Pedidos]
+      operationId: listCustomerCoupons
+      summary: "Cupones que una persona, o quienes hicieron unos pedidos, pueden usar hoy"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+        - { name: customer, in: query, schema: { type: string } }
+        - { name: orders, in: query, description: "Pedidos separados por comas", schema: { type: string } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Coupon" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/give:
+    post:
+      tags: [Pedidos]
+      operationId: giveCoupon
+      summary: "El equipo guarda un cupón en la cuenta de quien mostró su QR"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/GiveCouponInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/Coupon" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/apply:
+    post:
+      tags: [Pedidos]
+      operationId: applyCoupon
+      summary: "Descuenta un cupón en una cuenta, también a quien no usa la app. Despachos, salón y gerencia"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ApplyCouponInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/remove:
+    post:
+      tags: [Pedidos]
+      operationId: removeCoupon
+      summary: "Quita el cupón de una cuenta. Vuelve a su dueño"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/OrderIdsInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/summary:
+    get:
+      tags: [Pedidos]
+      operationId: couponSummary
+      summary: "Cuántos cupones se entregaron y se usaron de cada promoción"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CouponCount" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/orders/cash:
     get:
       tags: [Pedidos]
@@ -2001,6 +2109,17 @@ paths:
         "200":
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkOrder" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/me/coupons:
+    get:
+      tags: [Pedidos]
+      operationId: myNetworkCoupons
+      summary: "Cupones sin usar del cliente, en toda la ruta"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkCoupon" } } } }
         default: { $ref: "#/components/responses/Error" }
   /api/me/ratings:
     get:
@@ -2841,7 +2960,7 @@ components:
     PromotionKind: { type: string, enum: [percentage, fixed_amount, two_for_one, announcement] }
     Promotion:
       type: object
-      required: [promotion_id, title, description, kind, discount_value, coupon_code, has_coupon, starts_at, ends_at, is_active, banner, validity]
+      required: [promotion_id, title, description, kind, discount_value, coupon_code, has_coupon, coupon_limit, starts_at, ends_at, is_active, banner, validity]
       properties:
         promotion_id: { type: string }
         title: { type: string }
@@ -2850,6 +2969,7 @@ components:
         discount_value: { type: [number, "null"] }
         coupon_code: { type: [string, "null"] }
         has_coupon: { type: boolean }
+        coupon_limit: { type: [integer, "null"], description: "Cuántas personas pueden tenerlo. null es sin límite" }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
         is_active: { type: boolean }
@@ -2864,6 +2984,7 @@ components:
         kind: { $ref: "#/components/schemas/PromotionKind" }
         discount_value: { type: [number, "null"] }
         coupon_code: { type: [string, "null"] }
+        coupon_limit: { type: [integer, "null"], minimum: 1 }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
         is_active: { type: boolean }
@@ -2959,7 +3080,7 @@ components:
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
     Order:
       type: object
-      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, pay_split, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app, is_guest, bill_mode, request_key]
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, pay_split, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app, is_guest, bill_mode, request_key, coupon_applied, served_by, cooked_by, dispatched_by]
       properties:
         order_id: { type: string }
         order_number: { type: integer }
@@ -2995,6 +3116,10 @@ components:
         is_guest: { type: boolean, description: "Pidió desde la mesa con solo su nombre" }
         bill_mode: { type: [string, "null"], enum: [together, each, null], description: "Cómo quieren la cuenta" }
         request_key: { type: [string, "null"], description: "La clave con la que se envió" }
+        coupon_applied: { type: boolean, description: "El descuento viene de un cupón" }
+        served_by: { type: string, description: "Nombre de quien lo tomó en el salón. Vacío si no se sabe" }
+        cooked_by: { type: string, description: "Nombre de quien lo preparó" }
+        dispatched_by: { type: string, description: "Nombre de quien lo despachó o lo cobró" }
     NetworkRating:
       type: object
       required: [tenant_id, stars]
@@ -3015,6 +3140,54 @@ components:
         product_id: { type: [string, "null"], description: "null es la calificación del negocio" }
         average: { type: number }
         count: { type: integer }
+    Coupon:
+      type: object
+      required: [coupon_id, promotion_id, code, title, expires_at, state]
+      properties:
+        coupon_id: { type: string }
+        promotion_id: { type: string }
+        code: { type: string }
+        title: { type: string }
+        expires_at: { type: string, format: date-time }
+        state: { type: string, enum: [free, applied, used, expired], description: "applied: ya va en un pedido que no se ha pagado" }
+    NetworkCoupon:
+      allOf:
+        - $ref: "#/components/schemas/Coupon"
+        - type: object
+          required: [tenant_id]
+          properties:
+            tenant_id: { type: string }
+    CouponCount:
+      type: object
+      required: [promotion_id, claimed, used]
+      properties:
+        promotion_id: { type: string }
+        claimed: { type: integer }
+        used: { type: integer }
+    ClaimCouponInput:
+      type: object
+      required: [promotion_id]
+      properties:
+        promotion_id: { type: string }
+    GiveCouponInput:
+      type: object
+      required: [promotion_id, customer_id, customer_name]
+      properties:
+        promotion_id: { type: string }
+        customer_id: { type: string }
+        customer_name: { type: string }
+    ApplyCouponInput:
+      type: object
+      required: [order_ids, promotion_id]
+      properties:
+        order_ids: { type: array, items: { type: string } }
+        promotion_id: { type: string }
+        amount: { type: [number, "null"], description: "Solo en un 2 × 1, y solo despachos o gerencia: cuánto valen los platos que no se cobran" }
+    OrderIdsInput:
+      type: object
+      required: [order_ids]
+      properties:
+        order_ids: { type: array, items: { type: string } }
     OwnRating:
       type: object
       required: [product_id, stars]
@@ -3022,6 +3195,7 @@ components:
         product_id: { type: [string, "null"], description: "null es la calificación del negocio" }
         stars: { type: integer, minimum: 1, maximum: 5 }
         comment: { type: [string, "null"], description: "Solo con product_id null. Lo lee la gerencia, sin saber de quién es. Sin valor queda como estaba" }
+        order_id: { type: [string, "null"], description: "Con valor, las estrellas son para el trato del personal en ese pedido, y product_id va en null" }
     LoggedOrder:
       allOf:
         - $ref: "#/components/schemas/Order"
@@ -3234,12 +3408,30 @@ components:
         at: { type: string, format: date-time }
     Reviews:
       type: object
-      required: [average, count, stars, comments]
+      required: [average, count, stars, comments, service]
       properties:
         average: { type: number }
         count: { type: integer }
         stars: { type: array, items: { type: integer }, description: "Cuántos votos de 1, 2, 3, 4 y 5 estrellas" }
         comments: { type: array, items: { $ref: "#/components/schemas/Review" } }
+        service: { $ref: "#/components/schemas/ServiceReview" }
+    ServiceReview:
+      type: object
+      required: [average, count, people]
+      description: "El trato del personal"
+      properties:
+        average: { type: number }
+        count: { type: integer }
+        people:
+          type: array
+          items:
+            type: object
+            required: [name, part, average, count]
+            properties:
+              name: { type: string }
+              part: { type: string, enum: [served, cooked, dispatched] }
+              average: { type: [number, "null"], description: "null con menos de 3 votos: se sabría quién votó" }
+              count: { type: integer }
     WalkInInput:
       type: object
       required: [table_id, party_size]
@@ -3684,6 +3876,7 @@ components:
       required: [kitchen_status]
       properties:
         kitchen_status: { $ref: "#/components/schemas/KitchenStatus" }
+        from: { $ref: "#/components/schemas/KitchenStatus", description: "Cómo lo veía quien lo tocó. Si otra persona ya lo movió responde already_moved" }
     OrderSettings:
       type: object
       required: [dine_in, pickup, prep_minutes, guests]

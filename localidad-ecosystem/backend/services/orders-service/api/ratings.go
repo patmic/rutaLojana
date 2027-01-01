@@ -36,6 +36,8 @@ type ownRating struct {
 	Stars     int     `json:"stars" db:"stars"`
 	// Solo en la calificación del negocio. Lo lee el negocio, sin saber de quién es.
 	Comment *string `json:"comment" db:"comment"`
+	// El trato del personal en un pedido. Va sin producto.
+	OrderID *string `json:"order_id" db:"order_id"`
 }
 
 const averages = `round(avg(stars), 1)::float8 AS average, count(*)::int AS count FROM orders.ratings`
@@ -73,7 +75,8 @@ func (a *API) networkRatings(w http.ResponseWriter, r *http.Request) error {
 }
 
 func listOwn(ctx context.Context, tx pgx.Tx, customer string) ([]ownRating, error) {
-	return db.List[ownRating](ctx, tx, `SELECT product_id::text, stars::int AS stars, comment FROM orders.ratings WHERE customer_id = $1`, customer)
+	return db.List[ownRating](ctx, tx, `SELECT product_id::text, stars::int AS stars, comment, NULL::text AS order_id FROM orders.ratings WHERE customer_id = $1
+		UNION ALL SELECT NULL, service_stars::int, NULL, order_id::text FROM orders.orders WHERE customer_id = $1 AND service_stars IS NOT NULL`, customer)
 }
 
 // fulfilled dice si la persona ya fue: la reserva está terminada, o llegó y su turno
@@ -114,6 +117,12 @@ func (a *API) rate(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	customer := auth.From(r.Context()).Subject
+	if in.OrderID != nil {
+		if in.ProductID != nil || in.Comment != nil {
+			return httpx.Invalid("El trato se califica solo con estrellas.")
+		}
+		return a.rateService(w, r, customer, *in.OrderID, in.Stars)
+	}
 	visited, noAnswer := false, error(nil)
 	if in.ProductID == nil {
 		visited, noAnswer = a.visited(r)
@@ -135,6 +144,20 @@ func (a *API) rate(w http.ResponseWriter, r *http.Request) error {
 				return nil, noAnswer
 			}
 			return nil, httpx.NewError(http.StatusConflict, "not_ordered", "Podrás calificar cuando hayas pagado un pedido o cumplido una reserva.")
+		}
+		return listOwn(ctx, tx, customer)
+	})
+}
+
+// rateService guarda qué tal fue el trato en un pedido pagado. El pedido ya sabe quién atendió.
+func (a *API) rateService(w http.ResponseWriter, r *http.Request, customer, order string, stars int) error {
+	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]ownRating, error) {
+		tag, err := tx.Exec(ctx, `UPDATE orders.orders SET service_stars = $3 WHERE order_id = $1 AND customer_id = $2 AND status = 'paid'`, order, customer, stars)
+		if err != nil {
+			return nil, err
+		}
+		if tag.RowsAffected() == 0 {
+			return nil, httpx.NewError(http.StatusConflict, "not_ordered", "Podrás calificar cuando hayas pagado el pedido.")
 		}
 		return listOwn(ctx, tx, customer)
 	})

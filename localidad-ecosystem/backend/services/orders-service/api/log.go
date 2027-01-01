@@ -45,6 +45,15 @@ func actor(c *auth.Claims) string {
 	return name + " (" + profile + ")"
 }
 
+// firstName es el nombre de un actor de la bitácora, para decírselo a un compañero.
+func firstName(actor string) string {
+	name, _, _ := strings.Cut(actor, " (")
+	if name == "" || strings.Contains(name, "@") {
+		return "Otra persona"
+	}
+	return name
+}
+
 const maxLog = 500
 
 // orderLog devuelve los pedidos ya cerrados, del más nuevo al más antiguo. Los
