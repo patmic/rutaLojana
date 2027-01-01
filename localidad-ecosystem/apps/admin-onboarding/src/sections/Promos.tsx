@@ -19,6 +19,9 @@ import {
 } from "@localidad/design-system";
 import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { Batches } from "../Batches";
+import { offerText } from "../Coupons";
+import { useDishes } from "../dishes";
 import { dateTime, DeleteButton, orNull, Title, type SectionProps } from "../shared";
 
 const validity: Record<Promotion["validity"], [string, Tone]> = {
@@ -34,7 +37,7 @@ const kinds: Record<Promotion["kind"], string> = {
   announcement: "Anuncio",
 };
 
-export function Promos({ client }: SectionProps) {
+export function Promos({ client, tenant }: SectionProps) {
   const list = useAsync(() => client.get("/api/promos"), [client]);
   // Sin el módulo de pedidos no hay dónde usarlos, y la promoción se ve igual.
   const counts = useAsync(
@@ -70,7 +73,7 @@ export function Promos({ client }: SectionProps) {
                 <Badge tone={validity[p.validity][1]}>{validity[p.validity][0]}</Badge>
               </div>
               <p>
-                {kinds[p.kind]}
+                {p.kind === "announcement" ? kinds[p.kind] : offerText(p)}
                 {p.coupon_code && (
                   <>
                     . Cupón <strong>{p.coupon_code}</strong>
@@ -98,6 +101,12 @@ export function Promos({ client }: SectionProps) {
           </li>
         ))}
       </ul>
+      {tenant.modules.includes("orders") && (
+        <Batches
+          client={client}
+          business={{ tenant_id: tenant.tenant_id, display_name: tenant.display_name }}
+        />
+      )}
       <Sheet
         open={!!editing}
         title={editing === "new" ? "Nueva promoción" : "Editar promoción"}
@@ -140,6 +149,8 @@ function PromoForm({
     starts: local(item ? new Date(item.starts_at) : new Date()),
     ends: local(item ? new Date(item.ends_at) : new Date(Date.now() + 7 * 864e5)),
     active: item?.is_active ?? true,
+    product: item?.product_name ?? "",
+    one: item?.one_unit ?? true,
     animation: (item?.banner.animation ?? "slide-in") as PromotionInput["animation"],
   });
   const { busy, error, run } = useAction();
@@ -151,6 +162,7 @@ function PromoForm({
       | "discount"
       | "coupon"
       | "limit"
+      | "product"
       | "starts"
       | "ends"
       | "animation",
@@ -159,6 +171,11 @@ function PromoForm({
     onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [key]: e.target.value })),
   });
   const discounted = f.kind === "percentage" || f.kind === "fixed_amount";
+  const dishes = useDishes(client);
+  // Un plato que ya no está en el menú se conserva mientras no lo cambien.
+  const options = [
+    ...new Set([...(dishes.data ?? []).map((d) => d.name), ...(f.product ? [f.product] : [])]),
+  ];
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body: PromotionInput = {
@@ -168,6 +185,12 @@ function PromoForm({
       discount_value: discounted ? Number(f.discount) : null,
       coupon_code: orNull(f.coupon.toUpperCase()),
       coupon_limit: f.coupon.trim() && f.limit ? Number(f.limit) : null,
+      product_name: f.kind === "announcement" ? "" : f.product,
+      product_ids:
+        f.kind === "announcement" || !f.product
+          ? []
+          : (dishes.data?.find((d) => d.name === f.product)?.ids ?? item?.product_ids ?? []),
+      one_unit: f.one,
       starts_at: new Date(f.starts).toISOString(),
       ends_at: new Date(f.ends).toISOString(),
       is_active: f.active,
@@ -192,6 +215,14 @@ function PromoForm({
             </option>
           ))}
         </SelectField>
+        {f.kind !== "announcement" && (
+          <SelectField label="¿En qué?" {...text("product")}>
+            <option value="">Toda la cuenta</option>
+            {options.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </SelectField>
+        )}
         {discounted && (
           <TextField
             label={f.kind === "percentage" ? "Porcentaje" : "Dólares"}
@@ -236,6 +267,13 @@ function PromoForm({
           {...text("ends")}
         />
       </div>
+      {f.product && f.kind !== "announcement" && (
+        <Switch
+          label={f.kind === "two_for_one" ? "Solo un par por cuenta" : "Solo un plato por cuenta"}
+          checked={f.one}
+          onChange={(one) => setF((x) => ({ ...x, one }))}
+        />
+      )}
       <Switch
         label="Activa"
         checked={f.active}

@@ -205,14 +205,42 @@ export function settle(total: number, parts: Part[]) {
   };
 }
 
-/** Lo que descuenta una promoción de esa cuenta. `null`: hay que calcularlo a mano. */
+/** Lo que da un cupón. Sin `product_ids`, sobre toda la cuenta. */
+export interface Deal {
+  kind: string;
+  discount_value: number | null;
+  product_ids: string[];
+  one_unit: boolean;
+}
+
+/**
+ * Lo que descuenta un cupón de esa cuenta; 0 si su plato no está. `null`: hay que calcularlo a
+ * mano. El servidor hace la misma cuenta, en deal.go, y manda la suya.
+ */
 export function promoDiscount(
-  promo: { kind: string; discount_value: number | null },
-  subtotal: number,
+  deal: Deal,
+  orders: {
+    total: number;
+    discount: number;
+    items: { product_id: string; unit_price: number; quantity: number }[];
+  }[],
 ): number | null {
-  if (!promo.discount_value) return null;
-  if (promo.kind === "percentage")
-    return Math.round((cents(subtotal) * promo.discount_value) / 100) / 100;
-  if (promo.kind === "fixed_amount") return Math.min(promo.discount_value, subtotal);
-  return null;
+  const value = deal.discount_value;
+  const off = (price: number) =>
+    deal.kind === "percentage"
+      ? Math.round((price * (value ?? 0)) / 100)
+      : Math.min(cents(value ?? 0), price);
+  if (deal.product_ids.length === 0)
+    return value ? off(cents(sum(orders.flatMap((o) => [o.total, o.discount])))) / 100 : null;
+  const units = orders
+    .flatMap((o) => o.items)
+    .filter((i) => deal.product_ids.includes(i.product_id))
+    .flatMap((i) => Array<number>(i.quantity).fill(cents(i.unit_price)))
+    .sort((a, b) => b - a);
+  if (deal.kind === "two_for_one") {
+    // De cada par sale gratis el más barato.
+    const free = units.filter((_, i) => i % 2 === 1);
+    return sum(deal.one_unit ? free.slice(0, 1) : free) / 100;
+  }
+  return sum((deal.one_unit ? units.slice(0, 1) : units).map(off)) / 100;
 }

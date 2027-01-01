@@ -87,6 +87,7 @@ export function Reservations(props: LiveProps) {
   const filter = usePlaceFilter(tenant, ctx.user);
   const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
   const manager = ctx.user.role !== "tenant_staff";
+  const waiting = areas.loading || props.orders.loading;
   return (
     <div className="grid grid-cols-1 gap-5">
       <Title
@@ -117,7 +118,7 @@ export function Reservations(props: LiveProps) {
         ]}
       />
       {(tab === "next" || tab === "past") && <PlaceFilter filter={filter} />}
-      {tab === "next" && !areas.loading && (
+      {tab === "next" && !waiting && (
         <WaitList
           client={client}
           filter={filter}
@@ -126,9 +127,9 @@ export function Reservations(props: LiveProps) {
           areas={areas.data ?? []}
         />
       )}
-      {/* Sin las mesas, "Ya llegó" sentaría sin preguntar en cuál. */}
-      {tab === "next" && areas.loading && <Skeleton className="h-40" />}
-      {tab === "next" && !areas.loading && (
+      {/* Sin las mesas ni los pedidos, "Ya llegó" los sentaría donde ya hay gente. */}
+      {tab === "next" && waiting && <Skeleton className="h-40" />}
+      {tab === "next" && !waiting && (
         <Agenda
           list={reservations}
           filter={filter}

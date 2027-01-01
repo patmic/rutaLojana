@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Notice,
+  Say,
   Sheet,
   Skeleton,
   TextField,
@@ -10,13 +11,13 @@ import {
   useAsync,
   useReadOnly,
 } from "@localidad/design-system";
-import { orderProgress, time } from "@localidad/site-kit";
+import { orderProgress, readCard, readQr, time } from "@localidad/site-kit";
 import { does } from "@localidad/site-kit/admin";
 import { useUndo } from "./undo";
 import { CircleCheck, ScanQrCode } from "lucide-react";
 import { useRef, useState } from "react";
 import type { LiveProps } from "./Business";
-import { CustomerCoupons } from "./Coupons";
+import { CustomerCoupons, whyNot } from "./Coupons";
 import { Scanner } from "./Scanner";
 import { OrderCard, useQr } from "./sections/Orders";
 import { ReservationRow } from "./sections/Reservations";
@@ -201,6 +202,16 @@ export function ReadCode(props: LiveProps) {
         setUnsure(wasCut(e));
         throw cut(e);
       });
+  /** Trajo un cupón impreso en vez de su QR: se le dice qué es y dónde se usa. */
+  const paper = async (code: string) => {
+    const card = await client.get("/api/orders/coupons/cards/{code}", { params: { code } });
+    const why = whyNot(card);
+    if (why) throw new Say(why);
+    const offers = card.offers.filter((o) => !o.used).map((o) => o.title);
+    throw new Say(
+      `Es un cupón impreso: ${offers.join(", ")}. Úsalo al cobrar, en “Leer cupón impreso”.`,
+    );
+  };
   const restart = () => {
     setCode("");
     setAmount("");
@@ -274,9 +285,12 @@ export function ReadCode(props: LiveProps) {
         >
           {!info && scanning ? (
             <Scanner
+              read={(value) => readQr(value) ?? readCard(value)}
+              wrong="Ese QR no es de Ruta Lojana"
               onClose={() => setScanning(false)}
               onCode={(value) => {
                 setScanning(false);
+                if (readCard(value)) return void run(() => paper(value));
                 setCode(value);
                 void run(async () => setInfo(await read(value)));
               }}

@@ -1,8 +1,9 @@
 import { Skeleton } from "@localidad/design-system";
 import type { AdminContext } from "@localidad/site-kit/admin";
-import { Activity, Megaphone, Search, Settings2, Store, Wallet } from "lucide-react";
+import { Activity, Megaphone, Search, Settings2, Store, TicketPercent, Wallet } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import { Payments } from "./agency/Payments";
+import { AgencyCoupons } from "./agency/Coupons";
 import { Demand } from "./agency/Demand";
 import { FeaturedPage } from "./agency/Featured";
 import { Password } from "./agency/Password";
@@ -16,6 +17,7 @@ const Monitoring = lazy(() => import("./monitoring/Dashboard"));
 const pages: Omit<NavItem, "group">[] = [
   { key: "negocios", label: "Negocios", href: "#/negocios", icon: Store },
   { key: "cobros", label: "Cobros", href: "#/cobros", icon: Wallet },
+  { key: "cupones", label: "Cupones", href: "#/cupones", icon: TicketPercent },
   { key: "destacados", label: "Destacados", href: "#/destacados", icon: Megaphone },
   { key: "demanda", label: "Demanda", href: "#/demanda", icon: Search },
 ];
@@ -43,6 +45,8 @@ export function Agency({ ctx, page }: { ctx: AdminContext; page?: string }) {
         <CreateBusiness ctx={ctx} />
       ) : current === "cobros" ? (
         <Payments ctx={ctx} />
+      ) : current === "cupones" ? (
+        <AgencyCoupons ctx={ctx} />
       ) : current === "destacados" ? (
         <FeaturedPage ctx={ctx} />
       ) : current === "demanda" ? (

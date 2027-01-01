@@ -49,6 +49,161 @@
   font-weight: 700;
   line-height: 1.1;
 }
+/* Cupones impresos: milímetros, para que salgan del tamaño que dicen. */
+.papers {
+  display: grid;
+  grid-template-columns: repeat(2, 95mm);
+}
+.paper {
+  --paper-pad: 4mm;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30mm;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 3mm;
+  width: 95mm;
+  height: 55mm;
+  padding: 0 var(--paper-pad) 3mm;
+  overflow: hidden;
+  border: 1px dashed #9aa3b5;
+  background: #fff;
+  color: #17203a;
+  font-size: 8.5pt;
+  line-height: 1.15;
+  break-inside: avoid;
+  /* Sin esto el navegador ahorra tinta y quita la franja. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+/* En la pantalla del celular entra completo. */
+.paper-preview .paper {
+  width: min(95mm, 100%);
+}
+.paper-brand {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 2mm;
+  margin-inline: calc(-1 * var(--paper-pad));
+  padding: 1.2mm var(--paper-pad);
+  background: #17203a;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 11pt;
+  font-weight: 700;
+}
+.paper-logo {
+  width: auto;
+  height: 7.5mm;
+  flex: none;
+}
+.paper-offers {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 1.8mm 4mm;
+}
+.paper-offers strong {
+  display: block;
+  color: #c93a1e;
+  font-family: var(--font-heading);
+  font-size: 23pt;
+  line-height: 0.95;
+}
+.paper-offers[data-many] strong {
+  font-size: 15pt;
+}
+.paper-offers span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.paper-offers em {
+  display: block;
+  font-style: normal;
+  font-weight: 700;
+}
+.paper-until {
+  align-self: end;
+  justify-self: start;
+  padding: 0.8mm 2mm;
+  border-radius: 99px;
+  background: #f6c465;
+  font-size: 7.5pt;
+  font-weight: 700;
+}
+.paper-how {
+  display: grid;
+  grid-row: 2 / 4;
+  grid-column: 2;
+  align-content: end;
+  justify-items: center;
+  gap: 0.9mm;
+  text-align: center;
+  font-size: 6.5pt;
+}
+.paper-how img {
+  width: 25mm;
+}
+.paper-code {
+  font-size: 9pt;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.04em;
+}
+.paper[data-size="flyer"] {
+  --paper-pad: 6mm;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  row-gap: 3mm;
+  height: 137mm;
+  padding-bottom: 5mm;
+  font-size: 10pt;
+}
+.paper[data-size="flyer"] .paper-brand {
+  padding-block: 3mm;
+  font-size: 16pt;
+}
+.paper[data-size="flyer"] .paper-logo {
+  height: 14mm;
+}
+.paper[data-size="flyer"] .paper-offers strong {
+  font-size: 30pt;
+}
+.paper[data-size="flyer"] .paper-offers[data-many] strong {
+  font-size: 24pt;
+}
+/* Desde cuatro, en dos columnas: entran hasta ocho. */
+.paper[data-size="flyer"] .paper-offers[data-many="lots"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  row-gap: 3mm;
+  font-size: 9pt;
+}
+.paper[data-size="flyer"] .paper-offers[data-many="lots"] strong {
+  font-size: 15pt;
+}
+.paper[data-size="flyer"] .paper-until {
+  font-size: 9pt;
+}
+.paper[data-size="flyer"] .paper-how {
+  grid-row: auto;
+  grid-column: 1;
+  grid-template-columns: 31mm minmax(0, 1fr);
+  column-gap: 4mm;
+  justify-items: start;
+  text-align: left;
+  font-size: 9pt;
+}
+.paper[data-size="flyer"] .paper-how img {
+  grid-row: span 2;
+  width: 31mm;
+}
+.paper[data-size="flyer"] .paper-code {
+  align-self: end;
+  font-size: 13pt;
+}
+.paper[data-size="flyer"] .paper-how p:last-child {
+  align-self: start;
+}
 .print-only {
   display: none;
 }

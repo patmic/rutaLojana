@@ -2,22 +2,27 @@ import {
   money,
   type ApiClient,
   type Coupon as ClaimedCoupon,
+  type CouponCard,
   type Order,
   type Promotion,
 } from "@localidad/api-sdk";
 import {
   Button,
   Notice,
+  Say,
   Sheet,
   Skeleton,
   TextField,
   toast,
   useAction,
   useAsync,
+  useSheet,
 } from "@localidad/design-system";
-import { TicketPercent } from "lucide-react";
+import { cardText, readCard } from "@localidad/site-kit";
+import { ScanQrCode, TicketPercent } from "lucide-react";
 import { useState } from "react";
-import { promoDiscount, sum } from "./floor";
+import { promoDiscount, sum, type Deal } from "./floor";
+import { Scanner } from "./Scanner";
 
 /** Las promociones vigentes que traen cupón. Con el módulo apagado, ninguna. */
 const withCoupon = (client: ApiClient) =>
@@ -26,12 +31,25 @@ const withCoupon = (client: ApiClient) =>
     .then((all) => all.filter((p) => p.coupon_code && p.kind !== "announcement"))
     .catch((): Promotion[] => []);
 
-const worth = (p: Promotion) =>
-  p.kind === "percentage"
-    ? `${p.discount_value} % menos`
-    : p.kind === "fixed_amount"
-      ? `${money(p.discount_value ?? 0)} menos`
-      : "2 × 1";
+/** Lo que da, en pocas palabras: "20 % menos", "Gratis", "2 × 1". */
+export function worth(d: { kind: string; discount_value: number | null; product_name: string }) {
+  if (d.kind === "two_for_one") return "2 × 1";
+  if (d.kind === "fixed_amount")
+    return `${money(d.discount_value ?? 0).replace(/[.,]00$/, "")} menos`;
+  if (d.discount_value === 100 && d.product_name) return "Gratis";
+  return `${(d.discount_value ?? 0).toLocaleString("es-EC")} % menos`;
+}
+
+/** Con el plato: "20 % menos en 1 Tamal lojano". */
+export const offerText = (d: {
+  kind: string;
+  discount_value: number | null;
+  product_name: string;
+  one_unit: boolean;
+}) =>
+  d.product_name
+    ? `${worth(d)}${worth(d) === "Gratis" ? ":" : " en"} ${d.one_unit && d.kind !== "two_for_one" ? "1 " : ""}${d.product_name}`
+    : `${worth(d)} en la cuenta`;
 
 /** Lo que tiene guardado quien mostró su QR, y la forma de darle otro. */
 export function CustomerCoupons({
@@ -66,8 +84,8 @@ export function CustomerCoupons({
               key={c.coupon_id}
               className="rounded-card border-2 border-dashed border-primary px-4 py-3"
             >
-              <strong className="text-lg">{c.code}</strong>
-              <span className="block text-muted">{c.title}. Se descuenta al cobrar.</span>
+              <strong className="text-lg">{c.title}</strong>
+              <span className="block text-muted">{c.code}. Se descuenta al cobrar.</span>
             </li>
           ))}
         </ul>
@@ -90,7 +108,7 @@ export function CustomerCoupons({
                 customer_name: name,
               });
               // Ya lo tenía y lo gastó: dárselo otra vez no le sirve.
-              if (given.state !== "free") throw new Error(`${name} ya usó este cupón.`);
+              if (given.state !== "free") throw new Say(`${name} ya usó este cupón.`);
               setGiving(false);
               toast("Ya lo tiene en su cuenta");
               await data.reload();
@@ -121,7 +139,7 @@ function PromoList({
           <span className="min-w-0">
             <strong className="block leading-tight">{p.title}</strong>
             <span className="text-muted">
-              {p.coupon_code}, {worth(p)}
+              {p.coupon_code}, {offerText(p)}
             </span>
             {/* Las condiciones las revisa quien lo da: "al llevar 12 tamales". */}
             {p.description && <span className="block text-sm text-muted">{p.description}</span>}
@@ -135,9 +153,25 @@ function PromoList({
   );
 }
 
+interface Option extends Deal {
+  key: string;
+  code: string;
+  title: string;
+  note?: string;
+  product_name: string;
+  source: { promotion_id?: string; offer_id?: string; card?: string };
+}
+const fromPromo = (p: Promotion): Option => ({
+  ...p,
+  key: p.promotion_id,
+  code: p.coupon_code!,
+  note: p.description,
+  source: { promotion_id: p.promotion_id },
+});
+
 /**
  * Los cupones al cobrar: el que trae la persona sale solo. A quien no usa la app se le elige
- * de la lista, y queda anotado quién se lo dio.
+ * de la lista, o se lee el papel que trae, y queda anotado quién lo puso.
  */
 export function ChargeCoupon({
   orders,
@@ -147,7 +181,7 @@ export function ChargeCoupon({
 }: {
   orders: Order[];
   client: ApiClient;
-  /** Calcular un 2 × 1 es de despacho y gerencia. */
+  /** Calcular un 2 × 1 sin plato es de despacho y gerencia. */
   canDiscount: boolean;
   onChange: () => Promise<void>;
 }) {
@@ -166,28 +200,26 @@ export function ChargeCoupon({
     ]);
     return { mine, promos };
   }, [client, key]);
-  const [choosing, setChoosing] = useState(false);
-  const [pair, setPair] = useState<Promotion>();
-  const { busy, error, run } = useAction();
+  const [choosing, setChoosing] = useState<"list" | "paper">();
+  const [paper, setPaper] = useState<Option[]>([]);
+  const [pair, setPair] = useState<Option>();
+  const { busy, error, run, setError } = useAction();
   const subtotal = sum(orders.flatMap((o) => [o.total, o.discount]));
   const currency = orders[0]?.currency;
-  const apply = (p: Promotion, amount: number | null = null) =>
+  const apply = (o: Option, amount: number | null = null) =>
     run(async () => {
-      await client.post("/api/orders/coupons/apply", {
-        order_ids: ids,
-        promotion_id: p.promotion_id,
-        amount,
-      });
-      setChoosing(false);
+      await client.post("/api/orders/coupons/apply", { order_ids: ids, ...o.source, amount });
+      setChoosing(undefined);
+      setPaper([]);
       setPair(undefined);
       await onChange();
     });
-  const pick = (p: Promotion) => (p.kind === "two_for_one" ? setPair(p) : void apply(p));
+  const pick = (o: Option) => (promoDiscount(o, orders) === null ? setPair(o) : void apply(o));
 
   if (applied.length > 0)
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border-2 border-dashed border-primary px-4 py-2.5">
-        <span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
           Cupón <strong>{applied[0]!.coupon}</strong> descontado
         </span>
         <Button
@@ -211,66 +243,110 @@ export function ChargeCoupon({
   if (discounted) return null;
   if (!data.data) return typed ? <Skeleton className="h-20" /> : null;
   const { mine, promos } = data.data;
-  const brought = promos.filter(
-    (p) => p.coupon_code === typed || mine.some((c) => c.promotion_id === p.promotion_id),
-  );
-  const rest = promos.filter((p) => !brought.includes(p));
-  const gone = typed && !promos.some((p) => p.coupon_code === typed);
-  if (!gone && promos.length === 0) return null;
+  const brought: Option[] = [
+    ...mine.map((c) => ({
+      ...c,
+      key: c.coupon_id,
+      source: c.offer_id ? { offer_id: c.offer_id } : { promotion_id: c.promotion_id! },
+    })),
+    ...promos
+      .filter(
+        (p) => p.coupon_code === typed && !mine.some((c) => c.promotion_id === p.promotion_id),
+      )
+      .map(fromPromo),
+  ];
+  const has = (p: Promotion) => brought.some((o) => o.source.promotion_id === p.promotion_id);
+  const rest = promos.filter((p) => !has(p));
+  const gone = typed && !brought.some((o) => o.code === typed);
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {gone && (
         <Notice tone="warn">
           Trae el cupón <strong>{typed}</strong>, que no está vigente.
         </Notice>
       )}
-      {brought.map((p) => {
-        const amount = promoDiscount(p, subtotal);
+      {[...paper, ...brought].map((o) => {
+        const amount = promoDiscount(o, orders);
         return (
           <div
-            key={p.promotion_id}
+            key={o.key}
             className="grid gap-2 rounded-card border-2 border-dashed border-primary p-4"
           >
             <p>
-              Tiene el cupón <strong>{p.coupon_code}</strong>
+              {o.source.card ? "El papel trae" : "Tiene el cupón"} <strong>{o.title}</strong>
               <span className="block text-muted">
-                {[p.title, p.description].filter(Boolean).join(". ")}
+                {[o.code, o.note].filter(Boolean).join(". ")}
               </span>
             </p>
-            <Button
-              variant="secondary"
-              busy={busy}
-              className="justify-self-start"
-              disabled={amount === null && !canDiscount}
-              onClick={() => pick(p)}
-            >
-              {amount === null ? "Calcular el descuento" : `Descontar ${money(amount, currency)}`}
-            </Button>
+            {amount === 0 ? (
+              <p className="text-muted">
+                {o.kind === "two_for_one" && o.product_name
+                  ? `Hacen falta dos de ${o.product_name} en la cuenta.`
+                  : `Es para ${o.product_name}, y no está en la cuenta.`}
+              </p>
+            ) : (
+              <Button
+                variant="secondary"
+                busy={busy}
+                className="justify-self-start"
+                disabled={amount === null && !canDiscount}
+                onClick={() => pick(o)}
+              >
+                {amount === null ? "Calcular el descuento" : `Descontar ${money(amount, currency)}`}
+              </Button>
+            )}
             {amount === null && !canDiscount && (
               <p className="text-muted">Este lo calcula quien cobra: despacho o gerencia.</p>
             )}
           </div>
         );
       })}
-      {rest.length > 0 && !choosing && (
-        <Button
-          variant="secondary"
-          className="justify-self-start"
-          onClick={() => setChoosing(true)}
-        >
-          <TicketPercent aria-hidden="true" className="size-5" /> Usar un cupón
-        </Button>
+      {!choosing && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setChoosing("paper")}>
+            <ScanQrCode aria-hidden="true" className="size-5" /> Leer cupón impreso
+          </Button>
+          {rest.length > 0 && (
+            <Button variant="secondary" onClick={() => setChoosing("list")}>
+              <TicketPercent aria-hidden="true" className="size-5" /> Usar un cupón
+            </Button>
+          )}
+        </div>
       )}
-      {choosing && (
+      {choosing === "list" && (
         <div className="grid gap-2">
           <p className="text-muted">También para quien no usa la app.</p>
           <PromoList
-            promos={canDiscount ? rest : rest.filter((p) => p.kind !== "two_for_one")}
+            promos={
+              canDiscount
+                ? rest
+                : rest.filter((p) => p.kind !== "two_for_one" || p.product_ids.length > 0)
+            }
             busy={busy}
             action="Usar"
-            onPick={pick}
+            onPick={(p) => pick(fromPromo(p))}
           />
         </div>
+      )}
+      {choosing === "paper" && (
+        <PaperReader
+          client={client}
+          onCancel={() => setChoosing(undefined)}
+          onRead={(card) => {
+            setError(undefined);
+            setChoosing(undefined);
+            setPaper(
+              card.offers
+                .filter((o) => !o.used)
+                .map((o) => ({
+                  ...o,
+                  key: `${card.code} ${o.offer_id}`,
+                  code: cardText(card.code),
+                  source: { offer_id: o.offer_id, card: card.code },
+                })),
+            );
+          }}
+        />
       )}
       {error && <Notice tone="bad">{error}</Notice>}
       <Sheet open={!!pair} title={pair?.title ?? ""} onClose={() => setPair(undefined)}>
@@ -286,6 +362,82 @@ export function ChargeCoupon({
       </Sheet>
     </div>
   );
+}
+
+/** Lee un cupón impreso con la cámara, o escribiendo su código, y dice si todavía vale. */
+export function PaperReader({
+  client,
+  onRead,
+  onCancel,
+}: {
+  client: ApiClient;
+  onRead: (card: CouponCard) => void;
+  onCancel: () => void;
+}) {
+  const [typing, setTyping] = useState(false);
+  const { saved } = useSheet();
+  const [text, setText] = useState("");
+  const { busy, error, run } = useAction();
+  const look = (code: string) =>
+    void run(async () => {
+      const card = await client.get("/api/orders/coupons/cards/{code}", { params: { code } });
+      const why = whyNot(card);
+      // El código ya cumplió: cerrar la cuenta no tiene que preguntar por él.
+      saved();
+      if (why) throw new Say(why);
+      onRead(card);
+    });
+  return (
+    <div className="grid gap-3 rounded-card border border-line p-4">
+      {typing ? (
+        // Va dentro de la hoja de cobro: no es un formulario, para que Enter no cobre.
+        <div className="grid gap-3">
+          <TextField
+            label="Código del cupón"
+            hint="Diez letras y números, debajo del QR."
+            autoCapitalize="characters"
+            autoComplete="off"
+            maxLength={12}
+            value={text}
+            onChange={(e) => setText(e.target.value.toUpperCase())}
+          />
+          <Button
+            className="justify-self-start"
+            busy={busy}
+            disabled={!readCard(text)}
+            onClick={() => look(readCard(text)!)}
+          >
+            Buscar
+          </Button>
+        </div>
+      ) : busy ? (
+        <Skeleton className="h-24" />
+      ) : (
+        <Scanner
+          key={error}
+          read={readCard}
+          aim="Apunta al QR del cupón"
+          wrong="Ese QR no es de un cupón de Ruta Lojana"
+          type="Escribir el código"
+          onCode={look}
+          onClose={() => setTyping(true)}
+        />
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+      <Button variant="ghost" className="justify-self-start" onClick={onCancel}>
+        Cancelar
+      </Button>
+    </div>
+  );
+}
+
+/** Por qué no se puede usar un papel, o nada. */
+export function whyNot(card: CouponCard) {
+  if (card.offers.length === 0) return "Ese cupón no es de este negocio.";
+  if (card.offers.every((o) => o.used)) return "Ese cupón ya se usó.";
+  if (card.state === "expired") return "Ese cupón ya venció.";
+  if (card.state === "cancelled") return "Ese cupón ya no vale.";
+  return "";
 }
 
 function TwoForOne({

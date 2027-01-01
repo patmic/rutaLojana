@@ -40,11 +40,21 @@ async function reader(): Promise<(video: HTMLVideoElement) => Promise<string | u
   };
 }
 
-/** Cámara que lee el QR del cliente. Avisa una sola vez y se apaga. */
+/** Cámara que lee el QR del cliente o el de un cupón impreso. Avisa una sola vez y se apaga. */
 export function Scanner({
+  read: understand = readQr,
+  aim = "Apunta al QR del cliente",
+  wrong = "Ese QR no es de un cliente de Ruta Lojana",
+  type = "Escribir el número",
   onCode,
   onClose,
 }: {
+  /** Entiende lo que dice el QR; null si no es de los que se buscan. */
+  read?: (value: string) => string | null;
+  aim?: string;
+  wrong?: string;
+  /** La salida, si la cámara no sirve. */
+  type?: string;
   onCode: (code: string) => void;
   onClose: () => void;
 }) {
@@ -53,6 +63,8 @@ export function Scanner({
   const [other, setOther] = useState(false);
   const done = useRef(onCode);
   done.current = onCode;
+  const meaning = useRef(understand);
+  meaning.current = understand;
 
   useEffect(() => {
     let live = true;
@@ -74,7 +86,7 @@ export function Scanner({
         const look = async () => {
           if (!live) return;
           const value = el.readyState >= 2 ? await read(el).catch(() => undefined) : undefined;
-          const code = value && readQr(value);
+          const code = value && meaning.current(value);
           if (!live) return;
           if (code) {
             navigator.vibrate?.(60);
@@ -88,8 +100,8 @@ export function Scanner({
         if (!live) return;
         setProblem(
           (e as Error).name === "NotAllowedError"
-            ? "El navegador no tiene permiso para usar la cámara. Actívalo o escribe el número."
-            : "No encontramos una cámara en este equipo. Escribe el número del cliente.",
+            ? "El navegador no tiene permiso para usar la cámara. Actívalo o escribe el código."
+            : "No encontramos una cámara en este equipo. Escribe el código.",
         );
       }
     })();
@@ -115,12 +127,12 @@ export function Scanner({
             role="status"
             className="absolute inset-x-0 bottom-2.5 px-3 text-center text-sm font-semibold text-white"
           >
-            {other ? "Ese QR no es de un cliente de Ruta Lojana" : "Apunta al QR del cliente"}
+            {other ? wrong : aim}
           </p>
         </div>
       )}
       <Button variant="secondary" className="justify-self-start" onClick={onClose}>
-        Escribir el número
+        {type}
       </Button>
     </div>
   );

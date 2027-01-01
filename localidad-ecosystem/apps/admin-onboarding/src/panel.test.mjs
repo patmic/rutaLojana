@@ -99,9 +99,26 @@ test("billetes, división y promociones", () => {
   const { first, each } = splitBill(10, 3);
   assert.deepEqual([first, each], [3.34, 3.33]);
   assert.equal(sum([first, each, each]), 10);
-  assert.equal(promoDiscount({ kind: "percentage", discount_value: 15 }, 11.75), 1.76);
-  assert.equal(promoDiscount({ kind: "fixed_amount", discount_value: 20 }, 11.75), 11.75);
-  assert.equal(promoDiscount({ kind: "two_for_one", discount_value: null }, 11.75), null);
+  const all = { product_ids: [], one_unit: false };
+  const bill = [{ total: 11.75, discount: 0, items: [] }];
+  assert.equal(promoDiscount({ ...all, kind: "percentage", discount_value: 15 }, bill), 1.76);
+  assert.equal(promoDiscount({ ...all, kind: "fixed_amount", discount_value: 20 }, bill), 11.75);
+  assert.equal(promoDiscount({ ...all, kind: "two_for_one", discount_value: null }, bill), null);
+  // Por plato, los mismos casos que en deal.go.
+  const item = (product_id, unit_price, quantity) => ({ product_id, unit_price, quantity });
+  const dishes = [
+    { total: 8, discount: 0, items: [item("tamal", 2.5, 2), item("tamal", 3, 1)] },
+    { total: 1.25, discount: 0, items: [item("cafe", 1.25, 1)] },
+  ];
+  const of = (kind, discount_value, product, one_unit) =>
+    promoDiscount({ kind, discount_value, product_ids: [product], one_unit }, dishes);
+  assert.equal(of("percentage", 20, "tamal", true), 0.6);
+  assert.equal(of("percentage", 20, "tamal", false), 1.6);
+  assert.equal(of("percentage", 100, "cafe", true), 1.25);
+  assert.equal(of("fixed_amount", 2.75, "tamal", false), 7.75);
+  assert.equal(of("two_for_one", null, "tamal", true), 2.5);
+  assert.equal(of("two_for_one", null, "cafe", true), 0);
+  assert.equal(of("percentage", 20, "cuy", true), 0);
 });
 
 test("una cuenta pagada de varias formas", () => {

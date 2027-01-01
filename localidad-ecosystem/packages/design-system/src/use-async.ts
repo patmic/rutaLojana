@@ -32,6 +32,11 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[], keep = fals
   return { ...state, loading: state.data === undefined && !state.error, reload };
 }
 
+/** Un motivo que la pantalla le explica a la persona, sin que lo haya dicho el servidor. */
+export class Say extends Error {
+  override name = "Say";
+}
+
 /** Ejecuta una acción mostrando progreso y error. Devuelve true si salió bien. */
 export function useAction() {
   const [busy, setBusy] = useState(false);
@@ -43,9 +48,9 @@ export function useAction() {
       await action();
       return true;
     } catch (e) {
-      // Solo los errores del servidor traen un texto para la persona. Se miran por
-      // nombre porque cada módulo tiene su propia copia de la clase.
-      const known = e instanceof Error && e.name === "ApiError";
+      // Solo los errores del servidor y los de Say traen un texto para la persona. Se miran
+      // por nombre porque cada módulo tiene su propia copia de la clase.
+      const known = e instanceof Error && (e.name === "ApiError" || e.name === "Say");
       if (!known) console.error(e);
       setError(known ? e.message : "No pudimos completar esto. Inténtalo de nuevo.");
       return false;
