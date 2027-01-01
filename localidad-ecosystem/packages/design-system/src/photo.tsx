@@ -1,6 +1,10 @@
-import { assetUrl, smallUrl } from "@localidad/api-sdk";
+import { assetUrl, mediumUrl, smallUrl } from "@localidad/api-sdk";
 
-/** Foto con su versión liviana: cada pantalla baja la que necesita. */
+/**
+ * Foto con sus versiones livianas: cada pantalla baja la que necesita. La mediana mide 1080 y se
+ * anuncia como 1200: los celulares piden entre 1081 y 1179, y por ese pelo bajarían la grande,
+ * que pesa el doble y ahí se ve igual.
+ */
 export function Photo({
   url,
   alt = "",
@@ -20,7 +24,9 @@ export function Photo({
   return (
     <img
       src={large}
-      srcSet={small === large ? undefined : `${small} 640w, ${large} 1600w`}
+      srcSet={
+        small === large ? undefined : `${small} 640w, ${mediumUrl(url)} 1200w, ${large} 1600w`
+      }
       sizes={sizes}
       alt={alt}
       loading={eager ? "eager" : "lazy"}

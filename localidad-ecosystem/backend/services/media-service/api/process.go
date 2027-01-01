@@ -67,12 +67,32 @@ func process(kind string, raw []byte) (processed, error) {
 	return out, err
 }
 
+// phoneWidth es el ancho de la pantalla de casi cualquier celular, en píxeles reales.
+const phoneWidth = 1080
+
+// phoneSize achica una foto ya procesada. Si no es más ancha, queda como está.
+func phoneSize(raw []byte, extension string) ([]byte, error) {
+	img, _, err := image.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	w, h := img.Bounds().Dx(), img.Bounds().Dy()
+	if w <= phoneWidth {
+		return raw, nil
+	}
+	return encode(scale(img, phoneWidth, max(h*phoneWidth/w, 1)), extension, 76)
+}
+
 func fit(src image.Image, side int) *image.NRGBA {
-	b := src.Bounds()
-	w, h := b.Dx(), b.Dy()
+	w, h := src.Bounds().Dx(), src.Bounds().Dy()
 	if longest := max(w, h); longest > side {
 		w, h = max(w*side/longest, 1), max(h*side/longest, 1)
 	}
+	return scale(src, w, h)
+}
+
+func scale(src image.Image, w, h int) *image.NRGBA {
+	b := src.Bounds()
 	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
 	if w == b.Dx() && h == b.Dy() {
 		draw.Draw(dst, dst.Bounds(), src, b.Min, draw.Src)

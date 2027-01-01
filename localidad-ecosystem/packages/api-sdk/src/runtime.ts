@@ -53,10 +53,12 @@ export function assetUrl(url: string | null | undefined) {
   return url.startsWith("/api/") ? runtimeConfig().apiUrl + url : url;
 }
 
-/** Versión liviana de una foto subida al panel, para listas y celulares. */
-export function smallUrl(url: string | null | undefined) {
-  return assetUrl(url?.replace(/(\/api\/media\/files\/.+?)(?:-s)?\.(jpg|png)$/, "$1-s.$2"));
-}
+const sized = (url: string | null | undefined, size: "s" | "m") =>
+  assetUrl(url?.replace(/(\/api\/media\/files\/.+?)(?:-s)?\.(jpg|png)$/, `$1-${size}.$2`));
+/** Versión liviana de una foto subida al panel, para listas. Mide 640 de ancho. */
+export const smallUrl = (url: string | null | undefined) => sized(url, "s");
+/** La que llena la pantalla de un celular. Mide 1080 de ancho. */
+export const mediumUrl = (url: string | null | undefined) => sized(url, "m");
 
 export function whatsappUrl(phone: string, text?: string) {
   const number = phone.replace(/\D/g, "");

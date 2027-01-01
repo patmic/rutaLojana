@@ -91,3 +91,18 @@ func TestModel(t *testing.T) {
 		}
 	}
 }
+
+func TestPhoneSize(t *testing.T) {
+	big := phone(t, 1600, 1200, 1)
+	out, err := phoneSize(big, "jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := jpeg.DecodeConfig(bytes.NewReader(out)); c.Width != 1080 || c.Height != 810 || len(out) >= len(big) {
+		t.Errorf("la del celular mide %dx%d y pesa %d de %d", c.Width, c.Height, len(out), len(big))
+	}
+	small := phone(t, 900, 1200, 1)
+	if same, err := phoneSize(small, "jpg"); err != nil || !bytes.Equal(same, small) {
+		t.Error("una foto angosta no se toca")
+	}
+}

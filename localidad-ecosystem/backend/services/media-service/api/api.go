@@ -212,7 +212,7 @@ func (a *API) remove(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	base := filepath.Join(a.dir, f.TenantID, f.ID)
-	for _, p := range []string{base + "." + f.Extension, base + "-s." + f.Extension} {
+	for _, p := range []string{base + "." + f.Extension, base + "-s." + f.Extension, base + "-m." + f.Extension} {
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
 			slog.WarnContext(r.Context(), "quedó un archivo sin ficha", "path", p, "error", err.Error())
 		}
@@ -223,9 +223,40 @@ func (a *API) remove(w http.ResponseWriter, r *http.Request) error {
 
 // ---- Entrega -----------------------------------------------------------------------
 
-var fileRe = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(-s)?\.(jpg|png|glb)$`)
+var fileRe = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(-[sm])?\.(jpg|png|glb)$`)
 
 var mimes = map[string]string{".jpg": "image/jpeg", ".png": "image/png", ".glb": "model/gltf-binary"}
+
+// medium deja hecha la versión del ancho de un celular la primera vez que alguien la pide: así
+// también la tienen las fotos que se subieron antes de que existiera.
+func (a *API) medium(ctx context.Context, from, to string) error {
+	select {
+	case a.turn <- struct{}{}:
+		defer func() { <-a.turn }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	// Mientras esperaba el turno la pudo hacer otra petición.
+	if _, err := os.Stat(to); err == nil {
+		return nil
+	}
+	raw, err := os.ReadFile(from)
+	if errors.Is(err, os.ErrNotExist) {
+		return httpx.NotFound("No existe ese archivo.")
+	}
+	if err != nil {
+		return err
+	}
+	out, err := phoneSize(raw, strings.TrimPrefix(filepath.Ext(from), "."))
+	if err != nil {
+		return err
+	}
+	// Con otro nombre hasta terminar: nadie recibe media foto.
+	if err := os.WriteFile(to+".tmp", out, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(to+".tmp", to)
+}
 
 // serve entrega un archivo público. La dirección lleva un identificador que nunca
 // se reutiliza, así que el navegador puede guardarlo para siempre.
@@ -235,7 +266,14 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) error {
 	if !httpx.ValidTenantID(tenant) || !fileRe.MatchString(name) {
 		return missing
 	}
-	f, err := os.Open(filepath.Join(a.dir, tenant, name))
+	path := filepath.Join(a.dir, tenant, name)
+	f, err := os.Open(path)
+	if main, ok := strings.CutSuffix(strings.TrimSuffix(name, filepath.Ext(name)), "-m"); ok && errors.Is(err, os.ErrNotExist) {
+		if err := a.medium(r.Context(), filepath.Join(a.dir, tenant, main+filepath.Ext(name)), path); err != nil {
+			return err
+		}
+		f, err = os.Open(path)
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return missing
 	}
