@@ -211,7 +211,7 @@ type tablesInUse struct {
 	Tables []string `json:"tables" db:"tables"`
 }
 
-// tablesInUse son las mesas donde alguien ya pidió. Es solo un aviso: un grupo
+// tablesInUse son las mesas donde alguien ya pidió y todavía no se va. Es solo un aviso: un grupo
 // comparte mesa y cada persona envía su propio pedido.
 func (a *API) tablesInUse(w http.ResponseWriter, r *http.Request) error {
 	var out tablesInUse
@@ -221,7 +221,7 @@ func (a *API) tablesInUse(w http.ResponseWriter, r *http.Request) error {
 	}
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
 		out, err = db.One[tablesInUse](r.Context(), tx, `SELECT coalesce(array_agg(DISTINCT table_label), '{}') AS tables
-			FROM orders.orders WHERE table_label IS NOT NULL AND status IN ('pending', 'confirmed', 'payment')
+			FROM orders.orders WHERE table_label IS NOT NULL AND (status IN ('pending', 'confirmed', 'payment') OR `+stillSeated+`)
 			AND location_id IS NOT DISTINCT FROM $1::uuid AND reservation_id IS NULL
 			AND created_at > now() - interval '4 hours'`, place)
 		return err

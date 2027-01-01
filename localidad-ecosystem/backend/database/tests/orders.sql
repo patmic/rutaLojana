@@ -78,6 +78,13 @@ BEGIN
   PERFORM set_config('app.actor', '', true);
   ASSERT (SELECT (served_by, cooked_by, dispatched_by) = ('Ana Ruiz', 'Luis', '') FROM orders.orders WHERE order_id = firmado),
          'no quedó quién atendió el pedido';
+  -- Entregar deja la hora; regresarlo la borra, y también que se habían ido.
+  UPDATE orders.orders SET kitchen_status = 'ready' WHERE order_id = firmado;
+  UPDATE orders.orders SET kitchen_status = 'delivered' WHERE order_id = firmado;
+  ASSERT (SELECT delivered_at IS NOT NULL FROM orders.orders WHERE order_id = firmado), 'no quedó la hora de entrega';
+  UPDATE orders.orders SET left_at = now() WHERE order_id = firmado;
+  UPDATE orders.orders SET kitchen_status = 'ready' WHERE order_id = firmado;
+  ASSERT (SELECT delivered_at IS NULL AND left_at IS NULL FROM orders.orders WHERE order_id = firmado), 'un pedido sin entregar siguió como terminado';
 
   -- Un cupón por persona y promoción. Borrar su cuenta deja de señalarla.
   INSERT INTO orders.coupons (tenant_id, promotion_id, code, title, customer_id, customer_name, expires_at)

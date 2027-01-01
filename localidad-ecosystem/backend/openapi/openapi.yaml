@@ -1870,6 +1870,23 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/orders/left:
+    post:
+      tags: [Pedidos]
+      operationId: leaveTable
+      summary: "Desocupa la mesa de esos pedidos, ya pagados. Con left en false lo deshace. Salón, recepción, despachos y gerencia"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/LeaveInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/orders/discount:
     post:
       tags: [Pedidos]
@@ -3238,7 +3255,7 @@ components:
     OrderStatus: { type: string, enum: [pending, confirmed, payment, paid, cancelled] }
     Order:
       type: object
-      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, pay_split, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app, is_guest, bill_mode, request_key, coupon_applied, served_by, cooked_by, dispatched_by]
+      required: [order_id, order_number, customer_name, customer_phone, status, total, currency, notes, created_at, items, mode, table_label, kitchen_status, payment_method, pay_split, confirmed_at, ready_by, ready_at, paid_at, location_id, location_name, reservation_id, scheduled_for, discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, from_app, is_guest, bill_mode, request_key, coupon_applied, served_by, cooked_by, dispatched_by, delivered_at, still_seated]
       properties:
         order_id: { type: string }
         order_number: { type: integer }
@@ -3278,6 +3295,8 @@ components:
         served_by: { type: string, description: "Nombre de quien lo tomó en el salón. Vacío si no se sabe" }
         cooked_by: { type: string, description: "Nombre de quien lo preparó" }
         dispatched_by: { type: string, description: "Nombre de quien lo despachó o lo cobró" }
+        delivered_at: { type: [string, "null"], format: date-time }
+        still_seated: { type: boolean, description: "Ya pagó y ya le sirvieron, pero sigue en la mesa. Se apaga al desocuparla o a las tres horas" }
     NetworkRating:
       type: object
       required: [tenant_id, stars]
@@ -3538,6 +3557,12 @@ components:
       properties:
         order_ids: { type: array, items: { type: string } }
         table_label: { type: string }
+    LeaveInput:
+      type: object
+      required: [order_ids, left]
+      properties:
+        order_ids: { type: array, items: { type: string } }
+        left: { type: boolean }
     DiscountInput:
       type: object
       required: [order_ids, amount, reason]

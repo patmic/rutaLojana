@@ -108,6 +108,8 @@ func (a *API) Routes(r chi.Router) {
 			r.With(welcome).Method("GET", "/coupons/cards/{code}", httpx.Handler(a.staffCard))
 			r.With(serve).Method("POST", "/charge", httpx.Handler(a.charge))
 			r.With(serve).Method("POST", "/move", httpx.Handler(a.move))
+			// Recepción también ve quién se va, y es quien sienta al siguiente.
+			r.With(welcome).Method("POST", "/left", httpx.Handler(a.leaveTable))
 			r.With(cashier).Method("GET", "/cash", httpx.Handler(a.cash))
 			r.With(cashier).Method("POST", "/cash/open", httpx.Handler(a.openCash))
 			r.With(cashier).Method("POST", "/cash/movements", httpx.Handler(a.moveCash))
@@ -206,6 +208,10 @@ type Order struct {
 	ServedBy     string `json:"served_by" db:"served_by"`
 	CookedBy     string `json:"cooked_by" db:"cooked_by"`
 	DispatchedBy string `json:"dispatched_by" db:"dispatched_by"`
+
+	DeliveredAt *time.Time `json:"delivered_at" db:"delivered_at"`
+	// Ya pagó y ya le sirvieron, pero nadie ha dicho que dejó la mesa.
+	StillSeated bool `json:"still_seated" db:"still_seated"`
 }
 
 const cols = `order_id::text, order_number, customer_name, customer_phone, status, total::float8 AS total, currency::text,
@@ -213,6 +219,7 @@ const cols = `order_id::text, order_number, customer_name, customer_phone, statu
 	location_id::text, location_name, reservation_id::text, scheduled_for,
 	discount::float8 AS discount, discount_reason, coupon, cancel_reason, invoice, call, called_at, customer_id IS NOT NULL AS from_app, is_guest, bill_mode, request_key::text,
 	coupon_id IS NOT NULL AS coupon_applied, served_by, cooked_by, dispatched_by,
+	delivered_at, ` + stillSeated + ` AS still_seated,
 	(SELECT coalesce(jsonb_agg(jsonb_build_object('item_id', i.item_id, 'product_id', i.product_id, 'name', i.name,
 	'unit_price', i.unit_price, 'quantity', i.quantity, 'options', i.options, 'note', i.note) ORDER BY i.item_id), '[]')
 	FROM orders.order_items i WHERE i.order_id = orders.order_id) AS items`

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -85,6 +86,36 @@ func (a *API) claimOrders(w http.ResponseWriter, r *http.Request) error {
 	}
 	return err
 }
+
+// leaveTable desocupa la mesa de esos pedidos, o deshace haberlo hecho.
+func (a *API) leaveTable(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		OrderIDs []string `json:"order_ids"`
+		Left     bool     `json:"left"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		return err
+	}
+	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]Order, error) {
+		heads, err := lock(ctx, tx, in.OrderIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range heads {
+			if in.Left && o.Status != "paid" && o.Status != "cancelled" {
+				return nil, conflict("order_unpaid", fmt.Sprintf("Falta cobrar el pedido %d. Cóbralo o cancélalo antes de desocupar la mesa.", o.Number))
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE orders.orders SET left_at = CASE WHEN $2 THEN now() END WHERE order_id = ANY($1::uuid[])`, in.OrderIDs, in.Left); err != nil {
+			return nil, err
+		}
+		return together(ctx, tx, in.OrderIDs)
+	})
+}
+
+// stillSeated: terminó de comer o está en eso. Si nadie lo marca, a las tres horas se da por ido.
+const stillSeated = `(mode = 'dine_in' AND table_label IS NOT NULL AND status = 'paid' AND kitchen_status = 'delivered'
+	AND left_at IS NULL AND coalesce(greatest(delivered_at, paid_at) > now() - interval '3 hours' AND delivered_at IS NOT NULL, false))`
 
 // Sigue en la mesa: no se canceló, y falta pagarlo o servirlo. Pasadas unas horas ya no.
 const atTheTable = `status <> 'cancelled' AND NOT (status = 'paid' AND kitchen_status = 'delivered') AND created_at > now() - interval '8 hours'`

@@ -1796,6 +1796,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/orders/left": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Desocupa la mesa de esos pedidos, ya pagados. Con left en false lo deshace. Salón, recepción, despachos y gerencia */
+    post: operations["leaveTable"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/orders/discount": {
     parameters: {
       query?: never;
@@ -3254,6 +3271,10 @@ export interface components {
       cooked_by: string;
       /** @description Nombre de quien lo despachó o lo cobró */
       dispatched_by: string;
+      /** Format: date-time */
+      delivered_at: string | null;
+      /** @description Ya pagó y ya le sirvieron, pero sigue en la mesa. Se apaga al desocuparla o a las tres horas */
+      still_seated: boolean;
     };
     NetworkRating: {
       tenant_id: string;
@@ -3513,6 +3534,10 @@ export interface components {
     MoveInput: {
       order_ids: string[];
       table_label: string;
+    };
+    LeaveInput: {
+      order_ids: string[];
+      left: boolean;
     };
     DiscountInput: {
       order_ids: string[];
@@ -7437,6 +7462,33 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["MoveInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  leaveTable: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LeaveInput"];
       };
     };
     responses: {
