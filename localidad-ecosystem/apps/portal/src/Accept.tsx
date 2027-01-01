@@ -14,6 +14,7 @@ import { MIN_PASSWORD, normalizePhone, ProfileFields, type Account } from "@loca
 import { useState, type FormEvent } from "react";
 import { openHref } from "./open";
 import { Page } from "./Page";
+import { pendingPaper } from "./PaperCoupon";
 
 /** Se abre desde el correo: acepta la cuenta nueva o elige otra contraseña, y entra. */
 export function Accept({
@@ -42,7 +43,9 @@ export function Accept({
         ...(info!.needs_profile && { name: name.trim(), phone: normalizePhone(phone) }),
       });
       // replace: con "atrás" no se vuelve a un enlace que ya se usó.
-      if (from) location.replace(openHref(from));
+      const paper = pendingPaper();
+      if (paper) location.replace(`#/cupon/${paper}`);
+      else if (from) location.replace(openHref(from));
       else {
         toast(`Hola, ${account.customer!.name.split(" ")[0]}`);
         location.replace("#/pedidos");

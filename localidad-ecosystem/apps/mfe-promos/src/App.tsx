@@ -22,10 +22,10 @@ export default function App({ session, onReady }: MfeProps) {
 
   const claims = useAsync(
     () =>
-      customer && session.has("orders") && promos.data?.some((p) => p.has_coupon)
+      customer && session.has("orders")
         ? client.get("/api/orders/coupons/mine").catch((): ClaimedCoupon[] => [])
         : Promise.resolve([]),
-    [client, customer?.access_token, promos.data],
+    [client, customer?.access_token],
   );
   const claim = async (p: Promotion) => {
     // Con la sesión recién abierta, el cliente de antes no lleva la cuenta: se pide uno nuevo.
@@ -44,16 +44,34 @@ export default function App({ session, onReady }: MfeProps) {
     if (settled) onReady?.();
   }, [settled, onReady]);
 
+  // Los que guardó de un papel impreso: no están entre las promociones de la página.
+  const printed = claims.data?.filter((c) => c.offer_id && c.state === "free") ?? [];
   // Acompaña a la carta: sin promociones o sin señal, no ocupa espacio.
-  if (!promos.data?.length) return null;
-  const alone = promos.data.length === 1;
+  if (!promos.data?.length && !printed.length) return null;
+  const shown = promos.data ?? [];
+  const alone = shown.length + printed.length === 1;
   return (
     <MotionProvider motion={session.site.theme.motion}>
       <ul
         aria-label="Promociones"
         className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none]"
       >
-        {promos.data.map((p, i) => (
+        {printed.map((c, i) => (
+          <li
+            key={c.coupon_id}
+            className={alone ? "w-full" : "w-[86%] max-w-md shrink-0 snap-center"}
+          >
+            <Banner animation="fade" index={i} className="h-full">
+              <article className="flex h-full flex-col rounded-card bg-ink p-5 text-background">
+                <p className="text-sm font-semibold opacity-90">Tu cupón</p>
+                <h3 className="font-heading text-2xl font-bold leading-tight">{c.title}</h3>
+                <p className="mt-1">Se descuenta al pagar: muestra tu QR.</p>
+                <p className="mt-1 opacity-90">Hasta el {until.format(new Date(c.expires_at))}</p>
+              </article>
+            </Banner>
+          </li>
+        ))}
+        {shown.map((p, i) => (
           <li
             key={p.promotion_id}
             className={alone ? "w-full" : "w-[86%] max-w-md shrink-0 snap-center"}
@@ -78,6 +96,7 @@ export default function App({ session, onReady }: MfeProps) {
 }
 
 function headline(p: Promotion) {
+  if (p.kind === "percentage" && p.discount_value === 100 && p.product_name) return "Gratis";
   if (p.kind === "percentage") return `${p.discount_value} % menos`;
   if (p.kind === "fixed_amount") {
     return `${money(p.discount_value ?? 0).replace(/[.,]00$/, "")} menos`;
@@ -97,10 +116,17 @@ function PromoCard({
   onClaim: () => Promise<void>;
 }) {
   const big = headline(promo);
+  const dish = promo.product_name;
   return (
     <article className="flex h-full flex-col rounded-card bg-ink p-5 text-background">
       {big && <p className="mb-2 font-heading text-3xl font-bold leading-none">{big}</p>}
       <h3 className="text-xl font-bold leading-tight">{promo.title}</h3>
+      {dish && (
+        <p className="mt-1 font-semibold">
+          En {promo.one_unit && promo.kind !== "two_for_one" ? "1 " : ""}
+          {dish}
+        </p>
+      )}
       <p className="mt-1">{promo.description}</p>
       <p className="mt-1 opacity-90">Hasta el {until.format(new Date(promo.ends_at))}</p>
       {promo.has_coupon && promo.kind !== "announcement" && (

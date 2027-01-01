@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Accept } from "./Accept";
 import { Atlas } from "./Atlas";
 import { Me } from "./Me";
+import { PaperCoupon } from "./PaperCoupon";
 import { PassGuide, PassSheet } from "./Pass";
 import { Privacy } from "./Privacy";
 import { isFull, usePage, useParam, useSubview, type PanelPage } from "./route";
@@ -104,6 +105,15 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
           <main className="mx-auto max-w-2xl px-4 pb-16 pt-8">
             {page === "yo" && <Me account={account} />}
             {page === "privacidad" && <Privacy />}
+            {page === "cupon" && (
+              <PaperCoupon
+                key={param}
+                account={account}
+                api={api}
+                code={param}
+                sites={sites.data}
+              />
+            )}
             {page === "aceptar" && (
               <Accept key={param} account={account} token={param} sites={sites.data ?? []} />
             )}

@@ -11,9 +11,11 @@ import {
 } from "@localidad/design-system";
 import { inkOn } from "@localidad/map-kit";
 import type { Account } from "@localidad/site-kit";
-import { useMemo, type CSSProperties } from "react";
+import { TicketPercent } from "lucide-react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Page } from "./Page";
 import { openHref, prepareOpening } from "./open";
+import { PaperEntry } from "./PaperCoupon";
 
 export function Rewards({ account, sites }: { account: Account; sites: SiteSummary[] }) {
   const customer = account.customer;
@@ -63,6 +65,7 @@ export function Rewards({ account, sites }: { account: Account; sites: SiteSumma
   return (
     <Page title="Tus premios">
       <Coupons list={coupons.data ?? []} sites={sites} />
+      <Paper />
       {mine.length === 0 && (
         <Empty title="Todavía no tienes estrellas">
           Muestra tu código en la caja o haz un pedido.
@@ -162,6 +165,18 @@ function Coupons({ list, sites }: { list: NetworkCoupon[]; sites: SiteSummary[] 
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Un cupón de la calle se abre con la cámara; esto es para cuando no se deja leer. */
+function Paper() {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <PaperEntry />
+  ) : (
+    <Button variant="secondary" className="justify-self-start" onClick={() => setOpen(true)}>
+      <TicketPercent aria-hidden="true" className="size-5" /> Tengo un cupón impreso
+    </Button>
   );
 }
 

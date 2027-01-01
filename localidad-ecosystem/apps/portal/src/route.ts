@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 /** Las que van en el panel, con el mapa al lado. */
 const panelPages = ["mapa", "pedidos", "reservas", "premios", "n"] as const;
 /** Las que ocupan toda la pantalla. */
-const fullPages = ["yo", "privacidad", "aceptar"] as const;
+const fullPages = ["yo", "privacidad", "aceptar", "cupon"] as const;
 export type PanelPage = (typeof panelPages)[number];
 export type FullPage = (typeof fullPages)[number];
 /** El QR se abre encima de lo que se esté viendo, sin cambiarlo. */
@@ -24,7 +24,7 @@ export function usePage(): Page {
 
 export const isFull = (p: Page): p is FullPage => fullPages.some((f) => f === p);
 
-/** Lo que sigue al nombre de la página: el enlace de #/aceptar/… o el negocio de #/n/…. */
+/** Lo que sigue al nombre de la página: el enlace de #/aceptar/…, el código de #/cupon/… o el negocio de #/n/…. */
 export const useParam = () => useHash().split("/")[2] ?? "";
 
 /** La sección del negocio: #/n/<negocio>/reservar. */
