@@ -10,13 +10,22 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Bar, Title } from "./Bar";
 import { embedded, goBack, portalTarget, useStage } from "./embed";
 import { Hero } from "./Hero";
 import { OrderPill } from "./OrderBar";
 import { OrderLayer } from "./OrderLayer";
 import { PlaceButton, SiteSheets } from "./PlaceSheet";
+import { loadPhotos } from "./photos";
 import { preloadModules, RemoteModule, saveData, whenIdle } from "./remotes";
 import { useBehind, usePlaceInPage, useView, type View } from "./view";
 import { Visit } from "./Visit";
@@ -49,13 +58,20 @@ export function SitePage({ session }: { session: SiteSession }) {
   const [visited, warm] = useVisited(view);
   useDemand(session, view, seen);
   useEffect(() => tellReady(session), [session]);
-  // La app prepara varias páginas a la vez. Lo que no se ve al abrir llega cuando ya la miran.
+  // La app prepara también las páginas vecinas: llegan con sus fotos y sus módulos. Las demás
+  // secciones, que preguntan cosas de la persona, se montan cuando ya la miran.
   useEffect(() => {
-    if (!seen || saveData()) return;
-    return whenIdle(() => {
+    if (saveData()) return;
+    let stop: (() => void) | undefined;
+    const cancel = whenIdle(() => {
+      stop = loadPhotos(seen);
       preloadModules(session);
-      warm(...shown.map((t) => t.key));
-    }, 2500);
+      if (seen) warm(...shown.map((t) => t.key));
+    }, 1200);
+    return () => {
+      cancel();
+      stop?.();
+    };
   }, [session, seen]);
   // El pedido queda listo desde que hay algo en él: la primera vez abre sin parpadear.
   const busy = orders && (session.items > 0 || !!session.buyer);
@@ -117,7 +133,7 @@ export function SitePage({ session }: { session: SiteSession }) {
               {session.has("promos") && (
                 <RemoteModule moduleKey="promos" name="las promociones" session={session} quiet />
               )}
-              <div id="lo-nuestro" className="scroll-mt-(--shell-header) snap-start">
+              <div id="lo-nuestro" className="scroll-mt-(--shell-header)">
                 {remote("carta")}
               </div>
             </Section>
@@ -145,7 +161,7 @@ export function SitePage({ session }: { session: SiteSession }) {
         {home && <Visit session={session} />}
       </main>
 
-      <div inert={covered} className="fixed inset-x-0 bottom-0 z-30 lg:hidden">
+      <div inert={covered} className="site-tabs fixed inset-x-0 bottom-0 z-30 lg:hidden">
         {orders && (
           <div className="pointer-events-none absolute inset-x-4 bottom-full mb-3 flex justify-center">
             <OrderPill session={session} live={seen && !visited.has("pedido")} />
@@ -227,55 +243,87 @@ function Header({
       <span ref={mark} aria-hidden="true" className="absolute top-[34svh] h-px w-px" />
       <header
         className={cx(
-          "inset-x-0 top-0 z-30 transition-[background-color,border-color] duration-200",
+          "site-bar inset-x-0 top-0 z-30 transition-[background-color,border-color] duration-300",
           overHero ? "fixed" : "sticky",
           solid ? "border-b border-line bg-background" : "border-b border-transparent",
         )}
       >
-        <div
-          className="mx-auto flex h-(--shell-header) max-w-[90rem] items-center gap-2 px-4"
-          style={{ paddingRight: room ? `${room}px` : undefined }}
-        >
-          {inApp && (
-            <button type="button" onClick={goBack} className={pill}>
-              <ArrowLeft aria-hidden="true" className="size-5" />
-              <span className="whitespace-nowrap">Ruta Lojana</span>
-            </button>
-          )}
-          {
-            <a
-              href="#carta"
+        {/* Sobre la portada las secciones van al centro, con el mismo aire a cada lado. Al bajar,
+            el de la derecha se cierra: se corren hacia allá y dejan el sitio al nombre y al local. */}
+        <div className="flex h-(--shell-header) items-center gap-2 px-6">
+          <div className="flex flex-1 basis-0 items-center gap-2">
+            {inApp && (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label="Volver a Ruta Lojana"
+                className={
+                  room
+                    ? // El par de la cápsula del panel, en la otra esquina: mismo alto y color.
+                      "press flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#17203a] px-3 font-semibold text-white shadow-float xl:pr-4"
+                    : pill
+                }
+              >
+                <ArrowLeft aria-hidden="true" className="size-5" />
+                <span className="hidden whitespace-nowrap xl:inline">Ruta Lojana</span>
+              </button>
+            )}
+            <div
               className={cx(
-                "min-w-0 truncate px-2 font-heading text-2xl leading-[1.1] transition-opacity duration-200",
-                !solid && "pointer-events-none opacity-0",
+                "grid transition-[grid-template-columns,opacity] duration-500 ease-[var(--rl-ease-drawer)] motion-reduce:transition-none",
+                solid ? "grid-cols-[1fr]" : "pointer-events-none grid-cols-[0fr] opacity-0",
               )}
-              tabIndex={solid ? undefined : -1}
             >
-              {site.display_name}
-            </a>
-          }
-          {session.manyPlaces && (
-            <PlaceButton
-              session={session}
-              floating={!solid}
-              className={cx(
-                "max-w-64 shrink-0",
-                solid && "min-h-11 rounded-full border border-line px-3.5",
-              )}
-            />
-          )}
+              <a
+                href="#carta"
+                className="min-w-0 overflow-hidden font-heading text-2xl leading-[1.2]"
+                tabIndex={solid ? undefined : -1}
+                aria-hidden={!solid || undefined}
+              >
+                <span
+                  className={cx(
+                    // A su ancho desde el principio: mientras se abre se va descubriendo, sin puntos.
+                    "block w-max truncate px-2",
+                    session.manyPlaces
+                      ? "max-w-[calc(100vw-47.5rem)] xl:max-w-[calc(100vw-55rem)]"
+                      : "max-w-[calc(100vw-36.5rem)] xl:max-w-[calc(100vw-39.5rem)]",
+                  )}
+                >
+                  {site.display_name}
+                </span>
+              </a>
+            </div>
+            {session.manyPlaces && (
+              <PlaceButton
+                session={session}
+                floating={!solid}
+                className={cx(
+                  "max-w-44 shrink-0 xl:max-w-64",
+                  solid && "min-h-11 rounded-full border border-line px-3.5",
+                )}
+              />
+            )}
+          </div>
           <div
             className={cx(
-              "mx-auto hidden lg:block",
-              !solid && "rounded-full bg-black/55 text-white",
+              "rounded-full transition-colors duration-300",
+              !solid && "bg-black/55 text-white",
             )}
           >
             {children}
           </div>
           {/* En la app, la cuenta ya está en la esquina del mapa. */}
-          {!embedded && (
-            <Account session={session} className={pill} name={customer?.name.split(" ")[0]} />
-          )}
+          <div
+            className={cx(
+              "flex basis-0 justify-end transition-[flex-grow] duration-500 ease-[var(--rl-ease-drawer)] motion-reduce:transition-none",
+              solid ? "grow-0" : "grow",
+            )}
+            style={{ minWidth: room ? `calc(${room}px - 1.5rem)` : "max-content" }}
+          >
+            {!embedded && (
+              <Account session={session} className={pill} name={customer?.name.split(" ")[0]} />
+            )}
+          </div>
         </div>
       </header>
     </>
@@ -326,10 +374,22 @@ function Tabs({
   view: View;
   session: SiteSession;
 }) {
-  if (shown.length < 2) return null;
   const active = view;
+  const nav = useRef<HTMLElement>(null);
+  const mark = useSlidingMark(nav, active);
+  if (shown.length < 2) return null;
   return (
-    <nav aria-label="Secciones" className="flex lg:gap-1">
+    <nav ref={nav} aria-label="Secciones" className="relative flex lg:gap-1">
+      {/* La marca de la sección se desliza de una a otra. */}
+      <span
+        aria-hidden="true"
+        className={cx(
+          "absolute inset-y-0 left-0 hidden rounded-full bg-primary lg:block",
+          mark?.moves &&
+            "transition-[translate,width] duration-450 ease-[var(--rl-ease-drawer)] motion-reduce:transition-none",
+        )}
+        style={mark && { width: mark.width, translate: `${mark.left}px 0` }}
+      />
       {shown.map(({ key, label, icon: Icon }) => (
         <a
           key={key}
@@ -339,9 +399,9 @@ function Tabs({
           // Tocar la sección en la que ya se está la lleva al principio.
           onClick={() => key === active && scrollTo({ top: 0, behavior: "smooth" })}
           className={cx(
-            "press grid min-h-(--shell-tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
+            "site-tab relative grid min-h-(--shell-tabs) flex-1 content-center justify-items-center gap-0.5 text-[0.75rem] font-semibold lg:min-h-11 lg:grid-flow-col lg:items-center lg:gap-2 lg:rounded-full lg:px-5 lg:text-base",
             key === active
-              ? "text-primary lg:bg-primary lg:text-on-primary"
+              ? "text-primary lg:text-on-primary"
               : "text-muted lg:text-current lg:hover:bg-current/10",
           )}
         >
@@ -358,6 +418,27 @@ function Tabs({
       ))}
     </nav>
   );
+}
+
+/** Dónde está la sección elegida, para llevar la marca hasta ahí. */
+function useSlidingMark(nav: RefObject<HTMLElement | null>, active: View) {
+  const [mark, setMark] = useState<{ left: number; width: number; moves: boolean }>();
+  useLayoutEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const measure = () => {
+      const tab = el.querySelector<HTMLElement>("[aria-current]");
+      if (!tab?.offsetWidth) return;
+      const { offsetLeft: left, offsetWidth: width } = tab;
+      setMark((m) => (m?.left === left && m.width === width ? m : { left, width, moves: !!m }));
+    };
+    measure();
+    // La letra del negocio llega después y cambia los anchos.
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [nav, active]);
+  return mark;
 }
 
 /** Lo visitado queda montado: al volver, cada sección sigue como estaba. */

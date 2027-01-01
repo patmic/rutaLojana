@@ -1,11 +1,35 @@
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { onStage } from "./embed";
 
 /** Las secciones son iguales en todos los negocios, con el mismo orden. */
 export type View = "carta" | "reservar" | "premios" | "pedido";
 
+/** La página que corresponde a una dirección. En computadora el pedido va al lado de la carta. */
+const pageOf = (url: string) => {
+  const name = new URL(url).hash.slice(1) || "carta";
+  return name === "pedido" && matchMedia("(min-width: 1024px)").matches ? "carta" : name;
+};
+
+/**
+ * Entre secciones, lo que estaba se desvanece y lo nuevo aparece en su lugar. El pedido del
+ * celular trae su propia animación.
+ */
 const subscribe = (cb: () => void) => {
-  addEventListener("hashchange", cb);
-  return () => removeEventListener("hashchange", cb);
+  const go = (e: HashChangeEvent) => {
+    const [from, to] = [pageOf(e.oldURL), pageOf(e.newURL)];
+    const still =
+      from === to ||
+      from === "pedido" ||
+      to === "pedido" ||
+      !onStage.now ||
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) return cb();
+    document.startViewTransition(() => flushSync(cb));
+  };
+  addEventListener("hashchange", go);
+  return () => removeEventListener("hashchange", go);
 };
 
 export function useView(available: View[]): View {

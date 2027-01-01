@@ -14,6 +14,9 @@ export function goBack() {
   else location.assign(runtimeConfig().portalUrl);
 }
 
+/** Si la página está a la vista: fuera de ella el navegador no dibuja, y una transición se queda esperando. */
+export const onStage = { now: !embedded };
+
 /**
  * La app prepara la página antes de mostrarla: `seen` dice si ya se ve, y `room`,
  * cuánto espacio dejan arriba a la derecha los botones del panel.
@@ -24,6 +27,8 @@ export function useStage() {
     const onMessage = (e: MessageEvent) => {
       const data = e.data as { type?: string; room?: number } | null;
       if (e.source !== window.parent) return;
+      if (data?.type === "rl:visible") onStage.now = true;
+      if (data?.type === "rl:oculta") onStage.now = false;
       if (data?.type === "rl:visible") setStage({ seen: true, room: data.room ?? 0 });
       // Queda abierta detrás de otra: no gasta conexión mientras nadie la mira.
       if (data?.type === "rl:oculta") setStage((s) => ({ ...s, seen: false }));

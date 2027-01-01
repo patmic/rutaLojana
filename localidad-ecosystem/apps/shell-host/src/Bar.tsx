@@ -40,7 +40,7 @@ export function Bar({
   );
   return (
     <header
-      className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-(--shell-header) items-center gap-2 px-2"
+      className="site-bar pointer-events-none fixed inset-x-0 top-0 z-30 flex h-(--shell-header) items-center gap-2 px-2"
       style={{ paddingRight: room ? `${room}px` : undefined }}
     >
       <span
@@ -88,7 +88,12 @@ export function Bar({
         </span>
       </a>
       {session.manyPlaces && solid && (
-        <div className={cx("pointer-events-auto grid min-w-0 flex-1", !back && "pl-2")}>
+        <div
+          className={cx(
+            "pointer-events-auto grid min-w-0 flex-1 transition-[opacity,translate] duration-400 ease-ui starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none",
+            !back && "pl-2",
+          )}
+        >
           <span
             title={site.display_name}
             className="truncate font-heading text-[1.2rem] leading-[1.1]"
@@ -127,7 +132,12 @@ export function showCode(session: SiteSession) {
 /** Título de una sección, en la letra del negocio. */
 export function Title({ children, className }: { children: string; className?: string }) {
   return (
-    <h2 className={cx("text-balance text-[clamp(2rem,9.5vw,3.25rem)] leading-[0.98]", className)}>
+    <h2
+      className={cx(
+        "section-title text-balance text-[clamp(2rem,9.5vw,3.25rem)] leading-[0.98]",
+        className,
+      )}
+    >
       <Words>{children}</Words>
     </h2>
   );

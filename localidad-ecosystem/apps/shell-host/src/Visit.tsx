@@ -59,7 +59,7 @@ export function Visit({ session }: { session: SiteSession }) {
         id="visitanos"
         aria-label="Visítanos"
         className={cx(
-          "flex min-h-[calc(100svh-var(--shell-header)-var(--shell-tabs))] snap-end flex-col bg-primary px-4 pb-[calc(1rem+var(--shell-float,0rem))] text-on-primary lg:min-h-0 lg:pb-10 lg:pt-16",
+          "flex min-h-[calc(100svh-var(--shell-header)-var(--shell-tabs))] flex-col bg-primary px-4 pb-[calc(1rem+var(--shell-float,0rem))] text-on-primary lg:min-h-0 lg:pb-10 lg:pt-16",
           compact ? "pt-4" : "pt-6",
         )}
       >

@@ -1,15 +1,10 @@
 @import "@localidad/design-system/theme.css";
 @source "./";
 
-/* Al soltar cerca de una pantalla completa, la página se acomoda en ella: la portada
-   y el cierre nunca quedan a medias. */
 @media (max-width: 1023px) {
   /* Doble a propósito: cada módulo trae los valores de fábrica y se carga después. */
   :root:root {
     --rl-size: 100%;
-    scroll-snap-type: y proximity;
-    /* La barra de abajo tapa ese espacio: el cierre se acomoda encima de ella. */
-    scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -40,6 +35,68 @@
   70%,
   100% {
     box-shadow: 0 0 0 0.6rem rgb(34 197 94 / 0);
+  }
+}
+
+.site-tab {
+  transition:
+    scale 160ms var(--rl-ease),
+    color 280ms ease,
+    background-color 160ms ease;
+}
+.site-tab:active {
+  scale: 0.965;
+}
+
+/* De una sección a otra: la que estaba se desvanece y la nueva sube un poco al aparecer. Las
+   barras no entran en el fundido: siguen ahí y mueven lo suyo. */
+.site-bar {
+  view-transition-name: site-bar;
+}
+.site-tabs {
+  view-transition-name: site-tabs;
+}
+::view-transition {
+  background: var(--rl-background);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  animation: 150ms ease-in both section-out;
+}
+::view-transition-new(root) {
+  animation: 380ms var(--rl-ease) 90ms both section-in;
+}
+::view-transition-old(site-bar),
+::view-transition-old(site-tabs) {
+  display: none;
+}
+::view-transition-new(site-bar),
+::view-transition-new(site-tabs) {
+  animation: none;
+}
+::view-transition-group(site-bar),
+::view-transition-group(site-tabs) {
+  animation: none;
+}
+@keyframes section-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes section-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+/* El título entra palabra por palabra cada vez que se abre su sección, no solo la primera. */
+@media (prefers-reduced-motion: no-preference) {
+  .section-title .words > span > span {
+    animation: rl-rise 720ms cubic-bezier(0.16, 1, 0.3, 1) calc(140ms + var(--i) * 70ms) both;
+    animation-timeline: auto;
   }
 }
 
