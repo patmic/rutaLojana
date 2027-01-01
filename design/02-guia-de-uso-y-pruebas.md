@@ -66,7 +66,7 @@ Usa dos ventanas: Tamal Lojano como cliente, y `/admin` como **Equipo**, puesto 
 3. **Cliente:** toca **Enviar mi pedido** y escribe un correo cualquiera, por ejemplo `cliente@ejemplo.test`.
 4. **Cliente:** toca **Crear cuenta** y escribe correo y contraseña. Abre el correo en el buzón de prueba, toca el enlace, escribe nombre y celular, y **Aceptar y entrar**. Vuelve al negocio con su pedido guardado para enviarlo. Desde entonces entra solo con correo y contraseña.
 5. **Despachos:** el pedido aparece solo. Toca **Confirmar y enviar a cocina**.
-6. **Despachos:** toca **Empezar a preparar**, **Está listo** y, al darlo al cliente, **Entregado**. La pantalla **Cocina** muestra lo mismo en grande. El cliente ve cada paso al instante.
+6. **Despachos:** toca **Empezar a preparar**, **Está listo** y, al darlo al cliente, **Entregar**. La pantalla **Cocina** muestra lo mismo en grande. El cliente ve cada paso al instante.
 7. **Despachos:** toca **Cobrar** y elige efectivo, transferencia, tarjeta o QR. En efectivo calcula el vuelto. El QR sale en esa pantalla, y con **Mostrarlo en su celular** aparece en el del cliente.
 8. **Despachos:** revisa en tu banco que el dinero llegó y márcalo como pagado.
 
@@ -81,10 +81,12 @@ a la derecha está su sesión: quién es, sus puestos y **Cerrar sesión**.
 
 1. **Recepción:** en **Salón**, toca una mesa libre y **Sentar aquí**. Esa mesa deja de ofrecerse en las reservas en línea.
 2. **Mesero:** toca la mesa, **Tomar pedido**, elige platos y envíalo. La **Cocina** suena y lo muestra.
-3. **Cocina:** **Empezar** y **Está listo**. El mesero oye el aviso y toca **Entregado**.
+3. **Cocina:** **Empezar** y **Está listo**. El mesero oye el aviso y, al llevarlo, toca **Entregar**.
 4. **Cliente:** abre `http://localhost:4100/n/tamal-lojano?mesa=Mesa%204`, pide y toca **Llamar al mesero** o **Pedir la cuenta**.
    La mesa cambia de color en el salón.
 5. **Mesero:** toca la mesa y **Cobrar**. Se cobra toda la mesa o solo algunos pedidos, y **Dividir la cuenta** dice cuánto pone cada uno. Si pagan parte en efectivo y parte por transferencia, usa **De varias formas**.
+   Pagar no desocupa la mesa: cuando se levanten, **Desocupar mesa**. Si nadie lo hace, media hora después de servir y diez minutos
+   después de cobrar el salón pregunta **¿Ya se fueron?**, y **Siguen aquí** lo calla un cuarto de hora. A las tres horas se da por libre.
 6. **Despachos:** con un cupón en el pedido, **Descontar** aplica la promoción. **Descuento** sirve para una cortesía, con su motivo.
    Si alguien se equivocó de forma de pago, **Corregir pago** lo arregla mientras la caja siga abierta.
 7. **Despachos:** en **Caja**, ábrela con un fondo, anota un gasto y ciérrala contando el dinero. **Gerencia** ve en **Cierres** si cuadró.
@@ -244,6 +246,8 @@ cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nomb
 | `despacho` | Busca un pedido, cobra de varias formas, se corta al cobrar, otro ya cobró, corrige el pago |
 | `qr-y-cupones` | Llega con un QR y tiene reserva y pedido, reclama un cupón, recibe uno sin usar la app, dos piden el último |
 | `tandas` | La gerencia imprime una tanda, alguien guarda el papel en su cuenta, otra persona lo trae sin usar la app, dos pelean el mismo |
+| `computadora` | En pantalla grande: amplía, esconde y cambia de sección. También vacía su pedido, vuelve otro día y la app ya no recuerda su mesa |
+| `telefono` | Desocupa una mesa que ya pagó, baja por un pedido largo sin perder de quién es, vuelve al mapa con atrás, y revisa fichas, fotos y transiciones |
 | `calificar` | Califica por pasos, toca fuera, lo deja para más tarde y lo termina |
 | `equipo` | Dos cocineros y dos meseros sobre los mismos pedidos, cada uno con su celular |
 | `sesion` | Cierra sesión en cada puesto, elige su local del día, varios puestos, celular guardado, le quitan el acceso |

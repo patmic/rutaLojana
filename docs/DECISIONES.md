@@ -125,6 +125,13 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2026-12-28 | El botón de arriba a la izquierda vuelve siempre a Ruta Lojana. Reemplaza a "un paso atrás" del mismo día: entre secciones están las pestañas | Micha |
 | 2026-12-28 | En el celular las pestañas son Pedidos, Reservas y Premios. Las rutas se abren desde la hoja del mapa | Micha |
 | 2026-12-28 | Un pedido para servirse más tarde va siempre con una reserva, que pone el local, la mesa y la hora | Micha |
+| 2026-12-31 | Entre carta, reservas y premios hay un fundido corto hecho por el navegador (View Transitions). Donde no existe, o con "reducir movimiento", cambia sin animar | Micha |
+| 2026-12-31 | En computadora, sobre la portada, las secciones van al centro; al bajar se corren a la derecha y dejan el sitio al nombre y al local. "Ruta Lojana" es el par de la cápsula del panel, en la otra esquina | Micha |
+| 2026-12-31 | La app del cliente olvida su mesa a las 3 horas, aunque siga abierta, y antes si el equipo la desocupa | Micha |
+| 2026-12-31 | Para decir la mesa, primero el código del letrero. El recorrido de 360 queda para cuando no se encuentra, y para reservar | Micha |
+| 2027-01-01 | Pagar no desocupa la mesa: lo dice quien atiende, y la pantalla se lo pregunta cuando ya dio tiempo de comer. Se descartó saberlo por la ubicación del cliente: una página cerrada no la puede leer | Micha |
+| 2027-01-01 | La página del negocio se desplaza libre, sin acomodarse sola en las secciones. Reemplaza el ajuste al soltar | Micha |
+| 2027-01-01 | Una página trae todas sus fotos al abrir, y las vecinas de la ruta antes de que las pidan. Con el ahorro de datos del celular activado, no | Micha |
 
 ## Por decidir
 

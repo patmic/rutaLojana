@@ -52,7 +52,7 @@ flowchart TD
   D -- Sí --> M[Despachos o gerencia, con el motivo]
   D -- No --> F[Efectivo, transferencia, tarjeta o QR]
   M --> F
-  F --> G[Liberar la mesa]
+  F --> G[Se levantan: desocupar la mesa]
 ```
 
 - La mesa no guarda un estado propio: se deduce de sus pedidos abiertos y de su reserva.
