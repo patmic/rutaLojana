@@ -84,7 +84,7 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
         Apariencia
       </Title>
       {error && <Notice tone="bad">{error}</Notice>}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-5">
           <Panel title="Portada" hint="Lo primero que ven tus clientes.">
             <MediaField
@@ -156,7 +156,7 @@ export function Appearance({ client, tenant, onTenant }: SectionProps) {
             )}
           </Panel>
           <Panel title="Letra y movimiento">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SelectField
                 label="Letra de títulos"
                 value={theme.fonts.heading}

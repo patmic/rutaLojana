@@ -30,7 +30,10 @@ export function HoursEditor({
               ranges.map((r, k) => (k === n ? (at ? [r[0]!, time] : [time, r[1]!]) : r)),
             );
           return (
-            <li key={day} className="grid gap-2 py-2 sm:grid-cols-[11rem_1fr] sm:items-start">
+            <li
+              key={day}
+              className="grid grid-cols-1 gap-2 py-2 sm:grid-cols-[11rem_1fr] sm:items-start"
+            >
               <Switch
                 label={name}
                 checked={ranges.length > 0}

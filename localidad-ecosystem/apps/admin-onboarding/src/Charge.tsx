@@ -22,7 +22,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { billsFor, promoDiscount, settle, splitBill, sum, type Part } from "./floor";
+import { ChargeCoupon } from "./Coupons";
+import { billsFor, settle, splitBill, sum, type Part } from "./floor";
 import { printBill, usePrinter } from "./print";
 import { cut, wasCut } from "./shared";
 
@@ -320,13 +321,7 @@ function Charge({
         </Notice>
       )}
 
-      <Coupon
-        orders={orders}
-        client={client}
-        canDiscount={canDiscount}
-        onChange={onChange}
-        onManual={() => setPanel("discount")}
-      />
+      <ChargeCoupon orders={orders} client={client} canDiscount={canDiscount} onChange={onChange} />
 
       <div className="flex flex-wrap gap-2">
         <Chip
@@ -659,76 +654,6 @@ function QrOnScreen({ qr, total }: { qr: Blob | null; total: string }) {
       )}
       <p className="text-3xl font-bold tabular-nums">{total}</p>
       <p className="text-center">Muéstrale la pantalla y revisa en tu banco que llegó.</p>
-    </div>
-  );
-}
-
-/** El cupón que el cliente escribió en su pedido, con lo que vale hoy. */
-function Coupon({
-  orders,
-  client,
-  canDiscount,
-  onChange,
-  onManual,
-}: {
-  orders: Order[];
-  client: ApiClient;
-  canDiscount: boolean;
-  onChange: () => Promise<void>;
-  onManual: () => void;
-}) {
-  const codes = [...new Set(orders.map((o) => o.coupon).filter((c): c is string => !!c))];
-  const code = codes[0];
-  // Con el módulo de promociones apagado no hay cupones que consultar.
-  const promos = useAsync(
-    () => (code ? client.get("/api/promos/current").catch(() => []) : Promise.resolve([])),
-    [client, code],
-  );
-  const { busy, error, run } = useAction();
-  if (!code) return null;
-  const promo = promos.data?.find((p) => p.coupon_code === code);
-  const using = orders.filter((o) => o.coupon === code);
-  if (using.every((o) => o.discount > 0)) return null;
-  const subtotal = sum(using.flatMap((o) => [o.total, o.discount]));
-  const amount = promo && promoDiscount(promo, subtotal);
-  return (
-    <div className="grid gap-2 rounded-card border-2 border-dashed border-primary p-4">
-      <p>
-        Trae el cupón <strong>{code}</strong>
-        {promo && <span className="block text-muted">{promo.title}</span>}
-      </p>
-      {promos.data && !promo && (
-        <p className="font-semibold text-accent">Ese cupón no está vigente.</p>
-      )}
-      {error && <Notice tone="bad">{error}</Notice>}
-      {promo && !canDiscount && (
-        <p className="text-muted">Lo aplica quien cobra: despacho o gerencia.</p>
-      )}
-      {promo &&
-        canDiscount &&
-        (amount ? (
-          <Button
-            variant="secondary"
-            busy={busy}
-            className="justify-self-start"
-            onClick={() =>
-              void run(async () => {
-                await client.post("/api/orders/discount", {
-                  order_ids: using.map((o) => o.order_id),
-                  amount,
-                  reason: `Cupón ${code}`,
-                });
-                await onChange();
-              })
-            }
-          >
-            Descontar {money(amount, orders[0]?.currency)}
-          </Button>
-        ) : (
-          <Button variant="secondary" className="justify-self-start" onClick={onManual}>
-            Calcular el descuento
-          </Button>
-        ))}
     </div>
   );
 }

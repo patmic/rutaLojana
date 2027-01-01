@@ -83,7 +83,7 @@ export default function Dashboard({ ctx }: { ctx: AdminContext }) {
                 </option>
               ))}
             </SelectField>
-            <div className="grid gap-10 xl:grid-cols-2 xl:gap-5">
+            <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:gap-5">
               <Section
                 title="Trazas"
                 note="El recorrido de cada petición, del navegador al servicio."

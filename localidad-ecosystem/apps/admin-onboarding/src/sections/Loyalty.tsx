@@ -343,7 +343,10 @@ function Levels({
     <fieldset className="grid gap-3">
       <legend className="mb-1 text-sm font-semibold">Niveles</legend>
       {levels.map((l, i) => (
-        <div key={i} className="grid gap-3 rounded-control border border-line p-3 sm:grid-cols-2">
+        <div
+          key={i}
+          className="grid grid-cols-1 gap-3 rounded-control border border-line p-3 sm:grid-cols-2"
+        >
           <TextField
             label="Nombre"
             required

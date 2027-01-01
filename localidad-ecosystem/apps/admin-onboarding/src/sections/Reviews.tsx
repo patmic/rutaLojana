@@ -2,6 +2,8 @@ import type { ApiClient } from "@localidad/api-sdk";
 import { Empty, LoadError, Skeleton, Stars, useAsync } from "@localidad/design-system";
 import { longDay, Panel } from "../shared";
 
+const parts = { served: "en el salón", cooked: "en la cocina", dispatched: "en despacho" };
+
 /** Lo que piensan los clientes. Nunca dice quién escribió: así cuentan la verdad. */
 export function Reviews({ client }: { client: ApiClient }) {
   const data = useAsync(async () => {
@@ -22,7 +24,7 @@ export function Reviews({ client }: { client: ApiClient }) {
   if (data.error && !data.data) return <LoadError error={data.error} retry={data.reload} />;
   if (!data.data) return <Skeleton className="h-60" />;
   const { reviews: r, dishes } = data.data;
-  if (r.count === 0 && dishes.length === 0)
+  if (r.count === 0 && dishes.length === 0 && r.service.count === 0)
     return (
       <Empty title="Todavía no hay opiniones">
         Tus clientes califican desde su celular, después de pagar o de cumplir una reserva.
@@ -73,6 +75,50 @@ export function Reviews({ client }: { client: ApiClient }) {
         )}
       </Panel>
       <Panel
+        title="Trato del personal"
+        hint={
+          r.service.count === 0
+            ? "Se califica con cada pedido pagado."
+            : r.service.count === 1
+              ? "1 voto"
+              : `${r.service.count} votos`
+        }
+        className="lg:col-span-2"
+      >
+        {r.service.count === 0 ? (
+          <p className="text-muted">Aún nadie califica el trato.</p>
+        ) : (
+          <>
+            <div className="flex items-center gap-4">
+              <strong className="font-heading text-5xl leading-none">
+                {r.service.average.toLocaleString("es-EC", { minimumFractionDigits: 1 })}
+              </strong>
+              <Stars average={r.service.average} count={r.service.count} />
+            </div>
+            {r.service.people.length > 0 && (
+              <ul className="divide-y divide-line">
+                {r.service.people.map((p) => (
+                  <li
+                    key={`${p.part} ${p.name}`}
+                    className="flex flex-wrap items-center justify-between gap-x-3 py-2"
+                  >
+                    <span>
+                      <strong>{p.name}</strong>
+                      <span className="text-muted">, {parts[p.part]}</span>
+                    </span>
+                    {p.average === null ? (
+                      <span className="text-sm text-muted">Desde 3 votos se ve su nota</span>
+                    ) : (
+                      <Stars average={p.average} count={p.count} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Panel>
+      <Panel
         title="Lo que te escribieron"
         hint="Solo lo ves tú. No se publica, y no dice quién fue."
         className="lg:col-span-2"
@@ -80,7 +126,7 @@ export function Reviews({ client }: { client: ApiClient }) {
         {r.comments.length === 0 ? (
           <p className="text-muted">Cuando alguien deje un comentario, aparecerá aquí.</p>
         ) : (
-          <ul className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2">
             {r.comments.map((c, i) => (
               <li key={i} className="grid gap-1 border-l-4 border-primary/30 pl-3">
                 <p className="text-lg leading-snug [overflow-wrap:anywhere]">{c.comment}</p>

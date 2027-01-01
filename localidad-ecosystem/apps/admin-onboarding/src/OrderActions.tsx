@@ -128,6 +128,11 @@ export function EditOrder({
           );
         })}
       </ul>
+      {order.coupon_applied && changes.length > 0 && (
+        <Notice tone="warn">
+          El cupón {order.coupon} se quita, porque la cuenta cambia. Vuelve a aplicarlo al cobrar.
+        </Notice>
+      )}
       {empty && <Notice tone="warn">No queda nada en el pedido. Mejor cancélalo.</Notice>}
       {error && <Notice tone="bad">{error}</Notice>}
       <Button

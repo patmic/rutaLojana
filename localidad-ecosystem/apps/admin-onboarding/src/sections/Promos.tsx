@@ -36,6 +36,12 @@ const kinds: Record<Promotion["kind"], string> = {
 
 export function Promos({ client }: SectionProps) {
   const list = useAsync(() => client.get("/api/promos"), [client]);
+  // Sin el módulo de pedidos no hay dónde usarlos, y la promoción se ve igual.
+  const counts = useAsync(
+    () => client.get("/api/orders/coupons/summary").catch(() => []),
+    [client, list.data],
+  );
+  const countOf = (p: Promotion) => counts.data?.find((c) => c.promotion_id === p.promotion_id);
   const [editing, setEditing] = useState<Promotion | "new">();
   if (list.error && !list.data) return <LoadError error={list.error} retry={list.reload} />;
   if (!list.data) return <Skeleton className="h-40" />;
@@ -55,7 +61,7 @@ export function Promos({ client }: SectionProps) {
           Aparecen arriba de tu carta mientras estén vigentes.
         </Empty>
       )}
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {list.data.map((p) => (
           <li key={p.promotion_id}>
             <Card className="grid h-full gap-2">
@@ -71,6 +77,13 @@ export function Promos({ client }: SectionProps) {
                   </>
                 )}
               </p>
+              {p.coupon_code && counts.data && (
+                <p>
+                  Entregados <strong>{countOf(p)?.claimed ?? 0}</strong>
+                  {p.coupon_limit !== null && ` de ${p.coupon_limit}`}, usados{" "}
+                  <strong>{countOf(p)?.used ?? 0}</strong>
+                </p>
+              )}
               <p className="text-muted">
                 {dateTime(p.starts_at)} a {dateTime(p.ends_at)}
               </p>
@@ -123,6 +136,7 @@ function PromoForm({
     kind: item?.kind ?? ("percentage" as Promotion["kind"]),
     discount: item?.discount_value != null ? String(item.discount_value) : "",
     coupon: item?.coupon_code ?? "",
+    limit: item?.coupon_limit ? String(item.coupon_limit) : "",
     starts: local(item ? new Date(item.starts_at) : new Date()),
     ends: local(item ? new Date(item.ends_at) : new Date(Date.now() + 7 * 864e5)),
     active: item?.is_active ?? true,
@@ -130,7 +144,16 @@ function PromoForm({
   });
   const { busy, error, run } = useAction();
   const text = (
-    key: "title" | "description" | "kind" | "discount" | "coupon" | "starts" | "ends" | "animation",
+    key:
+      | "title"
+      | "description"
+      | "kind"
+      | "discount"
+      | "coupon"
+      | "limit"
+      | "starts"
+      | "ends"
+      | "animation",
   ) => ({
     value: f[key],
     onChange: (e: { target: { value: string } }) => setF((x) => ({ ...x, [key]: e.target.value })),
@@ -144,6 +167,7 @@ function PromoForm({
       kind: f.kind,
       discount_value: discounted ? Number(f.discount) : null,
       coupon_code: orNull(f.coupon.toUpperCase()),
+      coupon_limit: f.coupon.trim() && f.limit ? Number(f.limit) : null,
       starts_at: new Date(f.starts).toISOString(),
       ends_at: new Date(f.ends).toISOString(),
       is_active: f.active,
@@ -160,7 +184,7 @@ function PromoForm({
     <form onSubmit={submit} className="grid gap-4">
       <TextField label="Título" required maxLength={120} {...text("title")} />
       <TextArea label="Descripción" maxLength={500} {...text("description")} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField label="Tipo" {...text("kind")}>
           {Object.entries(kinds).map(([k, v]) => (
             <option key={k} value={k}>
@@ -182,10 +206,22 @@ function PromoForm({
         )}
         <TextField
           label="Cupón (opcional)"
-          hint="Solo lo ven clientes con cuenta."
+          hint="El cliente lo reclama en la app, uno por persona. Tu equipo también lo puede dar."
           maxLength={30}
           {...text("coupon")}
         />
+        {f.coupon.trim() && f.kind !== "announcement" && (
+          <TextField
+            label="¿Cuántos cupones hay? (opcional)"
+            hint="Vacío: sin límite."
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={100000}
+            step="1"
+            {...text("limit")}
+          />
+        )}
         <SelectField label="Animación" {...text("animation")}>
           <option value="slide-in">Entra de lado</option>
           <option value="fade">Aparece</option>

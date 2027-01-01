@@ -542,7 +542,7 @@ function History({ client }: { client: ApiClient }) {
                     className="size-5 text-muted transition-transform group-open:rotate-180"
                   />
                 </summary>
-                <div className="grid gap-6 border-t border-line p-4 md:grid-cols-2 md:gap-10">
+                <div className="grid grid-cols-1 gap-6 border-t border-line p-4 md:grid-cols-2 md:gap-10">
                   <dl className="grid content-start gap-2">
                     <Line name="Empezó con" value={s.opening} />
                     <Line name="Ventas en efectivo" value={s.takings?.cash ?? 0} />

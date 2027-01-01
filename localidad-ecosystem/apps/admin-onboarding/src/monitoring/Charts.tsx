@@ -121,7 +121,7 @@ export function Charts({ snapshot }: { snapshot: MonitoringSnapshot }) {
       </Empty>
     );
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <Figure
         title="Peticiones"
         note={`Cada 15 segundos, últimos ${minutes} minutos`}

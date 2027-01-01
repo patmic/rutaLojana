@@ -18,11 +18,21 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 
-export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  wrap,
+  children,
+}: {
+  tone?: Tone;
+  /** Para un texto que puede ser largo: se parte en líneas en vez de ensanchar la pantalla. */
+  wrap?: boolean;
+  children: ReactNode;
+}) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold leading-none",
+        "inline-flex max-w-full items-center gap-1 px-3 py-1 text-sm font-semibold",
+        wrap ? "rounded-2xl leading-tight" : "whitespace-nowrap rounded-full leading-none",
         tones[tone],
       )}
     >

@@ -31,6 +31,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { longDate, plain, time, useDesktop } from "@localidad/site-kit";
 import { does } from "@localidad/site-kit/admin";
+import { ReadQr } from "../ReadCode";
 import { ChargeSheet, FixPayment, paidText } from "../Charge";
 import { draftId, saveDraft } from "../draft";
 import { isOpen, owes } from "../floor";
@@ -133,10 +134,11 @@ export function Orders(props: LiveProps) {
                 <Settings2 aria-hidden="true" className="size-5" /> Cobro y opciones
               </Button>
             )}
-            <StockButton client={client} filter={filter} />
+            <ReadQr {...props} />
             <Button onClick={() => setOpen("new")}>
               <Plus aria-hidden="true" className="size-5" /> Tomar pedido
             </Button>
+            <StockButton client={client} filter={filter} />
           </>
         }
       >
@@ -187,12 +189,12 @@ export function Orders(props: LiveProps) {
             Se buscan los que están en curso y los últimos terminados.
           </Empty>
         ) : (
-          <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
             {found.slice(0, 12).map(card)}
           </div>
         )
       ) : at !== "done" ? (
-        <div className="grid items-start gap-6 lg:grid-cols-3 lg:gap-4">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:gap-4">
           {(desktop ? columns : columns.filter((c) => c.key === at)).map((c) => {
             const list = current
               .filter(c.has)
@@ -222,7 +224,9 @@ export function Orders(props: LiveProps) {
       ) : done.length === 0 ? (
         <Empty title="Aún no hay pedidos terminados" />
       ) : (
-        <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">{done.map(card)}</div>
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {done.map(card)}
+        </div>
       )}
       <Sheet
         open={open === "new"}
@@ -328,8 +332,9 @@ export function OrderCard({
     });
   const cook = (kitchen_status: KitchenStatus) =>
     void run(async () => {
-      await client.put("/api/orders/{id}/kitchen", { kitchen_status }, { params });
-      await onChange();
+      await client
+        .put("/api/orders/{id}/kitchen", { kitchen_status, from: o.kitchen_status }, { params })
+        .finally(onChange);
     });
   const paid = o.status === "paid";
   const open = isOpen(o);
@@ -346,6 +351,7 @@ export function OrderCard({
             {dateTime(o.created_at)}
           </p>
           {!inTable && <PlaceTag name={at} className="mt-1.5" />}
+          <Team order={o} />
           {o.scheduled_for && (
             <p className="font-semibold text-primary">
               Para su reserva del {longDate(o.scheduled_for)}, {time(o.scheduled_for)}
@@ -408,7 +414,7 @@ export function OrderCard({
               <Badge tone={o.kitchen_status === "ready" ? "good" : "neutral"}>
                 {kitchenText[o.kitchen_status]}
               </Badge>
-              <Badge tone={paid ? "good" : "warn"}>
+              <Badge wrap tone={paid ? "good" : "warn"}>
                 {paid ? `Pagado ${paidText(o)}` : "Por cobrar"}
               </Badge>
             </>
@@ -535,6 +541,17 @@ export function OrderCard({
       </Sheet>
     </article>
   );
+}
+
+/** Con varias personas en el turno: quién lleva este pedido, para no hacerlo dos veces. */
+function Team({ order: o }: { order: Order }) {
+  const who = [
+    o.served_by && `Lo tomó ${o.served_by}`,
+    o.cooked_by &&
+      `${o.kitchen_status === "preparing" ? "lo prepara" : "lo preparó"} ${o.cooked_by}`,
+  ].filter(Boolean);
+  if (who.length === 0) return null;
+  return <p className="text-sm text-muted first-letter:uppercase">{who.join(", ")}</p>;
 }
 
 export function Items({ order: o, large }: { order: Order; large?: boolean }) {

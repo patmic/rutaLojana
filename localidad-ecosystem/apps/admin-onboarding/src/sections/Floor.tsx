@@ -26,7 +26,6 @@ import {
   HandPlatter,
   Plus,
   ReceiptText,
-  ScanQrCode,
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -36,7 +35,7 @@ import { floorOf, owes, withoutTable, type TableState, type TableView } from "..
 import { useNow } from "../live";
 import { NewOrder } from "../NewOrder";
 import { PlaceFilter, PlaceTag, usePlaceFilter, type PlaceFilterState } from "../places";
-import { ReadCode } from "../ReadCode";
+import { ReadQr } from "../ReadCode";
 import { WaitList } from "../WaitList";
 import { businessHref } from "../route";
 import { cut, Title } from "../shared";
@@ -84,7 +83,6 @@ export function Floor(props: LiveProps) {
   const soldOut = useSoldOut(client, serves, orders.data);
   const [open, setOpen] = useState<string>();
   const [taking, setTaking] = useState<{ table?: string; place: string | null; who?: string }>();
-  const [reading, setReading] = useState(false);
   const rooms = useMemo(
     () =>
       floorOf(
@@ -122,18 +120,13 @@ export function Floor(props: LiveProps) {
       <Title
         actions={
           <>
-            {serves && <StockButton client={client} filter={filter} />}
-            {/* Quien atiende lo tiene en Reservas y en Premios. */}
-            {!serves && has("loyalty") && (
-              <Button variant="secondary" onClick={() => setReading(true)}>
-                <ScanQrCode aria-hidden="true" className="size-5" /> Leer QR
-              </Button>
-            )}
+            <ReadQr {...props} />
             {serves && (
               <Button onClick={() => setTaking({ place: filter.current })}>
                 <Plus aria-hidden="true" className="size-5" /> Tomar pedido
               </Button>
             )}
+            {serves && <StockButton client={client} filter={filter} />}
           </>
         }
       >
@@ -212,7 +205,7 @@ export function Floor(props: LiveProps) {
       {serves && away.length > 0 && (
         <section aria-label="Sin mesa" className="grid gap-3">
           <h2 className="text-xl font-bold">Para llevar y sin mesa</h2>
-          <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
             {away.map((o) => (
               <OrderCard
                 key={o.order_id}
@@ -280,15 +273,6 @@ export function Floor(props: LiveProps) {
             }}
           />
         )}
-      </Sheet>
-      <Sheet
-        open={reading}
-        title="Llegó un cliente"
-        autosave
-        onClose={() => setReading(false)}
-        wide
-      >
-        {reading && <ReadCode {...props} />}
       </Sheet>
     </div>
   );
@@ -405,7 +389,17 @@ function Attention({
       const params = { id: o.order_id };
       if (path === "attend") await client.put("/api/orders/{id}/attend", undefined, { params });
       else if (path === "delivered" || path === "ready")
-        await client.put("/api/orders/{id}/kitchen", { kitchen_status: path }, { params });
+        await client
+          .put(
+            "/api/orders/{id}/kitchen",
+            { kitchen_status: path, from: path === "ready" ? "delivered" : o.kitchen_status },
+            { params },
+          )
+          .catch(async (e: unknown) => {
+            // Otro compañero ya lo entregó: se dice quién, y la lista se pone al día.
+            await onChange();
+            throw e;
+          });
       else await client.put("/api/orders/{id}/status", { status: "confirmed" }, { params });
       await onChange();
       if (path === "delivered")
@@ -499,7 +493,7 @@ function Attention({
   return (
     <section aria-label="Por atender" className="grid gap-2">
       {error && <Notice tone="bad">{error}</Notice>}
-      <ul className="grid gap-2 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {shown.map((r) => (
           <li
             key={r.id}
@@ -642,7 +636,7 @@ function TableDetail({
       {t.orders.length > 0 && serves && (
         <>
           {unpaid.length > 0 && (
-            <div className="grid gap-3 rounded-card border border-line p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="grid grid-cols-1 gap-3 rounded-card border border-line p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <p className="leading-tight">
                 <span className="text-muted">
                   Falta cobrar{t.since && `, llevan ${wait(t.since, now)}`}
@@ -676,7 +670,7 @@ function TableDetail({
               }}
             />
           )}
-          <div className="grid items-start gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
             {t.orders.map((o) => (
               <OrderCard
                 key={o.order_id}
@@ -720,7 +714,7 @@ function TableDetail({
       )}
 
       {t.orders.length === 0 && (
-        <div className="grid items-start gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
           {serves && (
             <Button className="min-h-16 text-lg" onClick={onTake}>
               <Plus aria-hidden="true" className="size-6" /> Tomar pedido

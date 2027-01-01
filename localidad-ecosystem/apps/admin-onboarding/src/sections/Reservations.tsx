@@ -37,7 +37,7 @@ import {
   validPhone,
   newKey,
 } from "@localidad/site-kit";
-import { MessageCircle, Plus, ScanQrCode } from "lucide-react";
+import { MessageCircle, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { floorOf } from "../floor";
@@ -45,7 +45,7 @@ import { HoursEditor } from "../HoursEditor";
 import { useNow } from "../live";
 import { PickTable, spotsFor } from "../PickTable";
 import { PlaceField, PlaceFilter, usePlaceFilter, type PlaceFilterState } from "../places";
-import { ReadCode } from "../ReadCode";
+import { ReadQr } from "../ReadCode";
 import { cut, isoDay, Panel, Title } from "../shared";
 import { useSteady, useUndo } from "../undo";
 import { WaitList } from "../WaitList";
@@ -84,7 +84,6 @@ export function Reservations(props: LiveProps) {
   const [editing, setEditing] = useState<Reservation>();
   const undo = useUndo();
   const steady = useSteady();
-  const [reading, setReading] = useState(false);
   const filter = usePlaceFilter(tenant, ctx.user);
   const areas = useAsync(() => client.get("/api/reservations/areas"), [client]);
   const manager = ctx.user.role !== "tenant_staff";
@@ -93,11 +92,7 @@ export function Reservations(props: LiveProps) {
       <Title
         actions={
           <>
-            {tenant.modules.includes("loyalty") && (
-              <Button variant="secondary" onClick={() => setReading(true)}>
-                <ScanQrCode aria-hidden="true" className="size-5" /> Leer QR
-              </Button>
-            )}
+            <ReadQr {...props} />
             <Button onClick={() => setAdding(true)}>
               <Plus aria-hidden="true" className="size-5" /> Anotar reserva
             </Button>
@@ -149,15 +144,6 @@ export function Reservations(props: LiveProps) {
       {tab === "past" && <Past client={client} filter={filter} />}
       {tab === "tables" && <Spaces client={client} tenant={tenant} areas={areas} />}
       {tab === "hours" && <Settings client={client} />}
-      <Sheet
-        open={reading}
-        title="Llegó un cliente"
-        autosave
-        onClose={() => setReading(false)}
-        wide
-      >
-        {reading && <ReadCode {...props} />}
-      </Sheet>
       <Sheet open={adding} title="Anotar una reserva" onClose={() => setAdding(false)}>
         {adding && (
           <ReservationForm
@@ -828,7 +814,7 @@ function SettingsForm({ client, value }: { client: ApiClient; value: Reservation
         />
       </Panel>
       <Panel title="Cupos">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <TextField
             label="Minutos por turno"
             hint="Cuánto dura una mesa ocupada."

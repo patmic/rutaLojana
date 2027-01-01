@@ -170,7 +170,7 @@ export function DishView({
   const arrow =
     "press absolute top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink shadow-float";
   return (
-    <div className="grid items-start gap-5 sm:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
       <div className="grid gap-2">
         <div className="relative">
           <div className="grid aspect-square max-h-[52dvh] w-full place-items-center overflow-hidden rounded-card bg-ink/6 text-muted sm:max-h-none">

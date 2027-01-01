@@ -207,7 +207,7 @@ function LocationForm({
   };
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField
           label="Nombre"
           placeholder="Local del parque"
@@ -317,7 +317,7 @@ function About({ client, tenant, onTenant }: SectionProps) {
           value={about}
           onChange={(e) => setAbout(e.target.value)}
         />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <TextField
             label="Instagram"
             placeholder="https://instagram.com/…"

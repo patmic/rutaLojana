@@ -119,7 +119,7 @@ export function Kitchen({ client, orders, tenant, ctx }: LiveProps) {
         </div>
       )}
       {(wide || tab === "queued") && <ToMake orders={list} now={now} />}
-      <div className="grid items-start gap-6 md:grid-cols-3 md:gap-4">
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-3 md:gap-4">
         {shown.map((s) => {
           const mine = of(s.status);
           return (
@@ -243,6 +243,11 @@ function Ticket({
             {o.mode !== "dine_in" && `, ${o.customer_name}`}
           </p>
           {late && <p className="text-lg font-bold text-red-700">Va tarde</p>}
+          {step.status === "preparing" && o.cooked_by && (
+            <p className="text-lg font-semibold text-primary [overflow-wrap:anywhere]">
+              Lo prepara {o.cooked_by}
+            </p>
+          )}
         </div>
         <div className="grid shrink-0 justify-items-end gap-1.5">
           <p
@@ -372,7 +377,7 @@ function useSteps(client: ApiClient, tenant: string, orders: LiveProps["orders"]
           const next = nextStep(at, latest.current[id]!);
           await client.put(
             "/api/orders/{id}/kitchen",
-            { kitchen_status: next },
+            { kitchen_status: next, from: at },
             { params: { id } },
           );
           at = next;
@@ -384,7 +389,11 @@ function useSteps(client: ApiClient, tenant: string, orders: LiveProps["orders"]
         if ((e as { status?: number }).status === 0) return;
         keep(({ [id]: _, ...rest }) => rest);
         hide();
-        setError("Ese pedido ya lo cambió otra persona. Así está ahora.");
+        setError(
+          (e as { code?: string }).code === "already_moved"
+            ? (e as Error).message
+            : "Ese pedido ya lo cambió otra persona. Así está ahora.",
+        );
         await orders.reload();
       } finally {
         sending.current.delete(id);

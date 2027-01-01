@@ -68,7 +68,7 @@ export function CreateBusiness({ ctx }: { ctx: AdminContext }) {
         <fieldset className="grid gap-3">
           <legend className="sr-only">Plantilla</legend>
           {templates.error && <LoadError error={templates.error} retry={templates.reload} />}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {templates.data?.map((t) => {
               const c = t.config.theme.colors;
               return (

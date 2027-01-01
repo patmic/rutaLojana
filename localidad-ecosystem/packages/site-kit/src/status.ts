@@ -69,7 +69,7 @@ export function orderProgress(o: Order): OrderProgress {
     case "ready":
       return {
         title: o.mode === "pickup" ? "Listo para retirar" : "Listo, va a tu mesa",
-        help: pay,
+        help: pay || (o.mode === "pickup" ? "Muestra tu QR al llegar y te lo entregan." : ""),
         step: 3,
         tone: "good",
         active: true,

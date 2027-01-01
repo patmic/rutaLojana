@@ -68,7 +68,7 @@ export function Home(props: LiveProps) {
     <div className="grid gap-6">
       <Title>Hola{props.ctx.user.name ? `, ${props.ctx.user.name.split(" ")[0]}` : ""}</Title>
       {now.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {now.map(({ key, icon: Icon, n, text }) => (
             <li key={key}>
               <a
@@ -270,7 +270,7 @@ function Setup({ client, tenant }: LiveProps) {
       title="Para que tu página se vea completa"
       hint={`Listo ${steps.length - missing.length} de ${steps.length}`}
     >
-      <ul className="grid gap-x-6 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
         {steps.map((s) => (
           <li key={s.text}>
             {s.done ? (

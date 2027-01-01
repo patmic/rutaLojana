@@ -36,6 +36,7 @@ export function Sheet({
   wide,
   autosave,
   leave = "Lo que hiciste aquí se pierde.",
+  onOutside,
   children,
 }: {
   open: boolean;
@@ -46,6 +47,8 @@ export function Sheet({
   autosave?: boolean;
   /** Qué se pierde al salir sin terminar. */
   leave?: string;
+  /** Qué hacer si se sale sin tocar la X: fuera, con "atrás" o arrastrando. Si falta, se cierra. */
+  onOutside?: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -66,6 +69,7 @@ export function Sheet({
   const mine = (e: SyntheticEvent) =>
     !autosave && isWork(e.target) && e.target.closest("dialog.rl-sheet") === ref.current;
   const close = () => (unsaved.has(ref) ? setAsking(true) : onClose());
+  const slip = () => (onOutside && !unsaved.has(ref) ? onOutside() : close());
   /** El toque empezó afuera. Soltar afuera después de seleccionar un texto no es salir. */
   const outside = useRef(false);
 
@@ -89,7 +93,7 @@ export function Sheet({
       onCancel={(e) => {
         if (e.target !== ref.current) return;
         e.preventDefault();
-        close();
+        slip();
       }}
       // En Android, un segundo "atrás" la cierra aunque se haya pedido esperar.
       onClose={(e) => {
@@ -100,7 +104,7 @@ export function Sheet({
         } else onClose();
       }}
       onPointerDown={(e) => (outside.current = e.target === ref.current)}
-      onClick={(e) => e.target === ref.current && outside.current && close()}
+      onClick={(e) => e.target === ref.current && outside.current && slip()}
       onInput={(e) => mine(e) && touch()}
       onChange={(e) => mine(e) && touch()}
       onSubmit={(e) => (e.target as Element).closest("dialog.rl-sheet") === ref.current && saved()}
@@ -111,7 +115,7 @@ export function Sheet({
     >
       {mounted && (
         <div className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <DragHandle sheet={ref} onClose={close}>
+          <DragHandle sheet={ref} onClose={slip}>
             <h2 id={titleId} className="py-1.5 text-2xl font-bold leading-tight">
               {last.current.title}
             </h2>

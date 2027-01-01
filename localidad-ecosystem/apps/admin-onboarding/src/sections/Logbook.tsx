@@ -221,7 +221,9 @@ function Entry({ order: o }: { order: LoggedOrder }) {
             {o.status === "cancelled" ? (
               <Badge>Cancelado</Badge>
             ) : (
-              <Badge tone="good">Pagado {paidText(o)}</Badge>
+              <Badge wrap tone="good">
+                Pagado {paidText(o)}
+              </Badge>
             )}
           </span>
           {o.cancel_reason && <span>Motivo: {o.cancel_reason}</span>}
@@ -231,7 +233,7 @@ function Entry({ order: o }: { order: LoggedOrder }) {
             </span>
           )}
         </summary>
-        <div className="grid gap-5 border-t border-line p-4 md:grid-cols-2 md:gap-10">
+        <div className="grid grid-cols-1 gap-5 border-t border-line p-4 md:grid-cols-2 md:gap-10">
           <section aria-label="Pasos">
             <h3 className="mb-2 font-bold">Pasos</h3>
             <ol className="grid gap-2.5 border-l-2 border-line pl-4">

@@ -296,7 +296,7 @@ export function NewOrder({
     <div
       ref={top}
       data-free
-      className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
+      className="grid grid-cols-1 items-start gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
     >
       <div className="grid gap-4">
         {gone.length > 0 && (

@@ -84,7 +84,7 @@ function State({ list, onPay }: { list: BillingRow[]; onPay: (b: BillingRow) => 
   const late = active.filter((b) => b.state === "vencida");
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat
           label="Cada mes, si todos pagan"
           value={money(paying.reduce((n, b) => n + b.monthly_price, 0))}
@@ -239,7 +239,7 @@ function Log({ ctx, businesses }: { ctx: AdminContext; businesses: BillingRow[] 
     ]);
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SelectField
           label="Cobrado en"
           value={period}
