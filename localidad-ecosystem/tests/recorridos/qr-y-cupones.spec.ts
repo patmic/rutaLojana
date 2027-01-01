@@ -158,7 +158,7 @@ test("reclama el cupón en la app y el mesero lo descuenta sin que lo pida", asy
   const ticket = panel.getByRole("article").filter({ hasText: c.name });
   await ticket.getByRole("button", { name: "Cobrar" }).tap();
   const s = sheet(panel);
-  await expect(s.getByText(`Tiene el cupón ${p.coupon_code}`)).toBeVisible();
+  await expect(s.getByText(`Tiene el cupón ${p.title}`)).toBeVisible();
   await s.getByRole("button", { name: /^Descontar/ }).tap();
   await expect(s.getByText(`Cupón ${p.coupon_code} descontado`)).toBeVisible();
   const now = (await orders()).find((x) => x.order_id === o.order_id)!;

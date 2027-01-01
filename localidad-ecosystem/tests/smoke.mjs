@@ -894,6 +894,128 @@ step("salón: la cuenta de la mesa, entre varios pedidos", async () => {
   assert.match(said.discounted, /Cupón BRASA-10$/);
 });
 
+step("tandas de cupones impresos, de la agencia y de un negocio", async () => {
+  const sup = { token: s.super };
+  const a = { token: s.fogon, tenant: F };
+  const find = async (who) =>
+    (await ok("GET", "/api/catalog/menu", who))
+      .flatMap((x) => x.products)
+      .find((p) => p.price && !p.options.length);
+  const dish = await find(a);
+  const tamal = await find({ token: s.tamal, tenant: T });
+  const offer = (tenant_id, p, quantity, extra = {}) => ({
+    tenant_id,
+    kind: "percentage",
+    discount_value: 20,
+    product_ids: [p.product_id],
+    product_name: p.name,
+    quantity,
+    ...extra,
+  });
+  const body = {
+    title: `Tanda ${run}`,
+    ends_at: new Date(Date.now() + 864e5).toISOString(),
+    cards: 4,
+    offers: [offer(F, dish, 4), offer(T, tamal, 2)],
+  };
+  const url = "/api/coupon-batches";
+  await denied(403, "POST", url, { ...a, body });
+  await denied(422, "POST", url, { ...sup, body: { ...body, cards: 3 } });
+  await denied(422, "POST", url, { ...sup, body: { ...body, cards: 7 } });
+  const b = await ok("POST", url, { ...sup, body });
+  assert.deepEqual([b.cards, b.claimed, b.offers.length], [4, 0, 2]);
+  assert.equal(b.offers[0].title, `20 % menos en 1 ${dish.name}`);
+  const cards = await ok("GET", `${url}/${b.batch_id}/cards`, sup);
+  assert.equal(new Set(cards.map((c) => c.code)).size, 4, "cada papel tiene su código");
+  const both = cards.filter((c) => c.offer_ids.length === 2);
+  assert.equal(both.length, 2);
+
+  // El negocio ve cómo va lo suyo; ni los códigos ni lo de los demás. Y no ofrece por otro.
+  const own = "/api/orders/coupons/batches";
+  const seen = (await ok("GET", own, a)).find((x) => x.batch_id === b.batch_id);
+  assert.deepEqual([seen.agency, seen.offers.map((o) => o.tenant_id)], [true, [F]]);
+  await denied(404, "GET", `${own}/${b.batch_id}/cards`, a);
+  await denied(404, "POST", `${own}/${b.batch_id}/cancel`, a);
+  await denied(403, "POST", own, { ...a, body });
+  await denied(403, "GET", own, s.floor);
+
+  // Lo que se ve al escanear, sin cuenta. Guardarlo dos veces no da más, y en otra cuenta no entra.
+  const [one, two] = both.map((c) => c.code);
+  const shown = await ok(
+    "GET",
+    `/api/public/cards/${one.slice(0, 5)}-${one.slice(5).toLowerCase()}`,
+  );
+  assert.deepEqual([shown.state, shown.offers.length], ["free", 2]);
+  await denied(404, "GET", "/api/public/cards/2222222222");
+  const me = { token: s.customer };
+  await denied(401, "POST", `/api/me/cards/${one}`);
+  assert.equal((await ok("POST", `/api/me/cards/${one}`, me)).length, 2);
+  assert.equal((await ok("POST", `/api/me/cards/${one}`, me)).length, 2);
+  assert.equal((await ok("GET", `/api/public/cards/${one}`)).state, "claimed");
+  await denied(409, "POST", `/api/me/cards/${two}`, me);
+  const net = await ok("GET", "/api/me/coupons", me);
+  assert.equal(net.filter((c) => c.offer_id).length, 2);
+
+  // En la cuenta: solo si está el plato, en un solo plato, y una vez por persona.
+  const take = (who, product_id, quantity) =>
+    ok(
+      "POST",
+      "/api/orders",
+      { ...who, body: { notes: "", mode: "pickup", items: [{ product_id, quantity }] } },
+      201,
+    );
+  const cents = (n) => Math.round(n * 100);
+  const fee = b.offers[0].offer_id;
+  const use = (o, extra = {}) => ({
+    ...s.floor,
+    body: { order_ids: [o.order_id], offer_id: fee, ...extra },
+  });
+  const apply = "/api/orders/coupons/apply";
+  const first = await take({ ...me, tenant: F }, dish.product_id, 3);
+  const free = await ok("GET", `/api/orders/coupons?orders=${first.order_id}`, s.floor);
+  assert.ok(free.some((c) => c.offer_id === fee && c.product_ids.includes(dish.product_id)));
+  const [cut] = await ok("POST", apply, use(first));
+  assert.equal(cents(cut.discount), Math.round(cents(dish.price) * 0.2), "vale para un solo plato");
+  const second = await take({ ...me, tenant: F }, dish.product_id, 1);
+  await denied(409, "POST", apply, use(second));
+
+  // Con el papel y sin la app: se lee en la caja, vale una vez, y cancelar el pedido lo devuelve.
+  const walk = await take(s.floor, dish.product_id, 1);
+  await denied(409, "POST", apply, use(walk));
+  const read = await ok("GET", `/api/orders/coupons/cards/${two}`, s.floor);
+  assert.deepEqual(
+    read.offers.map((o) => o.tenant_id),
+    [F],
+    "lee solo lo de su negocio",
+  );
+  const [off] = await ok("POST", apply, use(walk, { card: two }));
+  assert.ok(off.coupon_applied);
+  const next = await take(s.floor, dish.product_id, 1);
+  await denied(409, "POST", apply, use(next, { card: two }));
+  await ok("PUT", `/api/orders/${walk.order_id}/status`, {
+    ...s.floor,
+    body: { status: "cancelled", cancel_reason: "Prueba" },
+  });
+  await ok("POST", apply, use(next, { card: two }));
+
+  // Anular: lo que nadie guardó deja de valer.
+  const last = cards.find((c) => c.offer_ids.length === 1).code;
+  assert.equal((await ok("POST", `${url}/${b.batch_id}/cancel`, sup)).cancelled, true);
+  await denied(409, "POST", `/api/me/cards/${last}`, me);
+  for (const o of [first, second, next])
+    await ok("PUT", `/api/orders/${o.order_id}/status`, {
+      ...s.floor,
+      body: { status: "cancelled", cancel_reason: "Prueba" },
+    });
+  // Un negocio, para sí mismo.
+  const mine = await ok("POST", own, {
+    ...a,
+    body: { ...body, cards: 2, offers: [offer(F, dish, 2)] },
+  });
+  assert.equal((await ok("GET", `${own}/${mine.batch_id}/cards`, a)).length, 2);
+  await ok("POST", `${own}/${mine.batch_id}/cancel`, a);
+});
+
 step("caja: se cuenta a ciegas y la gerencia ve la diferencia", async () => {
   const a = { token: s.fogon, tenant: F };
   const d = s.dispatch;
