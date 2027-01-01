@@ -33,7 +33,9 @@ export default function App({ session, onReserved }: MfeProps) {
     setVersion((v) => v + 1);
     void mine.reload();
   });
-  const visited = mine.data?.some(isFulfilled) ?? false;
+  const visited = mine.data
+    ?.filter(isFulfilled)
+    .sort((a, b) => b.reserved_for.localeCompare(a.reserved_for))[0];
   const upcoming = (mine.data ?? [])
     .filter(isUpcoming)
     .sort((a, b) => a.reserved_for.localeCompare(b.reserved_for));
@@ -50,6 +52,7 @@ export default function App({ session, onReserved }: MfeProps) {
             key={customer?.access_token}
             business={session.site.display_name}
             client={client}
+            visit={visited}
           />
         )}
         {done ? (

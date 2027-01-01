@@ -1,4 +1,4 @@
-import type { NetworkCard, SiteSummary } from "@localidad/api-sdk";
+import type { NetworkCard, NetworkCoupon, SiteSummary } from "@localidad/api-sdk";
 import {
   Button,
   cx,
@@ -20,6 +20,13 @@ export function Rewards({ account, sites }: { account: Account; sites: SiteSumma
   const client = useMemo(() => account.networkClient(), [account]);
   const cards = useAsync(
     () => (customer ? client.get("/api/me/loyalty") : Promise.resolve(null)),
+    [client, customer?.access_token],
+  );
+  const coupons = useAsync(
+    () =>
+      customer
+        ? client.get("/api/me/coupons").catch((): NetworkCoupon[] => [])
+        : Promise.resolve([]),
     [client, customer?.access_token],
   );
   const withRewards = sites.filter((s) => s.modules.includes("loyalty"));
@@ -55,6 +62,7 @@ export function Rewards({ account, sites }: { account: Account; sites: SiteSumma
   });
   return (
     <Page title="Tus premios">
+      <Coupons list={coupons.data ?? []} sites={sites} />
       {mine.length === 0 && (
         <Empty title="Todavía no tienes estrellas">
           Muestra tu código en la caja o haz un pedido.
@@ -119,6 +127,41 @@ function StampCard({ card, site }: { card: NetworkCard; site: SiteSummary }) {
           : "Sigue juntando estrellas"}
       </span>
     </a>
+  );
+}
+
+const until = new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "long" });
+
+/** Los que reclamó o le dieron, sin usar. Se descuentan al mostrar el QR de siempre. */
+function Coupons({ list, sites }: { list: NetworkCoupon[]; sites: SiteSummary[] }) {
+  const shown = list.flatMap((c) => {
+    const site = sites.find((s) => s.tenant_id === c.tenant_id);
+    return site ? [{ c, site }] : [];
+  });
+  if (shown.length === 0) return null;
+  return (
+    <section aria-labelledby="cupones" className="mb-2">
+      <h2 id="cupones" className="text-xl font-bold">
+        Tus cupones
+      </h2>
+      <p className="mb-3 text-muted">Muestra tu QR al pagar y te los descuentan.</p>
+      <ul className="grid gap-3">
+        {shown.map(({ c, site }) => (
+          <li key={c.coupon_id}>
+            <a
+              href={openHref(site, "carta")}
+              onClick={() => prepareOpening(site)}
+              className="grid gap-0.5 rounded-card border-2 border-dashed border-ink/40 bg-surface px-4 py-3"
+            >
+              <strong className="text-lg leading-tight">{c.title}</strong>
+              <span className="text-muted">
+                {site.display_name}, {c.code}, hasta el {until.format(new Date(c.expires_at))}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

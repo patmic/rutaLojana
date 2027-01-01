@@ -67,7 +67,7 @@ export default function App({ session }: MfeProps) {
   if (menu.error && !menu.data) return <LoadError error={menu.error} retry={menu.reload} />;
   if (!menu.data)
     return (
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-72" />
         ))}

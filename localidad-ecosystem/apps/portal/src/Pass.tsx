@@ -91,7 +91,7 @@ function Pass({ account, sites }: { account: Account; sites: SiteSummary[] }) {
       <LiveCode
         request={request}
         renew
-        hint="Muéstralo a quien te atiende. Sirve en todos los negocios de la ruta."
+        hint="Muéstralo al llegar o al pagar. Con este mismo QR ven tu reserva, tu pedido y tus cupones, en cualquier negocio de la ruta."
       />
     );
   const { card, stars } = won;

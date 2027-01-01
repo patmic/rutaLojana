@@ -1,5 +1,5 @@
-import { money, type Promotion } from "@localidad/api-sdk";
-import { Button, toast, useAsync } from "@localidad/design-system";
+import { money, type Coupon as ClaimedCoupon, type Promotion } from "@localidad/api-sdk";
+import { Button, toast, useAction, useAsync } from "@localidad/design-system";
 import { Banner, MotionProvider, type BannerAnimation } from "@localidad/motion-kit";
 import {
   saveCoupon,
@@ -19,6 +19,25 @@ export default function App({ session, onReady }: MfeProps) {
     () => client.get("/api/promos/current"),
     [client, customer?.access_token],
   );
+
+  const claims = useAsync(
+    () =>
+      customer && session.has("orders") && promos.data?.some((p) => p.has_coupon)
+        ? client.get("/api/orders/coupons/mine").catch((): ClaimedCoupon[] => [])
+        : Promise.resolve([]),
+    [client, customer?.access_token, promos.data],
+  );
+  const claim = async (p: Promotion) => {
+    // Con la sesión recién abierta, el cliente de antes no lleva la cuenta: se pide uno nuevo.
+    if (!session.has("orders")) return;
+    const got = await session
+      .client("mfe-promos")
+      .post("/api/orders/coupons/mine", { promotion_id: p.promotion_id });
+    // Va escrito también en su próximo pedido, para que lo vea ahí.
+    if (got.state === "free") saveCoupon(session.site.tenant_id, got.code);
+    await claims.reload();
+    toast("El cupón es tuyo");
+  };
 
   const settled = !!promos.data || !!promos.error;
   useEffect(() => {
@@ -44,7 +63,12 @@ export default function App({ session, onReady }: MfeProps) {
               index={i}
               className="h-full"
             >
-              <PromoCard promo={p} session={session} />
+              <PromoCard
+                promo={p}
+                session={session}
+                mine={claims.data?.find((c) => c.promotion_id === p.promotion_id)}
+                onClaim={() => claim(p)}
+              />
             </Banner>
           </li>
         ))}
@@ -63,7 +87,15 @@ function headline(p: Promotion) {
 
 const until = new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "long" });
 
-function PromoCard({ promo, session }: { promo: Promotion; session: SiteSession }) {
+function PromoCard({
+  promo,
+  ...coupon
+}: {
+  promo: Promotion;
+  session: SiteSession;
+  mine?: ClaimedCoupon;
+  onClaim: () => Promise<void>;
+}) {
   const big = headline(promo);
   return (
     <article className="flex h-full flex-col rounded-card bg-ink p-5 text-background">
@@ -71,43 +103,58 @@ function PromoCard({ promo, session }: { promo: Promotion; session: SiteSession 
       <h3 className="text-xl font-bold leading-tight">{promo.title}</h3>
       <p className="mt-1">{promo.description}</p>
       <p className="mt-1 opacity-90">Hasta el {until.format(new Date(promo.ends_at))}</p>
-      {promo.has_coupon && (
+      {promo.has_coupon && promo.kind !== "announcement" && (
         <div className="mt-auto grid pt-4">
-          <Coupon code={promo.coupon_code} session={session} />
+          <Coupon promo={promo} {...coupon} />
         </div>
       )}
     </article>
   );
 }
 
-function Coupon({ code, session }: { code: string | null; session: SiteSession }) {
-  if (!code) {
+function Coupon({
+  promo,
+  session,
+  mine,
+  onClaim,
+}: {
+  promo: Promotion;
+  session: SiteSession;
+  /** El suyo, si ya lo reclamó. */
+  mine?: ClaimedCoupon;
+  onClaim: () => Promise<void>;
+}) {
+  const { busy, error, run } = useAction();
+  const code = promo.coupon_code;
+  // Sin pedidos en la app no hay cuenta donde descontarlo: se muestra para decirlo en la caja.
+  if (code && !session.has("orders"))
+    return <p className="text-xl font-bold tracking-wider">{code}</p>;
+  if (mine?.state === "used") return <p className="font-semibold">Ya usaste este cupón</p>;
+  if (mine)
     return (
+      <p
+        role="status"
+        className="rounded-control border-2 border-dashed border-current px-4 py-2.5 leading-snug"
+      >
+        <strong className="block text-xl tracking-wider">{mine.code}</strong>
+        {mine.state === "applied"
+          ? "Ya está descontado en tu pedido"
+          : "Es tuyo. Se descuenta al pagar: muestra tu QR"}
+      </p>
+    );
+  return (
+    <div className="grid gap-2">
       <Button
         variant="secondary"
-        onClick={() => void session.requireCustomer("Entra para ver tu cupón.")}
+        busy={busy}
+        onClick={async () => {
+          if (!(await session.requireCustomer("Entra para reclamar tu cupón."))) return;
+          void run(onClaim);
+        }}
       >
-        Ver cupón
+        {session.has("orders") ? "Reclamar cupón" : "Ver cupón"}
       </Button>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="flex min-h-12 items-center justify-between gap-3 rounded-control border-2 border-dashed border-current px-4 text-left"
-      onClick={async () => {
-        // Queda escrito en su pedido, aunque el navegador no deje copiar.
-        saveCoupon(session.site.tenant_id, code);
-        try {
-          await navigator.clipboard.writeText(code);
-        } catch {
-          // Sin permiso para copiar: el código sigue a la vista.
-        }
-        toast(session.has("orders") ? "Listo: va en tu próximo pedido" : "Cupón copiado");
-      }}
-    >
-      <span className="text-xl font-bold tracking-wider">{code}</span>
-      <span>{session.has("orders") ? "Usar" : "Copiar"}</span>
-    </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
   );
 }

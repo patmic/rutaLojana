@@ -77,12 +77,13 @@ export default function App({ session }: MfeProps) {
               Pedidos anteriores
             </h3>
             <div className="grid gap-3">
-              {(showAll ? before : before.slice(0, 3)).map((o) => (
+              {(showAll ? before : before.slice(0, 3)).map((o, i) => (
                 <OrderCard key={o.order_id} order={o} client={client} onChange={orders.reload}>
                   {o.status === "paid" && ratings.data && (
                     <Rate
                       order={o}
-                      business={session.site.display_name}
+                      first={i === 0}
+                      session={session}
                       mine={ratings.data}
                       client={client}
                       onRated={ratings.reload}

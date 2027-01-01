@@ -31,7 +31,7 @@ export function CodeSheet({
           hint={
             reward
               ? "Muéstralo a quien te atiende y te entrega tu premio."
-              : "Muéstralo al pagar y se suman tus estrellas."
+              : "Muéstralo al llegar o al pagar. Con este QR ven tu reserva, tu pedido y tus cupones, y suman tus estrellas."
           }
         />
       )}
