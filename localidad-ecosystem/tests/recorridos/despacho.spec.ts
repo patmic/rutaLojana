@@ -229,6 +229,8 @@ test("confirma un pedido que ya no existe: la tarjeta desaparece con un aviso", 
   await card(page, name).getByRole("button", { name: "Confirmar y enviar a cocina" }).tap();
   await expect(card(page, name)).toHaveCount(0);
   await expect(page.getByText(/ya no (existe|está)/i)).toBeVisible();
+  // El panel vuelve a pedir la lista al cancelar: que no quede una respuesta a medias.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await o.cancel();
 });
 

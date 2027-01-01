@@ -777,6 +777,71 @@ step("salón: la cuenta de la mesa, entre varios pedidos", async () => {
     [0, cents(dish.price) - 50],
   );
 
+  // Un cupón ya dice cuánto vale: el mesero sí lo aplica, y quitarlo lo devuelve. El 2 × 1 no.
+  const now = Date.now();
+  const promo = (kind, discount_value, code) =>
+    ok(
+      "POST",
+      "/api/promos",
+      {
+        ...a,
+        body: {
+          title: `Cupón ${code}`,
+          description: "",
+          kind,
+          discount_value,
+          coupon_code: code,
+          coupon_limit: 1,
+          starts_at: new Date(now - 6e4).toISOString(),
+          ends_at: new Date(now + 36e5).toISOString(),
+          is_active: true,
+          animation: "fade",
+        },
+      },
+      201,
+    );
+  const half = await promo("percentage", 50, `C-${run}`.toUpperCase());
+  const pair = await promo("two_for_one", null, `D-${run}`.toUpperCase());
+  const claim = { promotion_id: half.promotion_id };
+  const mineNow = await ok("POST", "/api/orders/coupons/mine", { ...c, body: claim });
+  const again = await ok("POST", "/api/orders/coupons/mine", { ...c, body: claim });
+  assert.equal(again.coupon_id, mineNow.coupon_id, "reclamarlo otra vez no da otro");
+  await denied(403, "POST", "/api/orders/coupons/mine", { ...s.floor, body: claim });
+  await denied(403, "GET", "/api/orders/coupons/summary", s.floor);
+  const use = { order_ids, promotion_id: half.promotion_id };
+  await denied(403, "POST", "/api/orders/coupons/apply", { ...s.host, body: use });
+  await denied(409, "POST", "/api/orders/coupons/apply", { ...s.floor, body: use });
+  await ok("POST", "/api/orders/discount", { ...d, body: { order_ids, amount: 0, reason: "" } });
+  const off = await ok("POST", "/api/orders/coupons/apply", { ...s.floor, body: use });
+  assert.equal(
+    off.reduce((n, o) => n + cents(o.total), 0),
+    off.reduce((n, o) => n + cents(o.total + o.discount), 0) -
+      Math.round((cents(dish.price) * 3) / 2),
+  );
+  // Corregir un pedido suelta el cupón: su valor era el de la cuenta anterior.
+  const fixed = await ok("PUT", `/api/orders/${one.order_id}/items`, {
+    ...s.floor,
+    body: items(1),
+  });
+  assert.deepEqual([fixed.discount, fixed.coupon_applied], [0, false]);
+  const redo = await ok("POST", "/api/orders/coupons/apply", { ...s.floor, body: use });
+  assert.equal(
+    redo.reduce((n, o) => n + cents(o.discount), 0),
+    cents(dish.price),
+  );
+  const back = await ok("POST", "/api/orders/coupons/remove", { ...s.floor, body: { order_ids } });
+  assert.ok(back.every((o) => o.discount === 0 && !o.coupon_applied));
+  const free = await ok("GET", `/api/orders/coupons?orders=${order_ids}`, s.host);
+  assert.ok(free.some((x) => x.coupon_id === mineNow.coupon_id));
+  await denied(403, "POST", "/api/orders/coupons/apply", {
+    ...s.floor,
+    body: { order_ids, promotion_id: pair.promotion_id, amount: 1 },
+  });
+  for (const p of [half, pair]) await ok("DELETE", `/api/promos/${p.promotion_id}`, a, 204);
+  await denied(409, "POST", "/api/orders/coupons/apply", { ...s.floor, body: use });
+  const last = { ...discount, amount: dish.price + 0.5 };
+  await ok("POST", "/api/orders/discount", { ...d, body: last });
+
   // Mudar de mesa y cobrar todo junto: o entra todo, o nada.
   await ok("POST", "/api/orders/move", { ...s.floor, body: { order_ids, table_label: "Terraza" } });
   const charge = { ...s.floor, body: { order_ids, payment_method: "transfer" } };

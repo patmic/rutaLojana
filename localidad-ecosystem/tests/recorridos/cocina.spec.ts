@@ -53,7 +53,8 @@ const open = (page: Page) => enter(page, "cocina", "cocina", park);
 /** Dos toques en el mismo punto, sin mirar qué quedó ahí después del primero. */
 async function twice(page: Page, name: string, button: string) {
   const target = card(page, name).getByRole("button", { name: button, exact: true });
-  await target.scrollIntoViewIfNeeded();
+  // Al centro: en el borde lo tapa la barra de abajo, y este toque va por coordenadas.
+  await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const box = (await target.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
