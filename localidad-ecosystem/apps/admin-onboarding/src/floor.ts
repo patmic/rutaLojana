@@ -38,10 +38,19 @@ export interface TableView {
   /** Pedidos listos que nadie ha llevado. */
   ready: number;
   since?: string;
+  /** Pagaron, comieron y pasó un buen rato: hay que ver si la mesa ya quedó libre. */
+  gone?: boolean;
+  /** Desde cuándo comen sin haber pagado, si ya pasó un buen rato. */
+  eating?: string;
 }
 
+/** Lo que toma comer después de que sirven, y levantarse después de pagar. */
+const MEAL = 30 * MINUTE;
+const GOODBYE = 10 * MINUTE;
+const ago = (iso: string | null, now: number) => (iso ? now - new Date(iso).getTime() : 0);
+
 const atTable = (o: Order, now: number) =>
-  isOpen(o) &&
+  (isOpen(o) || o.still_seated) &&
   o.mode === "dine_in" &&
   !!o.table_label &&
   (!o.scheduled_for || new Date(o.scheduled_for).getTime() - now < EARLY);
@@ -96,6 +105,19 @@ function view(
     due: sum(orders.filter(owes).map((o) => o.total)),
     ready: orders.filter((o) => o.kitchen_status === "ready").length,
     since: starts.sort()[0],
+    gone:
+      orders.length > 0 &&
+      orders.every(
+        (o) => o.still_seated && ago(o.delivered_at, now) >= MEAL && ago(o.paid_at, now) >= GOODBYE,
+      ),
+    eating:
+      orders.some(owes) &&
+      orders.every((o) => o.kitchen_status === "delivered" && ago(o.delivered_at, now) >= MEAL)
+        ? orders
+            .map((o) => o.delivered_at!)
+            .sort()
+            .at(-1)
+        : undefined,
   };
 }
 
@@ -107,8 +129,8 @@ export interface FloorRoom {
 }
 
 /**
- * El salón ahora: cada mesa con sus pedidos abiertos y su reserva. Una mesa no guarda
- * estado propio, así que nunca se contradice con los pedidos ni con las reservas.
+ * El salón ahora: cada mesa con sus pedidos y su reserva. Una mesa no guarda estado propio,
+ * así que nunca se contradice con ellos. Pagar no la desocupa: eso lo dice quien atiende.
  */
 export function floorOf(
   areas: Area[],

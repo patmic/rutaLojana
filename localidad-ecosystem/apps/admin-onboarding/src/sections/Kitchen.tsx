@@ -67,7 +67,7 @@ const steps: Step[] = [
     title: "Listo para entregar",
     short: "Listo",
     next: "delivered",
-    action: "Entregado",
+    action: "Entregar",
     done: "entregado",
     back: "preparing",
   },
@@ -119,7 +119,12 @@ export function Kitchen({ client, orders, tenant, ctx }: LiveProps) {
         </div>
       )}
       {(wide || tab === "queued") && <ToMake orders={list} now={now} />}
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-3 md:gap-4">
+      <div
+        className={cx(
+          "grid grid-cols-1 items-start gap-6 md:grid-cols-3 md:gap-4",
+          !wide && "under-tabs",
+        )}
+      >
         {shown.map((s) => {
           const mine = of(s.status);
           return (
@@ -232,7 +237,7 @@ function Ticket({
         late ? "border-2 border-red-700" : fresh ? "border-2 border-primary" : "border-line",
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="pin-head flex items-start justify-between gap-3">
         <div className="min-w-0">
           <PlaceTag name={place} className="mb-2" />
           <p className="font-heading text-2xl font-bold leading-tight">

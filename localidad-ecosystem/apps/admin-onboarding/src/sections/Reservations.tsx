@@ -42,6 +42,7 @@ import { useState, type FormEvent } from "react";
 import type { LiveProps } from "../Business";
 import { floorOf } from "../floor";
 import { HoursEditor } from "../HoursEditor";
+import { leaveTable } from "../leave";
 import { useNow } from "../live";
 import { PickTable, spotsFor } from "../PickTable";
 import { PlaceField, PlaceFilter, usePlaceFilter, type PlaceFilterState } from "../places";
@@ -245,13 +246,13 @@ function Agenda({
     <div className="grid gap-8">
       {pending.length > 0 && (
         <section aria-label="Por confirmar">
-          <h2 className="mb-3 text-xl font-bold">Por confirmar</h2>
+          <h2 className="pin-title mb-1 text-xl font-bold">Por confirmar</h2>
           {rows(pending, true)}
         </section>
       )}
       {soon.length > 0 && (
         <section aria-label="En la próxima hora">
-          <h2 className="mb-3 text-xl font-bold">En la próxima hora</h2>
+          <h2 className="pin-title mb-1 text-xl font-bold">En la próxima hora</h2>
           {rows(soon, true)}
         </section>
       )}
@@ -259,7 +260,7 @@ function Agenda({
         const mine = live.filter((r) => dayOf(r) === day);
         return (
           <section key={day} aria-label={longDate(noon(day))}>
-            <h2 className="mb-3 flex flex-wrap items-baseline gap-x-3 text-xl font-bold">
+            <h2 className="pin-title mb-1 flex flex-wrap items-baseline gap-x-3 text-xl font-bold">
               <span className="inline-block first-letter:uppercase">
                 {day === isoDay() ? "Hoy" : longDate(noon(day))}
               </span>
@@ -346,11 +347,19 @@ export function ReservationRow({
       { status, ...(table_id && { table_id }) },
       { params },
     );
+  const tableNow = () =>
+    floorOf(mine, orders, others, Date.now())
+      .flatMap((room) => room.tables)
+      .find((t) => t.table && t.table.table_id === r.table_id);
   const change = (status: ReservationStatus, table_id?: string) =>
     void run(async () => {
       const before = r.status;
+      let back: () => Promise<unknown> = () => put(before);
       try {
-        await put(status, table_id);
+        // Lo que pagaron en esa mesa también deja de ocuparla.
+        if (status === "completed")
+          back = await leaveTable(client, { orders: tableNow()?.orders ?? [], seated: r });
+        else await put(status, table_id);
       } catch (e) {
         // Alguien se sentó ahí primero: se elige otra.
         if ((e as { code?: string }).code === "table_taken" && status === "seated")
@@ -363,7 +372,7 @@ export function ReservationRow({
       const done = undone[status];
       if (done)
         (offer ?? own.show)(`${r.customer_name}: ${done}`, () => {
-          void put(before)
+          void back()
             .then(onChange)
             .catch((e: Error) => toast(e.message, "info"));
         });
@@ -377,9 +386,7 @@ export function ReservationRow({
         return setPicking(true);
     }
     if (status === "completed") {
-      const table = floorOf(mine, orders, others, Date.now())
-        .flatMap((room) => room.tables)
-        .find((t) => t.table && t.table.table_id === r.table_id);
+      const table = tableNow();
       if (table?.due)
         return setDebt(`La ${table.label} debe ${money(table.due, table.orders[0]!.currency)}`);
     }

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { toCsv } from "./csv.ts";
 import { applyMoves, emptyBoard, nextStep, toMake, turnedLate, watchBoard } from "./board.ts";
 import { billsFor, floorOf, promoDiscount, settle, splitBill, sum, withoutTable } from "./floor.ts";
+import { readTable } from "../../../packages/site-kit/src/qr.ts";
 import { addMonths, periodText, unpaidMonths } from "./months.ts";
 import { orderNews } from "./news.ts";
 
@@ -58,6 +59,28 @@ test("lo que ya terminó o es para otro día no ocupa la mesa", () => {
   assert.equal(state([order({ scheduled_for: at(300) })]), "free");
   assert.equal(state([], [booking({ reserved_for: at(400), ends_at: at(460) })]), "free");
   assert.equal(state([], [booking({ status: "seated", reserved_for: at(-900) })]), "free");
+});
+
+test("pagar no desocupa la mesa: se pregunta cuando ya dio tiempo de comer e irse", () => {
+  const ate = (delivered, paid, extra = {}) =>
+    order({
+      status: "paid",
+      kitchen_status: "delivered",
+      still_seated: true,
+      delivered_at: at(delivered),
+      paid_at: at(paid),
+      ...extra,
+    });
+  const table = (...list) => floorOf(areas, list, [], NOW)[0].tables[0];
+  assert.equal(table(ate(-5, -40)).state, "busy", "pagó antes de comer");
+  assert.equal(table(ate(-5, -40)).gone, false);
+  assert.equal(table(ate(-40, -2)).gone, false, "recién paga");
+  assert.equal(table(ate(-40, -12)).gone, true);
+  assert.equal(table(ate(-40, -12), order()).gone, false, "pidieron algo más");
+  const unpaid = { kitchen_status: "delivered", delivered_at: at(-35) };
+  assert.equal(table(order(unpaid)).eating, at(-35));
+  assert.equal(table(order(unpaid), order()).eating, undefined, "falta servirles");
+  assert.equal(table(ate(-40, -12)).eating, undefined);
 });
 
 test("la cuenta suma solo lo que falta cobrar", () => {
@@ -275,4 +298,16 @@ test("meses sin pagar: primero lo atrasado, y lo anulado vuelve a deberse", () =
   assert.deepEqual(froms([pay("2027-01-01", "2027-02-01", "2027-01-05")])[0], "2027-01");
   // La apertura no cubre ningún mes.
   assert.deepEqual(froms([pay(null, null)])[0], "2027-01");
+});
+
+test("el letrero de la mesa: local, mesa, y solo de este negocio", () => {
+  const read = (url) => readTable(url, "tamal-lojano");
+  const site = "https://ruta.test/n/tamal-lojano";
+  assert.deepEqual(read(`${site}?local=abc&mesa=Mesa%203`), { table: "Mesa 3", place: "abc" });
+  // La app pudo mudarse de dirección, o el negocio tener la suya.
+  assert.deepEqual(read("http://tamal-lojano.localhost:4000/?mesa=5"), { table: "5", place: null });
+  assert.equal(read(site), null, "el de la carta no dice mesa");
+  assert.equal(read("https://ruta.test/n/el-fogon?mesa=5"), null, "otro negocio");
+  assert.equal(read("RUTALOJANA:123456"), null);
+  assert.equal(read("hola"), null);
 });

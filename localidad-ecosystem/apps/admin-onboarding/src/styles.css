@@ -7,6 +7,8 @@
   --rl-control: 3rem;
   /* Encabezado fijo del celular: lo que se pega arriba al bajar queda debajo de él. */
   --rl-top: 3.75rem;
+  /* Dónde se ancla el título de lo que se está leyendo: debajo de todo lo que ya es fijo. */
+  --pin: var(--rl-top);
 
   /* Gráficos del monitoreo: identidad de cada serie y estados reservados. */
   --viz-1: #257de0;
@@ -16,6 +18,48 @@
   --st-warn: #fbb315;
   --st-bad: #dc3c3d;
   --st-off: #b9c4c0;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --pin: 0px;
+  }
+}
+/* Debajo de las pestañas de una lista, que en el celular son fijas. */
+@media (max-width: 63.99rem) {
+  .under-tabs {
+    --pin: calc(var(--rl-top) + 4.5rem);
+  }
+}
+/* Dentro de una hoja, debajo de su título. */
+.rl-sheet {
+  --pin: 4rem;
+}
+/* De quién es el pedido queda a la vista mientras se baja por él, y se va con él. */
+.pin-head {
+  position: sticky;
+  top: var(--pin);
+  z-index: 5;
+  margin: -1rem -1rem 0;
+  padding: 1rem 1rem 0.25rem;
+  border-radius: calc(var(--rl-radius) - 1px) calc(var(--rl-radius) - 1px) 0 0;
+  background: var(--rl-surface);
+}
+.pin-head::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 0.6rem;
+  background: linear-gradient(var(--rl-surface), transparent);
+  pointer-events: none;
+}
+.pin-title {
+  position: sticky;
+  top: var(--pin);
+  z-index: 6;
+  margin-inline: -1rem;
+  padding: 0.5rem 1rem;
+  background: var(--rl-background);
 }
 
 /* Letreros de las mesas */

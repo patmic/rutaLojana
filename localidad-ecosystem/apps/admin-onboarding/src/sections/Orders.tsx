@@ -194,7 +194,7 @@ export function Orders(props: LiveProps) {
           </div>
         )
       ) : at !== "done" ? (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:gap-4">
+        <div className="under-tabs grid grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:gap-4">
           {(desktop ? columns : columns.filter((c) => c.key === at)).map((c) => {
             const list = current
               .filter(c.has)
@@ -224,7 +224,7 @@ export function Orders(props: LiveProps) {
       ) : done.length === 0 ? (
         <Empty title="Aún no hay pedidos terminados" />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="under-tabs grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
           {done.map(card)}
         </div>
       )}
@@ -341,7 +341,7 @@ export function OrderCard({
   const place = o.mode === "dine_in" ? (o.table_label ?? "Se sirve aquí") : "Pasa a retirar";
   return (
     <article className="grid gap-3 rounded-card border border-line bg-surface p-4">
-      <div className="flex items-start justify-between gap-2">
+      <div className="pin-head flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-xl font-bold leading-tight">
             {o.order_number}. {o.customer_name}
@@ -466,7 +466,7 @@ export function OrderCard({
           )}
           {o.kitchen_status === "ready" && (
             <Button busy={busy} onClick={() => cook("delivered")}>
-              Entregado
+              Entregar
             </Button>
           )}
           {o.status === "payment" && (

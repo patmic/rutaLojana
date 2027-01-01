@@ -17,11 +17,12 @@ import {
   useAsync,
   type Tone,
 } from "@localidad/design-system";
-import { people, time, newKey } from "@localidad/site-kit";
+import { people, read, time, newKey, write } from "@localidad/site-kit";
 import { does } from "@localidad/site-kit/admin";
 import {
   Armchair,
   BellRing,
+  DoorOpen,
   CookingPot,
   HandPlatter,
   Plus,
@@ -40,6 +41,7 @@ import { WaitList } from "../WaitList";
 import { businessHref } from "../route";
 import { cut, Title } from "../shared";
 import { draftId, saveDraft, unsent } from "../draft";
+import { leaveTable } from "../leave";
 import { CancelOrder } from "../OrderActions";
 import { useSteady, useUndo } from "../undo";
 import { goneFrom, StockAsk, StockButton, useSoldOut } from "../Stock";
@@ -140,10 +142,11 @@ export function Floor(props: LiveProps) {
         away={serves ? away : []}
         now={now}
         client={client}
+        tenant={tenant.tenant_id}
         serves={serves}
         soldOut={soldOut}
         onOpen={setOpen}
-        onChange={orders.reload}
+        onChange={async () => void (await Promise.all([orders.reload(), reservations.reload()]))}
       />
       {tables.length === 0 ? (
         <Empty title="Todavía no hay mesas">
@@ -178,7 +181,7 @@ export function Floor(props: LiveProps) {
       )}
       {shown.map((room) => (
         <section key={room.key} aria-label={room.name} className="grid gap-3">
-          <h2 className="text-xl font-bold">{room.name}</h2>
+          <h2 className="pin-title -mb-2 text-xl font-bold">{room.name}</h2>
           <ul
             className={cx(
               "grid grid-cols-2 gap-x-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
@@ -329,7 +332,9 @@ function Tile({
             {t.state === "reserved" && t.next
               ? `Reservada ${time(t.next.reserved_for)}`
               : t.state === "busy" && t.due === 0
-                ? "Ya pagó"
+                ? t.gone
+                  ? "¿Ya se fueron?"
+                  : "Ya pagó"
                 : look.text}
           </span>
           {t.since && <span className={cx("text-sm", look.soft)}>{wait(t.since, now)}</span>}
@@ -349,13 +354,18 @@ function Tile({
 /** Cuántos avisos caben sin tapar las mesas. */
 const FIRST = 3;
 
-/** Lo que no puede esperar, en orden: quién llama, qué está listo y qué falta confirmar. */
+/** "Siguen aquí" calla la pregunta por este rato. */
+const ASK_AGAIN = 15 * 60_000;
+const askKey = (tenant: string) => `rl:siguen:${tenant}`;
+
+/** Lo que toca hacer, en orden: quién llama, qué está listo, qué falta confirmar y quién se fue. */
 function Attention({
   filter,
   tables,
   away,
   now,
   client,
+  tenant,
   serves,
   soldOut,
   onOpen,
@@ -366,6 +376,7 @@ function Attention({
   away: Order[];
   now: number;
   client: ApiClient;
+  tenant: string;
   serves: boolean;
   soldOut: Set<string>;
   onOpen: (key: string) => void;
@@ -375,8 +386,29 @@ function Attention({
   const steady = useSteady();
   const { show, bar } = useUndo();
   const [more, setMore] = useState(false);
+  const [quiet, setQuiet] = useState(() => read<Record<string, number>>(askKey(tenant)) ?? {});
+  const hush = (key: string) => {
+    const still = Object.entries(quiet).filter(([, until]) => until > now);
+    const next = { ...Object.fromEntries(still), [key]: Date.now() + ASK_AGAIN };
+    write(askKey(tenant), next);
+    setQuiet(next);
+  };
+  const ask = tables.filter((t) => !((quiet[t.key] ?? 0) > now));
+  const free = (t: TableView) =>
+    void run(async () => {
+      const back = await leaveTable(client, t).finally(onChange);
+      show(
+        <>
+          <strong>{t.label}</strong> quedó libre
+        </>,
+        () => void run(() => back().finally(onChange)),
+      );
+    });
   const all = [
-    ...tables.flatMap((t) => t.orders.map((o) => ({ o, where: t.label, key: t.key }))),
+    // Recepción solo ve qué mesas se desocupan: lo demás es de quien sirve.
+    ...(serves ? tables : []).flatMap((t) =>
+      t.orders.map((o) => ({ o, where: t.label, key: t.key })),
+    ),
     ...away.map((o) => ({
       o,
       where:
@@ -426,6 +458,8 @@ function Attention({
     note: string;
     action: string;
     act: () => void;
+    /** La otra respuesta, cuando es una pregunta. */
+    later?: [string, () => void];
     loud?: boolean;
     /** Lo que el cliente escribió: se lee antes de pasarlo a la cocina. */
     said?: string;
@@ -460,7 +494,7 @@ function Attention({
         icon: HandPlatter,
         text: `Pedido ${o.order_number} listo: ${where}`,
         note: o.items.map((i) => `${i.quantity} × ${i.name}`).join(", "),
-        action: "Entregado",
+        action: "Entregar",
         act: () => put(o, "delivered"),
         open: key,
         place: filter.nameOf(o),
@@ -481,8 +515,37 @@ function Attention({
         open: key,
         place: filter.nameOf(o),
       })),
+    // Ya comieron: si nadie lo dice, la mesa sigue ocupada sin nadie.
+    ...ask
+      .filter((t) => t.gone)
+      .map((t) => ({
+        id: `g${t.key}`,
+        at: t.since!,
+        icon: DoorOpen,
+        text: `¿Ya se fueron de ${t.label}?`,
+        note: "Ya comieron y pagaron.",
+        action: "Desocupar",
+        act: () => free(t),
+        later: ["Siguen aquí", () => hush(t.key)] as [string, () => void],
+        open: t.key,
+        place: filter.nameOf(t),
+      })),
+    ...(serves ? ask : [])
+      .filter((t) => t.eating && !t.orders.some((o) => o.call))
+      .map((t) => ({
+        id: `e${t.key}`,
+        at: t.eating!,
+        icon: ReceiptText,
+        text: `${t.label} recibió todo hace ${wait(t.eating!, now)}`,
+        note: "Ofréceles algo más o la cuenta.",
+        action: "Ver mesa",
+        act: () => onOpen(t.key),
+        later: ["Después", () => hush(t.key)] as [string, () => void],
+        open: t.key,
+        place: filter.nameOf(t),
+      })),
   ];
-  if (!serves || rows.length === 0) return bar || null;
+  if (rows.length === 0) return bar || null;
   // Las mesas tienen que verse al entrar: de una cola larga, primero lo que más apura.
   const shown = more ? rows : rows.slice(0, FIRST);
   const act = (go: () => void) => {
@@ -521,14 +584,22 @@ function Attention({
                 </span>
               )}
             </button>
-            <Button
-              size="sm"
-              disabled={busy}
-              className="min-h-12 shrink-0"
-              onClick={() => act(r.act)}
-            >
-              {r.action}
-            </Button>
+            <span className="grid shrink-0 gap-1">
+              <Button size="sm" disabled={busy} className="min-h-12" onClick={() => act(r.act)}>
+                {r.action}
+              </Button>
+              {r.later && (
+                <Button
+                  safe
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11 px-2"
+                  onClick={() => act(r.later![1])}
+                >
+                  {r.later[0]}
+                </Button>
+              )}
+            </span>
           </li>
         ))}
       </ul>
@@ -578,13 +649,15 @@ function TableDetail({
   const [leaving, setLeaving] = useState(false);
   const { busy, error, run } = useAction();
   const unpaid = t.orders.filter(owes);
+  const served = t.orders.every((o) => o.still_seated);
   const setReservation = (id: string, status: "seated" | "completed") =>
     client.put("/api/reservations/{id}/status", { status }, { params: { id } });
   const release = (after?: () => void) =>
     void run(async () => {
-      await setReservation(t.seated!.reservation_id, "completed");
+      await leaveTable(client, t).finally(() =>
+        Promise.all([orders.reload(), reservations.reload()]),
+      );
       toast(`${t.label} quedó libre`);
-      await reservations.reload();
       after?.();
     });
   return (
@@ -621,17 +694,28 @@ function TableDetail({
             <strong>{t.seated.customer_name}</strong>, {people(t.seated.party_size)}, desde las{" "}
             {time(t.seated.seated_at ?? t.seated.reserved_for)}
           </span>
-          {seats && unpaid.length === 0 && (
+          {seats && t.orders.length === 0 && (
             <Button size="sm" variant="secondary" busy={busy} onClick={() => release(onClose)}>
-              Liberar mesa
+              Desocupar mesa
             </Button>
           )}
           {seats && unpaid.length > 0 && (
-            <span className="text-sm text-muted">Se libera después de cobrar.</span>
+            <span className="text-sm text-muted">Se desocupa después de cobrar.</span>
           )}
         </p>
       )}
       {error && <Notice tone="bad">{error}</Notice>}
+      {t.orders.length > 0 && served && (
+        <div className="grid grid-cols-1 gap-3 rounded-card border border-line p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <p className="leading-tight">
+            <strong className="block text-lg">Ya pagaron y ya está todo entregado</strong>
+            <span className="text-muted">Cuando se vayan, desocupa la mesa para el siguiente.</span>
+          </p>
+          <Button className="min-h-14 text-lg" busy={busy} onClick={() => release(onClose)}>
+            Desocupar mesa
+          </Button>
+        </div>
+      )}
 
       {t.orders.length > 0 && serves && (
         <>
@@ -744,8 +828,8 @@ function TableDetail({
         onChange={orders.reload}
         onClose={() => setCharging(false)}
         after={
-          t.seated &&
-          seats && (
+          t.orders.length > 0 &&
+          served && (
             <Button
               variant="secondary"
               busy={busy}
@@ -756,7 +840,7 @@ function TableDetail({
                 })
               }
             >
-              Ya se fueron: liberar {t.label}
+              Ya se fueron: desocupar {t.label}
             </Button>
           )
         }
