@@ -1,6 +1,7 @@
 import {
   ApiClient,
   assetUrl,
+  mediumUrl,
   runtimeConfig,
   smallUrl,
   type Site,
@@ -99,9 +100,10 @@ function useCovers(ids: string[], sites: SiteSummary[] | undefined, desktop: boo
 async function cover({ tenant_id: id, image_url }: SiteSummary, desktop: boolean) {
   if (Date.now() - (fetched.get(id) ?? 0) < AGAIN_MS) return;
   fetched.set(id, Date.now());
-  // La misma versión de la foto que va a elegir su página, según el ancho que tendrá.
+  // La misma versión de la foto que va a elegir el navegador en su página: la más cercana.
   const width = (desktop ? 400 : innerWidth) * devicePixelRatio;
-  const photo = width <= 640 ? smallUrl(image_url) : image_url && assetUrl(image_url);
+  const photo =
+    width <= 830 ? smallUrl(image_url) : width <= 1310 ? mediumUrl(image_url) : assetUrl(image_url);
   if (photo) new Image().src = photo;
   try {
     const api = new ApiClient({ baseUrl: runtimeConfig().apiUrl, tenantId: id });

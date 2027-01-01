@@ -59,6 +59,10 @@
     translate 320ms var(--rl-ease-drawer),
     visibility 320ms;
 }
+/* De toda la pantalla recorre más: con el mismo tiempo se sentiría un golpe. */
+.side-panel[data-full] {
+  transition-duration: 480ms;
+}
 .map-free {
   transition: left 320ms var(--rl-ease-drawer);
 }
@@ -81,11 +85,20 @@
   object-fit: none;
   object-position: left top;
 }
+/* La de antes se queda debajo hasta el final: al achicar, es lo que el borde va tapando. */
 ::view-transition-old(panel) {
-  animation-duration: 160ms;
+  animation: none;
+  mix-blend-mode: normal;
 }
+/* Corto: los dos títulos juntos se leerían dobles. */
 ::view-transition-new(panel) {
-  animation-duration: 220ms;
+  animation: 110ms ease-out both panel-in;
+  mix-blend-mode: normal;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
 }
 ::view-transition-old(root) {
   display: none;

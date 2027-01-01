@@ -133,7 +133,7 @@ export function Atlas({
   const [routesView, setRoutesView] = useState<RoutesView>("paradas");
   const [mode, setMode] = useState<PanelMode>(() => read<PanelMode>(PANEL_KEY) ?? "open");
   /** En el celular, cuánto se ve de la hoja de abajo. */
-  const [detent, setDetent] = useState<Detent>("card");
+  const [detent, setDetent] = useState<Detent>(() => (history.state?.list ? "full" : "card"));
   const [peek, setPeek] = useState(false);
   const mine = useMine(account, `${page}/${param}`);
   const drafts = useDrafts(`${page}/${param}`);
@@ -237,6 +237,10 @@ export function Atlas({
             right: 0,
           },
     [desktop, panel, guiding, detent === "min"],
+  );
+
+  useBackLowers(!desktop && page === "mapa" && detent === "full", page === "mapa", (up) =>
+    setDetent(up ? "full" : "card"),
   );
 
   /** Las rutas se abren y se cierran con el mismo botón: al cerrar, todo vuelve a su lugar. */
@@ -492,7 +496,7 @@ export function Atlas({
       {desktop ? (
         <SidePanel
           mode={mode}
-          onMode={(m) => changePanel(mode, m, setMode)}
+          onMode={(m) => changePanel(mode, m, mode !== "hidden" || peek, setMode)}
           onPeek={setPeek}
           bare={page === "n"}
           header={
@@ -612,6 +616,30 @@ export function Atlas({
     });
     document.querySelector<HTMLInputElement>("main input[type=search]")?.focus();
   }
+}
+
+/**
+ * En el celular, "atrás" baja la lista en vez de salir del mapa. La lista arriba es un paso más
+ * del historial; si se baja de otra forma, ese paso se retira.
+ */
+function useBackLowers(up: boolean, here: boolean, move: (up: boolean) => void) {
+  const was = useRef(up);
+  useEffect(() => {
+    if (up && !history.state?.list) history.pushState({ list: true }, "");
+    // Si se fue a otra página, el paso queda: al regresar, la lista sigue como estaba.
+    if (!up && was.current && here && history.state?.list) history.back();
+    was.current = up;
+  }, [up, here]);
+  const react = useRef(move);
+  react.current = move;
+  useEffect(() => {
+    const onPop = () => {
+      if (["", "mapa"].includes(location.hash.split("/")[1] ?? ""))
+        react.current(!!history.state?.list);
+    };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
 }
 
 const noPins: MapPin[] = [];

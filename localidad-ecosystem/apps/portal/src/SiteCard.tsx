@@ -138,7 +138,7 @@ export function SiteCard({
     <article
       data-selected={selected || undefined}
       aria-label={site.display_name}
-      className="stop-card relative grid h-33 grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
+      className="stop-card relative grid h-33 grid-rows-[minmax(0,1fr)] grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
       style={{ "--site": site.color, "--site-ink": inkOn(site.color) } as CSSProperties}
     >
       <span data-photo className="relative">
@@ -158,7 +158,7 @@ export function SiteCard({
           </span>
         )}
       </span>
-      <div className="flex min-w-0 flex-col py-2.5 pl-3 pr-2.5 lg:p-3.5">
+      <div className="flex min-h-0 min-w-0 flex-col py-2.5 pl-3 pr-2.5 lg:p-3.5">
         <button
           type="button"
           onClick={() => {
@@ -166,22 +166,28 @@ export function SiteCard({
             prepareOpening(site);
             location.hash = openHref(site);
           }}
-          className="grid justify-items-start text-left after:absolute after:inset-0"
+          className="flex min-h-0 flex-1 flex-col items-start text-left after:absolute after:inset-0"
         >
-          <strong
-            className={cx(
-              "line-clamp-2 font-heading leading-[1.02]",
-              site.display_name.length > 22
-                ? "text-[1.08rem] lg:text-[1.35rem]"
-                : "text-[1.35rem] lg:text-[1.55rem]",
-            )}
-          >
-            {site.display_name}
-          </strong>
-          <span className="mt-0.5 line-clamp-1 text-[0.92rem] text-muted">
-            {site.category || site.subtitle}
+          {/* Lo que no entra salta a otra columna, que no se ve: con un nombre de dos líneas se va
+              el rubro entero, y los botones nunca se salen de la ficha. */}
+          <span className="flex min-h-0 w-full flex-col flex-wrap overflow-hidden">
+            <strong
+              className={cx(
+                "line-clamp-2 w-full font-heading leading-[1.04] [overflow-wrap:anywhere]",
+                site.display_name.length > 40
+                  ? "text-[0.98rem] lg:text-[1.2rem]"
+                  : site.display_name.length > 22
+                    ? "text-[1.08rem] lg:text-[1.35rem]"
+                    : "text-[1.35rem] lg:text-[1.55rem]",
+              )}
+            >
+              {site.display_name}
+            </strong>
+            <span className="line-clamp-1 w-full pt-0.5 text-[0.92rem] leading-tight text-muted">
+              {site.category || site.subtitle}
+            </span>
           </span>
-          <span className="mt-0.5 flex max-w-full items-center gap-2.5 overflow-hidden text-sm">
+          <span className="mt-0.5 flex max-w-full shrink-0 items-center gap-2.5 overflow-hidden text-sm">
             {booked ? (
               <span className="flex items-center gap-1.5 truncate font-semibold text-primary">
                 <CalendarCheck aria-hidden="true" className="size-4 shrink-0" /> {booked}
@@ -204,10 +210,14 @@ export function SiteCard({
             )}
           </span>
           {rating && (
-            <Stars average={rating.average} count={rating.count} className="hidden lg:flex" />
+            <Stars
+              average={rating.average}
+              count={rating.count}
+              className="hidden shrink-0 lg:flex"
+            />
           )}
         </button>
-        <div className="relative z-1 mt-auto flex gap-1.5">
+        <div className="relative z-1 mt-1 flex shrink-0 gap-1.5">
           {has("reservations") && (
             <a
               href={openHref(site, "reservar")}

@@ -10,12 +10,22 @@ export type PanelMode = "open" | "hidden" | "wide";
  * navegador con una imagen de antes y otra de después: la página de adentro se acomoda una
  * sola vez. Donde no existe, cambia de golpe, como antes.
  */
-export function changePanel(from: PanelMode, to: PanelMode, set: (m: PanelMode) => void) {
-  const grows = (from === "wide") !== (to === "wide") && from !== "hidden" && to !== "hidden";
+export function changePanel(
+  from: PanelMode,
+  to: PanelMode,
+  /** Está a la vista, aunque sea asomado. */
+  visible: boolean,
+  set: (m: PanelMode) => void,
+) {
+  // Esconderlo no le cambia el tamaño: se desliza entero, y eso lo hace SidePanel.
+  const grows = visible && to !== "hidden" && (from === "wide") !== (to === "wide");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!grows || calm || !document.startViewTransition) return set(to);
   document.startViewTransition(() => flushSync(() => set(to)));
 }
+
+/** Por si el navegador nunca avisa que el panel terminó de irse. */
+const GONE_MS = 2000;
 
 function Control({
   label,
@@ -71,6 +81,16 @@ export function SidePanel({
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hidden = mode === "hidden";
   const shown = !hidden || peek;
+  // Al esconderlo desde toda la pantalla se va entero. Recién afuera toma su tamaño normal:
+  // acomodar la página mientras se mueve es lo que la trababa.
+  const [full, setFull] = useState(mode === "wide");
+  if (mode === "wide" && !full) setFull(true);
+  if (mode === "open" && full) setFull(false);
+  useEffect(() => {
+    if (!hidden || !full) return;
+    const timer = setTimeout(() => setFull(false), GONE_MS);
+    return () => clearTimeout(timer);
+  }, [hidden, full]);
   useEffect(() => {
     setPeek(false);
     return () => clearTimeout(leaving.current);
@@ -78,7 +98,7 @@ export function SidePanel({
   useEffect(() => onPeek(peek), [peek]);
   const show = () => {
     clearTimeout(leaving.current);
-    if (hidden) setPeek(true);
+    if (hidden && !full) setPeek(true);
   };
   return (
     <>
@@ -98,13 +118,19 @@ export function SidePanel({
       <aside
         aria-label="Panel"
         inert={!shown}
+        data-full={full || undefined}
+        // No se cuenta el tiempo: un equipo lento tarda más, y se achicaría a la vista.
+        onTransitionEnd={(e) => {
+          if (hidden && e.target === e.currentTarget && e.propertyName === "translate")
+            setFull(false);
+        }}
         onMouseEnter={show}
         onMouseLeave={() => {
           if (peek) leaving.current = setTimeout(() => setPeek(false), 350);
         }}
         className={cx(
           "side-panel absolute inset-y-0 left-0 z-30 flex flex-col bg-background shadow-float",
-          mode === "wide" ? "w-full" : "w-(--panel-size)",
+          full ? "w-full" : "w-(--panel-size)",
           !shown && "invisible -translate-x-full",
         )}
       >
@@ -115,7 +141,7 @@ export function SidePanel({
               ? cx(
                   "site-controls absolute right-6 z-10 -translate-y-1/2 gap-0.5 rounded-full bg-[#17203a] text-white shadow-float *:size-10",
                   // Al centro de la barra del negocio: 56 px en el panel y 3,75rem a toda la pantalla.
-                  mode === "wide" ? "top-[1.875rem]" : "top-[28px]",
+                  full ? "top-[1.875rem]" : "top-[28px]",
                 )
               : "gap-1 px-4 pt-3",
           )}
