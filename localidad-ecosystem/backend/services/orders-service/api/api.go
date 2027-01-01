@@ -53,9 +53,16 @@ func (a *API) Routes(r chi.Router) {
 	r.Method("DELETE", "/internal/customers/{customer}", httpx.Handler(a.forgetCustomer))
 
 	r.Method("GET", "/api/public/ratings", httpx.Handler(a.publicRatings))
+	r.Method("GET", "/api/public/cards/{code}", httpx.Handler(a.publicCard))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/orders", httpx.Handler(a.network))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/ratings", httpx.Handler(a.networkRatings))
 	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("GET", "/api/me/coupons", httpx.Handler(a.networkCoupons))
+	r.With(a.tokens.Authenticate, auth.RequireRole(auth.Customer)).Method("POST", "/api/me/cards/{code}", httpx.Handler(a.claimCard))
+	// Las tandas de la agencia no son de un negocio.
+	r.Route("/api/coupon-batches", func(r chi.Router) {
+		r.Use(a.tokens.Authenticate, auth.RequireRole(auth.Superadmin))
+		a.batchRoutes(r)
+	})
 	r.Route("/api/orders", func(r chi.Router) {
 		r.Use(a.tokens.Authenticate, auth.RequireTenant)
 		people := auth.RequireRole(auth.Customer, auth.TenantStaff, auth.TenantAdmin, auth.Superadmin)
@@ -98,6 +105,7 @@ func (a *API) Routes(r chi.Router) {
 			welcome := auth.RequireJob(auth.Dispatch, auth.Floor, auth.Reception)
 			r.With(welcome).Method("GET", "/coupons", httpx.Handler(a.customerCoupons))
 			r.With(welcome).Method("POST", "/coupons/give", httpx.Handler(a.giveCoupon))
+			r.With(welcome).Method("GET", "/coupons/cards/{code}", httpx.Handler(a.staffCard))
 			r.With(serve).Method("POST", "/charge", httpx.Handler(a.charge))
 			r.With(serve).Method("POST", "/move", httpx.Handler(a.move))
 			r.With(cashier).Method("GET", "/cash", httpx.Handler(a.cash))
@@ -114,9 +122,17 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("GET", "/day", httpx.Handler(a.day))
 			r.Method("GET", "/reviews", httpx.Handler(a.reviews))
 			r.Method("GET", "/coupons/summary", httpx.Handler(a.couponSummary))
+			r.Route("/coupons/batches", a.batchRoutes)
 			r.Method("GET", "/cash/history", httpx.Handler(a.cashHistory))
 		})
 	})
+}
+
+func (a *API) batchRoutes(r chi.Router) {
+	r.Method("GET", "/", httpx.Handler(a.listBatches))
+	r.Method("POST", "/", httpx.Handler(a.createBatch))
+	r.Method("GET", "/{id}/cards", httpx.Handler(a.batchCards))
+	r.Method("POST", "/{id}/cancel", httpx.Handler(a.cancelBatch))
 }
 
 type Item struct {

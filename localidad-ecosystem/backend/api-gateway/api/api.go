@@ -65,6 +65,7 @@ func (g *Gateway) Routes(r chi.Router) {
 	// pasar por el middleware. Cada servicio rechaza los métodos que no usa.
 	r.Handle("/api/public/*", tenantAuth)
 	r.Handle("/api/public/ratings", proxy(g.cfg.OrdersURL))
+	r.Handle("/api/public/cards/*", proxy(g.cfg.OrdersURL))
 	r.Handle("/api/auth/visitor", tenantAuth)
 	// Una mesa entera comparte la IP del wifi: el mismo margen que las cuentas de clientes.
 	r.With(g.limit(3*g.cfg.LoginPerMinute)).Handle("/api/auth/guest", tenantAuth)
@@ -93,6 +94,8 @@ func (g *Gateway) Routes(r chi.Router) {
 		r.Handle("/api/featured", tenantAuth)
 		r.Handle("/api/featured/*", tenantAuth)
 		r.With(auth.RequireRole(auth.Superadmin)).Handle("/api/monitoring/*", observability)
+		r.With(auth.RequireRole(auth.Superadmin)).Handle("/api/coupon-batches", proxy(g.cfg.OrdersURL))
+		r.With(auth.RequireRole(auth.Superadmin)).Handle("/api/coupon-batches/*", proxy(g.cfg.OrdersURL))
 		r.With(auth.RequireTenant, auth.RequireManager).Handle("/api/insights", observability)
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireTenant, auth.RequireManager, slowUpload)
@@ -106,6 +109,7 @@ func (g *Gateway) Routes(r chi.Router) {
 			r.Handle("/api/me/orders", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/ratings", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/coupons", proxy(g.cfg.OrdersURL))
+			r.Handle("/api/me/cards/*", proxy(g.cfg.OrdersURL))
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
 			r.Handle("/api/me/loyalty", proxy(g.cfg.LoyaltyURL))
 			r.Handle("/api/me/loyalty/code", proxy(g.cfg.LoyaltyURL))

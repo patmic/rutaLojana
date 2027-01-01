@@ -1,6 +1,6 @@
 BEGIN;
 DO $$
-DECLARE o uuid; turno uuid; firmado uuid;
+DECLARE o uuid; turno uuid; firmado uuid; tanda uuid; papel uuid;
 BEGIN
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
   INSERT INTO orders.orders (tenant_id, order_number, customer_id, customer_name, customer_phone, total)
@@ -93,6 +93,31 @@ BEGIN
   PERFORM set_config('app.tenant_id', 'el-fogon', true);
   ASSERT NOT EXISTS (SELECT 1 FROM orders.coupons WHERE promotion_id = turno), 'un negocio vio los cupones de otro';
   PERFORM set_config('app.tenant_id', 'tamal-lojano', true);
+
+  -- Una tanda de la agencia con dos negocios: cada uno ve lo suyo, y los papeles solo con el código.
+  PERFORM set_config('app.tenant_id', '', true), set_config('app.role', 'superadmin', true);
+  INSERT INTO orders.coupon_batches (title, ends_at) VALUES ('Prueba', now() + interval '1 day') RETURNING batch_id INTO tanda;
+  INSERT INTO orders.coupon_offers (batch_id, tenant_id, position, title, kind, discount_value, quantity)
+  VALUES (tanda, 'tamal-lojano', 0, 'A', 'percentage', 10, 1), (tanda, 'el-fogon', 1, 'B', 'percentage', 10, 1);
+  INSERT INTO orders.coupon_cards (batch_id, number, code) VALUES (tanda, 1, 'PRUEBA2345') RETURNING card_id INTO papel;
+  INSERT INTO orders.card_offers (card_id, offer_id, tenant_id)
+  SELECT papel, offer_id, tenant_id FROM orders.coupon_offers WHERE batch_id = tanda;
+  PERFORM set_config('app.tenant_id', 'tamal-lojano', true), set_config('app.role', '', true);
+  ASSERT (SELECT count(*) FROM orders.coupon_batches WHERE batch_id = tanda) = 1, 'el negocio no ve la tanda donde participa';
+  ASSERT (SELECT array_agg(title) FROM orders.coupon_offers WHERE batch_id = tanda) = ARRAY['A'], 'un negocio vio la oferta de otro';
+  ASSERT NOT EXISTS (SELECT 1 FROM orders.coupon_cards WHERE batch_id = tanda), 'un negocio pudo listar los papeles de la agencia';
+  PERFORM set_config('app.card_code', 'PRUEBA2345', true);
+  ASSERT (SELECT count(*) FROM orders.coupon_cards WHERE batch_id = tanda) = 1, 'no se pudo leer el papel que mostraron';
+  PERFORM set_config('app.card_code', '', true);
+  UPDATE orders.coupon_batches SET cancelled_at = now() WHERE batch_id = tanda;
+  ASSERT (SELECT cancelled_at IS NULL FROM orders.coupon_batches WHERE batch_id = tanda), 'un negocio anuló una tanda de la agencia';
+  INSERT INTO orders.coupons (tenant_id, offer_id, card_id, code, title, expires_at)
+  SELECT 'tamal-lojano', offer_id, papel, 'PRUEBA2345', 'A', now() FROM orders.coupon_offers WHERE batch_id = tanda;
+  BEGIN
+    INSERT INTO orders.coupons (tenant_id, offer_id, card_id, code, title, expires_at)
+    SELECT 'tamal-lojano', offer_id, papel, 'PRUEBA2345', 'A', now() FROM orders.coupon_offers WHERE batch_id = tanda;
+    RAISE EXCEPTION 'un papel se usó dos veces';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
 
   -- Un voto por cliente, y otro negocio no lo ve.
   INSERT INTO orders.ratings (tenant_id, customer_id, stars) VALUES ('tamal-lojano', o, 5);

@@ -1813,6 +1813,175 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/orders/coupons/batches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tandas de cupones impresos. Un negocio ve también las de la agencia donde participa */
+    get: operations["listCouponBatches"];
+    put?: never;
+    /** Crea una tanda: cada papel con su código */
+    post: operations["createCouponBatch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/batches/{id}/cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** Los papeles de una tanda, para imprimirlos */
+    get: operations["listCouponCards"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/batches/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Anula los papeles que nadie guardó */
+    post: operations["cancelCouponBatch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/coupon-batches": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tandas de cupones impresos. Solo la agencia, con uno o varios negocios */
+    get: operations["listCouponBatchesOfAgency"];
+    put?: never;
+    /** Crea una tanda: cada papel con su código */
+    post: operations["createCouponBatchOfAgency"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/coupon-batches/{id}/cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** Los papeles de una tanda, para imprimirlos */
+    get: operations["listCouponCardsOfAgency"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/coupon-batches/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Anula los papeles que nadie guardó */
+    post: operations["cancelCouponBatchOfAgency"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/coupons/cards/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    /** Lo que un papel trae de este negocio. Lo lee quien cobra */
+    get: operations["readCouponCard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/public/cards/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    /** Lo que trae un papel, antes de entrar a la cuenta */
+    get: operations["viewCouponCard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/cards/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Guarda en la cuenta las ofertas de un papel. Responde card_taken, already_have, card_used, card_expired o card_cancelled si no se puede */
+    post: operations["claimCouponCard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/orders/coupons/mine": {
     parameters: {
       query?: never;
@@ -2882,6 +3051,10 @@ export interface components {
       has_coupon: boolean;
       /** @description Cuántas personas pueden tenerlo. null es sin límite */
       coupon_limit: number | null;
+      /** @description A qué platos se aplica. Vacío: a toda la cuenta */
+      product_ids: string[];
+      product_name: string;
+      one_unit: boolean;
       /** Format: date-time */
       starts_at: string;
       /** Format: date-time */
@@ -2900,6 +3073,9 @@ export interface components {
       discount_value: number | null;
       coupon_code: string | null;
       coupon_limit?: number | null;
+      product_ids?: string[];
+      product_name?: string;
+      one_unit?: boolean;
       /** Format: date-time */
       starts_at: string;
       /** Format: date-time */
@@ -3096,7 +3272,17 @@ export interface components {
     };
     Coupon: {
       coupon_id: string;
-      promotion_id: string;
+      promotion_id: string | null;
+      /** @description Viene de un papel impreso */
+      offer_id: string | null;
+      /** @description percentage, fixed_amount o two_for_one. Vacío en un cupón que ya no está vigente */
+      kind: string;
+      discount_value: number | null;
+      /** @description Vacío: toda la cuenta. El mismo plato tiene un id en cada local */
+      product_ids: string[];
+      product_name: string;
+      /** @description Vale para un solo plato de la cuenta, o un par en el 2 × 1 */
+      one_unit: boolean;
       code: string;
       title: string;
       /** Format: date-time */
@@ -3106,6 +3292,86 @@ export interface components {
        * @enum {string}
        */
       state: "free" | "applied" | "used" | "expired";
+    };
+    CouponOffer: {
+      offer_id: string;
+      tenant_id: string;
+      /** @description 20 % menos en 1 Tamal lojano */
+      title: string;
+      /** @description percentage, fixed_amount o two_for_one. Vacío en un cupón que ya no está vigente */
+      kind: string;
+      discount_value: number | null;
+      /** @description Vacío: toda la cuenta. El mismo plato tiene un id en cada local */
+      product_ids: string[];
+      product_name: string;
+      /** @description Vale para un solo plato de la cuenta, o un par en el 2 × 1 */
+      one_unit: boolean;
+      quantity: number;
+      /** @description Guardados en una cuenta */
+      claimed: number;
+      /** @description Descontados en un pedido pagado */
+      used: number;
+    };
+    CouponBatch: {
+      batch_id: string;
+      title: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** Format: date-time */
+      created_at: string;
+      cancelled: boolean;
+      /** @description La hizo la agencia. El negocio ve lo suyo y no la imprime */
+      agency: boolean;
+      /** @description Papeles. 0 para un negocio en una tanda de la agencia */
+      cards: number;
+      claimed: number;
+      offers: components["schemas"]["CouponOffer"][];
+    };
+    CouponBatchInput: {
+      title: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** @description Cuántos papeles. Las ofertas se reparten parejo, sin repetirse en uno */
+      cards: number;
+      offers: components["schemas"]["CouponOfferInput"][];
+    };
+    CouponOfferInput: {
+      tenant_id: string;
+      /** @enum {string} */
+      kind: "percentage" | "fixed_amount" | "two_for_one";
+      discount_value: number | null;
+      product_ids: string[];
+      product_name: string;
+      quantity: number;
+    };
+    PrintedCard: {
+      number: number;
+      code: string;
+      offer_ids: string[];
+      claimed: boolean;
+    };
+    CouponCard: {
+      code: string;
+      title: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** @enum {string} */
+      state: "free" | "claimed" | "cancelled" | "expired";
+      offers: components["schemas"]["CardOffer"][];
+    };
+    CardOffer: {
+      offer_id: string;
+      tenant_id: string;
+      title: string;
+      /** @description percentage, fixed_amount o two_for_one. Vacío en un cupón que ya no está vigente */
+      kind: string;
+      discount_value: number | null;
+      /** @description Vacío: toda la cuenta. El mismo plato tiene un id en cada local */
+      product_ids: string[];
+      product_name: string;
+      /** @description Vale para un solo plato de la cuenta, o un par en el 2 × 1 */
+      one_unit: boolean;
+      used: boolean;
     };
     NetworkCoupon: components["schemas"]["Coupon"] & {
       tenant_id: string;
@@ -3123,10 +3389,14 @@ export interface components {
       customer_id: string;
       customer_name: string;
     };
+    /** @description promotion_id u offer_id, uno de los dos */
     ApplyCouponInput: {
       order_ids: string[];
-      promotion_id: string;
-      /** @description Solo en un 2 × 1, y solo despachos o gerencia: cuánto valen los platos que no se cobran */
+      promotion_id?: string | null;
+      offer_id?: string | null;
+      /** @description El código del papel, si lo trae */
+      card?: string | null;
+      /** @description Solo en un 2 × 1 sin plato, y solo despachos o gerencia: cuánto valen los platos que no se cobran */
       amount?: number | null;
     };
     OrderIdsInput: {
@@ -7204,6 +7474,269 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Order"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCouponBatches: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponBatch"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createCouponBatch: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CouponBatchInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponBatch"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCouponCards: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrintedCard"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  cancelCouponBatch: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponBatch"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCouponBatchesOfAgency: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponBatch"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  createCouponBatchOfAgency: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CouponBatchInput"];
+      };
+    };
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponBatch"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  listCouponCardsOfAgency: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrintedCard"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  cancelCouponBatchOfAgency: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponBatch"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  readCouponCard: {
+    parameters: {
+      query?: never;
+      header: {
+        "X-Tenant-ID": components["parameters"]["TenantId"];
+      };
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponCard"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  viewCouponCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CouponCard"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  claimCouponCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NetworkCoupon"][];
         };
       };
       default: components["responses"]["Error"];

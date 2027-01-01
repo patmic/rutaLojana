@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -31,6 +30,13 @@ type promo struct {
 	CouponCode    *string   `json:"coupon_code"`
 	CouponLimit   *int      `json:"coupon_limit"`
 	EndsAt        time.Time `json:"ends_at"`
+	ProductIDs    []string  `json:"product_ids"`
+	ProductName   string    `json:"product_name"`
+	OneUnit       bool      `json:"one_unit"`
+}
+
+func (p promo) deal() deal {
+	return deal{p.Kind, p.DiscountValue, p.ProductIDs, p.ProductName, p.OneUnit}
 }
 
 // promos son las que se pueden usar ahora: una en pausa o terminada no descuenta, aunque
@@ -54,31 +60,28 @@ func (a *API) promo(r *http.Request, id string) (promo, error) {
 	return promo{}, conflict("coupon_unavailable", "Ese cupón ya no está vigente.")
 }
 
-// worth es lo que descuenta de esa cuenta, en centavos. En un 2 × 1 no se sabe: depende de los platos.
-func (p promo) worth(subtotal int64) (cents int64, known bool) {
-	if p.DiscountValue == nil {
-		return 0, false
-	}
-	if p.Kind == "percentage" {
-		return int64(math.Round(float64(subtotal) * *p.DiscountValue / 100)), true
-	}
-	return min(toCents(*p.DiscountValue), subtotal), true
-}
-
+// Coupon trae también cuánto vale, para que la pantalla lo calcule antes de aplicarlo.
 type Coupon struct {
-	ID          string    `json:"coupon_id" db:"coupon_id"`
-	PromotionID string    `json:"promotion_id" db:"promotion_id"`
+	ID string `json:"coupon_id" db:"coupon_id"`
+	// De una promoción de la página, o de un papel impreso.
+	PromotionID *string   `json:"promotion_id" db:"promotion_id"`
+	OfferID     *string   `json:"offer_id" db:"offer_id"`
 	Code        string    `json:"code" db:"code"`
 	Title       string    `json:"title" db:"title"`
 	ExpiresAt   time.Time `json:"expires_at" db:"expires_at"`
 	// free, applied (en un pedido sin pagar), used o expired.
 	State string `json:"state" db:"state"`
+	deal
 }
 
-const couponCols = `c.coupon_id::text, c.promotion_id::text, c.code, c.title, c.expires_at, coalesce(
+const couponCols = `c.coupon_id::text, c.promotion_id::text, c.offer_id::text, c.code, c.title, c.expires_at, coalesce(
 	(SELECT CASE WHEN bool_or(o.status = 'paid') THEN 'used' ELSE 'applied' END FROM orders.orders o
 		WHERE o.coupon_id = c.coupon_id AND o.status <> 'cancelled' HAVING count(*) > 0),
-	CASE WHEN c.expires_at <= now() THEN 'expired' ELSE 'free' END) AS state`
+	CASE WHEN c.expires_at <= now() THEN 'expired' ELSE 'free' END) AS state,
+	coalesce(f.kind, '') AS kind, f.discount_value::float8 AS discount_value, coalesce(f.product_ids::text[], '{}') AS product_ids,
+	coalesce(f.product_name, '') AS product_name, f.offer_id IS NOT NULL AS one_unit`
+
+const couponFrom = ` FROM orders.coupons c LEFT JOIN orders.coupon_offers f USING (offer_id) `
 
 // unused deja fuera el cupón que ya va en un pedido.
 const unused = `NOT EXISTS (SELECT 1 FROM orders.orders o WHERE o.coupon_id = c.coupon_id AND o.status <> 'cancelled')`
@@ -87,12 +90,15 @@ const unused = `NOT EXISTS (SELECT 1 FROM orders.orders o WHERE o.coupon_id = c.
 func today(list []Coupon, promos []promo) []Coupon {
 	for i := range list {
 		c := &list[i]
+		if c.PromotionID == nil {
+			continue
+		}
 		if c.State != "free" && c.State != "expired" {
 			continue
 		}
-		if at := slices.IndexFunc(promos, func(p promo) bool { return p.ID == c.PromotionID }); at >= 0 {
+		if at := slices.IndexFunc(promos, func(p promo) bool { return p.ID == *c.PromotionID }); at >= 0 {
 			p := promos[at]
-			c.State, c.Code, c.Title, c.ExpiresAt = "free", *p.CouponCode, p.Title, p.EndsAt
+			c.State, c.Code, c.Title, c.ExpiresAt, c.deal = "free", *p.CouponCode, p.Title, p.EndsAt, p.deal()
 		} else {
 			c.State = "expired"
 		}
@@ -106,7 +112,7 @@ func (a *API) myCoupons(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]Coupon, error) {
-		out, err := db.List[Coupon](ctx, tx, `SELECT `+couponCols+` FROM orders.coupons c WHERE customer_id = $1
+		out, err := db.List[Coupon](ctx, tx, `SELECT `+couponCols+couponFrom+`WHERE c.customer_id = $1
 			ORDER BY claimed_at DESC LIMIT 50`, auth.From(ctx).Subject)
 		return today(out, promos), err
 	})
@@ -121,7 +127,7 @@ type networkCoupon struct {
 func (a *API) networkCoupons(w http.ResponseWriter, r *http.Request) error {
 	scope := db.Scope{CustomerID: auth.From(r.Context()).Subject}
 	return respond(a, w, r, scope, func(ctx context.Context, tx pgx.Tx) ([]networkCoupon, error) {
-		return db.List[networkCoupon](ctx, tx, `SELECT c.tenant_id::text, `+couponCols+` FROM orders.coupons c
+		return db.List[networkCoupon](ctx, tx, `SELECT c.tenant_id::text, `+couponCols+couponFrom+`
 			WHERE c.expires_at > now() AND `+unused+` ORDER BY c.expires_at LIMIT 50`)
 	})
 }
@@ -157,7 +163,7 @@ func grant(ctx context.Context, tx pgx.Tx, tenant string, p promo, customer *str
 }
 
 func oneCoupon(ctx context.Context, tx pgx.Tx, id string) (Coupon, error) {
-	return db.One[Coupon](ctx, tx, `SELECT `+couponCols+` FROM orders.coupons c WHERE coupon_id = $1`, id)
+	return db.One[Coupon](ctx, tx, `SELECT `+couponCols+couponFrom+`WHERE c.coupon_id = $1`, id)
 }
 
 // claimCoupon: la persona se lo queda en su cuenta. Repetirlo devuelve el mismo.
@@ -229,26 +235,35 @@ func (a *API) customerCoupons(w http.ResponseWriter, r *http.Request) error {
 		if who == "" {
 			sql, arg = `c.customer_id IN (SELECT customer_id FROM orders.orders WHERE order_id = ANY($1::uuid[]) AND NOT is_guest)`, any(orders)
 		}
-		out, err := db.List[Coupon](ctx, tx, `SELECT `+couponCols+` FROM orders.coupons c WHERE `+sql+` AND `+unused+` ORDER BY expires_at`, arg)
+		out, err := db.List[Coupon](ctx, tx, `SELECT `+couponCols+couponFrom+`WHERE `+sql+` AND `+unused+` ORDER BY expires_at`, arg)
 		return slices.DeleteFunc(today(out, promos), func(c Coupon) bool { return c.State != "free" }), err
 	})
 }
 
-// applyCoupon descuenta el cupón en una cuenta. Usa el que la persona tenía; si no tenía, se le
-// da en este momento, también a quien no usa la app.
+// applyCoupon descuenta un cupón en una cuenta. De una promoción: usa el que la persona tenía y, si
+// no tenía, se le da en este momento, también a quien no usa la app. De una tanda: el que la persona
+// guardó, o el del papel que trae.
 func (a *API) applyCoupon(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		OrderIDs    []string `json:"order_ids"`
-		PromotionID string   `json:"promotion_id"`
-		// Solo en un 2 × 1: cuánto valen los platos que no se cobran.
+		PromotionID *string  `json:"promotion_id"`
+		OfferID     *string  `json:"offer_id"`
+		Card        *string  `json:"card"`
+		// Solo en un 2 × 1 sin plato: cuánto valen los que no se cobran.
 		Amount *float64 `json:"amount"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		return err
 	}
-	p, err := a.promo(r, in.PromotionID)
-	if err != nil {
-		return err
+	if (in.PromotionID == nil) == (in.OfferID == nil) {
+		return httpx.Invalid("Elige un cupón.")
+	}
+	var p promo
+	if in.PromotionID != nil {
+		var err error
+		if p, err = a.promo(r, *in.PromotionID); err != nil {
+			return err
+		}
 	}
 	return respond(a, w, r, a.scope(r), func(ctx context.Context, tx pgx.Tx) ([]Order, error) {
 		heads, err := lock(ctx, tx, in.OrderIDs)
@@ -267,7 +282,7 @@ func (a *API) applyCoupon(w http.ResponseWriter, r *http.Request) error {
 				if err != nil {
 					return nil, err
 				}
-				if c.PromotionID != p.ID {
+				if !same(c.PromotionID, in.PromotionID) || !same(c.OfferID, in.OfferID) {
 					return nil, conflict("has_discount", "Esta cuenta ya lleva otro cupón. Quítalo primero.")
 				}
 				applied++
@@ -282,7 +297,18 @@ func (a *API) applyCoupon(w http.ResponseWriter, r *http.Request) error {
 		if applied > 0 {
 			return nil, conflict("has_discount", "Una parte de esta cuenta ya lleva el cupón. Quítalo primero.")
 		}
-		amount, known := p.worth(subtotal)
+		d := p.deal()
+		if in.OfferID != nil {
+			if d, err = offerDeal(ctx, tx, *in.OfferID); err != nil {
+				return nil, err
+			}
+		}
+		lines, err := db.List[line](ctx, tx, `SELECT product_id::text, unit_price::float8 AS price, quantity FROM orders.order_items
+			WHERE order_id = ANY($1::uuid[])`, in.OrderIDs)
+		if err != nil {
+			return nil, err
+		}
+		amount, known := d.worth(lines, subtotal)
 		if !known {
 			if c := auth.From(ctx); c.Role == auth.TenantStaff && !c.Does(auth.Dispatch) {
 				return nil, httpx.NewError(http.StatusForbidden, "forbidden", "Este descuento lo calcula quien cobra: despacho o gerencia.")
@@ -293,33 +319,55 @@ func (a *API) applyCoupon(w http.ResponseWriter, r *http.Request) error {
 			amount = toCents(*in.Amount)
 		}
 		if amount <= 0 {
-			return nil, httpx.Invalid("Ese cupón no descuenta nada en esta cuenta.")
+			return nil, d.useless()
 		}
-		id, err := couponFor(ctx, tx, r, p, in.OrderIDs)
+		var id string
+		if in.OfferID != nil {
+			id, err = offerCoupon(ctx, tx, r, *in.OfferID, in.Card, in.OrderIDs)
+		} else {
+			id, err = couponFor(ctx, tx, r, p, in.OrderIDs)
+		}
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE orders.orders SET coupon = $2 WHERE order_id = ANY($1::uuid[])`, in.OrderIDs, *p.CouponCode); err != nil {
+		var code string
+		if err := tx.QueryRow(ctx, `UPDATE orders.orders SET coupon = c.code FROM orders.coupons c
+			WHERE order_id = ANY($1::uuid[]) AND c.coupon_id = $2 RETURNING c.code`, in.OrderIDs, id).Scan(&code); err != nil {
 			return nil, err
 		}
-		return cut(ctx, tx, r, heads, amount, "Cupón "+*p.CouponCode, &id)
+		return cut(ctx, tx, r, heads, amount, "Cupón "+code, &id)
 	})
+}
+
+func same(a, b *string) bool {
+	return (a == nil) == (b == nil) && (a == nil || strings.EqualFold(*a, *b))
+}
+
+type buyer struct {
+	ID   string `db:"customer_id"`
+	Name string `db:"customer_name"`
+}
+
+// buyers son las personas con cuenta detrás de unos pedidos.
+func buyers(ctx context.Context, tx pgx.Tx, orders []string) ([]buyer, []string, error) {
+	people, err := db.List[buyer](ctx, tx, `SELECT DISTINCT ON (customer_id) customer_id::text, customer_name FROM orders.orders
+		WHERE order_id = ANY($1::uuid[]) AND customer_id IS NOT NULL AND NOT is_guest ORDER BY customer_id`, orders)
+	ids := make([]string, len(people))
+	for i, who := range people {
+		ids[i] = who.ID
+	}
+	return people, ids, err
+}
+
+func usedBy(name string) error {
+	return conflict("coupon_used", name+" ya usó este cupón. Es uno por persona.")
 }
 
 // couponFor busca de quién es la cuenta. Con varias personas vale el cupón que alguna tenga.
 func couponFor(ctx context.Context, tx pgx.Tx, r *http.Request, p promo, orders []string) (string, error) {
-	type buyer struct {
-		ID   string `db:"customer_id"`
-		Name string `db:"customer_name"`
-	}
-	people, err := db.List[buyer](ctx, tx, `SELECT DISTINCT ON (customer_id) customer_id::text, customer_name FROM orders.orders
-		WHERE order_id = ANY($1::uuid[]) AND customer_id IS NOT NULL AND NOT is_guest ORDER BY customer_id`, orders)
+	people, ids, err := buyers(ctx, tx, orders)
 	if err != nil {
 		return "", err
-	}
-	ids := make([]string, len(people))
-	for i, who := range people {
-		ids[i] = who.ID
 	}
 	// Reservado: si dos meseros lo aplican a la vez en cuentas distintas, el segundo espera y ya no lo encuentra.
 	var id string
@@ -335,7 +383,7 @@ func couponFor(ctx context.Context, tx pgx.Tx, r *http.Request, p promo, orders 
 			return id, nil
 		}
 		if len(people) == 1 {
-			return "", conflict("coupon_used", people[0].Name+" ya usó este cupón. Es uno por persona.")
+			return "", usedBy(people[0].Name)
 		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
@@ -383,6 +431,6 @@ func (a *API) couponSummary(w http.ResponseWriter, r *http.Request) error {
 			count(*) FILTER (WHERE state = 'used')::int AS used
 			FROM (SELECT c.promotion_id, c.customer_id, CASE
 				WHEN EXISTS (SELECT 1 FROM orders.orders o WHERE o.coupon_id = c.coupon_id AND o.status = 'paid') THEN 'used'
-				WHEN `+unused+` THEN 'free' ELSE 'applied' END AS state FROM orders.coupons c) x GROUP BY promotion_id`)
+				WHEN `+unused+` THEN 'free' ELSE 'applied' END AS state FROM orders.coupons c WHERE c.promotion_id IS NOT NULL) x GROUP BY promotion_id`)
 	})
 }

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -46,15 +47,21 @@ type Promotion struct {
 	CouponCode    *string  `json:"coupon_code" db:"coupon_code"`
 	HasCoupon     bool     `json:"has_coupon" db:"has_coupon"`
 	// Cuántas personas pueden tenerlo. null: sin límite.
-	CouponLimit *int            `json:"coupon_limit" db:"coupon_limit"`
-	StartsAt    time.Time       `json:"starts_at" db:"starts_at"`
-	EndsAt      time.Time       `json:"ends_at" db:"ends_at"`
-	IsActive    bool            `json:"is_active" db:"is_active"`
-	Banner      json.RawMessage `json:"banner" db:"banner"`
-	Validity    string          `json:"validity" db:"validity"`
+	CouponLimit *int `json:"coupon_limit" db:"coupon_limit"`
+	// A qué platos se aplica el cupón. Vacío: a toda la cuenta.
+	ProductIDs  []string `json:"product_ids" db:"product_ids"`
+	ProductName string   `json:"product_name" db:"product_name"`
+	// Vale para un solo plato de la cuenta.
+	OneUnit  bool            `json:"one_unit" db:"one_unit"`
+	StartsAt time.Time       `json:"starts_at" db:"starts_at"`
+	EndsAt   time.Time       `json:"ends_at" db:"ends_at"`
+	IsActive bool            `json:"is_active" db:"is_active"`
+	Banner   json.RawMessage `json:"banner" db:"banner"`
+	Validity string          `json:"validity" db:"validity"`
 }
 
 const cols = `promotion_id::text, title, description, kind, discount_value::float8 AS discount_value, coupon_code, coupon_code IS NOT NULL AS has_coupon, coupon_limit,
+	product_ids::text[] AS product_ids, product_name, one_unit,
 	starts_at, ends_at, is_active, banner,
 	CASE WHEN NOT is_active THEN 'paused' WHEN now() < starts_at THEN 'scheduled'
 	     WHEN now() >= ends_at THEN 'expired' ELSE 'current' END AS validity`
@@ -66,6 +73,9 @@ type input struct {
 	DiscountValue *float64  `json:"discount_value"`
 	CouponCode    *string   `json:"coupon_code"`
 	CouponLimit   *int      `json:"coupon_limit"`
+	ProductIDs    []string  `json:"product_ids"`
+	ProductName   string    `json:"product_name"`
+	OneUnit       bool      `json:"one_unit"`
 	StartsAt      time.Time `json:"starts_at"`
 	EndsAt        time.Time `json:"ends_at"`
 	IsActive      bool      `json:"is_active"`
@@ -102,6 +112,14 @@ func (in *input) validate() error {
 			return httpx.Invalid("El cupón admite de 3 a 30 letras, números o guiones.")
 		}
 	}
+	in.ProductName = strings.TrimSpace(in.ProductName)
+	if in.ProductIDs == nil || in.Kind == "announcement" {
+		in.ProductIDs, in.ProductName = []string{}, ""
+	}
+	if (len(in.ProductIDs) == 0) != (in.ProductName == "") || len(in.ProductIDs) > 100 || utf8.RuneCountInString(in.ProductName) > 200 {
+		return httpx.Invalid("Revisa el plato de la promoción.")
+	}
+	in.OneUnit = in.OneUnit && len(in.ProductIDs) > 0
 	if in.CouponCode == nil {
 		in.CouponLimit = nil
 	} else if in.CouponLimit != nil && (*in.CouponLimit < 1 || *in.CouponLimit > 100_000) {
@@ -165,7 +183,8 @@ func (a *API) save(w http.ResponseWriter, r *http.Request, status int, sql, firs
 	var out Promotion
 	err := a.db.Tx(r.Context(), a.scope(r), func(tx pgx.Tx) (err error) {
 		out, err = db.One[Promotion](r.Context(), tx, sql+` RETURNING `+cols, first, in.Title, in.Description, in.Kind,
-			in.DiscountValue, in.CouponCode, in.StartsAt, in.EndsAt, in.IsActive, in.Animation, in.CouponLimit)
+			in.DiscountValue, in.CouponCode, in.StartsAt, in.EndsAt, in.IsActive, in.Animation, in.CouponLimit,
+			in.ProductIDs, in.ProductName, in.OneUnit)
 		return err
 	})
 	if err != nil {
@@ -177,14 +196,15 @@ func (a *API) save(w http.ResponseWriter, r *http.Request, status int, sql, firs
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 	return a.save(w, r, http.StatusCreated, `INSERT INTO promos.promotions
-		(tenant_id, title, description, kind, discount_value, coupon_code, starts_at, ends_at, is_active, banner, coupon_limit)
-		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, jsonb_build_object('animation', $10::text), $11)`, auth.Tenant(r))
+		(tenant_id, title, description, kind, discount_value, coupon_code, starts_at, ends_at, is_active, banner, coupon_limit, product_ids, product_name, one_unit)
+		VALUES ($1, $2, $3, $4, $5::float8, $6, $7, $8, $9, jsonb_build_object('animation', $10::text), $11, $12::text[]::uuid[], $13, $14)`, auth.Tenant(r))
 }
 
 func (a *API) update(w http.ResponseWriter, r *http.Request) error {
 	return a.save(w, r, http.StatusOK, `UPDATE promos.promotions SET title = $2, description = $3, kind = $4,
 		discount_value = $5::float8, coupon_code = $6, starts_at = $7, ends_at = $8, is_active = $9,
-		banner = banner || jsonb_build_object('animation', $10::text), coupon_limit = $11 WHERE promotion_id = $1`, chi.URLParam(r, "id"))
+		banner = banner || jsonb_build_object('animation', $10::text), coupon_limit = $11,
+		product_ids = $12::text[]::uuid[], product_name = $13, one_unit = $14 WHERE promotion_id = $1`, chi.URLParam(r, "id"))
 }
 
 func (a *API) remove(w http.ResponseWriter, r *http.Request) error {

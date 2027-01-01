@@ -20,6 +20,7 @@ tags:
   - name: Promociones
   - name: Reservas
   - name: Pedidos
+  - name: Cupones
   - name: Premios
   - name: Archivos
   - name: Monitoreo
@@ -1886,6 +1887,157 @@ paths:
           description: Correcto
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/batches:
+    get:
+      tags: [Cupones]
+      operationId: listCouponBatches
+      summary: "Tandas de cupones impresos. Un negocio ve también las de la agencia donde participa"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CouponBatch" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Cupones]
+      operationId: createCouponBatch
+      summary: "Crea una tanda: cada papel con su código"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CouponBatchInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CouponBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/batches/{id}/cards:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Cupones]
+      operationId: listCouponCards
+      summary: "Los papeles de una tanda, para imprimirlos"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PrintedCard" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/batches/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Cupones]
+      operationId: cancelCouponBatch
+      summary: "Anula los papeles que nadie guardó"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CouponBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/coupon-batches:
+    get:
+      tags: [Cupones]
+      operationId: listCouponBatchesOfAgency
+      summary: "Tandas de cupones impresos. Solo la agencia, con uno o varios negocios"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CouponBatch" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Cupones]
+      operationId: createCouponBatchOfAgency
+      summary: "Crea una tanda: cada papel con su código"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/CouponBatchInput" } }
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CouponBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/coupon-batches/{id}/cards:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Cupones]
+      operationId: listCouponCardsOfAgency
+      summary: "Los papeles de una tanda, para imprimirlos"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PrintedCard" } } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/coupon-batches/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Cupones]
+      operationId: cancelCouponBatchOfAgency
+      summary: "Anula los papeles que nadie guardó"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CouponBatch" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/orders/coupons/cards/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Cupones]
+      operationId: readCouponCard
+      summary: "Lo que un papel trae de este negocio. Lo lee quien cobra"
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CouponCard" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/cards/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Cupones]
+      operationId: viewCouponCard
+      summary: "Lo que trae un papel, antes de entrar a la cuenta"
+      security: []
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { $ref: "#/components/schemas/CouponCard" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/me/cards/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Cupones]
+      operationId: claimCouponCard
+      summary: "Guarda en la cuenta las ofertas de un papel. Responde card_taken, already_have, card_used, card_expired o card_cancelled si no se puede"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/NetworkCoupon" } } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/orders/coupons/mine:
     get:
       tags: [Pedidos]
@@ -2960,7 +3112,7 @@ components:
     PromotionKind: { type: string, enum: [percentage, fixed_amount, two_for_one, announcement] }
     Promotion:
       type: object
-      required: [promotion_id, title, description, kind, discount_value, coupon_code, has_coupon, coupon_limit, starts_at, ends_at, is_active, banner, validity]
+      required: [promotion_id, title, description, kind, discount_value, coupon_code, has_coupon, coupon_limit, product_ids, product_name, one_unit, starts_at, ends_at, is_active, banner, validity]
       properties:
         promotion_id: { type: string }
         title: { type: string }
@@ -2970,6 +3122,9 @@ components:
         coupon_code: { type: [string, "null"] }
         has_coupon: { type: boolean }
         coupon_limit: { type: [integer, "null"], description: "Cuántas personas pueden tenerlo. null es sin límite" }
+        product_ids: { type: array, items: { type: string }, description: "A qué platos se aplica. Vacío: a toda la cuenta" }
+        product_name: { type: string }
+        one_unit: { type: boolean }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
         is_active: { type: boolean }
@@ -2985,6 +3140,9 @@ components:
         discount_value: { type: [number, "null"] }
         coupon_code: { type: [string, "null"] }
         coupon_limit: { type: [integer, "null"], minimum: 1 }
+        product_ids: { type: array, items: { type: string } }
+        product_name: { type: string }
+        one_unit: { type: boolean }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
         is_active: { type: boolean }
@@ -3142,14 +3300,96 @@ components:
         count: { type: integer }
     Coupon:
       type: object
-      required: [coupon_id, promotion_id, code, title, expires_at, state]
+      required: [coupon_id, promotion_id, offer_id, code, title, expires_at, state, kind, discount_value, product_ids, product_name, one_unit]
       properties:
         coupon_id: { type: string }
-        promotion_id: { type: string }
+        promotion_id: { type: [string, "null"] }
+        offer_id: { type: [string, "null"], description: "Viene de un papel impreso" }
+        kind: { type: string, description: "percentage, fixed_amount o two_for_one. Vacío en un cupón que ya no está vigente" }
+        discount_value: { type: [number, "null"] }
+        product_ids: { type: array, items: { type: string }, description: "Vacío: toda la cuenta. El mismo plato tiene un id en cada local" }
+        product_name: { type: string }
+        one_unit: { type: boolean, description: "Vale para un solo plato de la cuenta, o un par en el 2 × 1" }
         code: { type: string }
         title: { type: string }
         expires_at: { type: string, format: date-time }
         state: { type: string, enum: [free, applied, used, expired], description: "applied: ya va en un pedido que no se ha pagado" }
+    CouponOffer:
+      type: object
+      required: [offer_id, tenant_id, title, kind, discount_value, product_ids, product_name, one_unit, quantity, claimed, used]
+      properties:
+        offer_id: { type: string }
+        tenant_id: { type: string }
+        title: { type: string, description: "20 % menos en 1 Tamal lojano" }
+        kind: { type: string, description: "percentage, fixed_amount o two_for_one. Vacío en un cupón que ya no está vigente" }
+        discount_value: { type: [number, "null"] }
+        product_ids: { type: array, items: { type: string }, description: "Vacío: toda la cuenta. El mismo plato tiene un id en cada local" }
+        product_name: { type: string }
+        one_unit: { type: boolean, description: "Vale para un solo plato de la cuenta, o un par en el 2 × 1" }
+        quantity: { type: integer }
+        claimed: { type: integer, description: "Guardados en una cuenta" }
+        used: { type: integer, description: "Descontados en un pedido pagado" }
+    CouponBatch:
+      type: object
+      required: [batch_id, title, ends_at, created_at, cancelled, agency, cards, claimed, offers]
+      properties:
+        batch_id: { type: string }
+        title: { type: string }
+        ends_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        cancelled: { type: boolean }
+        agency: { type: boolean, description: "La hizo la agencia. El negocio ve lo suyo y no la imprime" }
+        cards: { type: integer, description: "Papeles. 0 para un negocio en una tanda de la agencia" }
+        claimed: { type: integer }
+        offers: { type: array, items: { $ref: "#/components/schemas/CouponOffer" } }
+    CouponBatchInput:
+      type: object
+      required: [title, ends_at, cards, offers]
+      properties:
+        title: { type: string }
+        ends_at: { type: string, format: date-time }
+        cards: { type: integer, description: "Cuántos papeles. Las ofertas se reparten parejo, sin repetirse en uno" }
+        offers: { type: array, items: { $ref: "#/components/schemas/CouponOfferInput" } }
+    CouponOfferInput:
+      type: object
+      required: [tenant_id, kind, discount_value, product_ids, product_name, quantity]
+      properties:
+        tenant_id: { type: string }
+        kind: { type: string, enum: [percentage, fixed_amount, two_for_one] }
+        discount_value: { type: [number, "null"] }
+        product_ids: { type: array, items: { type: string } }
+        product_name: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 1000 }
+    PrintedCard:
+      type: object
+      required: [number, code, offer_ids, claimed]
+      properties:
+        number: { type: integer }
+        code: { type: string }
+        offer_ids: { type: array, items: { type: string } }
+        claimed: { type: boolean }
+    CouponCard:
+      type: object
+      required: [code, title, ends_at, state, offers]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        ends_at: { type: string, format: date-time }
+        state: { type: string, enum: [free, claimed, cancelled, expired] }
+        offers: { type: array, items: { $ref: "#/components/schemas/CardOffer" } }
+    CardOffer:
+      type: object
+      required: [offer_id, tenant_id, title, kind, discount_value, product_ids, product_name, one_unit, used]
+      properties:
+        offer_id: { type: string }
+        tenant_id: { type: string }
+        title: { type: string }
+        kind: { type: string, description: "percentage, fixed_amount o two_for_one. Vacío en un cupón que ya no está vigente" }
+        discount_value: { type: [number, "null"] }
+        product_ids: { type: array, items: { type: string }, description: "Vacío: toda la cuenta. El mismo plato tiene un id en cada local" }
+        product_name: { type: string }
+        one_unit: { type: boolean, description: "Vale para un solo plato de la cuenta, o un par en el 2 × 1" }
+        used: { type: boolean }
     NetworkCoupon:
       allOf:
         - $ref: "#/components/schemas/Coupon"
@@ -3178,11 +3418,14 @@ components:
         customer_name: { type: string }
     ApplyCouponInput:
       type: object
-      required: [order_ids, promotion_id]
+      required: [order_ids]
+      description: "promotion_id u offer_id, uno de los dos"
       properties:
         order_ids: { type: array, items: { type: string } }
-        promotion_id: { type: string }
-        amount: { type: [number, "null"], description: "Solo en un 2 × 1, y solo despachos o gerencia: cuánto valen los platos que no se cobran" }
+        promotion_id: { type: [string, "null"] }
+        offer_id: { type: [string, "null"] }
+        card: { type: [string, "null"], description: "El código del papel, si lo trae" }
+        amount: { type: [number, "null"], description: "Solo en un 2 × 1 sin plato, y solo despachos o gerencia: cuánto valen los platos que no se cobran" }
     OrderIdsInput:
       type: object
       required: [order_ids]
