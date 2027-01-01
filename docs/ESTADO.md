@@ -8,8 +8,9 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
-**Aviso para patmic (Micha, 2026-12-31):** se cambió `backend/` y el contrato, con la migración 028: cupones que se reclaman
-(`orders.coupons`), quién atendió cada pedido y la calificación del trato. `orders-service` ahora consulta a `promos-service`
+**Aviso para patmic (Micha, 2026-12-31):** se cambió `backend/` y el contrato, con las migraciones 028 y 029: cupones que se
+reclaman (`orders.coupons`), tandas impresas (`orders.coupon_batches`), cupones por plato, quién atendió cada pedido y la
+calificación del trato. `orders-service` ahora consulta a `promos-service`
 (`PROMOS_URL`, con valor por defecto). Está en [DECISIONES.md](DECISIONES.md) y se prueba con la
 [guía](../design/02-guia-de-uso-y-pruebas.md). Falta verlo en celulares reales.
 

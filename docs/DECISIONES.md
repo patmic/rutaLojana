@@ -5,6 +5,10 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2026-12-31 | Los cupones se imprimen por tandas: cada papel con un código único y ofertas de uno o varios negocios. Las hace la agencia o cada negocio, y solo se canjean en la plataforma | Micha |
+| 2026-12-31 | Lo que dan los papeles no sale en la página del negocio. Cada oferta tiene su cantidad, y cada cupón impreso vale para un plato | Micha |
+| 2026-12-31 | Un papel se guarda en una sola cuenta, y cada persona tiene cada oferta una vez: si le toca repetida, el papel sigue sirviendo para otro | Micha |
+| 2026-12-31 | En una tanda de la agencia, cada negocio ve cuántos de los suyos se guardaron y se usaron, pero no los códigos ni lo de los demás | Micha |
 | 2026-12-31 | Un cupón se reclama, uno por persona y promoción, y la gerencia puede limitar cuántos hay. El equipo se lo puede dar a quien no usa la app | Micha |
 | 2026-12-31 | El mesero aplica cupones, porque ya dicen cuánto valen. Los descuentos libres y el 2 × 1 siguen siendo de despachos y gerencia. Cambia lo del 30 | Micha |
 | 2026-12-31 | Los cupones entregados viven en `orders`, junto al pedido que los usa: descontar y gastar es una sola operación. `promos` solo dice cuánto valen y hasta cuándo | Micha |

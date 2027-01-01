@@ -157,6 +157,27 @@ De los pedidos anteriores al 27-12-2026 se ven las horas que ya se guardaban, si
 El 2 × 1 depende de los platos: lo calcula despacho o gerencia. Con la promoción en pausa o terminada, ningún cupón descuenta. Si
 se cancela el pedido, el cupón vuelve a su dueño.
 
+Una promoción puede ser para toda la cuenta o para un plato, y valer para uno solo o para todos los que pidan.
+
+### Cupones impresos
+
+Papeles para repartir, cada uno con un código que no se repite y vale una vez. Solo se canjean en la plataforma.
+
+1. **Agencia:** como superAdmin, abre **Cupones** y toca **Tanda de cupones**. Agrega lo que ofrece cada negocio: el plato, el
+   descuento y cuántos. Por ejemplo, 20 % en un tamal, 100 cupones, y 10 % en una cecina, 50.
+2. Elige cuántos papeles. Las ofertas se reparten parejo y ninguna se repite en el mismo papel.
+3. **Imprimir:** tarjeta, 10 por hoja, o volante, 4 por hoja. Se puede volver a imprimir: no salen los que ya tienen dueño.
+4. **Cliente:** escanea el papel con la cámara, toca **Guardar en mi cuenta** y entra o crea su cuenta. Si tiene que aceptarla en el
+   correo, al volver sigue en su cupón. Queda en **Premios, Tus cupones**.
+5. **Mesero o despacho:** al cobrarle, el cupón sale solo. Si trae el papel y no usa la app, **Cobrar, Leer cupón impreso** lo lee
+   con la cámara o escribiendo el código.
+6. **Un negocio** hace sus propias tandas en **Promociones, Cupones impresos**. Ahí ve también cómo van las de la agencia donde
+   participa: cuántos se guardaron y cuántos se usaron, sin los códigos ni lo de los demás.
+7. **Anular** deja sin valor los papeles que nadie guardó. Los que ya están en una cuenta siguen valiendo.
+
+El QR impreso lleva la dirección de la app. **Imprime las tandas de verdad cuando esa dirección sea la definitiva**: si cambia, los
+papeles repartidos dejan de abrir, aunque el código escrito debajo sigue sirviendo.
+
 ## 5. Reservas y mesas
 
 1. En El Fogón, toca **Reservar**. Elige día, personas y hora. Los lunes está cerrado.
@@ -222,6 +243,7 @@ cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nomb
 | `recepcion` | Lista de espera, reserva por teléfono, cambio de hora, mesa ocupada, cancelar por error |
 | `despacho` | Busca un pedido, cobra de varias formas, se corta al cobrar, otro ya cobró, corrige el pago |
 | `qr-y-cupones` | Llega con un QR y tiene reserva y pedido, reclama un cupón, recibe uno sin usar la app, dos piden el último |
+| `tandas` | La gerencia imprime una tanda, alguien guarda el papel en su cuenta, otra persona lo trae sin usar la app, dos pelean el mismo |
 | `calificar` | Califica por pasos, toca fuera, lo deja para más tarde y lo termina |
 | `equipo` | Dos cocineros y dos meseros sobre los mismos pedidos, cada uno con su celular |
 | `sesion` | Cierra sesión en cada puesto, elige su local del día, varios puestos, celular guardado, le quitan el acceso |
