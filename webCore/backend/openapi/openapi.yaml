@@ -2535,6 +2535,30 @@ paths:
           description: Creado
           content: { application/json: { schema: { $ref: "#/components/schemas/LoyaltyCode" } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/me/journey:
+    get:
+      tags: [Cuentas]
+      operationId: myJourney
+      summary: "La ruta que el cliente está siguiendo, para continuarla en otro equipo. Vacía si no hay una de las últimas 12 horas"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Correcto
+          content: { application/json: { schema: { type: array, maxItems: 1, items: { $ref: "#/components/schemas/Journey" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Cuentas]
+      operationId: saveMyJourney
+      summary: "Guarda en qué parada va. Nunca recibe su ubicación"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/JourneyInput" } } }
+      responses:
+        "200":
+          description: Guardado
+          content: { application/json: { schema: { $ref: "#/components/schemas/Journey" } } }
+        default: { $ref: "#/components/responses/Error" }
   /api/media:
     get:
       tags: [Archivos]
@@ -3297,6 +3321,27 @@ components:
         dispatched_by: { type: string, description: "Nombre de quien lo despachó o lo cobró" }
         delivered_at: { type: [string, "null"], format: date-time }
         still_seated: { type: boolean, description: "Ya pagó y ya le sirvieron, pero sigue en la mesa. Se apaga al desocuparla o a las tres horas" }
+    JourneyInput:
+      type: object
+      required: [route_id, stops, stop_id, travel, active, device]
+      properties:
+        route_id: { type: string, maxLength: 40 }
+        stops:
+          description: Paradas de la ruta que armó la persona, en orden. Vacío en las demás
+          type: array
+          maxItems: 60
+          items: { type: string }
+        stop_id: { type: string, description: Parada en la que va }
+        travel: { type: string, enum: [foot, car] }
+        active: { type: boolean, description: Falso cuando la terminó }
+        device: { type: string, maxLength: 64, description: Equipo que la cambió }
+    Journey:
+      allOf:
+        - $ref: "#/components/schemas/JourneyInput"
+        - type: object
+          required: [updated_at]
+          properties:
+            updated_at: { type: string, format: date-time }
     NetworkRating:
       type: object
       required: [tenant_id, stars]

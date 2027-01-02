@@ -76,6 +76,8 @@ func (a *API) Routes(r chi.Router) {
 			r.Method("GET", "/api/auth/customer/me", httpx.Handler(a.getAccount))
 			r.Method("PUT", "/api/auth/customer/me", httpx.Handler(a.updateAccount))
 			r.Method("DELETE", "/api/auth/customer/me", httpx.Handler(a.deleteAccount))
+			r.Method("GET", "/api/me/journey", httpx.Handler(a.getJourney))
+			r.Method("PUT", "/api/me/journey", httpx.Handler(a.setJourney))
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireStaff)

@@ -2520,6 +2520,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/me/journey": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** La ruta que el cliente está siguiendo, para continuarla en otro equipo. Vacía si no hay una de las últimas 12 horas */
+    get: operations["myJourney"];
+    /** Guarda en qué parada va. Nunca recibe su ubicación */
+    put: operations["saveMyJourney"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/media": {
     parameters: {
       query?: never;
@@ -3275,6 +3293,23 @@ export interface components {
       delivered_at: string | null;
       /** @description Ya pagó y ya le sirvieron, pero sigue en la mesa. Se apaga al desocuparla o a las tres horas */
       still_seated: boolean;
+    };
+    JourneyInput: {
+      route_id: string;
+      /** @description Paradas de la ruta que armó la persona, en orden. Vacío en las demás */
+      stops: string[];
+      /** @description Parada en la que va */
+      stop_id: string;
+      /** @enum {string} */
+      travel: "foot" | "car";
+      /** @description Falso cuando la terminó */
+      active: boolean;
+      /** @description Equipo que la cambió */
+      device: string;
+    };
+    Journey: components["schemas"]["JourneyInput"] & {
+      /** Format: date-time */
+      updated_at: string;
     };
     NetworkRating: {
       tenant_id: string;
@@ -8608,6 +8643,52 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LoyaltyCode"];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  myJourney: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Correcto */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Journey"][];
+        };
+      };
+      default: components["responses"]["Error"];
+    };
+  };
+  saveMyJourney: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["JourneyInput"];
+      };
+    };
+    responses: {
+      /** @description Guardado */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Journey"];
         };
       };
       default: components["responses"]["Error"];

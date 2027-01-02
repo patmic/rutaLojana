@@ -113,6 +113,7 @@ func (g *Gateway) Routes(r chi.Router) {
 			r.Handle("/api/me/reservations", proxy(g.cfg.ReservationsURL))
 			r.Handle("/api/me/loyalty", proxy(g.cfg.LoyaltyURL))
 			r.Handle("/api/me/loyalty/code", proxy(g.cfg.LoyaltyURL))
+			r.Handle("/api/me/journey", tenantAuth)
 		})
 
 		// Se califica tras un pedido o una reserva: basta con uno de los dos módulos.

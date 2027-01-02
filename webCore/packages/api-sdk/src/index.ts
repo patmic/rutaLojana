@@ -10,6 +10,7 @@ export type Theme = S["Theme"];
 export type Content = S["Content"];
 export type Site = S["Site"];
 export type WalkRoute = S["WalkRoute"];
+export type Journey = S["Journey"];
 export type SiteSummary = S["SiteSummary"];
 export type SiteModule = S["SiteModule"];
 export type ModuleKey = S["ModuleKey"];
