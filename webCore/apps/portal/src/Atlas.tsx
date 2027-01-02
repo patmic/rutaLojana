@@ -431,9 +431,10 @@ export function Atlas({
         )}
         {desktop ? (
           <>
-            <div className="map-free pointer-events-none absolute right-0 top-0 z-10 p-4 left-(--panel)">
+            <div className="map-free pointer-events-none absolute right-0 top-0 z-20 p-4 left-(--panel)">
               <MapBar
                 walk={walk}
+                walks={walks}
                 at={at}
                 guiding={guiding}
                 tone={tone}
@@ -446,9 +447,9 @@ export function Atlas({
                   />
                 }
                 onClearSearch={() => setSearch("")}
-                routesOpen={routesOpen}
-                onRoutes={() => (words ? openSearch() : toggleRoutes())}
-                onStart={start}
+                onBackToSearch={openSearch}
+                onWalk={chooseWalk}
+                onCreate={() => showRoutes("crear")}
                 onStop={() => setGuiding(false)}
                 onStep={(i) => select(walk!.stops[i]!.site.tenant_id)}
                 onTone={toggleTone}

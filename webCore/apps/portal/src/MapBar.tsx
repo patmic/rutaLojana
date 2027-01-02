@@ -1,5 +1,5 @@
 import type { SiteSummary } from "@localidad/api-sdk";
-import { cx, InDevelopment, Sheet } from "@localidad/design-system";
+import { cx, InDevelopment, RouteIcon, Sheet } from "@localidad/design-system";
 import type { MapTone } from "@localidad/map-kit";
 import {
   ArrowLeft,
@@ -8,16 +8,18 @@ import {
   ChevronDown,
   LocateFixed,
   Moon,
-  Play,
+  Pencil,
+  Plus,
   Route,
   Search,
   Sun,
   Undo2,
   X,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { shortName } from "./open";
-import { metersText, walkingTime, type Walk } from "./walk";
+import { RouteRows } from "./Routes";
+import { metersText, MY_WALK, walkingTime, type Walk } from "./walk";
 
 const dark = "pointer-events-auto rounded-[1.4rem] bg-[#17203a] text-white shadow-float";
 const press = "transition-transform duration-150 ease-ui active:scale-[0.97]";
@@ -67,16 +69,17 @@ function Tool({
 /** Lo que flota arriba del mapa: la ruta elegida, o los pasos si ya se la camina. */
 export function MapBar({
   walk,
+  walks,
   at,
   guiding,
   tone,
   seeingAll,
   search,
   account,
-  routesOpen,
   onClearSearch,
-  onRoutes,
-  onStart,
+  onBackToSearch,
+  onWalk,
+  onCreate,
   onStop,
   onStep,
   onTone,
@@ -84,6 +87,7 @@ export function MapBar({
   onLocate,
 }: {
   walk?: Walk;
+  walks: Walk[];
   /** Posición de la parada elegida en la ruta. */
   at: number;
   guiding: boolean;
@@ -94,11 +98,10 @@ export function MapBar({
   search: string;
   /** La cuenta, en la esquina. */
   account?: ReactNode;
-  /** La lista de rutas está a la vista: el mismo botón la cierra. */
-  routesOpen: boolean;
   onClearSearch: () => void;
-  onRoutes: () => void;
-  onStart: () => void;
+  onBackToSearch: () => void;
+  onWalk: (id: string) => void;
+  onCreate: () => void;
   onStop: () => void;
   onStep: (i: number) => void;
   onTone: () => void;
@@ -110,66 +113,15 @@ export function MapBar({
       {walk && guiding ? (
         <Guide walk={walk} at={at} onStop={onStop} onStep={onStep} />
       ) : (
-        <div className={cx(dark, "flex min-w-0 items-center gap-1 p-1.5")}>
-          <button
-            type="button"
-            aria-expanded={routesOpen}
-            onClick={onRoutes}
-            className={cx(
-              "flex min-h-12 min-w-0 items-center gap-3 rounded-full px-3 text-left hover:bg-white/8",
-              press,
-            )}
-          >
-            <span className="min-w-0 leading-tight">
-              <strong className="block truncate font-heading text-lg font-bold">
-                {walk?.name ?? (search ? `"${search}"` : "Toda la ciudad")}
-              </strong>
-              {walk && (
-                <span className="block whitespace-nowrap text-sm text-white/80">
-                  {walk.stops.length} paradas, {metersText(walk.meters)}
-                </span>
-              )}
-            </span>
-            {search ? (
-              <Search aria-hidden="true" className="size-5 shrink-0" />
-            ) : (
-              <ChevronDown
-                aria-hidden="true"
-                className={cx(
-                  "size-5 shrink-0 transition-[rotate] duration-300 ease-ui",
-                  routesOpen && "rotate-180",
-                )}
-              />
-            )}
-            <span className="sr-only">
-              {search ? "Volver a la búsqueda" : routesOpen ? "Cerrar las rutas" : "Cambiar ruta"}
-            </span>
-          </button>
-          {search && (
-            <button
-              type="button"
-              onClick={onClearSearch}
-              className={cx(
-                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-white/10 px-4 text-base font-semibold",
-                press,
-              )}
-            >
-              <X aria-hidden="true" className="size-4" /> Quitar búsqueda
-            </button>
-          )}
-          {walk && (
-            <button
-              type="button"
-              onClick={onStart}
-              className={cx(
-                "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-[#d23d1f] px-4 text-base font-semibold",
-                press,
-              )}
-            >
-              <Play aria-hidden="true" className="size-4" /> Iniciar ruta
-            </button>
-          )}
-        </div>
+        <RoutePicker
+          walk={walk}
+          walks={walks}
+          search={search}
+          onClearSearch={onClearSearch}
+          onBackToSearch={onBackToSearch}
+          onWalk={onWalk}
+          onCreate={onCreate}
+        />
       )}
       <div className="ml-auto flex flex-col items-end gap-2 lg:flex-row">
         {walk && (
@@ -193,6 +145,140 @@ export function MapBar({
         </Tool>
         {account}
       </div>
+    </div>
+  );
+}
+
+/** La ruta elegida. Su flecha despliega las demás ahí mismo, sobre el mapa. */
+function RoutePicker({
+  walk,
+  walks,
+  search,
+  onClearSearch,
+  onBackToSearch,
+  onWalk,
+  onCreate,
+}: {
+  walk?: Walk;
+  walks: Walk[];
+  search: string;
+  onClearSearch: () => void;
+  onBackToSearch: () => void;
+  onWalk: (id: string) => void;
+  onCreate: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const expanded = open && !search;
+  // Se cierra al tocar fuera o con Escape.
+  useEffect(() => {
+    if (!expanded) return;
+    const outside = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [expanded]);
+  const own = walks.find((w) => w.id === MY_WALK);
+  // En el mismo orden que el panel: por la ciudad, por antojo y la tuya.
+  const sorted = (["ciudad", "antojo", "mia"] as const).flatMap((kind) =>
+    walks.filter((w) => w.kind === kind),
+  );
+  return (
+    <div ref={box} className="relative min-w-0">
+      <div className={cx(dark, "flex min-w-0 items-center gap-1 p-1.5")}>
+        <button
+          type="button"
+          aria-expanded={search ? undefined : expanded}
+          onClick={() => (search ? onBackToSearch() : setOpen(!open))}
+          className={cx(
+            "flex min-h-12 min-w-0 items-center gap-3 rounded-full pr-3 text-left hover:bg-white/8",
+            walk ? "pl-0" : "pl-3",
+            press,
+          )}
+        >
+          {walk && (
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white">
+              <RouteIcon route={walk.id} className="size-7" />
+            </span>
+          )}
+          <span className="min-w-0 leading-tight">
+            <strong className="block truncate font-heading text-lg font-bold">
+              {walk?.name ?? (search ? `"${search}"` : "Toda la ciudad")}
+            </strong>
+            {walk && (
+              <span className="block whitespace-nowrap text-sm text-white/80">
+                {walk.stops.length} paradas, {metersText(walk.meters)}
+              </span>
+            )}
+          </span>
+          {search ? (
+            <Search aria-hidden="true" className="size-5 shrink-0" />
+          ) : (
+            <ChevronDown
+              aria-hidden="true"
+              className={cx(
+                "size-5 shrink-0 transition-[rotate] duration-300 ease-ui",
+                expanded && "rotate-180",
+              )}
+            />
+          )}
+          <span className="sr-only">
+            {search ? "Volver a la búsqueda" : expanded ? "Cerrar las rutas" : "Cambiar ruta"}
+          </span>
+        </button>
+        {search && (
+          <button
+            type="button"
+            onClick={onClearSearch}
+            className={cx(
+              "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-white/10 px-4 text-base font-semibold",
+              press,
+            )}
+          >
+            <X aria-hidden="true" className="size-4" /> Quitar búsqueda
+          </button>
+        )}
+      </div>
+      {expanded && (
+        <ul
+          aria-label="Rutas"
+          className="pointer-events-auto absolute left-0 top-full mt-2 max-h-[calc(100dvh-7rem)] w-[26rem] overflow-y-auto overscroll-contain rounded-[1.35rem] bg-surface text-ink shadow-float transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none"
+        >
+          <RouteRows
+            walks={sorted}
+            walk={walk}
+            onWalk={(id) => {
+              setOpen(false);
+              onWalk(id);
+            }}
+          />
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onCreate();
+              }}
+              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left text-base font-semibold hover:bg-ink/4"
+            >
+              {own ? (
+                <Pencil aria-hidden="true" className="size-5" />
+              ) : (
+                <Plus aria-hidden="true" className="size-5" />
+              )}
+              {own ? "Cambiar mi ruta" : "Crear mi ruta"}
+            </button>
+          </li>
+        </ul>
+      )}
     </div>
   );
 }

@@ -94,10 +94,10 @@ export function StopNumber({ stop, className }: { stop: Stop; className?: string
 const action =
   "press flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[0.92rem] font-semibold lg:h-11 lg:px-3 lg:text-[0.95rem]";
 
-/** Solo con votos: un negocio nuevo no se anuncia con estrellas vacías. */
+/** Sin votos, las estrellas van vacías. Sin datos todavía, no se muestran. */
 export type Rating = Pick<SiteRating, "average" | "count">;
 export const ratingOf = (ratings: SiteRating[] | undefined, id: string): Rating | undefined =>
-  ratings?.find((r) => r.tenant_id === id && r.count > 0);
+  ratings && (ratings.find((r) => r.tenant_id === id) ?? { average: 0, count: 0 });
 
 /** Ficha de una parada. El primer toque la elige; ya elegida, la abre. */
 export function SiteCard({
@@ -145,16 +145,33 @@ export function SiteCard({
         <Cover site={site} className="size-full" />
         <StopNumber stop={stop} className="absolute left-2 top-2 size-8 text-base lg:size-9" />
         {badge?.visited && (
-          <span className="absolute bottom-2 left-2 grid size-8 place-items-center rounded-full bg-white shadow-float">
+          <span
+            className={cx(
+              "absolute bottom-2 left-2 grid size-8 place-items-center rounded-full bg-white shadow-float",
+              // En el celular las cinco estrellas vacías ocupan casi todo el ancho de la foto.
+              rating?.count === 0 && "max-lg:bottom-auto max-lg:left-auto max-lg:right-2 max-lg:top-2",
+            )}
+          >
             <RouteBadge {...badge} className="size-6" />
             <span className="sr-only">Visitado</span>
           </span>
         )}
         {rating && (
           <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-sm font-semibold tabular-nums text-white lg:hidden">
-            <Star aria-hidden="true" className="size-3.5 fill-[#f0b400] text-[#f0b400]" />
-            <span className="sr-only">Calificación de los clientes: </span>
-            {rating.average.toLocaleString("es-EC", { minimumFractionDigits: 1 })}
+            {rating.count > 0 ? (
+              <>
+                <Star aria-hidden="true" className="size-3.5 fill-[#f0b400] text-[#f0b400]" />
+                <span className="sr-only">Calificación de los clientes: </span>
+                {rating.average.toLocaleString("es-EC", { minimumFractionDigits: 1 })}
+              </>
+            ) : (
+              <>
+                <span className="sr-only">Sin calificaciones</span>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star key={n} aria-hidden="true" className="-mr-0.5 size-3.5 text-[#f0b400] last:mr-0" />
+                ))}
+              </>
+            )}
           </span>
         )}
       </span>

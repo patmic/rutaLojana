@@ -66,24 +66,14 @@
   height: 1.35rem;
   rotate: 45deg;
 }
-/* La insignia de la ruta se gana: aparece en los lugares que la persona ya visitó. */
+/* El icono de la ruta va en cada lugar: tono base sin visitar, color fuerte visitado. */
 .rl-pin-badge {
   position: absolute;
-  top: -0.5rem;
-  right: -0.75rem;
+  top: -0.45rem;
+  right: -0.9rem;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
   pointer-events: none;
-}
-.rl-pin-badge > * {
-  width: 1.15rem;
-  height: 1.15rem;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3));
 }
 .rl-pin-name {
   position: absolute;
@@ -176,6 +166,48 @@
 }
 .rl-pin[data-number][data-dim] {
   opacity: 0.5;
+}
+/* En una ruta, su icono es el marcador y el número va pequeño abajo a la derecha. */
+.rl-pin[data-number]:has(.rl-pin-badge) .rl-pin-badge {
+  top: 0.3rem;
+  right: auto;
+  left: 50%;
+  width: max-content;
+  translate: -50% 0;
+}
+.rl-pin[data-number]:has(.rl-pin-badge) .rl-pin-badge > * {
+  display: block;
+  width: 3rem;
+  max-width: none;
+  height: 3rem;
+}
+.rl-pin[data-number]:has(.rl-pin-badge) .rl-pin-drop {
+  position: absolute;
+  right: -0.1rem;
+  bottom: 0;
+  z-index: 2;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  border-width: 2px;
+  font-size: 0.75rem;
+}
+.rl-pin[data-number]:has(.rl-pin-badge) .rl-pin-name {
+  bottom: calc(100% - 0.2rem);
+}
+.rl-map-far .rl-pin[data-number]:not([data-selected]):has(.rl-pin-badge) .rl-pin-badge {
+  top: 0.9rem;
+}
+.rl-map-far .rl-pin[data-number]:not([data-selected]):has(.rl-pin-badge) .rl-pin-badge > * {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.rl-map-far .rl-pin[data-number]:not([data-selected]):has(.rl-pin-badge) .rl-pin-drop {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  border-width: 2px;
+  font-size: 0.7rem;
 }
 .rl-walker {
   width: 1.25rem;

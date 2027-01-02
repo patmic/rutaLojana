@@ -210,6 +210,38 @@ function Stops({
   );
 }
 
+/** Una fila por ruta: su dibujo, su nombre y cuánto se camina. */
+export function RouteRows({
+  walks,
+  walk,
+  onWalk,
+}: {
+  walks: Walk[];
+  walk?: Walk;
+  onWalk: (id: string) => void;
+}) {
+  return walks.map((w) => (
+    <li key={w.id} className="border-b border-line last:border-0">
+      <button
+        type="button"
+        aria-current={w.id === walk?.id || undefined}
+        onClick={() => onWalk(w.id)}
+        className={cx(
+          "flex min-h-17 w-full items-center gap-3 px-4 py-2 text-left",
+          w.id === walk?.id ? "bg-primary/12" : "hover:bg-ink/4",
+        )}
+      >
+        <RouteIcon route={w.id} className="size-7 shrink-0 text-primary" />
+        <span className="min-w-0 flex-1 leading-tight">
+          <strong className="block font-heading text-lg font-bold">{w.name}</strong>
+          <span className="text-base text-muted">{summary(w)}</span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" />
+      </button>
+    </li>
+  ));
+}
+
 function RouteList({ walks, walk, onWalk, onView }: Props) {
   const own = walks.find((w) => w.id === MY_WALK);
   const group = (title: string, list: Walk[], extra?: ReactNode) =>
@@ -218,26 +250,7 @@ function RouteList({ walks, walk, onWalk, onView }: Props) {
         <h2 className="mb-2 font-heading text-xl font-bold">{title}</h2>
         {list.length > 0 && (
           <ul className="overflow-hidden rounded-[1.35rem] bg-surface">
-            {list.map((w) => (
-              <li key={w.id} className="border-b border-line last:border-0">
-                <button
-                  type="button"
-                  aria-current={w.id === walk?.id || undefined}
-                  onClick={() => onWalk(w.id)}
-                  className={cx(
-                    "flex min-h-17 w-full items-center gap-3 px-4 py-2 text-left",
-                    w.id === walk?.id ? "bg-primary/12" : "hover:bg-ink/4",
-                  )}
-                >
-                  <RouteIcon route={w.id} className="size-7 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <strong className="block font-heading text-lg font-bold">{w.name}</strong>
-                    <span className="text-base text-muted">{summary(w)}</span>
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" />
-                </button>
-              </li>
-            ))}
+            <RouteRows walks={list} walk={walk} onWalk={onWalk} />
           </ul>
         )}
         {extra}
