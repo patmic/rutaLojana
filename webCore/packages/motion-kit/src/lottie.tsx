@@ -6,7 +6,9 @@ export function LottiePlayer({ src, className }: { src: string; className?: stri
   useEffect(() => {
     let disposed = false;
     let stop: (() => void) | undefined;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still =
+      "lite" in document.documentElement.dataset ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
     void import("lottie-web/build/player/lottie_light").then(({ default: lottie }) => {
       if (disposed || !ref.current) return;
       const animation = lottie.loadAnimation({

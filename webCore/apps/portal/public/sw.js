@@ -5,7 +5,9 @@ const VERSION = "v2";
 const STATIC = `rl-archivos-${VERSION}`;
 const PHOTOS = `rl-fotos-${VERSION}`;
 const PAGES = `rl-paginas-${VERSION}`;
+const MAP = `rl-mapa-${VERSION}`;
 const MAX_PHOTOS = 150;
+const MAX_MAP = 250;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -17,7 +19,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  const current = [STATIC, PHOTOS, PAGES];
+  const current = [STATIC, PHOTOS, PAGES, MAP];
   e.waitUntil(
     caches
       .keys()
@@ -85,6 +87,8 @@ self.addEventListener("fetch", (e) => {
   if (/^\/(admin|panel|monitoreo)(\/|$)/.test(path)) return;
   if (path.startsWith("/api/media/files/")) {
     e.respondWith(fromCache(PHOTOS, request, MAX_PHOTOS));
+  } else if (path.startsWith("/mapa/")) {
+    e.respondWith(fromCache(MAP, request, MAX_MAP));
   } else if (path === "/api/public/sites" || path === "/config.js") {
     e.respondWith(fromNetwork(request));
   } else if (path.startsWith("/api/")) {

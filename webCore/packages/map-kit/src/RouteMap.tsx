@@ -1,72 +1,12 @@
 import type { GeoJSONSource, Map as MapInstance, Marker } from "maplibre-gl";
-import {
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { stirred } from "./calm";
 import { calm, createMap, maplibregl } from "./create";
 import { bearingOf, lengthOf, pointAt, turn, type LngLat } from "./line";
 import "./map.css";
+import { lineOf, Pin, type MapPin, type MapProps, type MapRoute, type Padding } from "./pins";
 import { mapStyle, palettes, type MapTone } from "./style";
-
-export interface MapPin {
-  id: string;
-  longitude: number;
-  latitude: number;
-  label: string;
-  color: string;
-  icon: ReactNode;
-  /** Insignia de su ruta, y si la persona ya visitó el lugar. */
-  badge?: { icon: ReactNode; visited: boolean };
-  /** Parada de la ruta. Sin número se muestra el ícono. */
-  number?: number;
-  /** Cerrado ahora o fuera del filtro: se ve más tenue. */
-  dim?: boolean;
-  featured?: boolean;
-}
-
-export interface MapRoute {
-  id: string;
-  points: LngLat[];
-  /** legs[i] es el camino a pie desde la parada anterior. El primero está vacío. */
-  legs: LngLat[][];
-  /** El camino por las calles no se conoce: une las paradas con puntos. */
-  direct?: boolean;
-}
-
-export interface RouteMapHandle {
-  /** Entre las paradas a y b, una parte f del camino (0 = en a). */
-  walk(a: number, b: number, f: number): void;
-  /** Toda la ruta a la vista. Si ya se ve toda, regresa a donde estaba. */
-  overview(): void;
-  /** Muestra dónde está la persona y la sigue. */
-  locate(): void;
-}
-
-interface Props {
-  ref?: Ref<RouteMapHandle>;
-  pins: MapPin[];
-  /** Ruta dibujada. Sin ella se ven todos los negocios. */
-  route?: MapRoute;
-  selected?: string;
-  onSelect: (id: string) => void;
-  tone: MapTone;
-  /** Espacio que tapan los paneles que flotan sobre el mapa. */
-  padding: { top: number; bottom: number; left: number; right: number };
-  /** Elegir un punto lo marca, sin mover la cámara, y los nombres se ven siempre. */
-  still?: boolean;
-  /** El equipo no puede dibujar el mapa: la lista sigue funcionando. */
-  onUnavailable?: () => void;
-  /** Se empezó o se dejó de ver la ruta completa. */
-  onOverview?: (on: boolean) => void;
-  /** No se pudo saber dónde está la persona. */
-  onLocateError?: () => void;
-}
 
 interface Camera {
   lng: number;
@@ -74,21 +14,11 @@ interface Camera {
   zoom: number;
   bearing: number;
   pitch: number;
-  pad: Props["padding"];
+  pad: Padding;
 }
 
 const sides = ["top", "bottom", "left", "right"] as const;
 
-/** Tinta con más contraste sobre el color del negocio, según WCAG. */
-export function inkOn(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.2 ? "#131f36" : "#ffffff";
-}
-
-const lineOf = (route?: MapRoute) => route?.legs.flat() ?? [];
 const DRAW_MS = 1700;
 /** Rumbo del mapa. Al caminar gira un poco hacia donde se va, sin perder el norte. */
 const HEADING = -24;
@@ -98,7 +28,7 @@ const lean = (to: number) => HEADING + Math.max(-SWAY, Math.min(SWAY, turn(HEADI
 const CHASE_MS = 170;
 
 /** Mapa de los negocios y de la ruta que se camina entre ellos. */
-export function RouteMap({
+export default function RouteMap({
   ref,
   pins,
   route,
@@ -107,10 +37,16 @@ export function RouteMap({
   tone,
   padding,
   still,
+  onReady,
   onUnavailable,
   onOverview,
   onLocateError,
-}: Props) {
+}: MapProps & {
+  /** El equipo no puede dibujar el mapa en 3D. */
+  onUnavailable?: () => void;
+}) {
+  const choose = useRef(onSelect);
+  choose.current = onSelect;
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapInstance>(null);
   const walker = useRef<Marker>(null);
@@ -380,11 +316,15 @@ export function RouteMap({
       );
       box.current?.classList.toggle("rl-map-far", near < 15.2);
     };
+    m.on("move", stirred);
     m.on("zoom", names);
     names();
     m.on("style.load", setLine);
     // Quien tapa el mapa mientras carga ya puede apartarse.
-    m.once("idle", () => dispatchEvent(new Event("rl:mapa")));
+    m.once("idle", () => {
+      dispatchEvent(new Event("rl:mapa"));
+      dispatchEvent(new Event("rl:mapa-3d"));
+    });
     // Una mano sobre el mapa suelta la cámara hasta el siguiente gesto en las fichas.
     const byHand = (e: { originalEvent?: unknown }) => {
       if (!e.originalEvent) return;
@@ -400,7 +340,7 @@ export function RouteMap({
       stop();
       look("free");
     });
-    finder.on("error", () => live.current.onLocateError?.());
+    finder.on("error", () => live.current.onLocateError?.("unknown"));
     return () => {
       stop();
       map.current = null;
@@ -475,6 +415,11 @@ export function RouteMap({
     });
   }, [selected, pins, route, still]);
 
+  // Va al final: lo de arriba ya dejó la cámara en su punto de partida.
+  useEffect(() => {
+    if (map.current) onReady?.();
+  }, []);
+
   return (
     <div
       ref={box}
@@ -491,36 +436,7 @@ export function RouteMap({
     >
       {spots.map(({ pin, el }) =>
         createPortal(
-          <button
-            type="button"
-            className="rl-pin"
-            data-number={pin.number !== undefined || undefined}
-            data-selected={pin.id === selected || undefined}
-            data-dim={pin.dim || undefined}
-            data-featured={pin.featured || undefined}
-            style={{ "--pin": pin.color, "--pin-ink": inkOn(pin.color) } as CSSProperties}
-            aria-label={
-              (pin.number ? `Parada ${pin.number}: ${pin.label}` : pin.label) +
-              (pin.badge ? (pin.badge.visited ? ", visitado" : ", por visitar") : "")
-            }
-            aria-pressed={pin.id === selected}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(pin.id);
-            }}
-          >
-            <span className="rl-pin-drop" aria-hidden="true">
-              {pin.number ?? pin.icon}
-            </span>
-            {pin.badge && (
-              <span className="rl-pin-badge" aria-hidden="true">
-                {pin.badge.icon}
-              </span>
-            )}
-            <span className="rl-pin-name" aria-hidden="true">
-              {pin.label}
-            </span>
-          </button>,
+          <Pin pin={pin} selected={pin.id === selected} onSelect={(id) => choose.current(id)} />,
           el,
           pin.id,
         ),

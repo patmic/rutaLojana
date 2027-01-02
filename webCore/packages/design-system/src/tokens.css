@@ -206,6 +206,10 @@
     scale: 0.965;
   }
 }
+/* En la versión ligera los títulos y las fotos ya están en su lugar al llegar. */
+:root[data-lite] :is(.words > span > span, .unveil > *) {
+  animation: none;
+}
 @keyframes rl-rise {
   from {
     transform: translateY(115%);

@@ -1,5 +1,5 @@
 import { Button, useReadOnly } from "@localidad/design-system";
-import { PointPicker } from "@localidad/map-kit";
+import { PointPicker } from "@localidad/map-kit/picker";
 
 /** Un toque en el mapa ubica el negocio; el marcador también se arrastra. */
 export function LocationPicker({

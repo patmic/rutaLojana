@@ -13,7 +13,7 @@ gsap.registerPlugin(ScrollTrigger);
 export function useHeroScroll(ref: RefObject<HTMLElement | null>, theme: Theme["motion"]) {
   useEffect(() => {
     const hero = ref.current;
-    if (!hero) return;
+    if (!hero || "lite" in document.documentElement.dataset) return;
     const mm = gsap.matchMedia();
     mm.add(
       "(prefers-reduced-motion: no-preference)",

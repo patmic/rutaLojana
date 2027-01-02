@@ -85,14 +85,15 @@ function dot(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
 
 /**
  * Ambiente de la portada: brasas que suben, vapor, luces de la ciudad o azúcar.
- * Decorativo. Se detiene fuera de pantalla y queda quieto con "reducir movimiento".
+ * Decorativo. Se detiene fuera de pantalla, queda quieto con "reducir movimiento" y no sale en
+ * la versión ligera.
  */
 export function Scene({ kind, className }: { kind: SceneKind; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const style = styles[kind];
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || !style) return;
+    if (!canvas || !style || "lite" in document.documentElement.dataset) return;
     const c = canvas.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const [min, max] = style.size;
