@@ -31,8 +31,9 @@
 El equipo y la gerencia trabajan solo en su negocio. El superAdmin puede entrar a todos. El servidor aplica estos
 permisos en cada petición; el panel solo muestra lo que corresponde.
 
-Una persona puede cubrir varios puestos: suma los permisos de todos. El principal decide con qué pantalla abre y cómo firma
-en la bitácora.
+El panel crea cuentas de **Despachos**, **Salón** (mesero) o **Cocina**. La columna Recepción y las personas con varios
+puestos siguen en el servidor para las cuentas que ya los tenían, que entran con su correo y clave; el panel ya no los
+ofrece.
 
 La gerencia puede limitar a cada persona de su equipo a uno o varios locales. Entonces no ve ni toca los pedidos, las
 mesas, las reservas, la caja ni los agotados de los demás. Lo aplica la base de datos, igual que la separación entre negocios.
@@ -40,9 +41,9 @@ Un cambio de puesto o de local le llega al volver a la app, o en unos diez minut
 
 ## Perfil al entrar
 
-En `/admin` se elige **Equipo** o **Gerencia**.
+En `/admin` se elige **Despachos** o **Gerencia**.
 
-| Cuenta | Con Equipo | Con Gerencia |
+| Cuenta | Con Despachos | Con Gerencia |
 | --- | --- | --- |
 | Gerencia | Entra solo a despachar, con esos permisos | Entra con todo lo de su negocio |
 | Despacho, salón, recepción o cocina | Entra con los permisos de su puesto | No entra |
@@ -67,5 +68,5 @@ En `/admin` se elige **Equipo** o **Gerencia**.
 - **Cuenta borrada:** el cliente puede borrar su cuenta desde la app. Se cancelan sus reservas
   pendientes y los pedidos quedan sin sus datos personales.
 - **Acceso rápido de demostración:** permite entrar sin contraseña al superAdmin y a las
-  cuentas de gerencia y de cada puesto del equipo en los dos negocios de demostración. Exige `DEMO_QUICK_LOGIN=true`, `SEED_DEMO_DATA=true` y
+  cuentas de gerencia y de despachos (en el acceso rápido del panel) en los dos negocios de demostración. Exige `DEMO_QUICK_LOGIN=true`, `SEED_DEMO_DATA=true` y
   `ENVIRONMENT=development` a la vez. En un servidor queda apagado.

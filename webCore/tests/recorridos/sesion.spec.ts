@@ -148,7 +148,7 @@ test("con varios puestos ve lo de todos y abre en el principal", async ({ page }
   await page.getByRole("button", { name: /^Tu sesión:/ }).tap();
   const me = sheet(page);
   await expect(me.getByText("Mesero", { exact: true })).toHaveClass(/bg-primary/);
-  for (const other of ["Recepción", "Despacho y caja"])
+  for (const other of ["Recepción", "Despachos"])
     await expect(me.getByText(other, { exact: true })).not.toHaveClass(/bg-primary/);
   await expect(me.getByText("Con la estrella, tu puesto principal.")).toBeVisible();
 });
@@ -170,7 +170,7 @@ test("la gerencia le quita el acceso y al volver a la app sale con un aviso", as
   try {
     await page.clock.install();
     await page.goto("/admin");
-    await page.getByLabel("Equipo", { exact: true }).check();
+    await page.getByLabel("Despachos", { exact: true }).check();
     await page.getByLabel(/correo/i).fill(email);
     await page.getByLabel("Contraseña", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar", exact: true }).tap();

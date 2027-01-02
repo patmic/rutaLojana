@@ -5,6 +5,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2027-01-01 | El ingreso `admin` vuelve a **Despachos** y **Gerencia**, y el acceso rápido a esos dos por negocio. El panel ya no ofrece recepción ni varios puestos; las cuentas y el servidor se conservan. Reemplaza lo del 30 sobre el ingreso y los puestos | patmic |
 | 2027-01-01 | `localidad-ecosystem` pasa a llamarse `webCore` (carpeta `webCore/`; en npm, `webcore`; en Docker el proyecto se llama `apprutalojana`). `localidad` solo se mantiene en los paquetes `@localidad/*`, el módulo de Go y la base de datos | patmic |
 | 2026-12-31 | Los cupones se imprimen por tandas: cada papel con un código único y ofertas de uno o varios negocios. Las hace la agencia o cada negocio, y solo se canjean en la plataforma | Micha |
 | 2026-12-31 | Lo que dan los papeles no sale en la página del negocio. Cada oferta tiene su cantidad, y cada cupón impreso vale para un plato | Micha |

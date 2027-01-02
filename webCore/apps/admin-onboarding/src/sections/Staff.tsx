@@ -16,7 +16,7 @@ import {
 } from "@localidad/design-system";
 import { placeKey, type Place } from "@localidad/site-kit";
 import { jobNames } from "@localidad/site-kit/admin";
-import { ChefHat, ConciergeBell, PackageCheck, Plus, Star, Utensils } from "lucide-react";
+import { ChefHat, PackageCheck, Plus, Star, Utensils } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { tenantPlaces } from "../places";
 import { Title, type SectionProps } from "../shared";
@@ -136,8 +136,9 @@ function StaffForm({
   const [name, setName] = useState(item?.name ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [job, setJob] = useState<StaffJob>(item?.job ?? "despacho");
-  const [others, setOthers] = useState<StaffJob[]>(item?.other_jobs ?? []);
+  const [job, setJob] = useState<StaffJob>(
+    item && item.job !== "recepcion" ? item.job : "despacho",
+  );
   const [active, setActive] = useState(item?.is_active ?? true);
   // Vacío es en todos los locales, también en los que se abran después.
   const [at, setAt] = useState<string[]>(item?.places ?? []);
@@ -148,7 +149,7 @@ function StaffForm({
     e.preventDefault();
     if (nowhere) return setError("Marca al menos un local donde trabaja.");
     const mine = some ? at : [];
-    const other_jobs = others.filter((j) => j !== job);
+    const other_jobs: StaffJob[] = [];
     void run(async () => {
       if (item)
         await client.put(
@@ -182,9 +183,9 @@ function StaffForm({
         onChange={(e) => setName(e.target.value)}
       />
       <div>
-        <p className="mb-1 text-sm font-semibold">Puesto principal</p>
+        <p className="mb-1 text-sm font-semibold">Qué hace</p>
         <ChoiceGroup<StaffJob>
-          label="Puesto principal"
+          label="Qué hace"
           value={job}
           onChange={setJob}
           columns={1}
@@ -200,11 +201,6 @@ function StaffForm({
               icon: <Utensils aria-hidden="true" className="size-6 shrink-0" />,
             },
             {
-              key: "recepcion",
-              ...jobs.recepcion,
-              icon: <ConciergeBell aria-hidden="true" className="size-6 shrink-0" />,
-            },
-            {
               key: "cocina",
               ...jobs.cocina,
               icon: <ChefHat aria-hidden="true" className="size-6 shrink-0" />,
@@ -212,23 +208,9 @@ function StaffForm({
           ]}
         />
       </div>
-      <fieldset className="grid gap-1 rounded-control bg-ink/5 p-3">
-        <legend className="float-left mb-1 text-sm font-semibold">También cubre</legend>
-        {(Object.keys(jobs) as StaffJob[])
-          .filter((j) => j !== job)
-          .map((j) => (
-            <Switch
-              key={j}
-              label={jobs[j].label}
-              checked={others.includes(j)}
-              onChange={(on) => setOthers((x) => (on ? [...x, j] : x.filter((o) => o !== j)))}
-            />
-          ))}
-        <p className="text-sm text-muted">
-          Entra con todo lo de sus puestos. El panel se abre en el principal, y con ese firma en la
-          bitácora.
-        </p>
-      </fieldset>
+      {item && (item.job === "recepcion" || item.other_jobs.length > 0) && (
+        <Notice tone="warn">Al guardar, queda solo con lo que marques arriba.</Notice>
+      )}
       {places.length > 1 && (
         <fieldset className="grid gap-1 rounded-control bg-ink/5 p-3">
           <legend className="float-left mb-1 text-sm font-semibold">Dónde trabaja</legend>

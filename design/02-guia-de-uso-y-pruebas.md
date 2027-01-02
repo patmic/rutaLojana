@@ -24,13 +24,14 @@ El ingreso `admin` es una sola pantalla centrada, con el logo arriba y el acceso
 | Perfil | Dirección | Cómo entra |
 | --- | --- | --- |
 | Cliente | http://localhost:4100 | Con su correo y contraseña. La primera vez toca **Crear cuenta** y la acepta desde el correo que llega al buzón de prueba, http://localhost:8025. Con `GOOGLE_CLIENT_ID` en `.env`, también con Google |
-| Equipo | http://localhost:4100/admin | Marca **Equipo** y toca el puesto en el acceso rápido: **Mesero**, **Cocina**, **Recepción** o **Despachos**. También con `salon@`, `cocina@`, `recepcion@` o `despacho@tamal-lojano.test` y la clave `DEMO_ADMIN_PASSWORD` de `.env` |
+| Despachos | http://localhost:4100/admin | Marca **Despachos** y usa el acceso rápido, o `despacho@tamal-lojano.test` con la clave `DEMO_ADMIN_PASSWORD` de `.env`. Las cuentas de mesero y cocina (`salon@`, `cocina@tamal-lojano.test`) entran igual, con la misma clave, sin acceso rápido |
 | Gerencia | http://localhost:4100/admin | Marca **Gerencia** y usa el acceso rápido, o `admin@tamal-lojano.test` y `admin@el-fogon.test` con la misma clave |
 | superAdmin | http://localhost:4100/admin | Acceso rápido, o `superadmin@rutalojana.test` con la clave `SUPERADMIN_PASSWORD` de `.env`. No importa qué perfil esté marcado |
 | superAdmin, monitoreo | http://localhost:4100/admin | La misma cuenta, en **Monitoreo**. `/monitoreo` lleva ahí |
 
-La dirección anterior, `/panel`, lleva a `/admin`. La gerencia también puede marcar **Equipo** con su propia
+La dirección anterior, `/panel`, lleva a `/admin`. La gerencia también puede marcar **Despachos** con su propia
 cuenta para atender pedidos; mientras tanto solo ve eso. Una cuenta del equipo no puede entrar como Gerencia.
+Donde esta guía pide Mesero o Cocina, entra con el correo de esa cuenta.
 
 | También | Dirección |
 | --- | --- |
@@ -74,7 +75,7 @@ El sistema no comprueba el pago con el banco. Lo confirma la persona del negocio
 
 ### Salón y caja
 
-Abre tres ventanas de Tamal Lojano: **Mesero**, **Cocina** y **Recepción**. Toca la pantalla una vez para que suenen los avisos.
+Abre tres ventanas de Tamal Lojano: **Mesero**, **Cocina** y **Recepción** (`recepcion@tamal-lojano.test`). Toca la pantalla una vez para que suenen los avisos.
 
 La primera vez del día, quien trabaja en varios locales dice en cuál está. Queda arriba a la izquierda, y ahí se cambia. Arriba
 a la derecha está su sesión: quién es, sus puestos y **Cerrar sesión**.
@@ -197,7 +198,8 @@ papeles repartidos dejan de abrir, aunque el código escrito debajo sigue sirvie
 
 ## 7. Perfiles de un negocio
 
-Quien cubre varios puestos ve las secciones de todos. En el acceso rápido, **Varios puestos** es mesero, recepción y despacho.
+Las cuentas nuevas se crean como **Despachos**, **Salón** (mesero) o **Cocina**. Las de recepción o varios puestos que ya
+existían siguen entrando con su correo y clave.
 
 **Mesero** ve **Salón**, **Pedidos**, **Reservas** y **Premios**. **Recepción** ve **Salón**, **Reservas** y **Premios**, sin tomar pedidos
 ni cobrar. **Cocina** ve solo su pantalla.

@@ -8,6 +8,10 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
+**Aviso para Micha (patmic, 2027-01-01):** el ingreso `admin` volvió a **Despachos** y **Gerencia**. Ya no se ofrecen
+recepción ni «varios puestos» en el panel ni en el acceso rápido. No se tocó el backend de puestos ni las cuentas.
+Los recorridos usan esas cuentas por la API; `sesion.spec.ts` se ajustó y falta correrlos.
+
 **Aviso para Micha (patmic, 2027-01-01):** `localidad-ecosystem/` ahora es `webCore/`. Después de `git pull`, corre
 `herramientas/ver-en-mi-pc.ps1`, que trae tu `.env` a la carpeta nueva, o muévelo a mano. Tu `.env` conserva
 `COMPOSE_PROJECT_NAME=localidad`: así sigues con los mismos datos. Para pasar a `apprutalojana` hay que copiar antes los

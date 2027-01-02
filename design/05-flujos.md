@@ -80,15 +80,15 @@ cerrar queda escrito y no cambia. Hay una sola caja abierta por local. Se puede 
 
 ```mermaid
 flowchart TD
-  A[Elige Equipo o Gerencia] --> B{Correo y contraseña correctos}
+  A[Elige Despachos o Gerencia] --> B{Correo y contraseña correctos}
   B -- No --> A
   B -- Sí --> C{Tipo de cuenta}
   C -- superAdmin --> D[Acceso a todo, sin mirar el perfil]
   C -- Gerencia --> E{Perfil elegido}
   E -- Gerencia --> F[Personaliza su negocio]
-  E -- Equipo --> G[Salón, pedidos, cocina, caja, bitácora y código de premios]
+  E -- Despachos --> G[Salón, pedidos, cocina, caja, bitácora y código de premios]
   C -- Equipo --> H{Perfil elegido}
-  H -- Equipo --> I[Lo de su puesto]
+  H -- Despachos --> I[Lo de su puesto]
   H -- Gerencia --> J[No entra: su cuenta no es de Gerencia]
 ```
 

@@ -171,7 +171,7 @@ class AdminSession extends Store {
 }
 
 export const jobNames: Record<StaffJob, string> = {
-  despacho: "Despacho y caja",
+  despacho: "Despachos",
   salon: "Mesero",
   recepcion: "Recepción",
   cocina: "Cocina",
@@ -213,7 +213,7 @@ export function AdminGate({
 }: {
   app: string;
   title: string;
-  /** Pide elegir Equipo o Gerencia. */
+  /** Pide elegir Despachos o Gerencia. */
   profiles?: boolean;
   children: (ctx: AdminContext) => ReactNode;
 }) {
@@ -364,7 +364,7 @@ function Login({
 }
 
 const accessProfiles: { key: AccessProfile; label: string }[] = [
-  { key: "despacho", label: "Equipo" },
+  { key: "despacho", label: "Despachos" },
   { key: "gerencia", label: "Gerencia" },
 ];
 
@@ -373,15 +373,14 @@ function QuickAccess({ session, profile }: { session: AdminSession; profile?: Ac
   const { busy, error, run } = useAction();
   // Si falla, el ingreso normal sigue disponible.
   const loaded = useAsync<DemoProfile[]>(() => session.demoProfiles(), [session]);
-  const profiles = (loaded.data ?? []).filter(
-    (p) =>
-      p.role === "superadmin" ||
-      p.role === (profile === "despacho" ? "tenant_staff" : "tenant_admin"),
+  const profiles = (loaded.data ?? []).filter((p) =>
+    p.role === "superadmin"
+      ? true
+      : profile === "despacho"
+        ? p.job === "despacho" && p.other_jobs.length === 0
+        : p.role === "tenant_admin",
   );
   if (profiles.length === 0) return null;
-  const enter = (p: DemoProfile) => void run(() => session.quickSignIn(p.email));
-  // Un renglón por negocio, con sus puestos: así cabe en una sola pantalla.
-  const businesses = [...new Set(profiles.filter((p) => p.job).map((p) => p.business))];
   return (
     <section className="grid gap-2 rounded-card border border-line bg-surface p-3.5">
       <div>
@@ -389,46 +388,26 @@ function QuickAccess({ session, profile }: { session: AdminSession; profile?: Ac
         <p className="text-sm text-muted">Toca un perfil y entra sin contraseña.</p>
       </div>
       <ul className="grid gap-2">
-        {profiles
-          .filter((p) => !p.job)
-          .map((p) => (
-            <li key={p.email}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => enter(p)}
-                className="flex w-full items-center gap-3 rounded-control border border-line px-4 py-1.5 text-left leading-tight transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">
-                    {p.role === "superadmin" ? "superAdmin" : `Gerencia de ${p.business}`}
-                  </span>
-                  <span className="block text-sm leading-tight text-muted [overflow-wrap:anywhere]">
-                    {p.email}
-                  </span>
+        {profiles.map((p) => (
+          <li key={p.email}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => session.quickSignIn(p.email))}
+              className="flex w-full items-center gap-3 rounded-control border border-line px-4 py-1.5 text-left leading-tight transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  {p.role === "superadmin"
+                    ? "superAdmin"
+                    : `${p.role === "tenant_staff" ? "Despachos" : "Gerencia"} de ${p.business}`}
                 </span>
-                <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
-              </button>
-            </li>
-          ))}
-        {businesses.map((business) => (
-          <li key={business} className="grid gap-1.5 rounded-control border border-line px-4 py-2">
-            <span className="font-semibold leading-tight">{business}</span>
-            <span className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {profiles
-                .filter((p) => p.job && p.business === business)
-                .map((p) => (
-                  <button
-                    key={p.email}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => enter(p)}
-                    className="min-h-10 rounded-control bg-primary/8 px-1 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:opacity-60"
-                  >
-                    {p.other_jobs.length ? "Varios puestos" : jobNames[p.job as StaffJob]}
-                  </button>
-                ))}
-            </span>
+                <span className="block text-sm leading-tight text-muted [overflow-wrap:anywhere]">
+                  {p.email}
+                </span>
+              </span>
+              <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            </button>
           </li>
         ))}
       </ul>
