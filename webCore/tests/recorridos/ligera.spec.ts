@@ -120,9 +120,8 @@ test.describe("desde TikTok", () => {
     await expect(page.locator("li[data-id] article[data-selected]")).toBeInViewport();
 
     await page.getByRole("button", { name: "Regresar a la parada" }).tap();
-    await still(page);
     // La cámara llega a la parada elegida, a la distancia de siempre.
-    expect((await where(page)).a).toBeCloseTo(1, 2);
+    await expect.poll(async () => (await where(page)).a).toBeCloseTo(1, 2);
     await expect(stop).toBeInViewport();
   });
 
