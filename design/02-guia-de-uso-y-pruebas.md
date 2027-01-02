@@ -60,6 +60,33 @@ Las ubicaciones son inventadas, y los dos negocios de demostración no traen rut
 **Insignias:** al visitar un lugar, su número gana el dibujo de la ruta. Para probarlo, entra como cliente, cumple una
 reserva o paga un pedido en un negocio y vuelve al mapa.
 
+### La versión ligera
+
+Quien toca el enlace en TikTok, Instagram o Facebook lo abre dentro de esa app, en un navegador más limitado. Ahí Ruta
+Lojana se ve igual, pero con menos carga:
+
+| | Versión completa | Versión ligera |
+| --- | --- | --- |
+| Mapa | En 3D | En 2D, con un botón **3D** para cambiarlo |
+| Negocios vecinos | Quedan abiertos detrás | Solo se adelanta su portada |
+| Portada del negocio | Con brasas, vapor o luces | Solo la foto |
+| Cambiar de sección | Se funde la página entera | Fundido corto |
+
+Carta, pedidos, reservas y premios funcionan igual en las dos.
+
+Para probarla, envíate el enlace por TikTok o Instagram y ábrelo ahí:
+
+1. Al terminar la animación sale una ventana: **Abrir en Chrome** (Safari en iPhone) o **Seguir aquí**. Se puede cerrar
+   desde el primer momento y no vuelve a salir en esa visita.
+2. Si esa red social no deja abrir Chrome, la ventana explica cómo hacerlo desde su menú.
+3. Arriba queda un botón para abrirla en el navegador cuando se quiera.
+
+Un teléfono que se nota lento en cualquier navegador también pasa a la versión ligera, sin ventana, y la app lo recuerda
+dos semanas.
+
+El mapa 2D son imágenes guardadas en la app. Si cambian los colores del mapa, o un negocio queda fuera de la zona dibujada,
+se vuelven a hacer con `node herramientas/dibujar-mapa.mjs`. La zona está en `packages/map-kit/src/tiles.ts`.
+
 ## 3. Pedido, cocina y cobro
 
 Usa dos ventanas: Tamal Lojano como cliente, y `/admin` como **Equipo**, puesto **Despachos**. El primer paso es de **Gerencia**.
@@ -252,6 +279,7 @@ cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nomb
 | `tandas` | La gerencia imprime una tanda, alguien guarda el papel en su cuenta, otra persona lo trae sin usar la app, dos pelean el mismo |
 | `computadora` | En pantalla grande: amplía, esconde y cambia de sección. También vacía su pedido, vuelve otro día y la app ya no recuerda su mesa |
 | `telefono` | Desocupa una mesa que ya pagó, baja por un pedido largo sin perder de quién es, vuelve al mapa con atrás, y revisa fichas, fotos y transiciones |
+| `ligera` | Llega desde TikTok o Instagram: cierra la ventana, mueve y acerca el mapa 2D, pasa fichas, pide, reserva y ve sus premios |
 | `calificar` | Califica por pasos, toca fuera, lo deja para más tarde y lo termina |
 | `equipo` | Dos cocineros y dos meseros sobre los mismos pedidos, cada uno con su celular |
 | `sesion` | Cierra sesión en cada puesto, elige su local del día, varios puestos, celular guardado, le quitan el acceso |
@@ -343,6 +371,14 @@ docker compose --profile core run --rm db-migrate /database/tests/run.sh
 ```
 
 Comprueba que un negocio no puede ver los datos de otro.
+
+```powershell
+node tests/fluidez.mjs tiktok
+```
+
+Hace el recorrido de un cliente con el procesador frenado y dice cuántos cuadros por segundo tuvo cada momento. Con
+`chrome` mide la versión completa. Sirve para comparar antes y después de un cambio en la misma computadora; no dice cómo
+irá en un teléfono concreto.
 
 Para borrar **todos** los datos y empezar de cero con los dos negocios de demostración:
 

@@ -5,6 +5,10 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
+| 2027-01-02 | El icono de la ruta es el marcador también en el mapa 2D. Sin visitar va en contorno, con un dibujo para el mapa de día y otro para el de noche; visitado va lleno | Micha |
+| 2027-01-02 | En computadora vuelve **Iniciar ruta** junto al selector. Reemplaza lo del 1 de enero sobre ese botón | Micha |
+| 2027-01-02 | En las fichas, el nombre y el rubro van arriba, y el horario y las estrellas abajo, junto a los botones. En computadora, el panel ocupa dos séptimos de la pantalla, con 25 rem como mínimo | Micha |
+| 2027-01-02 | Entre paradas que no son seguidas el mapa va directo, sin recorrer las del medio. Las páginas vecinas se preparan cuando el mapa se queda quieto | Micha |
 | 2027-01-01 | El ingreso `admin` vuelve a **Despachos** y **Gerencia**, y el acceso rápido a esos dos por negocio. El panel ya no ofrece recepción ni varios puestos; las cuentas y el servidor se conservan. Reemplaza lo del 30 sobre el ingreso y los puestos | patmic |
 | 2027-01-02 | La lista del mapa tiene el filtro **Con reservas**, y **Ver los negocios** desde Reservas la abre con él puesto. No se activan reservas en ningún negocio | patmic |
 | 2027-01-02 | Las estrellas sin votos van solas, sin el texto «Sin votos» en ninguna pantalla; el lector de pantalla oye «Sin calificaciones». Reemplaza el texto de la línea siguiente | patmic |
@@ -140,6 +144,9 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2027-01-01 | Pagar no desocupa la mesa: lo dice quien atiende, y la pantalla se lo pregunta cuando ya dio tiempo de comer. Se descartó saberlo por la ubicación del cliente: una página cerrada no la puede leer | Micha |
 | 2027-01-01 | La página del negocio se desplaza libre, sin acomodarse sola en las secciones. Reemplaza el ajuste al soltar | Micha |
 | 2027-01-01 | Una página trae todas sus fotos al abrir, y las vecinas de la ruta antes de que las pidan. Con el ahorro de datos del celular activado, no | Micha |
+| 2027-01-01 | Quien abre la app dentro de TikTok, Instagram o Facebook recibe una versión ligera: mapa en 2D, sin adornos y sin preparar negocios vecinos. También los teléfonos que se noten lentos en cualquier navegador. Carta, pedidos, reservas y premios son los mismos | Micha |
+| 2027-01-01 | El mapa 2D son imágenes ya dibujadas con nuestros colores (`herramientas/dibujar-mapa.mjs`), y no el mapa 3D simplificado: lo que traba es arrancar el 3D, y simplificarlo no lo arregla. El 3D queda a un toque | Micha |
+| 2027-01-01 | Desde una red social, al terminar la entrada sale una ventana: abrir en Chrome o seguir ahí. Se cierra desde el primer momento: se descartó bloquearla, porque parecería que la app se colgó. Sale una vez por visita | Micha |
 
 ## Por decidir
 
