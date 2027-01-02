@@ -1,5 +1,4 @@
 import {
-  directionsUrl,
   openState,
   sendDemand,
   type SiteRating,
@@ -15,7 +14,14 @@ import {
   toast,
   type useAsync,
 } from "@localidad/design-system";
-import { CityMap, stirred, type MapHandle, type MapPin, type MapTone } from "@localidad/map-kit";
+import {
+  CityMap,
+  stirred,
+  type MapHandle,
+  type MapPin,
+  type MapTone,
+  type Travel,
+} from "@localidad/map-kit";
 import { read, useDesktop, useLite, write, type Account } from "@localidad/site-kit";
 import {
   Camera,
@@ -35,6 +41,7 @@ import { useAhead, useHint } from "./ahead";
 import { AccountLink, Brand, Tabs } from "./App";
 import { Dock, DOCK, type Detent } from "./Dock";
 import { inside, openDoor } from "./Door";
+import { GuideCard, ModeSwitch, ResumeCard } from "./Guidance";
 import { EntranceSheet, MapBar, MapTools } from "./MapBar";
 import { openHref, prepareOpening, shortName } from "./open";
 import { changePanel, SidePanel, type PanelMode } from "./Panel";
@@ -42,18 +49,22 @@ import { PassDoor } from "./Pass";
 import { Rewards } from "./Rewards";
 import type { PanelPage } from "./route";
 import { Routes, type RoutesView } from "./Routes";
-import { ratingOf, SiteCard, SiteIcon } from "./SiteCard";
+import { guideUrl, ratingOf, SiteCard, SiteIcon } from "./SiteCard";
 import { SiteFrames } from "./SiteFrame";
 import { useTone } from "./tone";
 import { useDrafts } from "./useDrafts";
+import { useGuide } from "./useGuide";
+import { useJourney, type Progress } from "./useJourney";
 import { useMine, type Mine } from "./useMine";
+import { useMode, useTravel } from "./useTravel";
 import {
   badgeOf,
   buildWalks,
+  byText,
   metersText,
   MY_WALK,
   myWalk,
-  walkingTime,
+  timeText,
   type Stop,
   type Walk,
 } from "./walk";
@@ -169,17 +180,23 @@ export function Atlas({
   useEffect(() => write(GUIDE_KEY, guiding, visit), [guiding]);
   useEffect(() => write(PANEL_KEY, mode === "hidden" ? mode : "open"), [mode]);
 
-  const walks = useMemo(() => {
+  const [by, setBy] = useMode();
+  const plainWalks = useMemo(() => {
     const all = sites.data ?? [];
     return [...buildWalks(routes.data ?? [], all), ...myWalk(myStops, all)];
   }, [routes.data, sites.data, myStops]);
+  const walks = useTravel(plainWalks, routeId ?? plainWalks[0]?.id, by, () => {
+    if (by === "foot") return;
+    setBy("foot");
+    toast("No pudimos traer las calles para ir en vehículo. Revisa tu conexión.", "info");
+  });
   const ready = !!sites.data && !!(routes.data || routes.error);
   const words = plain(search.trim());
   // Quien busca, busca en toda la ciudad.
   const walk = words || !ready ? undefined : (walks.find((w) => w.id === routeId) ?? walks[0]);
   const found = useMemo((): Stop[] => {
     const all: Stop[] =
-      walk?.stops ?? (sites.data ?? []).map((site) => ({ site, number: 0, meters: 0 }));
+      walk?.stops ?? (sites.data ?? []).map((site) => ({ site, number: 0, meters: 0, seconds: 0 }));
     const kept = all.filter(
       (s) =>
         (!openOnly || isOpen(s.site)) &&
@@ -240,6 +257,51 @@ export function Atlas({
     if (ids.length) chooseWalk(MY_WALK);
     else setRoutesView("rutas");
   };
+  const stop = walk?.stops[at]?.site;
+  const target = useMemo(
+    () =>
+      guiding && stop && stop.latitude !== null && stop.longitude !== null
+        ? {
+            id: stop.tenant_id,
+            name: shortName(stop),
+            at: [stop.longitude, stop.latitude] as [number, number],
+          }
+        : undefined,
+    [guiding, stop],
+  );
+  const guide = useGuide(target, by);
+  const journey = useJourney(
+    account,
+    walk && selected
+      ? {
+          route_id: walk.id,
+          stops: walk.id === MY_WALK ? myStops : [],
+          stop_id: selected,
+          travel: by,
+          active: guiding,
+        }
+      : undefined,
+    (j) => {
+      if (!j.active) setGuiding(false);
+      else if (findOffer(j, plainWalks, sites.data ?? [])) resume(j);
+    },
+  );
+  /** Sigue la ruta donde quedó en el otro equipo. */
+  const resume = (j: Progress) => {
+    if (j.route_id === MY_WALK) {
+      setMyStops(j.stops);
+      write(MINE_KEY, j.stops);
+    }
+    setRouteId(j.route_id);
+    write(ROUTE_KEY, j.route_id);
+    setStopId(j.stop_id);
+    setBy(j.travel);
+    setSearch("");
+    setOpenOnly(false);
+    setBookable(false);
+    setGuiding(true);
+  };
+  const offered = journey.offer && findOffer(journey.offer, plainWalks, sites.data ?? []);
   const start = () => {
     setOpenOnly(false);
     setGuiding(true);
@@ -270,9 +332,9 @@ export function Atlas({
   const padding = useMemo(
     () =>
       desktop
-        ? { top: guiding ? 170 : 110, bottom: 334, left: panel, right: 0 }
+        ? { top: guiding ? 250 : 110, bottom: 334, left: panel, right: 0 }
         : {
-            top: DOCK.top + 24,
+            top: DOCK.top + (guiding ? 96 : 24),
             bottom: DOCK.tabs + (detent === "min" ? DOCK.min : DOCK.card),
             left: 0,
             right: 0,
@@ -450,7 +512,7 @@ export function Atlas({
 
   const carousel = (
     <Carousel
-      key={walk?.map.id ?? "todas"}
+      key={walk ? `${walk.id}:${walk.map.points.join()}` : "todas"}
       sites={sites}
       found={found}
       ratings={ratings}
@@ -459,16 +521,40 @@ export function Atlas({
       map={map}
       mine={mine}
       walking={guiding}
+      by={by}
       selected={selected}
       onSelect={select}
       onOpen={show}
     />
   );
+  /** Lo que la guía tiene que decir, o la ruta que quedó empezada en otro equipo. */
+  const notice = (className?: string) =>
+    guide.guidance && target ? (
+      <GuideCard
+        guidance={guide.guidance}
+        stop={target.name}
+        by={by}
+        voice={guide.voice}
+        onVoice={guide.setVoice}
+        onRetry={guide.retry}
+        className={className}
+      />
+    ) : offered ? (
+      <ResumeCard
+        route={offered.walk.name}
+        at={offered.at + 1}
+        total={offered.walk.stops.length}
+        onResume={() => void journey.accept()}
+        onDismiss={journey.dismiss}
+        className={className}
+      />
+    ) : null;
   return (
     <div
+      data-guiding={guiding || undefined}
       onPointerOver={look}
       onPointerDown={look}
-      className="fixed inset-0 overflow-clip [--rl-map-credits:0.75rem] lg:[--rl-map-credits:3.5rem]"
+      className="fixed inset-0 overflow-clip [--rl-map-credits-left:4.25rem] [--rl-map-credits:0.75rem] lg:[--rl-map-credits:3.5rem]"
       style={
         {
           "--panel-size": `${panelSize}px`,
@@ -482,6 +568,7 @@ export function Atlas({
           flat={lite && !in3D}
           pins={pins}
           route={walk?.map}
+          guide={guide.map}
           selected={selected}
           onSelect={(id) => (id === selected ? open(id) : select(id))}
           tone={tone}
@@ -504,6 +591,8 @@ export function Atlas({
                 walks={walks}
                 at={at}
                 guiding={guiding}
+                by={by}
+                onBy={setBy}
                 tone={tone}
                 seeingAll={seeingAll}
                 in3D={lite ? in3D : undefined}
@@ -526,6 +615,7 @@ export function Atlas({
                 onOverview={() => map.current?.overview()}
                 onLocate={() => map.current?.locate()}
               />
+              {notice("mt-2.5 w-full sm:w-[27rem]")}
             </div>
             <div className="map-free pointer-events-none absolute bottom-0 right-0 z-10 left-(--panel)">
               {carousel}
@@ -555,6 +645,24 @@ export function Atlas({
               </button>
               <PassDoor name={name} />
             </div>
+            {page === "mapa" && (
+              <div
+                className="pointer-events-none absolute inset-x-3 z-10"
+                style={{ top: `calc(${DOCK.top}px + env(safe-area-inset-top))` }}
+              >
+                {notice()}
+              </div>
+            )}
+            {walk && (
+              <div
+                className="above-dock absolute left-3 z-10"
+                style={{
+                  bottom: `calc(${DOCK.tabs + (detent === "min" ? DOCK.min : DOCK.card) + 12}px + env(safe-area-inset-bottom))`,
+                }}
+              >
+                <ModeSwitch by={by} onBy={setBy} />
+              </div>
+            )}
             <div
               className="above-dock absolute right-3 z-10"
               style={{
@@ -727,6 +835,14 @@ function useBackLowers(up: boolean, here: boolean, move: (up: boolean) => void) 
 
 const noPins: MapPin[] = [];
 
+/** La ruta empezada en otro equipo, si todavía existe con esa parada. */
+function findOffer(j: Progress, walks: Walk[], sites: SiteSummary[]) {
+  const all = j.route_id === MY_WALK ? myWalk(j.stops, sites) : walks;
+  const walk = all.find((w) => w.id === j.route_id);
+  const at = walk?.stops.findIndex((s) => s.site.tenant_id === j.stop_id) ?? -1;
+  return walk && at >= 0 ? { walk, at } : undefined;
+}
+
 function badgeFor(walks: Walk[], walk: Walk | undefined, id: string, visited: Set<string>) {
   const route = badgeOf(walks, id, walk);
   return route ? { route, visited: visited.has(id) } : undefined;
@@ -775,6 +891,7 @@ function Carousel({
   map,
   mine,
   walking,
+  by,
   selected,
   onSelect,
   onOpen,
@@ -787,6 +904,7 @@ function Carousel({
   map: RefObject<MapHandle | null>;
   mine: Mine;
   walking: boolean;
+  by: Travel;
   selected?: string;
   onSelect: (id: string) => void;
   /** Tocaron algo de una ficha que abre su negocio, y no solo la eligieron. */
@@ -911,7 +1029,7 @@ function Carousel({
         </button>
         {here && here.latitude !== null && here.longitude !== null && (
           <a
-            href={`${directionsUrl({ latitude: here.latitude, longitude: here.longitude })}&travelmode=walking`}
+            href={guideUrl({ latitude: here.latitude, longitude: here.longitude }, by)}
             target="_blank"
             rel="noreferrer"
             className={cx(
@@ -957,6 +1075,7 @@ function Carousel({
                 stop={s}
                 selected={id === selected}
                 walking={walking}
+                by={walk?.by ?? by}
                 booked={mine.booked.get(id)}
                 rating={ratingOf(ratings, id)}
                 card={mine.cards.get(id)}
@@ -1027,7 +1146,7 @@ function DockHeader({
             {at + 1} de {walk.stops.length}
           </strong>
           <span className="block truncate text-sm text-muted">
-            {at > 0 ? `A ${walkingTime(stop.meters)} a pie` : "Empieza aquí"}
+            {at > 0 ? `A ${timeText(stop.seconds)} ${byText[walk.by]}` : "Empieza aquí"}
           </span>
         </p>
         <button
@@ -1072,7 +1191,7 @@ function DockHeader({
         </span>
         <span className="block truncate text-sm text-muted">
           {walk
-            ? `${walk.stops.length} paradas, ${metersText(walk.meters)}, ${walkingTime(walk.meters)} a pie`
+            ? `${walk.stops.length} paradas, ${metersText(walk.meters)}, ${timeText(walk.seconds)} ${byText[walk.by]}`
             : "Toca para cambiar la búsqueda"}
         </span>
       </button>

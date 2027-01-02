@@ -132,7 +132,8 @@
 @media (max-width: 1023px) {
   .rl-map .maplibregl-ctrl-bottom-right {
     right: auto;
-    left: 0;
+    /* A la izquierda van los botones para ir a pie o en vehículo. */
+    left: 3.6rem;
   }
 }
 .above-dock {

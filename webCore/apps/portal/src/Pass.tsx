@@ -154,7 +154,8 @@ export function PassGuide({ ready }: { ready: boolean }) {
     if (!ready || read<boolean>(SEEN_KEY)) return;
     // Espera a que se levante el telón y el mapa esté quieto.
     const timer = setInterval(() => {
-      if (document.getElementById("entrada") || document.querySelector("dialog[open]")) return;
+      // A quien ya va por la ruta no se le tapa el mapa: se la ve en otra visita.
+      if (document.querySelector("#entrada, dialog[open], [data-guiding]")) return;
       const door = [...document.querySelectorAll("[data-pass-door]")].find(
         (d) => d.getBoundingClientRect().width > 0,
       );

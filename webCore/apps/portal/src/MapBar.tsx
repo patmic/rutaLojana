@@ -1,6 +1,6 @@
 import type { SiteSummary } from "@localidad/api-sdk";
 import { cx, InDevelopment, RouteIcon, Sheet } from "@localidad/design-system";
-import type { MapTone } from "@localidad/map-kit";
+import type { MapTone, Travel } from "@localidad/map-kit";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,9 +18,10 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ModeSwitch } from "./Guidance";
 import { shortName } from "./open";
 import { RouteRows } from "./Routes";
-import { metersText, MY_WALK, walkingTime, type Walk } from "./walk";
+import { byText, metersText, MY_WALK, timeText, type Walk } from "./walk";
 
 const dark = "pointer-events-auto rounded-[1.4rem] bg-[#17203a] text-white shadow-float";
 const press = "transition-transform duration-150 ease-ui active:scale-[0.97]";
@@ -73,6 +74,8 @@ export function MapBar({
   walks,
   at,
   guiding,
+  by,
+  onBy,
   tone,
   seeingAll,
   in3D,
@@ -95,6 +98,8 @@ export function MapBar({
   /** Posición de la parada elegida en la ruta. */
   at: number;
   guiding: boolean;
+  by: Travel;
+  onBy: (by: Travel) => void;
   tone: MapTone;
   /** El mapa muestra la ruta completa. */
   seeingAll: boolean;
@@ -132,6 +137,7 @@ export function MapBar({
           onStart={onStart}
         />
       )}
+      {walk && <ModeSwitch by={by} onBy={onBy} className="grid-flow-col" />}
       <div className="ml-auto flex flex-col items-end gap-2 lg:flex-row">
         {walk && (
           <Tool label={seeingAll ? "Regresar" : "Toda la ruta"} on={seeingAll} onClick={onOverview}>
@@ -231,7 +237,7 @@ function RoutePicker({
             </strong>
             {walk && (
               <span className="block whitespace-nowrap text-sm text-white/80">
-                {walk.stops.length} paradas, {metersText(walk.meters)}
+                {walk.stops.length} paradas, {metersText(walk.meters)}, {timeText(walk.seconds)}
               </span>
             )}
           </span>
@@ -336,7 +342,7 @@ function Guide({
         <div className="min-w-0 flex-1 py-1 leading-tight" aria-live="polite">
           <p className="text-sm text-white/80">
             Parada {at + 1} de {walk.stops.length}
-            {at > 0 && `, a ${walkingTime(stop.meters)} de la anterior`}
+            {at > 0 && `, a ${timeText(stop.seconds)} ${byText[walk.by]}`}
           </p>
           <p className="truncate font-heading text-xl font-bold">{shortName(site)}</p>
         </div>

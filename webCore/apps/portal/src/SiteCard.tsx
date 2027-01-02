@@ -7,11 +7,19 @@ import {
   type SiteSummary,
 } from "@localidad/api-sdk";
 import { BusinessIcon, cx, RouteBadge, Stars } from "@localidad/design-system";
-import { inkOn } from "@localidad/map-kit";
+import { inkOn, type Travel } from "@localidad/map-kit";
 import { CalendarCheck, Star } from "lucide-react";
 import { memo, type ComponentProps, type CSSProperties } from "react";
 import { openHref, prepareOpening } from "./open";
-import { walkingTime, type Stop } from "./walk";
+import { byText, timeText, type Stop } from "./walk";
+
+/**
+ * Google Maps, ya en el modo elegido. En vehículo empieza a guiar de una vez, y si el teléfono
+ * está conectado al auto, sale en su pantalla.
+ */
+export const guideUrl = (to: Parameters<typeof directionsUrl>[0], by: Travel) =>
+  directionsUrl(to) +
+  (by === "car" ? "&travelmode=driving&dir_action=navigate" : "&travelmode=walking");
 
 /** Lo que no recibe pedidos no es de comida: lleva el ícono de tienda. */
 export function SiteIcon({ site, className }: { site: SiteSummary; className?: string }) {
@@ -110,6 +118,7 @@ export const SiteCard = memo(Card, (a, b) => {
     c.rating,
     c.card,
     c.walking,
+    c.by,
     c.badge?.route,
     c.badge?.visited,
   ];
@@ -124,6 +133,7 @@ function Card({
   card,
   badge,
   walking,
+  by,
   onSelect,
 }: {
   stop: Stop;
@@ -135,6 +145,8 @@ function Card({
   badge?: Badge;
   /** Ya se está caminando la ruta: importa más cómo llegar que los premios. */
   walking: boolean;
+  /** Cómo se recorre la ruta. */
+  by: Travel;
   /** Debe llamar siempre a la última función: la ficha no se redibuja por recibir otra. */
   onSelect: () => void;
 }) {
@@ -243,7 +255,7 @@ function Card({
               stop.number > 1 &&
               !booked && (
                 <span className="hidden truncate text-muted lg:block">
-                  {walkingTime(stop.meters)} a pie
+                  {timeText(stop.seconds)} {byText[by]}
                 </span>
               )
             )}
@@ -272,7 +284,7 @@ function Card({
           )}
           {guide && (
             <a
-              href={`${directionsUrl(guide)}&travelmode=walking`}
+              href={guideUrl(guide, by)}
               target="_blank"
               rel="noreferrer"
               className={cx(action, "border border-line lg:hidden")}

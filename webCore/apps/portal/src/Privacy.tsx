@@ -5,7 +5,8 @@ const sections: { title: string; text: string[] }[] = [
   {
     title: "Qué guardamos",
     text: [
-      "Tu correo, nombre y celular, tus pedidos, tus reservas, tus estrellas y tus calificaciones. Nada más.",
+      "Tu correo, nombre y celular, tus pedidos, tus reservas, tus estrellas y tus calificaciones. Si empiezas una ruta con tu cuenta, también en qué parada vas, para que la continúes en otro equipo. Nada más.",
+      "Tu ubicación no se guarda ni se nos envía: el camino hasta cada parada se calcula en tu propio teléfono.",
       "No guardamos números de tarjeta. Entras con Google o con tu correo y una contraseña, que guardamos cifrada: nadie puede leerla. De Google recibimos solo tu nombre, tu correo y tu foto, y la foto no la guardamos.",
     ],
   },

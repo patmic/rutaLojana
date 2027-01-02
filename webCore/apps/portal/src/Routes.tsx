@@ -14,7 +14,7 @@ import { CalendarCheck, Check, ChevronRight, Pencil, Plus, Search, X } from "luc
 import { useState, type ReactNode } from "react";
 import { OpenNow, ratingOf, StopNumber } from "./SiteCard";
 import type { Mine } from "./useMine";
-import { badgeOf, metersText, MY_WALK, walkingTime, type Stop, type Walk } from "./walk";
+import { badgeOf, byText, metersText, MY_WALK, timeText, type Stop, type Walk } from "./walk";
 
 export type RoutesView = "paradas" | "rutas" | "crear";
 
@@ -44,7 +44,7 @@ interface Props {
 }
 
 const summary = (w: Walk) =>
-  `${w.stops.length} paradas, ${metersText(w.meters)}, ${walkingTime(w.meters)} a pie`;
+  `${w.stops.length} paradas, ${metersText(w.meters)}, ${timeText(w.seconds)} ${byText[w.by]}`;
 
 /** Las rutas y sus paradas. Aquí se elige, se busca y se arma una propia. */
 export function Routes(p: Props) {
@@ -360,7 +360,7 @@ function Builder({
                   at >= 0 ? "bg-primary/12" : "hover:bg-ink/4",
                 )}
               >
-                <StopNumber stop={{ site: s, number: 0, meters: 0 }} />
+                <StopNumber stop={{ site: s, number: 0, meters: 0, seconds: 0 }} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <strong className="line-clamp-2 font-heading text-[1.2rem] leading-[1.05]">
                     {s.display_name}
