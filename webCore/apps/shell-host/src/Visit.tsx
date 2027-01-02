@@ -70,7 +70,12 @@ export function Visit({ session }: { session: SiteSession }) {
             height={(screen) => screen * (compact ? 0.072 : 0.12)}
             className="max-w-xl"
           />
-          <div className="mt-3 grid gap-x-12 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+          <div
+            className={cx(
+              "mt-3 grid gap-x-12 gap-y-4",
+              compact && "sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]",
+            )}
+          >
             {places.map((p, i) => (
               <PlaceInfo
                 key={i}
@@ -103,7 +108,7 @@ export function Visit({ session }: { session: SiteSession }) {
             </p>
           )}
           <div className="flex items-end justify-between gap-5 border-t border-current/30 pt-4">
-            <p className="max-w-[46ch]">
+            <p className="flex-1">
               {site.content.notice || `${site.display_name} es parte de Ruta Lojana.`}
               {site.content.hero.image_url && site.content.hero.image_credit && (
                 <span className="mt-1 block text-[0.7rem] leading-tight">
@@ -140,7 +145,7 @@ function PlaceInfo({
   const button =
     "press flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 font-semibold";
   return (
-    <div className="max-w-md">
+    <div className={cx(compact && "max-w-md")}>
       {place.name && (
         <div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
           <h3 className="text-[1.3rem] leading-tight">{place.name}</h3>
