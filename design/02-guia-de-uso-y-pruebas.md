@@ -51,7 +51,7 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
    **Con reservas** deja solo los negocios que las reciben; tócalo otra vez para verlos todos. En **Reservas**, **Ver los
    negocios** abre la lista con ese filtro puesto.
 3. En computadora, las flechas sobre las tarjetas pasan de una parada a otra, y se apagan al inicio y al final.
-   Entre las dos, **Cómo llegar** abre el camino a pie hasta la parada elegida.
+   Entre las dos, **Cómo llegar** abre Google Maps hasta la parada elegida, a pie o en vehículo según el modo.
 4. Toca la tarjeta para ver el negocio. En su página, **Cómo llegar** abre el mapa del celular.
 5. Abajo están **Pedidos**, **Premios** y **Yo**: reúnen lo del cliente en todos los negocios.
 
@@ -59,6 +59,23 @@ Las ubicaciones son inventadas, y los dos negocios de demostración no traen rut
 
 **Insignias:** al visitar un lugar, su número gana el dibujo de la ruta. Para probarlo, entra como cliente, cumple una
 reserva o paga un pedido en un negocio y vuelve al mapa.
+
+### A pie, en vehículo y con guía
+
+1. A la izquierda del mapa, dos botones eligen cómo vas: **a pie** o **en vehículo**. Cambian el camino y los tiempos; en
+   vehículo se respeta el sentido de las calles. El modo queda recordado en ese equipo.
+2. Toca **Iniciar** y permite tu ubicación. Una tarjeta dice el siguiente giro y cuánto falta, y el mapa te sigue. Si te
+   sales del camino, busca otro. Al llegar lo avisa, y **Siguiente** te lleva a la próxima parada.
+3. El parlante de la tarjeta lee los giros en voz alta.
+4. Sin permiso, o lejos de Loja, la ruta se recorre igual con **Siguiente**.
+5. Con la cuenta abierta en dos equipos, la ruta que empiezas en la computadora se ofrece en el teléfono con
+   **Continuar**. Desde ahí avanzan juntas: el otro equipo tarda hasta 8 segundos en seguirte.
+6. En vehículo, **Cómo llegar** abre la navegación de Google Maps hasta esa parada.
+
+El camino se calcula en el teléfono: la ubicación no se envía ni se guarda. En la cuenta solo queda en qué parada vas.
+
+Las calles son de OpenStreetMap y están en `apps/portal/public/calles`. Si cambian, se vuelven a preparar con
+`node herramientas/trazar-calles.mjs`. No conoce el tráfico ni las calles cerradas por obras.
 
 ### La versión ligera
 
@@ -280,6 +297,7 @@ cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nomb
 | `computadora` | En pantalla grande: amplía, esconde y cambia de sección. También vacía su pedido, vuelve otro día y la app ya no recuerda su mesa |
 | `telefono` | Desocupa una mesa que ya pagó, baja por un pedido largo sin perder de quién es, vuelve al mapa con atrás, y revisa fichas, fotos y transiciones |
 | `ligera` | Llega desde TikTok o Instagram: cierra la ventana, mueve y acerca el mapa 2D, pasa fichas, pide, reserva y ve sus premios |
+| `guia` | Cambia entre a pie y en vehículo, sigue la guía hasta la primera parada, se sale del camino, está lejos o sin permiso, y continúa en el teléfono la ruta que empezó en la computadora |
 | `calificar` | Califica por pasos, toca fuera, lo deja para más tarde y lo termina |
 | `equipo` | Dos cocineros y dos meseros sobre los mismos pedidos, cada uno con su celular |
 | `sesion` | Cierra sesión en cada puesto, elige su local del día, varios puestos, celular guardado, le quitan el acceso |

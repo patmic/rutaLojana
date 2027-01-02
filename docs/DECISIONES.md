@@ -147,6 +147,9 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | 2027-01-01 | Quien abre la app dentro de TikTok, Instagram o Facebook recibe una versión ligera: mapa en 2D, sin adornos y sin preparar negocios vecinos. También los teléfonos que se noten lentos en cualquier navegador. Carta, pedidos, reservas y premios son los mismos | Micha |
 | 2027-01-01 | El mapa 2D son imágenes ya dibujadas con nuestros colores (`herramientas/dibujar-mapa.mjs`), y no el mapa 3D simplificado: lo que traba es arrancar el 3D, y simplificarlo no lo arregla. El 3D queda a un toque | Micha |
 | 2027-01-01 | Desde una red social, al terminar la entrada sale una ventana: abrir en Chrome o seguir ahí. Se cierra desde el primer momento: se descartó bloquearla, porque parecería que la app se colgó. Sale una vez por visita | Micha |
+| 2027-01-02 | Los caminos a pie y en vehículo se calculan en el teléfono con las calles de OpenStreetMap de Loja (147 KB, solo cuando hacen falta), y no con un servicio de rutas: no cuesta, sirve con poca señal y la ubicación de la persona no sale de su teléfono. No conoce el tráfico | Micha |
+| 2027-01-02 | La ruta empezada se guarda en la cuenta del cliente, para seguirla en otro equipo. Solo la parada, nunca la ubicación | Micha |
+| 2027-01-02 | Para el auto se usa Google Maps desde «Cómo llegar». Una pantalla propia en Android Auto necesita una app nativa publicada en Play Store: queda para después | Micha |
 
 ## Por decidir
 
