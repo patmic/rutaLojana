@@ -8,6 +8,9 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
+**Aviso para Micha (patmic, 2027-01-02):** en `apps/portal` la lista del mapa suma el filtro **Con reservas**; **Ver los
+negocios** desde Reservas la abre filtrada. En la Ruta de café quedan Tamal Lojano y Cumandá.
+
 **Aviso para Micha (patmic, 2027-01-01):** todo lo de estos avisos ya está en `main`, la única rama. Antes de `git pull`,
 apaga la app con `docker compose --profile all down` (sin `-v`, que borra la base).
 

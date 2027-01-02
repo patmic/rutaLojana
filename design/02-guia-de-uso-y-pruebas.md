@@ -48,6 +48,8 @@ Para ver las pantallas como en un celular, abre Chrome, pulsa F12 y luego Ctrl +
 
 1. Abre la app. Deben verse dos marcadores sobre Loja.
 2. Escribe un antojo en el buscador o toca **Abiertos ahora**. Si hay rutas cargadas, elige una arriba: el mapa la dibuja con sus paradas en orden.
+   **Con reservas** deja solo los negocios que las reciben; tócalo otra vez para verlos todos. En **Reservas**, **Ver los
+   negocios** abre la lista con ese filtro puesto.
 3. En computadora, las flechas sobre las tarjetas pasan de una parada a otra, y se apagan al inicio y al final.
    Entre las dos, **Cómo llegar** abre el camino a pie hasta la parada elegida.
 4. Toca la tarjeta para ver el negocio. En su página, **Cómo llegar** abre el mapa del celular.

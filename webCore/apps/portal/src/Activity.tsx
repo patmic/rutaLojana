@@ -225,7 +225,10 @@ export function Activity({
       ) : (
         !pending && (
           <Empty title={text.none}>
-            <a href="#/mapa" className="font-semibold text-ink underline">
+            <a
+              href={kind === "reservas" ? "#/mapa/reservas" : "#/mapa"}
+              className="font-semibold text-ink underline"
+            >
               Ver los negocios
             </a>
           </Empty>

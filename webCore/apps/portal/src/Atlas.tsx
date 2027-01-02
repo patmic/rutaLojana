@@ -125,6 +125,7 @@ export function Atlas({
   const [tone, toggleTone] = useTone();
   const [search, setSearch] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
+  const [bookable, setBookable] = useState(false);
   const [myStops, setMyStops] = useState(() => read<string[]>(MINE_KEY) ?? []);
   const [routeId, setRouteId] = useState(() => read<string>(ROUTE_KEY));
   const [stopId, setStopId] = useState(() => read<string>(STOP_KEY, visit));
@@ -154,13 +155,16 @@ export function Atlas({
     const all: Stop[] =
       walk?.stops ?? (sites.data ?? []).map((site) => ({ site, number: 0, meters: 0 }));
     const kept = all.filter(
-      (s) => (!openOnly || isOpen(s.site)) && (!words || matches(s.site, words)),
+      (s) =>
+        (!openOnly || isOpen(s.site)) &&
+        (!bookable || s.site.modules.includes("reservations")) &&
+        (!words || matches(s.site, words)),
     );
     if (!words) return kept;
     // Primero los que llevan la palabra en su nombre.
     const named = (s: Stop) => (plain(s.site.display_name).includes(words) ? 0 : 1);
     return kept.sort((a, b) => named(a) - named(b));
-  }, [walk, sites.data, words, openOnly]);
+  }, [walk, sites.data, words, openOnly, bookable]);
   const pins = useMemo(
     () => (ready ? toPins(walks, walk, found, mine.visited) : noPins),
     [ready, walks, walk, found, mine.visited],
@@ -239,6 +243,19 @@ export function Atlas({
     [desktop, panel, guiding, detent === "min"],
   );
 
+  // «Ver los negocios» desde Reservas: la lista a la vista, solo con los que reciben reservas.
+  useEffect(() => {
+    if (page !== "mapa" || param !== "reservas") return;
+    setBookable(true);
+    setSearch("");
+    setRoutesView("paradas");
+    if (!desktop) setDetent("full");
+    else if (mode === "hidden") setMode("open");
+    // Sin `location.replace`: avisaría un "atrás" y en el celular bajaría la lista recién abierta.
+    history.replaceState(history.state, "", "#/mapa");
+    dispatchEvent(new HashChangeEvent("hashchange"));
+  }, [page, param]);
+
   useBackLowers(!desktop && page === "mapa" && detent === "full", page === "mapa", (up) =>
     setDetent(up ? "full" : "card"),
   );
@@ -294,6 +311,8 @@ export function Atlas({
       onSearch={setSearch}
       openOnly={openOnly}
       onOpenOnly={setOpenOnly}
+      bookable={bookable}
+      onBookable={setBookable}
       onWalk={chooseWalk}
       compact={!desktop}
       onSelect={(id) => {

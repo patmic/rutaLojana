@@ -6,6 +6,7 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
 | 2027-01-01 | El ingreso `admin` vuelve a **Despachos** y **Gerencia**, y el acceso rápido a esos dos por negocio. El panel ya no ofrece recepción ni varios puestos; las cuentas y el servidor se conservan. Reemplaza lo del 30 sobre el ingreso y los puestos | patmic |
+| 2027-01-02 | La lista del mapa tiene el filtro **Con reservas**, y **Ver los negocios** desde Reservas la abre con él puesto. No se activan reservas en ningún negocio | patmic |
 | 2027-01-02 | Las estrellas sin votos van solas, sin el texto «Sin votos» en ninguna pantalla; el lector de pantalla oye «Sin calificaciones». Reemplaza el texto de la línea siguiente | patmic |
 | 2027-01-02 | Cada local muestra sus estrellas aunque no tenga votos: van vacías y dicen «Sin votos». Quién puede votar no cambia | patmic |
 | 2027-01-02 | En el mapa, el icono de la ruta vuelve a ser el marcador de cada lugar, visitado o no, con el número abajo a la derecha. Tarjetas y lista no cambian. Reemplaza, solo en el mapa, lo del 30 sobre los marcadores | patmic |

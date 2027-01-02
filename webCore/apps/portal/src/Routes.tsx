@@ -32,6 +32,9 @@ interface Props {
   onSearch: (s: string) => void;
   openOnly: boolean;
   onOpenOnly: (on: boolean) => void;
+  /** Solo los que reciben reservas. */
+  bookable: boolean;
+  onBookable: (on: boolean) => void;
   onWalk: (id: string) => void;
   onSelect: (id: string) => void;
   /** En el celular, la ruta elegida ya se lee arriba de la hoja. */
@@ -95,6 +98,31 @@ function SearchBox({
   );
 }
 
+/** Un filtro de la lista: marcado, se toca otra vez para verlos todos. */
+function Filter({
+  on,
+  onChange,
+  children,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      className={cx(
+        "flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold",
+        on ? "bg-ink text-background" : "border border-line bg-surface",
+      )}
+    >
+      {on && <Check aria-hidden="true" className="size-4" />} {children}
+    </button>
+  );
+}
+
 function Stops({
   sites,
   walks,
@@ -108,6 +136,8 @@ function Stops({
   onSearch,
   openOnly,
   onOpenOnly,
+  bookable,
+  onBookable,
   onSelect,
   compact,
 }: Props) {
@@ -137,26 +167,27 @@ function Stops({
           </p>
         </div>
       )}
-      <button
-        type="button"
-        aria-pressed={openOnly}
-        onClick={() => onOpenOnly(!openOnly)}
-        className={cx(
-          "flex min-h-11 items-center gap-2 justify-self-start rounded-full px-4 text-base font-semibold",
-          openOnly ? "bg-ink text-background" : "border border-line bg-surface",
-        )}
-      >
-        {openOnly && <Check aria-hidden="true" className="size-4" />} Abiertos ahora
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Filter on={openOnly} onChange={onOpenOnly}>
+          Abiertos ahora
+        </Filter>
+        <Filter on={bookable} onChange={onBookable}>
+          Con reservas
+        </Filter>
+      </div>
       {sites.error && !sites.data ? (
         <LoadError error={sites.error} retry={sites.reload} />
       ) : !sites.data ? (
         <Skeleton className="h-96" />
       ) : found.length === 0 ? (
         <Empty
-          title={openOnly || searching ? "No encontramos nada así" : "Todavía no hay negocios"}
+          title={
+            openOnly || bookable || searching ? "No encontramos nada así" : "Todavía no hay negocios"
+          }
         >
-          {openOnly || searching ? "Prueba con otra palabra o quita el filtro." : "Vuelve pronto."}
+          {openOnly || bookable || searching
+            ? "Prueba con otra palabra o quita el filtro."
+            : "Vuelve pronto."}
         </Empty>
       ) : (
         <ol className="overflow-hidden rounded-[1.35rem] bg-surface">
