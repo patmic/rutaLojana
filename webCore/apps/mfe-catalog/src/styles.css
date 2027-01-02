@@ -11,6 +11,14 @@
 
 /* Tarjeta de dos caras. Las dos ocupan la misma celda: la altura es la de la más alta. */
 @layer components {
+  /* En la versión ligera, un plato se calcula al acercarse a él. Su alto se sabe de antemano
+     (cinco cuartos del ancho), así que nada salta al llegar. */
+  @media (max-width: 639px) {
+    :root[data-lite] .dish-photo {
+      content-visibility: auto;
+      contain-intrinsic-size: 100vw 80vw;
+    }
+  }
   /* El reverso de un plato: la sombra crece desde su botón. */
   .dish-back {
     clip-path: circle(0 at 2.1rem 2.1rem);

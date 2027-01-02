@@ -1,10 +1,15 @@
 import { runtimeConfig } from "@localidad/api-sdk";
-import { Account } from "@localidad/site-kit";
+import { warm3D } from "@localidad/map-kit";
+import { Account, isLite, startLite, watchPace } from "@localidad/site-kit";
 import { Telemetry } from "@localidad/telemetry-sdk";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
+
+startLite();
+if (!isLite()) warm3D();
+addEventListener("rl:mapa-3d", watchPace, { once: true });
 
 const telemetry = new Telemetry(runtimeConfig().apiUrl, "portal");
 telemetry.start();

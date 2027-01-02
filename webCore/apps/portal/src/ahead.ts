@@ -7,7 +7,8 @@ import {
   type Site,
   type SiteSummary,
 } from "@localidad/api-sdk";
-import { handOver } from "@localidad/site-kit";
+import { whenCalm } from "@localidad/map-kit";
+import { handOver, isLite } from "@localidad/site-kit";
 import { warmHeading } from "@localidad/theme-templates";
 import { useEffect, useRef, useState } from "react";
 
@@ -27,7 +28,7 @@ function reach(desktop: boolean) {
   const { deviceMemory = 4, hardwareConcurrency = 4 } = navigator as Navigator & {
     deviceMemory?: number;
   };
-  if (thrifty() || deviceMemory <= 2) return 0;
+  if (thrifty() || isLite() || deviceMemory <= 2) return 0;
   return desktop && deviceMemory >= 8 && hardwareConcurrency >= 8 ? 2 : 1;
 }
 
@@ -63,9 +64,10 @@ export function useAhead({
     last.current = at;
   }
   const near = at < 0 ? [] : neighbors(line, at, reach(desktop), step.current);
-  const covers = at < 0 ? [] : neighbors(line, at, COVERS, step.current);
+  const covers = at < 0 ? [] : neighbors(line, at, isLite() ? 1 : COVERS, step.current);
   const first = [hint, inside ? undefined : here].filter((id): id is string => !!id);
-  const pages = thrifty() ? [] : [...new Set([...first, ...near])];
+  // La versión ligera adelanta portadas, pero no abre páginas que nadie ha pedido.
+  const pages = thrifty() || isLite() ? [] : [...new Set([...first, ...near])];
   useCovers(thrifty() ? [] : [...new Set([...first, ...covers])], sites, desktop);
   return pages;
 }
@@ -83,16 +85,20 @@ function useCovers(ids: string[], sites: SiteSummary[] | undefined, desktop: boo
     if (!sites || !key) return;
     let live = true;
     // Mientras la persona pasa de largo no se pide nada.
-    const timer = setTimeout(async () => {
-      for (const id of key.split(",")) {
-        const site = sites.find((s) => s.tenant_id === id);
-        if (!live) return;
-        if (site) await cover(site, desktop);
-      }
+    let wait = () => {};
+    const timer = setTimeout(() => {
+      wait = whenCalm(async () => {
+        for (const id of key.split(",")) {
+          const site = sites.find((s) => s.tenant_id === id);
+          if (!live) return;
+          if (site) await cover(site, desktop);
+        }
+      });
     }, 250);
     return () => {
       live = false;
       clearTimeout(timer);
+      wait();
     };
   }, [key, sites, desktop]);
 }
@@ -110,7 +116,8 @@ async function cover({ tenant_id: id, image_url }: SiteSummary, desktop: boolean
     const site = await api.get("/api/public/site");
     themes.set(id, site);
     handOver(site);
-    warmHeading(site.theme);
+    // Una letra nueva obliga a medir otra vez toda la pantalla: en un teléfono lento se siente.
+    if (!isLite()) warmHeading(site.theme);
   } catch {
     // Solo era un adelanto: su página lo vuelve a pedir.
     fetched.delete(id);

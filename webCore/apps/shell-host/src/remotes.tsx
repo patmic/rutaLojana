@@ -35,9 +35,39 @@ export function whenIdle(work: () => void, wait = 1500) {
 
 /** Trae los módulos de las demás secciones: las pestañas abren al toque. */
 export function preloadModules(session: SiteSession) {
-  for (const { key } of session.site.modules)
-    void loadRemote(`${remoteName(key)}/App`).catch(() => {});
+  for (const { key } of session.site.modules) void preloadModule(key);
 }
+
+/**
+ * Hace una cosa pesada a la vez, y solo mientras nadie toca ni desplaza la página. Si la persona
+ * se mueve, espera: un trabajo largo en ese momento se sentiría como un tirón.
+ */
+export function inTurns(jobs: (() => unknown)[]) {
+  const left = [...jobs];
+  let moved = performance.now();
+  let timer: ReturnType<typeof setTimeout>;
+  let live = true;
+  const note = () => (moved = performance.now());
+  const events = ["scroll", "touchstart", "touchmove"] as const;
+  for (const e of events) addEventListener(e, note, { passive: true, capture: true });
+  const next = async () => {
+    if (performance.now() - moved < 700) timer = setTimeout(next, 250);
+    else {
+      await left.shift()?.();
+      if (live && left.length) timer = setTimeout(next, 200);
+    }
+  };
+  timer = setTimeout(next, 700);
+  return () => {
+    live = false;
+    clearTimeout(timer);
+    for (const e of events) removeEventListener(e, note, { capture: true });
+  };
+}
+
+/** Trae el código de un módulo. */
+export const preloadModule = (key: ModuleKey) =>
+  loadRemote(`${remoteName(key)}/App`).catch(() => {});
 
 function lazyRemote(key: ModuleKey, session: SiteSession) {
   return lazy(async () => {

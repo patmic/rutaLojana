@@ -9,6 +9,7 @@ import {
   LocateFixed,
   Moon,
   Pencil,
+  Play,
   Plus,
   Route,
   Search,
@@ -74,12 +75,15 @@ export function MapBar({
   guiding,
   tone,
   seeingAll,
+  in3D,
+  on3D,
   search,
   account,
   onClearSearch,
   onBackToSearch,
   onWalk,
   onCreate,
+  onStart,
   onStop,
   onStep,
   onTone,
@@ -94,6 +98,9 @@ export function MapBar({
   tone: MapTone;
   /** El mapa muestra la ruta completa. */
   seeingAll: boolean;
+  /** En la versión ligera, si el mapa está en 3D. Sin valor no se ofrece cambiarlo. */
+  in3D?: boolean;
+  on3D: () => void;
   /** Lo que se está buscando en toda la ciudad. */
   search: string;
   /** La cuenta, en la esquina. */
@@ -102,6 +109,7 @@ export function MapBar({
   onBackToSearch: () => void;
   onWalk: (id: string) => void;
   onCreate: () => void;
+  onStart: () => void;
   onStop: () => void;
   onStep: (i: number) => void;
   onTone: () => void;
@@ -121,6 +129,7 @@ export function MapBar({
           onBackToSearch={onBackToSearch}
           onWalk={onWalk}
           onCreate={onCreate}
+          onStart={onStart}
         />
       )}
       <div className="ml-auto flex flex-col items-end gap-2 lg:flex-row">
@@ -131,6 +140,11 @@ export function MapBar({
             ) : (
               <Route aria-hidden="true" className="size-5 shrink-0" />
             )}
+          </Tool>
+        )}
+        {in3D !== undefined && (
+          <Tool label={in3D ? "Volver al mapa 2D" : "Ver en 3D"} on={in3D} onClick={on3D}>
+            <span aria-hidden="true">3D</span>
           </Tool>
         )}
         <Tool label="Dónde estoy" onClick={onLocate}>
@@ -158,6 +172,7 @@ function RoutePicker({
   onBackToSearch,
   onWalk,
   onCreate,
+  onStart,
 }: {
   walk?: Walk;
   walks: Walk[];
@@ -166,6 +181,7 @@ function RoutePicker({
   onBackToSearch: () => void;
   onWalk: (id: string) => void;
   onCreate: () => void;
+  onStart: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -244,6 +260,18 @@ function RoutePicker({
             )}
           >
             <X aria-hidden="true" className="size-4" /> Quitar búsqueda
+          </button>
+        )}
+        {walk && (
+          <button
+            type="button"
+            onClick={onStart}
+            className={cx(
+              "flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-[#d23d1f] px-4 text-base font-semibold",
+              press,
+            )}
+          >
+            <Play aria-hidden="true" className="size-4" /> Iniciar ruta
           </button>
         )}
       </div>
@@ -394,6 +422,8 @@ export function MapTools({
   walk,
   tone,
   seeingAll,
+  in3D,
+  on3D,
   onTone,
   onOverview,
   onLocate,
@@ -401,6 +431,8 @@ export function MapTools({
   walk: boolean;
   tone: MapTone;
   seeingAll: boolean;
+  in3D?: boolean;
+  on3D: () => void;
   onTone: () => void;
   onOverview: () => void;
   onLocate: () => void;
@@ -417,6 +449,17 @@ export function MapTools({
           className={cx(button, seeingAll && "bg-primary text-on-primary")}
         >
           {seeingAll ? <Undo2 aria-hidden="true" /> : <Route aria-hidden="true" />}
+        </button>
+      )}
+      {in3D !== undefined && (
+        <button
+          type="button"
+          aria-pressed={in3D}
+          aria-label={in3D ? "Volver al mapa 2D" : "Ver en 3D"}
+          onClick={on3D}
+          className={cx(button, "font-bold", in3D && "bg-primary text-on-primary")}
+        >
+          <span aria-hidden="true">3D</span>
         </button>
       )}
       <button type="button" aria-label="Ver dónde estoy" onClick={onLocate} className={button}>

@@ -53,6 +53,14 @@
         clip-path: inset(0 0 100% 0);
         pointer-events: none;
       }
+      /* En la versión ligera el telón sube entero: recortarlo cuesta más. */
+      [data-lite] #entrada {
+        transition: translate 520ms cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      [data-lite] #entrada.fuera {
+        clip-path: inset(0);
+        translate: 0 -100%;
+      }
       #entrada img {
         width: clamp(6rem, 30vw, 9rem);
         height: auto;
@@ -76,14 +84,23 @@
         height: auto;
         overflow: visible;
       }
+      /* El camino se descubre corriendo una ventana sobre él, y no pintándolo de a poco: así
+         sigue fluido mientras el teléfono carga la app. */
+      #entrada .camino {
+        overflow: clip;
+        padding: 0.3rem;
+        line-height: 0;
+        animation: entrada-ventana 1300ms cubic-bezier(0.65, 0, 0.35, 1) both 250ms;
+      }
+      #entrada .camino svg {
+        animation: entrada-camino 1300ms cubic-bezier(0.65, 0, 0.35, 1) both 250ms;
+      }
       #entrada path {
         fill: none;
         stroke: #ff6b45;
         stroke-width: 5;
         stroke-linecap: round;
         stroke-linejoin: round;
-        stroke-dasharray: 1;
-        animation: entrada-traza 1300ms cubic-bezier(0.65, 0, 0.35, 1) both 250ms;
       }
       @keyframes entrada-logo {
         from {
@@ -96,9 +113,14 @@
           transform: translateY(110%);
         }
       }
-      @keyframes entrada-traza {
+      @keyframes entrada-ventana {
         from {
-          stroke-dashoffset: 1;
+          transform: translateX(-101%);
+        }
+      }
+      @keyframes entrada-camino {
+        from {
+          transform: translateX(101%);
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -114,11 +136,14 @@
     <div id="entrada" aria-hidden="true">
       <img src="/icono.svg" alt="" width="144" height="152" />
       <div>
-        <b><span>Ruta</span></b><b><span>Lojana</span></b>
+        <b><span>Ruta</span></b
+        ><b><span>Lojana</span></b>
       </div>
-      <svg viewBox="0 0 320 40">
-        <path pathLength="1" d="M4 32 62 26l22-18 54 10 18 16 60-6 14-20 42 4 40 20" />
-      </svg>
+      <div class="camino">
+        <svg viewBox="0 0 320 40">
+          <path d="M4 32 62 26l22-18 54 10 18 16 60-6 14-20 42 4 40 20" />
+        </svg>
+      </div>
     </div>
     <script>
       // Una vez por visita. main.tsx levanta el telón cuando el mapa está listo.

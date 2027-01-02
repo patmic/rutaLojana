@@ -134,6 +134,44 @@
 .order-layer:is([data-state="open"], [data-state="closing"]) .order-body {
   transition: translate 460ms var(--rl-ease-drawer);
 }
+
+/* La versión ligera: cada sección aparece con un fundido corto y el pedido sube entero. Nada se
+   recorta ni se vuelve a pintar mientras se mueve. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lite] main section:not([hidden]) {
+    animation: lite-in 180ms ease-out;
+  }
+}
+@keyframes lite-in {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-lite] :is(.open-dot, .hero-photo > img, .section-title .words > span > span) {
+  animation: none;
+}
+:root[data-lite] .order-layer {
+  clip-path: none;
+  translate: 0 100%;
+}
+:root[data-lite] .order-layer:is([data-state="open"], [data-state="ready"]) {
+  translate: 0;
+}
+:root[data-lite] .order-layer[data-state="open"] {
+  transition: translate 300ms var(--rl-ease-drawer);
+}
+:root[data-lite] .order-layer[data-state="closing"] {
+  transition:
+    translate 240ms var(--rl-ease-drawer),
+    visibility 0s 240ms;
+}
+:root[data-lite] .order-layer .order-cover {
+  display: none;
+}
+:root[data-lite] .order-layer .order-body {
+  translate: none;
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .order-layer,
   .order-layer * {

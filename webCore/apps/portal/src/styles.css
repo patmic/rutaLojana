@@ -153,6 +153,18 @@
   visibility: hidden;
   transition-delay: 0ms, 340ms, 0ms;
 }
+/* En la versión ligera entra con un fundido: solo mueve la capa, sin recortarla. */
+:root[data-lite] .site-layer {
+  clip-path: none;
+  transition:
+    opacity 180ms ease-out,
+    translate 260ms var(--rl-ease),
+    visibility 260ms;
+}
+:root[data-lite] .site-layer[data-closed] {
+  translate: 0 1.5rem;
+  transition-delay: 0ms;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .stop-card,

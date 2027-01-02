@@ -1,6 +1,6 @@
 import { runtimeConfig, type ModuleKey } from "@localidad/api-sdk";
-import { cx, Toaster } from "@localidad/design-system";
-import { SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
+import { cx, Skeleton, Toaster } from "@localidad/design-system";
+import { isLite, SignInSheet, useDesktop, useSession, type SiteSession } from "@localidad/site-kit";
 import {
   ArrowLeft,
   CalendarDays,
@@ -26,7 +26,14 @@ import { OrderPill } from "./OrderBar";
 import { OrderLayer } from "./OrderLayer";
 import { PlaceButton, SiteSheets } from "./PlaceSheet";
 import { loadPhotos } from "./photos";
-import { preloadModules, RemoteModule, saveData, whenIdle } from "./remotes";
+import {
+  inTurns,
+  preloadModule,
+  preloadModules,
+  RemoteModule,
+  saveData,
+  whenIdle,
+} from "./remotes";
 import { useBehind, usePlaceInPage, useView, type View } from "./view";
 import { Visit } from "./Visit";
 
@@ -62,6 +69,18 @@ export function SitePage({ session }: { session: SiteSession }) {
   // secciones, que preguntan cosas de la persona, se montan cuando ya la miran.
   useEffect(() => {
     if (saveData()) return;
+    if (isLite())
+      return seen
+        ? inTurns([
+            menuShown,
+            ...shown.map((t) => () => warm(t.key)),
+            ...session.site.modules.map(
+              ({ key }) =>
+                () =>
+                  preloadModule(key),
+            ),
+          ])
+        : undefined;
     let stop: (() => void) | undefined;
     const cancel = whenIdle(() => {
       stop = loadPhotos(seen);
@@ -78,6 +97,13 @@ export function SitePage({ session }: { session: SiteSession }) {
   useEffect(() => {
     if (seen && busy) return whenIdle(() => warm("pedido"), 600);
   }, [seen, busy]);
+
+  // En la versión ligera primero sale la portada, después la carta y al final cómo llegar.
+  const [turn, setTurn] = useState(isLite() ? 0 : 2);
+  useEffect(() => {
+    if (turn === 0) return whenIdle(() => setTurn(1), 300);
+    if (turn === 1) void menuShown().then(() => setTurn(2));
+  }, [turn]);
 
   // En computadora el pedido va al lado de la carta, siempre a la vista.
   const split = desktop && orders && (view === "carta" || view === "pedido");
@@ -130,11 +156,11 @@ export function SitePage({ session }: { session: SiteSession }) {
         >
           {(home || visited.has("carta")) && session.has("catalog") && (
             <Section hidden={!home} title={menu} titleHidden>
-              {session.has("promos") && (
+              {turn > 0 && session.has("promos") && (
                 <RemoteModule moduleKey="promos" name="las promociones" session={session} quiet />
               )}
               <div id="lo-nuestro" className="scroll-mt-(--shell-header)">
-                {remote("carta")}
+                {turn > 0 ? remote("carta") : <Skeleton className="h-96" />}
               </div>
             </Section>
           )}
@@ -158,7 +184,7 @@ export function SitePage({ session }: { session: SiteSession }) {
             </Section>
           )}
         </div>
-        {home && <Visit session={session} />}
+        {home && turn > 1 && <Visit session={session} />}
       </main>
 
       <div inert={covered} className="site-tabs fixed inset-x-0 bottom-0 z-30 lg:hidden">
@@ -418,6 +444,14 @@ function Tabs({
       ))}
     </nav>
   );
+}
+
+/** Espera a que la carta esté a la vista. Si no llega, lo demás sigue sin ella. */
+async function menuShown() {
+  for (let i = 0; i < 40; i++) {
+    if (document.querySelector("#lo-nuestro :is(h3, li)")) return;
+    await new Promise((done) => setTimeout(done, 150));
+  }
 }
 
 /** Dónde está la sección elegida, para llevar la marca hasta ahí. */

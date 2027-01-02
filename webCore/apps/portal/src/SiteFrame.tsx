@@ -1,7 +1,8 @@
+import { whenCalm } from "@localidad/map-kit";
 import { smallUrl, type SiteSummary } from "@localidad/api-sdk";
 import { cx, Empty } from "@localidad/design-system";
 import { useEffect, useRef, useState } from "react";
-import { APP_FRAME } from "@localidad/site-kit";
+import { APP_FRAME, isLite } from "@localidad/site-kit";
 import { isDark, isVivid } from "@localidad/theme-templates";
 import { knownSite } from "./ahead";
 import { frameUrl } from "./open";
@@ -9,6 +10,8 @@ import { frameUrl } from "./open";
 const FADE_MS = 320;
 /** Si la página no avisa que está lista, se muestra igual. */
 const PATIENCE_MS = 2500;
+/** En la versión ligera, primero termina la animación y después se carga la página. */
+const TURN_MS = 340;
 
 /**
  * Las páginas de los negocios, dentro del panel. Van en marcos porque cada una
@@ -49,7 +52,13 @@ export function SiteFrames({
     list.current = [...list.current, { id: site.tenant_id, src: frameUrl(site, section) }];
     created.current = id;
   };
-  add(active, view ?? "");
+  const [arrived, setArrived] = useState<string>();
+  useEffect(() => {
+    if (!active || !isLite()) return;
+    const timer = setTimeout(() => setArrived(active), TURN_MS);
+    return () => clearTimeout(timer);
+  }, [active]);
+  if (!isLite() || arrived === active) add(active, view ?? "");
   for (const id of warm) if (ahead.includes(id)) add(id, "");
   // La que se ve, las que vienen y una más: la última que se dejó.
   while (list.current.length > ahead.length + 2) {
@@ -95,16 +104,20 @@ export function SiteFrames({
   useEffect(() => {
     if (!next) return;
     let idle = 0;
+    let wait = () => {};
     const go = () => setWarm((w) => [...w.filter((id) => id !== next).slice(-7), next]);
     const timer = setTimeout(
       () => {
-        if ("requestIdleCallback" in window) idle = requestIdleCallback(go, { timeout: 1500 });
-        else go();
+        wait = whenCalm(() => {
+          if ("requestIdleCallback" in window) idle = requestIdleCallback(go, { timeout: 1500 });
+          else go();
+        });
       },
       list.current.length ? 350 : 800,
     );
     return () => {
       clearTimeout(timer);
+      wait();
       if (idle) cancelIdleCallback(idle);
     };
   }, [next, order]);

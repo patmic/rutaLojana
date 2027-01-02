@@ -1,6 +1,6 @@
 import { ApiError, runtimeConfig } from "@localidad/api-sdk";
 import { buttonClass } from "@localidad/design-system";
-import { SiteSession } from "@localidad/site-kit";
+import { SiteSession, startLite } from "@localidad/site-kit";
 import { Telemetry } from "@localidad/telemetry-sdk";
 import { applyTheme, loadFonts } from "@localidad/theme-templates";
 import { StrictMode } from "react";
@@ -10,6 +10,7 @@ import { SitePage } from "./SitePage";
 import "./styles.css";
 import { resolveTenant } from "./tenant";
 
+startLite();
 const root = createRoot(document.getElementById("root")!);
 
 function Message({ title, text }: { title: string; text: string }) {

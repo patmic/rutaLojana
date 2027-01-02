@@ -15,13 +15,14 @@ import {
   toast,
   type useAsync,
 } from "@localidad/design-system";
-import { RouteMap, type MapPin, type RouteMapHandle } from "@localidad/map-kit";
-import { read, useDesktop, write, type Account } from "@localidad/site-kit";
+import { CityMap, stirred, type MapHandle, type MapPin, type MapTone } from "@localidad/map-kit";
+import { read, useDesktop, useLite, write, type Account } from "@localidad/site-kit";
 import {
   Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Navigation,
   Play,
   Search,
@@ -33,6 +34,7 @@ import { Activity } from "./Activity";
 import { useAhead, useHint } from "./ahead";
 import { AccountLink, Brand, Tabs } from "./App";
 import { Dock, DOCK, type Detent } from "./Dock";
+import { inside, openDoor } from "./Door";
 import { EntranceSheet, MapBar, MapTools } from "./MapBar";
 import { openHref, prepareOpening, shortName } from "./open";
 import { changePanel, SidePanel, type PanelMode } from "./Panel";
@@ -93,9 +95,26 @@ const PANEL_KEY = "rl:panel";
 /** La parada y el recorrido duran lo que dura la pestaña: una visita nueva empieza en la primera. */
 const STOP_KEY = "rl:parada";
 const GUIDE_KEY = "rl:recorrido";
+const MAP_KEY = "rl:mapa3d";
 const visit = () => sessionStorage;
-/** Ancho del panel, en rem. */
-const PANEL_REM = 25;
+/** El panel ocupa dos séptimos de la pantalla, y nunca menos que esto, en rem. */
+const PANEL_MIN_REM = 25;
+const panelWidth = () =>
+  Math.round(
+    Math.max(
+      PANEL_MIN_REM * parseFloat(getComputedStyle(document.documentElement).fontSize),
+      (innerWidth * 2) / 7,
+    ),
+  );
+function usePanelWidth() {
+  const [width, setWidth] = useState(panelWidth);
+  useEffect(() => {
+    const measure = () => setWidth(panelWidth());
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  }, []);
+  return width;
+}
 
 /**
  * El mapa, siempre a la vista, con el panel al lado y las paradas abajo. Nunca se
@@ -119,9 +138,16 @@ export function Atlas({
   view: string;
 }) {
   const desktop = useDesktop();
-  const map = useRef<RouteMapHandle>(null);
+  const map = useRef<MapHandle>(null);
   const [seeingAll, setSeeingAll] = useState(false);
-  const [noMap, setNoMap] = useState(false);
+  const lite = useLite();
+  /** En la versión ligera el mapa va en 2D; el 3D se carga solo si lo piden. */
+  const [in3D, setIn3D] = useState(() => read<boolean>(MAP_KEY, visit) ?? false);
+  const toggle3D = () => {
+    setSeeingAll(false);
+    setIn3D(!in3D);
+    write(MAP_KEY, !in3D, visit);
+  };
   const [tone, toggleTone] = useTone();
   const [search, setSearch] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
@@ -166,8 +192,8 @@ export function Atlas({
     return kept.sort((a, b) => named(a) - named(b));
   }, [walk, sites.data, words, openOnly, bookable]);
   const pins = useMemo(
-    () => (ready ? toPins(walks, walk, found, mine.visited) : noPins),
-    [ready, walks, walk, found, mine.visited],
+    () => (ready ? toPins(walks, walk, found, mine.visited, tone) : noPins),
+    [ready, walks, walk, found, mine.visited, tone],
   );
   useCountSearch(words, sites.data && found.length);
 
@@ -177,11 +203,19 @@ export function Atlas({
     found.find((s) => s.site.tenant_id === wanted)?.site.tenant_id ??
     (walk ? found[0]?.site.tenant_id : undefined);
   const at = Math.max(0, walk?.stops.findIndex((s) => s.site.tenant_id === selected) ?? 0);
-  const open = (id: string, replace = false) => {
+  /** Lo pidieron: el panel sale a mostrarlo, aunque estuviera escondido. */
+  const show = () => {
+    if (mode === "hidden") setMode("open");
+  };
+  const open = (id: string) => {
+    show();
+    bring(id);
+  };
+  /** Pone el negocio en el panel sin mostrarlo: escondido, sigue escondido. */
+  const bring = (id: string, replace = false) => {
     const site = sites.data?.find((s) => s.tenant_id === id);
     if (!site) return;
     prepareOpening(site);
-    if (mode === "hidden") setMode("open");
     if (replace) location.replace(openHref(site));
     else location.hash = openHref(site);
   };
@@ -189,7 +223,7 @@ export function Atlas({
     if (walk) setStopId(id);
     else setHit(id);
     // Con un negocio abierto al lado, el panel y el mapa hablan siempre del mismo.
-    if (desktop && page === "n" && id !== param) open(id, true);
+    if (desktop && page === "n" && id !== param) bring(id, true);
   };
   const chooseWalk = (id: string) => {
     if (!desktop) setDetent("card");
@@ -211,13 +245,16 @@ export function Atlas({
     setGuiding(true);
     setDetent("card");
     // En computadora caben los dos: el negocio en el panel y el camino en el mapa.
-    if (desktop && selected) open(selected);
+    if (desktop && selected) bring(selected);
   };
   // Para volver de un negocio a la sección desde la que se abrió.
   const from = useRef<Exclude<PanelPage, "n">>("mapa");
   if (page !== "n") from.current = page;
-  // Al tocar una parada, su fila queda a la vista en la lista.
+  // Al tocar una parada, su fila queda a la vista en la lista. Con la lista guardada no se mide
+  // nada: se acomoda al subirla.
+  const listed = desktop || detent === "full";
   useEffect(() => {
+    if (!listed) return;
     const row = document.querySelector<HTMLElement>(`[data-row="${CSS.escape(selected ?? "")}"]`);
     // Solo se mueve la lista; scrollIntoView movería también la pantalla.
     const scroller = row?.closest<HTMLElement>("[data-scroller]");
@@ -226,14 +263,14 @@ export function Atlas({
     const b = scroller.getBoundingClientRect();
     if (a.top < b.top || a.bottom > b.bottom)
       scroller.scrollTop += a.top - b.top - (b.height - a.height) / 2;
-  }, [selected]);
+  }, [selected, listed]);
 
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const panel = desktop && mode !== "hidden" ? PANEL_REM * rem : 0;
+  const panelSize = usePanelWidth();
+  const panel = desktop && mode !== "hidden" ? panelSize : 0;
   const padding = useMemo(
     () =>
       desktop
-        ? { top: guiding ? 170 : 110, bottom: 310, left: panel, right: 0 }
+        ? { top: guiding ? 170 : 110, bottom: 334, left: panel, right: 0 }
         : {
             top: DOCK.top + 24,
             bottom: DOCK.tabs + (detent === "min" ? DOCK.min : DOCK.card),
@@ -324,6 +361,12 @@ export function Atlas({
       onSaveMine={saveMine}
     />
   );
+  // Guardada, la lista se dibuja de nuevo solo si cambia lo que dice, y no al pasar cada ficha.
+  const about = [sites.data, sites.error, walk, found, ratings, mine];
+  const lastList = useRef({ list, about });
+  if (listed || about.some((v, i) => v !== lastList.current.about[i]))
+    lastList.current = { list, about };
+
   // Mientras la página vuelve a su ficha, todavía se tiene que ver.
   const [leaving, setLeaving] = useState<string>();
   useEffect(() => {
@@ -357,7 +400,7 @@ export function Atlas({
     ) : page === "premios" ? (
       <Rewards account={account} sites={sites.data ?? []} />
     ) : (
-      list
+      lastList.current.list
     );
   const name = account.customer?.name.split(" ")[0];
   const scroller = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
@@ -386,14 +429,15 @@ export function Atlas({
   const layer = useRef<HTMLDivElement>(null);
   // Se deja medida apenas la ficha se detiene: así la apertura parte de su foto.
   useEffect(() => {
-    if (desktop) return;
+    // La versión ligera abre con un fundido: no le hace falta la medida.
+    if (desktop || lite) return;
     const timer = setTimeout(openFrom, 560);
     addEventListener("resize", openFrom);
     return () => {
       clearTimeout(timer);
       removeEventListener("resize", openFrom);
     };
-  }, [desktop, selected, detent, page, sites.data]);
+  }, [desktop, lite, selected, detent, page, sites.data]);
   const openFrom = () => {
     const photo = document.querySelector("article[data-selected] [data-photo]");
     const b = photo?.getBoundingClientRect();
@@ -417,6 +461,7 @@ export function Atlas({
       walking={guiding}
       selected={selected}
       onSelect={select}
+      onOpen={show}
     />
   );
   return (
@@ -426,28 +471,31 @@ export function Atlas({
       className="fixed inset-0 overflow-clip [--rl-map-credits:0.75rem] lg:[--rl-map-credits:3.5rem]"
       style={
         {
-          "--panel-size": `${PANEL_REM}rem`,
+          "--panel-size": `${panelSize}px`,
           "--panel": peek ? "var(--panel-size)" : `${panel}px`,
         } as CSSProperties
       }
     >
       <div inert={wide || (!desktop && page === "n")} className="absolute inset-0">
-        {!noMap && (
-          <RouteMap
-            ref={map}
-            pins={pins}
-            route={walk?.map}
-            selected={selected}
-            onSelect={(id) => (id === selected ? open(id) : select(id))}
-            tone={tone}
-            padding={padding}
-            onOverview={setSeeingAll}
-            onUnavailable={() => setNoMap(true)}
-            onLocateError={() =>
-              toast("No pudimos ver tu ubicación. Revisa el permiso del navegador.", "info")
-            }
-          />
-        )}
+        <CityMap
+          ref={map}
+          flat={lite && !in3D}
+          pins={pins}
+          route={walk?.map}
+          selected={selected}
+          onSelect={(id) => (id === selected ? open(id) : select(id))}
+          tone={tone}
+          padding={padding}
+          onOverview={setSeeingAll}
+          onLocateError={(why) =>
+            toast(
+              why === "away"
+                ? "Estás fuera de la parte de Loja que muestra este mapa."
+                : "No pudimos ver tu ubicación. Revisa el permiso del navegador.",
+              "info",
+            )
+          }
+        />
         {desktop ? (
           <>
             <div className="map-free pointer-events-none absolute right-0 top-0 z-20 p-4 left-(--panel)">
@@ -458,6 +506,8 @@ export function Atlas({
                 guiding={guiding}
                 tone={tone}
                 seeingAll={seeingAll}
+                in3D={lite ? in3D : undefined}
+                on3D={toggle3D}
                 search={search.trim()}
                 account={
                   <AccountLink
@@ -469,6 +519,7 @@ export function Atlas({
                 onBackToSearch={openSearch}
                 onWalk={chooseWalk}
                 onCreate={() => showRoutes("crear")}
+                onStart={start}
                 onStop={() => setGuiding(false)}
                 onStep={(i) => select(walk!.stops[i]!.site.tenant_id)}
                 onTone={toggleTone}
@@ -484,6 +535,16 @@ export function Atlas({
           <>
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-1 bg-linear-to-b from-background via-background/80 via-55% to-transparent pb-7 pl-3 pr-2 pt-[max(0.4rem,env(safe-area-inset-top))]">
               <Brand className="pointer-events-auto mr-auto min-h-12" />
+              {inside && (
+                <button
+                  type="button"
+                  aria-label="Abrir en el navegador"
+                  onClick={openDoor}
+                  className="press pointer-events-auto grid size-11 place-items-center rounded-full"
+                >
+                  <ExternalLink aria-hidden="true" className="size-5.5" />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Buscar un negocio"
@@ -504,6 +565,8 @@ export function Atlas({
                 walk={!!walk}
                 tone={tone}
                 seeingAll={seeingAll}
+                in3D={lite ? in3D : undefined}
+                on3D={toggle3D}
                 onTone={toggleTone}
                 onOverview={() => map.current?.overview()}
                 onLocate={() => map.current?.locate()}
@@ -604,7 +667,7 @@ export function Atlas({
             peek={carousel}
           >
             <main key={page === "n" ? from.current : page} className="px-4 pb-6 pt-1">
-              {page === "n" ? list : content}
+              {page === "n" ? lastList.current.list : content}
             </main>
           </Dock>
           <Tabs
@@ -674,6 +737,7 @@ function toPins(
   walk: Walk | undefined,
   found: Stop[],
   visited: Set<string>,
+  tone: MapTone,
 ): MapPin[] {
   const shown = new Set(found.map((s) => s.site.tenant_id));
   // En una ruta, lo que no pasa el filtro se atenúa pero no se mueve de su lugar.
@@ -691,7 +755,7 @@ function toPins(
         color: s.color,
         icon: <SiteIcon site={s} />,
         badge: route
-          ? { icon: <RouteBadge route={route} visited={been} />, visited: been }
+          ? { icon: <RouteBadge route={route} visited={been} tone={tone} />, visited: been }
           : undefined,
         number: number || undefined,
         dim: walk ? !shown.has(s.tenant_id) : !!state && !state.open,
@@ -713,17 +777,20 @@ function Carousel({
   walking,
   selected,
   onSelect,
+  onOpen,
 }: {
   sites: Sites;
   found: Stop[];
   ratings?: SiteRating[];
   walk?: Walk;
   walks: Walk[];
-  map: RefObject<RouteMapHandle | null>;
+  map: RefObject<MapHandle | null>;
   mine: Mine;
   walking: boolean;
   selected?: string;
   onSelect: (id: string) => void;
+  /** Tocaron algo de una ficha que abre su negocio, y no solo la eligieron. */
+  onOpen: () => void;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const frame = useRef(0);
@@ -731,7 +798,17 @@ function Carousel({
   const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Hacia dónde va la fila por su cuenta. Mientras no llegue, nada más se elige. */
   const heading = useRef<string>(undefined);
-  const byHand = () => (heading.current = undefined);
+  /** La fila va a una parada lejana: el mapa ya salió directo hacia ella. */
+  const direct = useRef(false);
+  /** Por dónde iba la fila al salir de su último reposo: varios gestos seguidos son un solo viaje. */
+  const began = useRef<number>(undefined);
+  const byHand = () => {
+    heading.current = undefined;
+    direct.current = false;
+  };
+  // Las fichas no se vuelven a dibujar por recibir otra función: siempre llaman a la última.
+  const choose = useRef(onSelect);
+  choose.current = onSelect;
   const at = found.findIndex((s) => s.site.tenant_id === selected);
 
   // La elegida pasa al centro, venga del mapa, de la lista o de una flecha.
@@ -739,15 +816,20 @@ function Carousel({
     const ul = row.current;
     if (!ul || !selected || selected === shown.current) return;
     const first = shown.current === undefined;
+    const from = found.findIndex((s) => s.site.tenant_id === shown.current);
     shown.current = selected;
     const el = ul.querySelector<HTMLElement>(`[data-id="${CSS.escape(selected)}"]`);
     if (!el) return;
     const left = el.offsetLeft - (ul.clientWidth - el.offsetWidth) / 2;
-    if (walk && (first || Math.abs(ul.scrollLeft - left) < 2)) {
+    const there = Math.abs(ul.scrollLeft - left) < 2;
+    const far =
+      from >= 0 && Math.abs(found.findIndex((s) => s.site.tenant_id === selected) - from) > 1;
+    if (walk && (first || there || far)) {
       const i = walk.stops.findIndex((s) => s.site.tenant_id === selected);
       map.current?.walk(i, i, 0);
     }
-    heading.current = Math.abs(ul.scrollLeft - left) < 2 ? undefined : selected;
+    heading.current = there ? undefined : selected;
+    direct.current = far && !there;
     ul.scrollTo({ left, behavior: first || calm() ? "instant" : "smooth" });
   }, [selected, walk, map]);
   useEffect(
@@ -787,15 +869,23 @@ function Carousel({
     const x = Math.min(found.length - 1, Math.max(0, ul.scrollLeft / step));
     const i = Math.floor(x + 0.001);
     const here = found[i]!;
-    if (walk) {
+    stirred();
+    began.current ??= Math.round(x);
+    // Lanzada más allá de la siguiente, el mapa espera a que la fila se frene y va directo:
+    // girar por cada parada del camino lo traba.
+    const thrown = Math.abs(x - began.current) > 1.1;
+    const stroll = () => {
       const next = found[i + 1] ?? here;
       map.current?.walk(here.number - 1, next.number - 1, Math.max(0, x - i));
-    }
+    };
+    if (walk && !direct.current && !thrown) stroll();
     // Se elige al detenerse: de camino a una lejana se pasa por encima de otras.
     clearTimeout(rest.current);
     rest.current = setTimeout(() => {
+      began.current = undefined;
       const near = found[Math.round(x)]!.site.tenant_id;
       if (heading.current && near !== heading.current) return;
+      if (walk && thrown) stroll();
       byHand();
       if (near === shown.current) return;
       shown.current = near;
@@ -845,6 +935,10 @@ function Carousel({
       </div>
       <ul
         ref={row}
+        onClick={(e) => {
+          const at = e.target as Element;
+          if (at.closest('a[href^="#"], .stop-card[data-selected] button')) onOpen();
+        }}
         onPointerDown={byHand}
         onTouchStart={byHand}
         onWheel={byHand}
@@ -867,7 +961,7 @@ function Carousel({
                 rating={ratingOf(ratings, id)}
                 card={mine.cards.get(id)}
                 badge={badgeFor(walks, walk, id, mine.visited)}
-                onSelect={() => onSelect(id)}
+                onSelect={() => choose.current(id)}
               />
             </li>
           );

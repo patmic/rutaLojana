@@ -73,7 +73,7 @@ export function DishPhoto(props: Props & { rating?: Rating }) {
   const [turned, setTurned] = useState(false);
   const about = !!p.description || p.ingredients.length > 0;
   return (
-    <li className="relative overflow-hidden text-white">
+    <li className="dish-photo relative overflow-hidden text-white">
       <div className="unveil aspect-[5/4] overflow-hidden bg-ink/10">
         <Photo
           url={p.image_url!}

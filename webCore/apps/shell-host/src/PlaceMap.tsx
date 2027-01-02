@@ -1,5 +1,6 @@
-import { metersBetween, RouteMap, type MapPin } from "@localidad/map-kit";
-import type { Place } from "@localidad/site-kit";
+import { runtimeConfig } from "@localidad/api-sdk";
+import { CityMap, metersBetween, type MapPin } from "@localidad/map-kit";
+import { isLite, type Place } from "@localidad/site-kit";
 import { MapPin as Pin, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -23,7 +24,6 @@ export default function PlaceMap({
 }) {
   const [me, setMe] = useState<{ latitude: number; longitude: number }>();
   const [note, setNote] = useState("Buscando dónde estás…");
-  const [broken, setBroken] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -77,18 +77,18 @@ export default function PlaceMap({
     ],
     [places, color, me],
   );
-  if (broken) return null;
   return (
     <div className="grid gap-1.5">
       <div className="relative h-[42svh] min-h-64 overflow-hidden rounded-card">
-        <RouteMap
+        <CityMap
+          flat={isLite()}
+          tiles={runtimeConfig().portalUrl}
           pins={pins}
           still
           selected={selected ?? ""}
           onSelect={(id) => id !== ME && onSelect(id || null)}
           tone="day"
           padding={PADDING}
-          onUnavailable={() => setBroken(true)}
         />
       </div>
       {note && (

@@ -1,6 +1,6 @@
 import { ApiClient, runtimeConfig } from "@localidad/api-sdk";
 import { cx, Toaster, useAsync } from "@localidad/design-system";
-import { SignInSheet, useSession, type Account } from "@localidad/site-kit";
+import { isLite, SignInSheet, useSession, type Account } from "@localidad/site-kit";
 import type { Telemetry } from "@localidad/telemetry-sdk";
 import {
   ArrowLeft,
@@ -14,11 +14,14 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import { Accept } from "./Accept";
 import { Atlas } from "./Atlas";
+import { Door, inside as social } from "./Door";
 import { Me } from "./Me";
 import { PaperCoupon } from "./PaperCoupon";
 import { PassGuide, PassSheet } from "./Pass";
 import { Privacy } from "./Privacy";
+import { thrifty } from "./ahead";
 import { isFull, usePage, useParam, useSubview, type PanelPage } from "./route";
+import { warmFiles } from "./warm";
 
 const tabs: { key: Exclude<PanelPage, "n">; label: string; icon: LucideIcon }[] = [
   { key: "mapa", label: "Rutas", icon: MapPinned },
@@ -46,6 +49,14 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
 
   // Sin calificaciones las fichas salen igual, sin estrellas.
   const ratings = useAsync(() => api.get("/api/public/ratings"), [api]);
+
+  // La versión ligera no deja negocios abiertos de antemano: al menos sus archivos ya están.
+  const some = sites.data?.[0];
+  useEffect(() => {
+    if (!some || !isLite() || thrifty()) return;
+    const timer = setTimeout(() => void warmFiles(some), 2500);
+    return () => clearTimeout(timer);
+  }, [some]);
 
   // La cuenta tapa el mapa sin desmontarlo: al volver, todo sigue como estaba.
   const full = isFull(page);
@@ -121,7 +132,9 @@ export function App({ account, telemetry }: { account: Account; telemetry: Telem
         </div>
       )}
       <PassSheet account={account} sites={sites.data ?? []} open={passOpen} onClose={closePass} />
-      <PassGuide ready={page === "mapa" && !!sites.data} />
+      {/* Quien llega desde una red social ya ve una ventana: la guía espera a otra visita. */}
+      <PassGuide ready={page === "mapa" && !!sites.data && !social} />
+      <Door ready={(page === "mapa" || page === "n") && !!sites.data} />
       <SignInSheet session={account} />
       <Toaster />
     </>

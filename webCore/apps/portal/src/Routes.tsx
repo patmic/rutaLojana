@@ -182,7 +182,9 @@ function Stops({
       ) : found.length === 0 ? (
         <Empty
           title={
-            openOnly || bookable || searching ? "No encontramos nada así" : "Todavía no hay negocios"
+            openOnly || bookable || searching
+              ? "No encontramos nada así"
+              : "Todavía no hay negocios"
           }
         >
           {openOnly || bookable || searching

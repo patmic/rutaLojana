@@ -33,6 +33,30 @@ export const appConfig = (port, name) => ({
   build: build(name),
 });
 
+/**
+ * El shell arranca en dos pasos, para compartir React con los módulos. La página anuncia también
+ * los archivos del segundo: se bajan a la vez, y no uno detrás de otro.
+ */
+const announceBootstrap = () => ({
+  name: "anunciar-arranque",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { bundle }) {
+      const chunks = Object.values(bundle ?? {});
+      const start = chunks.find((c) => c.facadeModuleId?.endsWith("/src/bootstrap.tsx"));
+      if (!start) return;
+      const files = new Set([start.fileName, ...start.imports]);
+      return [...files]
+        .filter((file) => bundle[file] && !html.includes(file))
+        .map((file) => ({
+          tag: "link",
+          attrs: { rel: "modulepreload", crossorigin: true, href: `/${file}` },
+          injectTo: "head",
+        }));
+    },
+  },
+});
+
 /** Shell: comparte React y registra los microfrontends en tiempo de ejecución. */
 export const hostConfig = (port) => ({
   plugins: [
@@ -45,6 +69,7 @@ export const hostConfig = (port) => ({
     }),
     react(),
     tailwindcss(),
+    announceBootstrap(),
   ],
   server: server(port),
   build: build("shell"),

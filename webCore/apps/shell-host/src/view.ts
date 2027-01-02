@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { isLite } from "@localidad/site-kit";
 import { onStage } from "./embed";
 
 /** Las secciones son iguales en todos los negocios, con el mismo orden. */
@@ -23,6 +24,8 @@ const subscribe = (cb: () => void) => {
       from === "pedido" ||
       to === "pedido" ||
       !onStage.now ||
+      // La versión ligera tiene su propio fundido, que no fotografía la página entera.
+      isLite() ||
       !document.startViewTransition ||
       matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) return cb();

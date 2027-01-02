@@ -9,7 +9,7 @@ import {
 import { BusinessIcon, cx, RouteBadge, Stars } from "@localidad/design-system";
 import { inkOn } from "@localidad/map-kit";
 import { CalendarCheck, Star } from "lucide-react";
-import type { CSSProperties } from "react";
+import { memo, type ComponentProps, type CSSProperties } from "react";
 import { openHref, prepareOpening } from "./open";
 import { walkingTime, type Stop } from "./walk";
 
@@ -94,13 +94,29 @@ export function StopNumber({ stop, className }: { stop: Stop; className?: string
 const action =
   "press flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[0.92rem] font-semibold lg:h-11 lg:px-3 lg:text-[0.95rem]";
 
+/** Siempre la misma: la ficha de un negocio sin votos no se redibuja por recibir otra igual. */
+const unrated = { average: 0, count: 0 };
 /** Sin votos, las estrellas van vacías. Sin datos todavía, no se muestran. */
 export type Rating = Pick<SiteRating, "average" | "count">;
 export const ratingOf = (ratings: SiteRating[] | undefined, id: string): Rating | undefined =>
-  ratings && (ratings.find((r) => r.tenant_id === id) ?? { average: 0, count: 0 });
+  ratings && (ratings.find((r) => r.tenant_id === id) ?? unrated);
 
 /** Ficha de una parada. El primer toque la elige; ya elegida, la abre. */
-export function SiteCard({
+export const SiteCard = memo(Card, (a, b) => {
+  const facts = (c: ComponentProps<typeof Card>) => [
+    c.stop,
+    c.selected,
+    c.booked,
+    c.rating,
+    c.card,
+    c.walking,
+    c.badge?.route,
+    c.badge?.visited,
+  ];
+  const before = facts(a);
+  return facts(b).every((v, i) => v === before[i]);
+});
+function Card({
   stop,
   selected,
   booked,
@@ -119,6 +135,7 @@ export function SiteCard({
   badge?: Badge;
   /** Ya se está caminando la ruta: importa más cómo llegar que los premios. */
   walking: boolean;
+  /** Debe llamar siempre a la última función: la ficha no se redibuja por recibir otra. */
   onSelect: () => void;
 }) {
   const { site } = stop;
@@ -138,7 +155,7 @@ export function SiteCard({
     <article
       data-selected={selected || undefined}
       aria-label={site.display_name}
-      className="stop-card relative grid h-33 grid-rows-[minmax(0,1fr)] grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-43 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
+      className="stop-card relative grid h-33 grid-rows-[minmax(0,1fr)] grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-[1.35rem] bg-surface lg:h-49 lg:grid-cols-[8.5rem_minmax(0,1fr)] lg:shadow-float"
       style={{ "--site": site.color, "--site-ink": inkOn(site.color) } as CSSProperties}
     >
       <span data-photo className="relative">
@@ -149,7 +166,8 @@ export function SiteCard({
             className={cx(
               "absolute bottom-2 left-2 grid size-8 place-items-center rounded-full bg-white shadow-float",
               // En el celular las cinco estrellas vacías ocupan casi todo el ancho de la foto.
-              rating?.count === 0 && "max-lg:bottom-auto max-lg:left-auto max-lg:right-2 max-lg:top-2",
+              rating?.count === 0 &&
+                "max-lg:bottom-auto max-lg:left-auto max-lg:right-2 max-lg:top-2",
             )}
           >
             <RouteBadge {...badge} className="size-6" />
@@ -168,7 +186,11 @@ export function SiteCard({
               <>
                 <span className="sr-only">Sin calificaciones</span>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Star key={n} aria-hidden="true" className="-mr-0.5 size-3.5 text-[#f0b400] last:mr-0" />
+                  <Star
+                    key={n}
+                    aria-hidden="true"
+                    className="-mr-0.5 size-3.5 text-[#f0b400] last:mr-0"
+                  />
                 ))}
               </>
             )}
@@ -185,17 +207,17 @@ export function SiteCard({
           }}
           className="flex min-h-0 flex-1 flex-col items-start text-left after:absolute after:inset-0"
         >
-          {/* Lo que no entra salta a otra columna, que no se ve: con un nombre de dos líneas se va
+          {/* El nombre y el rubro van arriba; el horario y las estrellas, siempre abajo, junto a los
+              botones. Lo que sobra queda en medio. Un nombre largo se corta en dos líneas.
+              Lo que no entra salta a otra columna, que no se ve: con un nombre de dos líneas se va
               el rubro entero, y los botones nunca se salen de la ficha. */}
-          <span className="flex min-h-0 w-full flex-col flex-wrap overflow-hidden">
+          <span className="flex min-h-0 w-full flex-1 flex-col flex-wrap overflow-hidden">
             <strong
               className={cx(
                 "line-clamp-2 w-full font-heading leading-[1.04] [overflow-wrap:anywhere]",
-                site.display_name.length > 40
-                  ? "text-[0.98rem] lg:text-[1.2rem]"
-                  : site.display_name.length > 22
-                    ? "text-[1.08rem] lg:text-[1.35rem]"
-                    : "text-[1.35rem] lg:text-[1.55rem]",
+                site.display_name.length > 22
+                  ? "text-[1.08rem] lg:text-[1.35rem]"
+                  : "text-[1.35rem] lg:text-[1.55rem]",
               )}
             >
               {site.display_name}
@@ -204,7 +226,7 @@ export function SiteCard({
               {site.category || site.subtitle}
             </span>
           </span>
-          <span className="mt-0.5 flex max-w-full shrink-0 items-center gap-2.5 overflow-hidden text-sm">
+          <span className="mt-0.5 flex h-5 max-w-full shrink-0 items-center gap-2.5 overflow-hidden text-sm">
             {booked ? (
               <span className="flex items-center gap-1.5 truncate font-semibold text-primary">
                 <CalendarCheck aria-hidden="true" className="size-4 shrink-0" /> {booked}
@@ -230,11 +252,12 @@ export function SiteCard({
             <Stars
               average={rating.average}
               count={rating.count}
-              className="hidden shrink-0 lg:flex"
+              className="hidden h-4 shrink-0 leading-none lg:flex"
             />
           )}
         </button>
-        <div className="relative z-1 mt-1 flex shrink-0 gap-1.5">
+        {/* El mismo aire sobre los botones que debajo. */}
+        <div className="relative z-1 mt-2.5 flex shrink-0 gap-1.5 lg:mt-3.5">
           {has("reservations") && (
             <a
               href={openHref(site, "reservar")}
