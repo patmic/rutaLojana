@@ -5,7 +5,7 @@ const five = [1, 2, 3, 4, 5];
 /** El mismo en todos los negocios, sobre fondos claros y oscuros. */
 const gold = "fill-[#d97706] text-[#d97706]";
 
-/** Calificación de los clientes. Sin votos, las estrellas van vacías y se dice. */
+/** Calificación de los clientes. Sin votos, las estrellas van vacías, sin texto a la vista. */
 export function Stars({
   average,
   count,
@@ -39,14 +39,10 @@ export function Stars({
           </span>
         )}
       </span>
-      {rated ? (
+      {rated && (
         <span aria-hidden="true">
           <strong className="tabular-nums">{number}</strong>{" "}
           <span className="tabular-nums text-muted">({count})</span>
-        </span>
-      ) : (
-        <span aria-hidden="true" className="text-muted">
-          Sin votos
         </span>
       )}
     </span>
