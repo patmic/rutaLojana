@@ -5,7 +5,10 @@ import { expect, test, type Page } from "@playwright/test";
 const icon = (page: Page) =>
   page.getByRole("button", { name: /^Parada 1:/ }).locator(".rl-pin-badge img");
 const quiet = (page: Page) =>
-  page.addInitScript(() => localStorage.setItem("rl:lento", String(Date.now())));
+  page.addInitScript(() => {
+    localStorage.setItem("rl:lento", String(Date.now()));
+    localStorage.setItem("rl:guia-qr", "true");
+  });
 
 test("cada parada lleva el icono de su ruta y su número, de día y de noche", async ({ page }) => {
   await quiet(page);

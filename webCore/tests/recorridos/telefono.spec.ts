@@ -35,6 +35,11 @@ test("pagaron y comieron: el salón pregunta si ya se fueron y desocupa la mesa"
   await expect(tile(page, "Barra 9")).toContainText("Ya pagó");
   await expect(ask).toHaveCount(0);
 
+  // De madrugada, esos minutos pasan al siguiente día de trabajo y el panel pregunta otra vez.
+  const today = page.getByRole("dialog", { name: "¿En qué local estás hoy?" });
+  await page.addLocatorHandler(today, () =>
+    today.getByRole("button", { name: "Local principal" }).tap(),
+  );
   // Cuarenta minutos después.
   await page.clock.install({ time: Date.now() + 40 * 60_000 });
   await page.reload();
