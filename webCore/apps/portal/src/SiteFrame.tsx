@@ -135,6 +135,8 @@ export function SiteFrames({
     };
   }, [tint]);
 
+  const now = useRef({ active, room });
+  now.current = { active, room };
   const markReady = (id: string) => setReady((r) => (r.has(id) ? r : new Set([...r, id])));
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -144,6 +146,9 @@ export function SiteFrames({
         if (f.contentWindow !== e.source) continue;
         if (data.color && /^#[0-9a-f]{6}$/i.test(data.color)) colors.current.set(id, data.color);
         markReady(id);
+        // Si tardó, ya se mostró sin esperarla y el aviso llegó antes de que pudiera oírlo.
+        if (id === now.current.active)
+          f.contentWindow?.postMessage({ type: "rl:visible", room: now.current.room }, "*");
       }
     };
     addEventListener("message", onMessage);

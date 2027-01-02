@@ -21,18 +21,24 @@ test.describe("en computadora", () => {
     await expect.poll(async () => (await panel(page).boundingBox())!.width).toBe(1600);
   };
 
+  /** Volver y los botones del panel: un par, a la misma altura y a la misma distancia del borde. */
+  const even = (page: Page) =>
+    expect(async () => {
+      const back = site(page).getByRole("button", { name: "Volver a Ruta Lojana" });
+      const l = (await back.boundingBox())!;
+      const r = (await page.locator(".site-controls").boundingBox())!;
+      expect(Math.abs(l.x - (1600 - r.x - r.width))).toBeLessThan(2);
+      expect(Math.abs(l.y - r.y)).toBeLessThan(2);
+      expect(Math.abs(l.height - r.height)).toBeLessThan(2);
+    }).toPass({ timeout: 10_000 });
+
   test("las secciones van al centro, y al bajar dejan sitio al nombre", async ({ page }) => {
     await open(page);
     await wide(page);
     const nav = (await site(page).locator("header nav").boundingBox())!;
     expect(Math.abs(nav.x + nav.width / 2 - 800)).toBeLessThan(2);
-    const back = (await site(page)
-      .getByRole("button", { name: "Volver a Ruta Lojana" })
-      .boundingBox())!;
+    await even(page);
     const pair = (await page.locator(".site-controls").boundingBox())!;
-    expect(Math.abs(back.x - (1600 - pair.x - pair.width))).toBeLessThan(2);
-    expect(Math.abs(back.y - pair.y)).toBeLessThan(2);
-    expect(Math.abs(back.height - pair.height)).toBeLessThan(2);
     // Al bajar se corren a la derecha, hasta quedar junto a la cápsula, y el nombre entra completo.
     await site(page).locator("#lo-nuestro").scrollIntoViewIfNeeded();
     const tabs = site(page).locator("header nav");
@@ -56,6 +62,19 @@ test.describe("en computadora", () => {
         return Math.abs(mark.x - (await tab.boundingBox())!.x);
       })
       .toBeLessThan(2);
+  });
+
+  test("una página que tarda en arrancar igual se entera de que la están viendo", async ({
+    page,
+  }) => {
+    // Más de lo que la app espera antes de mostrarla sin que haya avisado.
+    await page.route(/\/assets\/shell\/bootstrap-.*\.js/, async (route) => {
+      await new Promise((r) => setTimeout(r, 5000));
+      await route.continue();
+    });
+    await open(page);
+    await wide(page);
+    await even(page);
   });
 
   test("escondido desde toda la pantalla se va entero, y asomado se puede ampliar", async ({
