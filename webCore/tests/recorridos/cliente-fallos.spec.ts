@@ -1,5 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, cutOnce, failOnce, kitchen, orderOf, status, sweep, unique, visit } from "./ayuda";
+import {
+  api,
+  cutOnce,
+  failOnce,
+  kitchen,
+  orderOf,
+  status,
+  sweep,
+  unique,
+  visit,
+  openDay,
+} from "./ayuda";
 import {
   agregar,
   cantidad,
@@ -261,10 +272,8 @@ async function bookUntilConfirm(page: Page, c: Cuenta, table: string | null) {
     .getByRole("navigation", { name: "Secciones" })
     .getByRole("link", { name: "Reservar" })
     .tap();
-  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString("en-CA", {
-    timeZone: "America/Guayaquil",
-  });
-  const label = new Date(`${tomorrow}T12:00:00-05:00`).toLocaleDateString("es-EC", {
+  const nextOpen = await openDay(c.token);
+  const label = new Date(`${nextOpen}T12:00:00-05:00`).toLocaleDateString("es-EC", {
     timeZone: "America/Guayaquil",
     weekday: "long",
     day: "numeric",
@@ -275,7 +284,7 @@ async function bookUntilConfirm(page: Page, c: Cuenta, table: string | null) {
     .filter((a) => a.location_id === null)
     .flatMap((a) => a.tables)
     .find((t: any) => t.label === MESA);
-  const day = await api<any>("GET", `/api/reservations/availability?date=${tomorrow}`, {
+  const day = await api<any>("GET", `/api/reservations/availability?date=${nextOpen}`, {
     token: c.token,
   });
   const slot = day.slots.find(

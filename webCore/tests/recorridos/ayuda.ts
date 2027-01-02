@@ -223,3 +223,15 @@ export async function failOnce(page: Page, method: string, path: RegExp, code: n
     });
   });
 }
+
+/** El primer día desde mañana con turnos libres: un domingo cerrado no detiene el recorrido. */
+export async function openDay(token: string) {
+  for (let plus = 1; plus <= 7; plus++) {
+    const day = new Date(Date.now() + plus * 86_400_000).toLocaleDateString("en-CA", {
+      timeZone: "America/Guayaquil",
+    });
+    const free = await api("GET", `/api/reservations/availability?date=${day}`, { token });
+    if (free.slots.some((s: { available: number }) => s.available >= 2)) return day;
+  }
+  throw new Error("El negocio de prueba no tiene turnos libres en los próximos siete días");
+}

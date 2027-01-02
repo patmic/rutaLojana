@@ -12,6 +12,7 @@ import {
   token,
   unique,
   visit,
+  openDay,
 } from "./ayuda";
 import { cuenta, entrar, limpiar, misReservas, type Cuenta } from "./cuenta";
 
@@ -65,9 +66,7 @@ const asks = async (c: Cuenta, dish = "Humita") =>
   });
 
 async function books(c: Cuenta) {
-  const day = new Date(Date.now() + 86_400_000).toLocaleDateString("en-CA", {
-    timeZone: "America/Guayaquil",
-  });
+  const day = await openDay(c.token);
   const free = await api("GET", `/api/reservations/availability?date=${day}`, { token: c.token });
   const slot = free.slots.find((s: any) => s.available >= 2);
   return api("POST", "/api/reservations", {

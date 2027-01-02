@@ -91,9 +91,16 @@ for (const [job, section, tab] of [
     });
     expect(seen).toBe(true);
     // Al volver al principio se suelta y queda otra vez en su sitio.
-    await card.evaluate((e) => scrollTo(0, scrollY + e.getBoundingClientRect().top - 300));
-    const gap = (await head.boundingBox())!.y - (await card.boundingBox())!.y;
-    expect(Math.abs(gap)).toBeLessThan(4);
+    // Se mide de una vez y se repite: un pedido nuevo de otra persona mueve la lista.
+    await expect
+      .poll(() =>
+        card.evaluate((e) => {
+          scrollTo(0, scrollY + e.getBoundingClientRect().top - 300);
+          const title = e.querySelector(".pin-head")!.getBoundingClientRect();
+          return Math.abs(title.top - e.getBoundingClientRect().top);
+        }),
+      )
+      .toBeLessThan(4);
   });
 
 test("con la lista arriba, atrás la baja y deja el mapa", async ({ page }) => {

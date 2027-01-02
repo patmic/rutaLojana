@@ -85,6 +85,34 @@ test.describe("en computadora", () => {
     await expect.poll(async () => (await panel(page).boundingBox())!.x).toBe(0);
     await wide(page);
   });
+
+  test("escondido sigue escondido al cambiar de local, y sale si se pide abrir uno", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Esconder el panel" }).click();
+    const shown = page.getByRole("button", { name: "Mostrar el panel" });
+    await expect(shown).toBeVisible();
+    await page.mouse.move(1000, 300);
+    const card = page.locator(".stop-card[data-selected]");
+    const first = await card.getAttribute("aria-label");
+    // Con la flecha y con un punto del mapa.
+    await page
+      .getByRole("button", { name: /^Parada (siguiente|anterior)$/ })
+      .and(page.locator(":enabled"))
+      .first()
+      .click();
+    await expect(card).not.toHaveAttribute("aria-label", first!);
+    await page.locator(".rl-pin:not([data-selected])").first().dispatchEvent("click");
+    await page.waitForTimeout(1500);
+    await expect(shown).toBeVisible();
+    await expect(panel(page)).not.toBeInViewport();
+
+    await card.getByRole("link", { name: "Premios" }).click();
+    await expect(shown).toHaveCount(0);
+    await expect.poll(async () => (await panel(page).boundingBox())!.x).toBe(0);
+    await expect(site(page).getByRole("heading", { name: "Tus premios" })).toBeVisible();
+  });
 });
 
 test("se arrepiente y vacía el pedido de una vez", async ({ page }) => {
