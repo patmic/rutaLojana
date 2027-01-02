@@ -86,15 +86,16 @@ desplazarse desde 768 px de alto en computadora y 812 px en celular.
 ## Calificación con estrellas
 
 Cinco estrellas doradas, iguales en todos los negocios, con el promedio y el número de votos: **4,6 (39)**. La última
-se llena en parte. Salen solo cuando ya hay votos, en la tarjeta, en la lista de la ruta y en los platos. En la tarjeta del
-celular van sobre la foto, con una estrella y el promedio. Nunca se muestra un promedio que nadie dio. Para calificar
+se llena en parte. En los locales salen siempre, en la tarjeta y en la lista de la ruta: sin votos van las cinco vacías,
+sin texto a la vista (los lectores de pantalla oyen «Sin calificaciones»). En los platos salen solo cuando ya hay votos. En la
+tarjeta del celular van sobre la foto: una estrella y el promedio, o las cinco vacías. Nunca se muestra un promedio que nadie dio. Para calificar
 son botones de 49 px, cómodos con el dedo. El componente es `Stars`, y `StarInput` para votar.
 
 ## Iconos de ruta
 
-Cada ruta tiene dos archivos SVG de su temática. El de color fuerte es la insignia de los lugares ya visitados: va pequeña
-junto al número en el mapa, sobre la foto de la tarjeta y en la lista. También identifica cada ruta al elegirla. El de tono
-base queda disponible. El marcador del mapa es siempre el número de la parada, con el color del negocio.
+Cada ruta tiene dos archivos SVG de su temática: tono base sin visitar y color fuerte visitado. En el mapa, ese icono es el
+marcador de cada lugar y el número de la parada va pequeño abajo a la derecha. En la tarjeta y en la lista sale el de color
+fuerte, solo en los lugares ya visitados. También identifica cada ruta al elegirla.
 
 | Ruta | Sin visitar | Visitado |
 | --- | --- | --- |

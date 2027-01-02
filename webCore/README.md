@@ -41,6 +41,99 @@ Las cuentas salen de `.env`: `SUPERADMIN_EMAIL` con `SUPERADMIN_PASSWORD`, y con
 demostración `admin@tamal-lojano.test` y `admin@el-fogon.test` con `DEMO_ADMIN_PASSWORD`. En
 desarrollo, el panel también deja entrar con un toque (`DEMO_QUICK_LOGIN`). Para ver seis negocios completos, con fotos, 3D y 360, usa `herramientas/importar-negocio.mjs`.
 
+## Rutas por usuario
+
+Direcciones sobre http://localhost:4100. `<negocio>` es su identificador, por ejemplo `tamal-lojano`.
+
+### Visitante (sin cuenta)
+
+| Dirección | Pantalla |
+| --- | --- |
+| `/` o `/#/mapa` | Mapa con las rutas y los negocios |
+| `/#/n/<negocio>` | El negocio abierto dentro del portal, junto al mapa |
+| `/n/<negocio>` | Sitio del negocio. Secciones: `#carta`, `#reservar`, `#premios` y `#pedido`, según sus módulos |
+| `/n/<negocio>?mesa=5` | Lo que abre el QR de una mesa (con varios locales, suma `&local=…`). Permite pedir solo con el nombre, si el negocio lo admite |
+| `/#/pedidos`, `/#/reservas`, `/#/premios` | Lo propio de cada persona: invitan a entrar |
+| `/#/cupon/<código>` | Cupón impreso; para guardarlo hay que entrar |
+| `/#/privacidad` | Privacidad |
+
+### Cliente (con cuenta)
+
+Todo lo del visitante, y además:
+
+| Dirección | Pantalla |
+| --- | --- |
+| `/#/pedidos` | Sus pedidos en todos los negocios |
+| `/#/reservas` | Sus reservas |
+| `/#/premios` | Sus estrellas y premios |
+| `/#/qr` | Su QR, para identificarse en el local |
+| `/#/yo` | Su cuenta |
+| `/#/aceptar/<enlace>` | El enlace del correo que acepta la cuenta |
+
+### Equipo y administrador del negocio
+
+Entran en `/admin` con **Despachos** o **Gerencia**. Cada sección es `/admin#/n/<negocio>/<sección>` y solo aparece si
+el negocio tiene su módulo.
+
+| Sección | Pantalla | Gerencia | Despacho | Salón | Recepción | Cocina |
+| --- | --- | :-: | :-: | :-: | :-: | :-: |
+| `inicio` | Resumen del negocio | Sí | | | | |
+| `carta` | Menú | Sí | | | | |
+| `promociones` | Promociones | Sí | | | | |
+| `apariencia` | Apariencia del sitio | Sí | | | | |
+| `local` | Locales y horarios | Sí | | | | |
+| `equipo` | Cuentas del equipo | Sí | | | | |
+| `clientes` | Clientes y bloqueos | Sí | | | | |
+| `salon` | Mesas del salón | Sí | Sí | Sí | Sí | |
+| `pedidos` | Pedidos | Sí | Sí | Sí | | |
+| `cocina` | Tablero de cocina | Sí | Sí | | | Sí |
+| `caja` | Caja | Sí | Sí | | | |
+| `bitacora` | Bitácora de pedidos | Sí | Sí | | | |
+| `reservas` | Reservas | Sí | | Sí | Sí | |
+| `premios` | Estrellas y premios | Sí | Sí | Sí | Sí | |
+| `cuenta` | Mi cuenta | Sí | Sí | Sí | Sí | Sí |
+
+`/panel` redirige a `/admin`.
+
+### SuperAdmin
+
+| Dirección | Pantalla |
+| --- | --- |
+| `/admin#/negocios` | Todos los negocios |
+| `/admin#/nuevo` | Crear un negocio |
+| `/admin#/cobros` | Suscripciones y pagos |
+| `/admin#/cupones` | Tandas de cupones de Ruta Lojana |
+| `/admin#/destacados` | Puestos promocionados |
+| `/admin#/demanda` | Lo que busca la gente |
+| `/admin#/monitoreo` | Estado, trazas y eventos en vivo (`/monitoreo` redirige aquí) |
+| `/admin#/cuenta` | Su contraseña |
+| `/admin#/n/<negocio>/<sección>` | Cualquier negocio, con todo lo de Gerencia y además `plataforma` |
+
+### API por rol
+
+Todo pasa por el gateway, bajo `/api`. Fuera de las rutas abiertas se envía `Authorization: Bearer <token>`, y lo de un
+negocio lleva `X-Tenant-ID`. El superAdmin entra a cualquier negocio; la gerencia y el equipo, solo al suyo.
+
+| Quién | Rutas |
+| --- | --- |
+| Abiertas, sin token | `/api/public/*`, `/api/auth/*` para entrar y registrarse, `/api/media/files/*`, `POST /api/telemetry`, `POST /api/demand` |
+| Cualquier token, incluido el de visitante | `GET /api/catalog/menu`, `/api/promos/current`, `/api/reservations/{availability,spaces,now}`, `/api/loyalty/program`, `/api/orders/{settings,tables,ratings}` |
+| Cliente e invitado de mesa | `POST /api/orders`, `/api/orders/mine`, `/api/orders/mine/{id}/*`, `GET /api/orders/stream` |
+| Solo cliente con cuenta | `/api/auth/customer/{me,refresh}`, `/api/me/*`, `/api/orders/mine/ratings`, `/api/orders/coupons/mine`, `POST /api/reservations`, `/api/reservations/mine`, `/api/loyalty/{card,code,stream}` |
+| Todo el equipo | `/api/catalog/stock`, `PUT /api/catalog/products/{id}/stock`, `GET /api/orders`, `GET /api/tenants/{tenant}`, `PUT /api/auth/password`, `POST /api/auth/refresh` |
+| Cocina, despacho y salón | `PUT /api/orders/{id}/kitchen` |
+| Despacho y salón | `POST /api/orders`, `PUT /api/orders/{id}/{status,items,invoice,attend}`, `POST /api/orders/{charge,move}`, `/api/orders/coupons/{apply,remove}`, `GET /api/orders/payment-qr` |
+| Despacho, salón y recepción | `/api/orders/coupons`, `/api/orders/coupons/{give,cards/*}`, `POST /api/orders/left`, `/api/loyalty/codes/*`, `GET /api/reservations/areas` |
+| Despacho | `/api/orders/cash` (abrir, anotar, cerrar), `GET /api/orders/log`, `POST /api/orders/discount`, `PUT /api/orders/{id}/payment` |
+| Salón y recepción | `/api/reservations` (ver, crear, cambiar, sentar sin reserva, `stream`) |
+| Salón | `GET /api/loyalty/members`, `/api/loyalty/stream` |
+| Gerencia | Administración: `/api/catalog/*`, `/api/promos/*`, `/api/reservations/{areas,tables,settings}`, `/api/loyalty/{settings,rewards,summary,members/{cliente}/adjust}`, `/api/orders/{settings,payment-qr,summary,day,reviews}`, `/api/orders/coupons/{summary,batches}`, `/api/orders/cash/history`, `/api/media`, `/api/insights`, `PUT /api/auth/name` y, en `/api/tenants/{tenant}`: `customers`, `hours`, `locations`, `staff`, `billing` (ver), `profile`, `config` |
+| Solo superAdmin | `/api/tenants` (crear, listar, `status`, `domain`, `modules`, `admins`, cobros), `/api/billing`, `/api/featured`, `/api/templates`, `PUT /api/routes`, `/api/coupon-batches`, `/api/monitoring/*` |
+
+Donde una fila nombra puestos del equipo, la gerencia y el superAdmin también pueden. El contrato completo está en
+[`openapi.yaml`](backend/openapi/openapi.yaml) y los permisos por acción, en
+[roles y permisos](../design/06-roles-y-permisos.md).
+
 ## Levantar solo una parte
 
 ```sh
@@ -78,18 +171,61 @@ docker run --rm -v ./backend:/w -w /w golang:1.27-alpine go test ./...
 pnpm typecheck && pnpm test
 ```
 
-## Estructura
+## Estructura del proyecto
+
+Desde la raíz del repositorio. No aparecen lo generado (`node_modules/`, `.turbo/`) ni lo que Git ignora (`.env`,
+`privado/`).
 
 ```text
-apps/       shell-host        landing: resuelve el negocio, aplica su tema y carga sus módulos
-            mfe-*             carta, promociones, reservas, pedidos y premios
-            portal            app del cliente: mapa, pedidos, premios y cuenta. Se instala
-            admin-onboarding  panel de la agencia, con el monitoreo en vivo, y de cada negocio, con su equipo
-packages/   design-system, theme-templates, motion-kit, map-kit, viewer-kit, site-kit, api-sdk,
-            telemetry-sdk
-backend/    api-gateway, services/, shared/ (Go), openapi/, database/, infra/monitoring/
-docker/     Nginx de los frontends, edge (la dirección única) y Caddy
-tests/      prueba de punta a punta y recorridos en el navegador
+rutaLojana/
+├── README.md, AGENTS.md            entrada al proyecto y reglas comunes
+├── design/                         cómo es el sistema: definición, guía, arquitectura, datos, flujos, roles, API
+├── docs/                           estado, decisiones, despliegue, recetas y diagramas
+├── herramientas/                   preparar una PC, publicar, respaldar y cargar negocios (demo/: datos de ejemplo)
+├── webs/                           la web propia de cada negocio
+│   ├── plataforma/                 webs con panel del dueño y consola de la agencia
+│   ├── centro/                     colección de webs del centro, visitas y tráfico
+│   └── guardia/                    límites, respaldo y baja de las webs publicadas
+└── webCore/                        la app
+    ├── apps/
+    │   ├── portal/                 app del cliente: mapa, pedidos, reservas, premios y cuenta. Se instala
+    │   ├── shell-host/             sitio de cada negocio: aplica su tema y carga sus módulos
+    │   ├── mfe-catalog/            microfrontend de la carta
+    │   ├── mfe-promos/             microfrontend de promociones
+    │   ├── mfe-reservations/       microfrontend de reservas
+    │   ├── mfe-orders/             microfrontend de pedidos
+    │   ├── mfe-loyalty/            microfrontend de premios
+    │   └── admin-onboarding/       panel (`/admin`) de negocios y superAdmin, con el monitoreo
+    ├── packages/
+    │   ├── api-sdk/                cliente de la API y tipos generados del contrato
+    │   ├── site-kit/               sesión, carrito y piezas comunes de los sitios y el panel
+    │   ├── design-system/          componentes, marca e íconos
+    │   ├── theme-templates/        plantillas visuales de los negocios
+    │   ├── map-kit/                mapa
+    │   ├── motion-kit/             animaciones
+    │   ├── viewer-kit/             visor 3D y 360
+    │   ├── telemetry-sdk/          eventos y trazas del navegador
+    │   └── build-config/           configuración común de compilación
+    ├── backend/                    Go
+    │   ├── api-gateway/            única entrada: CORS, límites, token, módulos y enrutamiento
+    │   ├── services/
+    │   │   ├── tenant-auth-service/    negocios, cuentas, equipo, locales, rutas y cobros
+    │   │   ├── catalog-service/        carta y agotados
+    │   │   ├── promos-service/         promociones
+    │   │   ├── reservations-service/   reservas, mesas y turnos
+    │   │   ├── orders-service/         pedidos, cocina, caja, cupones y calificaciones
+    │   │   ├── loyalty-service/        estrellas y premios
+    │   │   ├── media-service/          fotos, modelos 3D y 360
+    │   │   └── observability-service/  monitoreo, trazas, demanda y visitas
+    │   ├── shared/                 auth, config, db, hours, httpx, logging, notify, sse, telemetry
+    │   ├── openapi/                contrato de la API
+    │   ├── database/               migraciones, datos iniciales y pruebas de aislamiento
+    │   └── infra/monitoring/       Prometheus, Loki y Grafana
+    ├── docker/                     Nginx de los frontends, edge (la dirección única) y Caddy
+    ├── android/                    app de Android que abre Ruta Lojana
+    ├── tests/                      prueba de punta a punta (`smoke.mjs`) y recorridos en el navegador
+    ├── docker-compose*.yml         servicios y perfiles: local, proxy y producción
+    └── .env.example                configuración explicada
 ```
 
 ## Reglas del proyecto

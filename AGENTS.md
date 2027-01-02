@@ -29,12 +29,12 @@ Esta tabla es de la app:
 
 | Pieza | Se mantiene |
 | --- | --- |
-| Backend | Microservicios en Go con Chi y pgx, detrás de `api-gateway` |
-| Datos | PostgreSQL, un esquema y un rol por servicio, aislamiento forzado por `tenant_id` |
-| Contrato | `backend/openapi/openapi.yaml` es la fuente; los tipos se generan de ahí |
-| Frontend | React y Vite: `shell-host` carga un `mfe-*` por módulo con Module Federation |
+| Backend   | Microservicios en Go con Chi y pgx, detrás de `api-gateway` |
+| Datos     | PostgreSQL, un esquema y un rol por servicio, aislamiento forzado por `tenant_id` |
+| Contrato  | `backend/openapi/openapi.yaml` es la fuente; los tipos se generan de ahí |
+| Frontend  | React y Vite: `shell-host` carga un `mfe-*` por módulo con Module Federation |
 | Compartido | `packages/`: diseño, temas, movimiento, sesión, API y telemetría |
-| Arranque | Docker Compose, con un perfil por módulo |
+| Arranque  | Docker Compose, con un perfil por módulo |
 
 - No muevas, renombres ni borres carpetas de `webCore/`.
 - No agregues otro framework, otra base de datos ni otro lenguaje sin anotarlo antes en las decisiones.
@@ -45,7 +45,8 @@ Esta tabla es de la app:
 
 ## Quién toca qué
 
-Cada cambio lleva la marca de quien lo hizo: `Micha` o `patmic`. Va en `ESTADO.md`, en `DECISIONES.md`, en los
+Cada cambio lleva la marca de quien lo hizo: `Micha` o `patmic`. 
+Va en `ESTADO.md`, en `DECISIONES.md`, en los
 pull requests y como nombre de autor en git (`git config user.name Micha`, sin `--global`).
 
 | Zona | Responsable |

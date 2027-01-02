@@ -6,7 +6,12 @@ Una línea por decisión, la más nueva arriba. Si una cambia, se agrega otra qu
 | Fecha | Decisión | Quién |
 | --- | --- | --- |
 | 2027-01-01 | El ingreso `admin` vuelve a **Despachos** y **Gerencia**, y el acceso rápido a esos dos por negocio. El panel ya no ofrece recepción ni varios puestos; las cuentas y el servidor se conservan. Reemplaza lo del 30 sobre el ingreso y los puestos | patmic |
+| 2027-01-02 | Las estrellas sin votos van solas, sin el texto «Sin votos» en ninguna pantalla; el lector de pantalla oye «Sin calificaciones». Reemplaza el texto de la línea siguiente | patmic |
+| 2027-01-02 | Cada local muestra sus estrellas aunque no tenga votos: van vacías y dicen «Sin votos». Quién puede votar no cambia | patmic |
+| 2027-01-02 | En el mapa, el icono de la ruta vuelve a ser el marcador de cada lugar, visitado o no, con el número abajo a la derecha. Tarjetas y lista no cambian. Reemplaza, solo en el mapa, lo del 30 sobre los marcadores | patmic |
 | 2027-01-01 | `localidad-ecosystem` pasa a llamarse `webCore` (carpeta `webCore/`; en npm, `webcore`; en Docker el proyecto se llama `apprutalojana`). `localidad` solo se mantiene en los paquetes `@localidad/*`, el módulo de Go y la base de datos | patmic |
+| 2027-01-01 | En computadora, el selector de ruta del mapa ya no tiene "Iniciar ruta". En el celular sigue "Iniciar" | patmic |
+| 2027-01-01 | En computadora, la flecha del selector de ruta despliega las rutas debajo de él. En el celular sigue subiendo la hoja | patmic |
 | 2026-12-31 | Los cupones se imprimen por tandas: cada papel con un código único y ofertas de uno o varios negocios. Las hace la agencia o cada negocio, y solo se canjean en la plataforma | Micha |
 | 2026-12-31 | Lo que dan los papeles no sale en la página del negocio. Cada oferta tiene su cantidad, y cada cupón impreso vale para un plato | Micha |
 | 2026-12-31 | Un papel se guarda en una sola cuenta, y cada persona tiene cada oferta una vez: si le toca repetida, el papel sigue sirviendo para otro | Micha |

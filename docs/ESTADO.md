@@ -2,15 +2,26 @@
 
 Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
-**Última actualización:** 2026-12-31, Micha.
+**Última actualización:** 2027-01-01, patmic.
 
 **Versión:** 0.2.0, etiqueta `v0.2.0` en GitHub. Une todo lo hecho por Micha y patmic hasta esa fecha.
 
 ## En curso
 
+**Aviso para Micha (patmic, 2027-01-01):** todo lo de estos avisos ya está en `main`, la única rama. Antes de `git pull`,
+apaga la app con `docker compose --profile all down` (sin `-v`, que borra la base).
+
 **Aviso para Micha (patmic, 2027-01-01):** el ingreso `admin` volvió a **Despachos** y **Gerencia**. Ya no se ofrecen
 recepción ni «varios puestos» en el panel ni en el acceso rápido. No se tocó el backend de puestos ni las cuentas.
 Los recorridos usan esas cuentas por la API; `sesion.spec.ts` se ajustó y falta correrlos.
+
+**Aviso para Micha (patmic, 2027-01-02):** en `packages/map-kit` el mapa vuelve a usar el icono de la ruta como marcador de
+cada lugar, con el número abajo a la derecha. Las tarjetas y la lista no cambian con eso. Además, en `apps/portal` los locales sin votos muestran solo las estrellas vacías,
+sin el texto «Sin votos».
+
+**Aviso para Micha (patmic, 2027-01-01):** en `apps/portal` se quitó el botón "Iniciar ruta" del selector de ruta en
+computadora. El botón "Iniciar" del celular sigue igual. En computadora, la flecha del selector ahora despliega las
+rutas sobre el mapa, no en el panel lateral. El selector muestra a la izquierda el icono de la ruta. Tipos y compilación pasan; falta verlo con datos reales.
 
 **Aviso para Micha (patmic, 2027-01-01):** `localidad-ecosystem/` ahora es `webCore/`. Después de `git pull`, corre
 `herramientas/ver-en-mi-pc.ps1`, que trae tu `.env` a la carpeta nueva, o muévelo a mano. Tu `.env` conserva

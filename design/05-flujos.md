@@ -138,7 +138,8 @@ Al calificar el negocio puede dejar unas palabras. Las lee solo la gerencia, en 
 Cada ruta tiene su dibujo (la del café, un grano tostado). Un negocio gana la insignia de la ruta que se está viendo; si
 no se ve ninguna suya, la de su antojo y después la de su zona.
 
-La insignia aparece junto al número, en el mapa, en la tarjeta y en la lista, cuando la persona ya visitó el lugar. Cuenta
+En el mapa, el icono es el marcador de cada lugar: tono base sin visitar y color fuerte visitado. En la tarjeta y en la
+lista aparece junto al número cuando la persona ya visitó el lugar. Cuenta
 como visita, en ese negocio: un pedido pagado, una reserva cumplida o un movimiento en la tarjeta de estrellas.
 Sin entrar a la cuenta no hay insignias. No se guarda nada nuevo: se calcula con lo que la persona ya tiene.
 
