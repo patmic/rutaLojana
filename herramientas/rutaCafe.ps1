@@ -91,7 +91,7 @@ if (-not $cafeterias) {
 }
 
 $raiz = Split-Path $PSScriptRoot -Parent
-$proyecto = Join-Path $raiz 'localidad-ecosystem'
+$proyecto = Join-Path $raiz 'webCore'
 if (-not $Entorno) { $Entorno = Join-Path $proyecto '.env' }
 function Get-Valor([string]$Nombre) {
   $linea = @([IO.File]::ReadAllLines($Entorno) | Where-Object { $_ -match "^\s*$Nombre\s*=" })[-1]

@@ -1,4 +1,4 @@
-# localidad-ecosystem
+# webCore
 
 Ruta Lojana: una plataforma para muchos negocios. Cada negocio tiene su propia landing, armada
 con microfrontends, y un portal los reúne en un mapa de Loja.

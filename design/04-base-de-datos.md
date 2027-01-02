@@ -7,7 +7,7 @@ La base corre en un contenedor aparte, `postgres`, y sus datos viven en el volum
 actualizar el sistema no los toca; solo los borra `docker compose down -v` o `docker volume rm`.
 
 Este documento muestra las columnas principales. La definición exacta está en las
-[migraciones](../localidad-ecosystem/backend/database/migrations/).
+[migraciones](../webCore/backend/database/migrations/).
 
 ## Negocios y cuentas: esquema `tenancy`
 
@@ -240,7 +240,7 @@ otro servicio.
 - La base impide que dos reservas tomen la misma mesa a la misma hora, y los cambios de estado que no
   existen.
 
-La prueba está en [tests](../localidad-ecosystem/backend/database/tests/) y se ejecuta con:
+La prueba está en [tests](../webCore/backend/database/tests/) y se ejecuta con:
 
 ```powershell
 docker compose --profile core run --rm db-migrate /database/tests/run.sh

@@ -3,7 +3,7 @@
   Abre Ruta Lojana en esta PC, en http://localhost:4100, con los negocios de ejemplo y las rutas del mapa.
 .DESCRIPTION
   Solo necesita Docker Desktop encendido. Completa las claves que falten en
-  localidad-ecosystem\.env sin cambiar las que ya están, arranca todo y carga lo que falte: seis
+  webCore\.env sin cambiar las que ya están, arranca todo y carga lo que falte: seis
   negocios ficticios, los de la bitácora y las cuatro rutas.
   Se puede repetir: un negocio completo no se toca. La primera vez, las visitas y búsquedas de los
   seis ficticios se reemplazan por un mes de actividad inventada.
@@ -15,7 +15,11 @@ param([string]$Entorno, [switch]$SinNavegador)
 # Docker escribe su avance como si fuera un error: se revisa el código de salida.
 $ErrorActionPreference = 'Continue'
 $raiz = Split-Path $PSScriptRoot -Parent
-Set-Location (Join-Path $raiz 'localidad-ecosystem')
+# La carpeta de la app se llamaba localidad-ecosystem: el .env, que Git no mueve, se trae a la nueva.
+$envViejo = Join-Path $raiz 'localidad-ecosystem\.env'
+$envNuevo = Join-Path $raiz 'webCore\.env'
+if ((Test-Path $envViejo) -and -not (Test-Path $envNuevo)) { Move-Item $envViejo $envNuevo }
+Set-Location (Join-Path $raiz 'webCore')
 if (-not $Entorno) { $Entorno = Join-Path (Get-Location) '.env' }
 
 function Stop-Con([string]$Mensaje) { Write-Host "`n$Mensaje`n" -ForegroundColor Red; exit 1 }

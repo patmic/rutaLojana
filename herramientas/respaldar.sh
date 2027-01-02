@@ -9,7 +9,7 @@ set -euo pipefail
 target="${1:?Dime en qué carpeta guardar los respaldos}"
 mkdir -p "$target"
 target="$(cd "$target" && pwd)"
-cd "$(dirname "$0")/../localidad-ecosystem"
+cd "$(dirname "$0")/../webCore"
 compose=(docker compose --env-file "${RUTA_ENV:-.env}" -f docker-compose.yml -f docker-compose.produccion.yml --profile produccion)
 
 umask 077

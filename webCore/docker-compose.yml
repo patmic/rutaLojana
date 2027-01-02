@@ -21,13 +21,13 @@
 
 x-service: &service
   restart: unless-stopped
-  networks: [localidad]
+  networks: [webcore]
 
 x-backend-env: &backend-env
   ENVIRONMENT: ${ENVIRONMENT:-development}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   JWT_SECRET: ${JWT_SECRET:?Copia .env.example como .env y define JWT_SECRET}
-  JWT_ISSUER: ${JWT_ISSUER:-localidad-ecosystem}
+  JWT_ISSUER: ${JWT_ISSUER:-webCore}
   OBSERVABILITY_URL: http://observability-service:8000
 
 x-backend-healthcheck: &backend-healthcheck
@@ -75,7 +75,7 @@ services:
   db-migrate:
     image: postgres:16-alpine
     profiles: [core, auth, catalog, promos, reservations, orders, loyalty, media, monitoring, all]
-    networks: [localidad]
+    networks: [webcore]
     restart: "no"
     entrypoint: [/bin/sh]
     command: [/database/migrate.sh]
@@ -454,7 +454,7 @@ services:
     depends_on: [prometheus, loki]
 
 networks:
-  localidad:
+  webcore:
 
 volumes:
   postgres-data:

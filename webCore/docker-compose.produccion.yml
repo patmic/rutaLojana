@@ -92,7 +92,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     mem_limit: 256m
-    networks: [localidad]
+    networks: [webcore]
     profiles: [https]
     environment:
       APP_HOST: ${APP_HOST}

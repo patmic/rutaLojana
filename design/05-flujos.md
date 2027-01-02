@@ -142,7 +142,7 @@ La insignia aparece junto al número, en el mapa, en la tarjeta y en la lista, c
 como visita, en ese negocio: un pedido pagado, una reserva cumplida o un movimiento en la tarjeta de estrellas.
 Sin entrar a la cuenta no hay insignias. No se guarda nada nuevo: se calcula con lo que la persona ya tiene.
 
-Los dos dibujos de cada ruta están en `localidad-ecosystem/packages/design-system/src/route-icons/`. Una ruta
+Los dos dibujos de cada ruta están en `webCore/packages/design-system/src/route-icons/`. Una ruta
 nueva muestra un marcador genérico hasta que se le agregan los suyos.
 
 ## Reserva

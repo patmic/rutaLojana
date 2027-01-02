@@ -1,7 +1,7 @@
 # Webs de los negocios
 
 La segunda vista de Ruta Lojana: una web propia para cada negocio, con su diseño. La app que los reúne a
-todos está en [`localidad-ecosystem/`](../localidad-ecosystem/README.md).
+todos está en [`webCore/`](../webCore/README.md).
 
 | Carpeta | Qué es |
 | --- | --- |

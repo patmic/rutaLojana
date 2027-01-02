@@ -20,7 +20,7 @@ en varias páginas. **Verde:** ya existe en el código de `rutaLojana` (revisado
 
 ## Qué cubre cada vista
 
-| Idea del boceto | App (`localidad-ecosystem/`) | Webs (`webs/`) |
+| Idea del boceto | App (`webCore/`) | Webs (`webs/`) |
 | --- | --- | --- |
 | Portal con mapa de todos los negocios | Sí | No |
 | Pedidos | Con cuenta, cocina y cobro por QR | Sin cuenta, por WhatsApp |

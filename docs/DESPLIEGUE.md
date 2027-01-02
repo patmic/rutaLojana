@@ -28,7 +28,7 @@ bash herramientas/desplegar.sh --https    # no tiene: Caddy usa los puertos 80 y
 ```
 
 Pregunta el dominio, el correo y la contraseña del superAdmin, y la cuenta que envía los correos. Crea las demás
-claves al azar en `localidad-ecosystem/.env`, que solo lee quien lo corrió. No muestra ninguna. Para guardarlas
+claves al azar en `webCore/.env`, que solo lee quien lo corrió. No muestra ninguna. Para guardarlas
 fuera del repositorio: `RUTA_ENV=/ruta/al/archivo`, siempre la misma al actualizar y al respaldar.
 
 Con el proxy que ya tiene el servidor, apunta el dominio a `http://127.0.0.1:4100` y conserva el nombre original:
@@ -115,7 +115,7 @@ bash herramientas/respaldar.sh /respaldos/rutalojana
 Guarda la base y las fotos, una carpeta por día, y conserva 14 días. Prográmalo con `crontab -e`, y copia esa
 carpeta fuera del servidor: un respaldo en la misma máquina se pierde con ella.
 
-Para restaurar, dentro de `localidad-ecosystem/`. **Reemplaza lo que haya:**
+Para restaurar, dentro de `webCore/`. **Reemplaza lo que haya:**
 
 ```sh
 c="docker compose -f docker-compose.yml -f docker-compose.produccion.yml --profile produccion"

@@ -1,6 +1,6 @@
 # API
 
-El contrato completo está en [openapi.yaml](../localidad-ecosystem/backend/openapi/openapi.yaml). Es el archivo que se
+El contrato completo está en [openapi.yaml](../webCore/backend/openapi/openapi.yaml). Es el archivo que se
 corrige; de él salen los tipos de los frontends, y una prueba comprueba que los servicios atienden
 exactamente las rutas que describe.
 

@@ -76,10 +76,10 @@ Cada pieza también responde sola en su puerto, para desarrollarla o revisarla a
 
 El portal abre cada negocio en un marco. Mientras se mira uno, pide los datos, la foto y la letra de los tres vecinos a cada
 lado, y deja cargados de verdad al siguiente y al anterior, o dos a cada lado en una computadora con memoria. Con el ahorro de
-datos del celular no adelanta nada. Está en [ahead.ts](../localidad-ecosystem/apps/portal/src/ahead.ts).
+datos del celular no adelanta nada. Está en [ahead.ts](../webCore/apps/portal/src/ahead.ts).
 
 PostgreSQL (5432), Mailpit (8025), Prometheus (9090), Loki (3100) y Grafana (3030) completan el
-entorno. Los perfiles de [docker-compose.yml](../localidad-ecosystem/docker-compose.yml) permiten
+entorno. Los perfiles de [docker-compose.yml](../webCore/docker-compose.yml) permiten
 levantar solo una parte. En un servidor se usa además `docker-compose.produccion.yml`: publica solo
 `edge` y apaga las ayudas de desarrollo. Ver [DESPLIEGUE.md](../docs/DESPLIEGUE.md).
 

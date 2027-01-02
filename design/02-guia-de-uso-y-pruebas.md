@@ -7,7 +7,7 @@ Todo corre en tu computadora con Docker y trae dos negocios de demostración: Ta
 Abre Docker Desktop y ejecuta esto en PowerShell, dentro de la carpeta del repositorio:
 
 ```powershell
-cd localidad-ecosystem
+cd webCore
 docker compose --profile all up --build -d --wait
 ```
 
@@ -233,7 +233,7 @@ ni cobrar. **Cocina** ve solo su pantalla.
 
 ### Recorridos automáticos
 
-`pnpm recorridos`, desde `localidad-ecosystem/` y con el entorno levantado, abre Chrome del tamaño de un celular y hace de
+`pnpm recorridos`, desde `webCore/` y con el entorno levantado, abre Chrome del tamaño de un celular y hace de
 cada persona. Si tu entorno usa otro puerto, define antes `APP_URL`. Con el nombre de un archivo corre solo ese.
 
 | Archivo | Qué hace la persona |
@@ -314,8 +314,8 @@ docker compose --profile all down
 docker compose --profile all up --build -d --wait
 ```
 
-La base corre en su propio contenedor, `postgres`, y guarda todo en el volumen `localidad_postgres-data`. Las fotos
-están en `localidad_media-data`. Bajar borra los contenedores, no los volúmenes. **No agregues `-v`:** eso sí los borra.
+La base corre en su propio contenedor, `postgres`, y guarda todo en el volumen `webcore_postgres-data`. Las fotos
+están en `webcore_media-data`. Bajar borra los contenedores, no los volúmenes. **No agregues `-v`:** eso sí los borra.
 
 Para guardar una copia de la base antes de un cambio grande:
 
@@ -344,7 +344,7 @@ Para borrar **todos** los datos y empezar de cero con los dos negocios de demost
 
 ```powershell
 docker compose --profile all down
-docker volume rm localidad_postgres-data
+docker volume rm webcore_postgres-data
 docker compose --profile all up -d --wait
 ```
 

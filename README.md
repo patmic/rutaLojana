@@ -4,7 +4,7 @@ Un solo proyecto con dos vistas para varios negocios de Loja.
 
 | Carpeta | Qué hay |
 | --- | --- |
-| [`localidad-ecosystem/`](localidad-ecosystem/README.md) | La app: mapa, carta, pedidos, reservas y premios, con sus paneles |
+| [`webCore/`](webCore/README.md) | La app: mapa, carta, pedidos, reservas y premios, con sus paneles |
 | [`webs/`](webs/README.md) | La web propia de cada negocio |
 | [`design/`](design/README.md) | Cómo es el sistema. Empieza por la [guía de uso y pruebas](design/02-guia-de-uso-y-pruebas.md) |
 | [`docs/`](docs/ESTADO.md) | Estado, decisiones, despliegue y recetas |
@@ -26,7 +26,7 @@ Accesos (solo desde pat_leno)
 
 Con Docker Desktop abierto, ejecuta en PowerShell:
 
-cd C:\pat_mic\pat_dev\webAppRutaLojana\localidad-ecosystem
+cd C:\pat_mic\pat_dev\webAppRutaLojana\webCore
 git pull
 docker compose --profile all up --build -d --wait
 docker compose restart edge

@@ -20,7 +20,7 @@ function Get-Version([string]$Programa, [string[]]$Argumentos) {
   return $null
 }
 
-# Las versiones salen de localidad-ecosystem/README.md y de la guía de Gentle AI.
+# Las versiones salen de webCore/README.md y de la guía de Gentle AI.
 $pnpm = 'pnpm@12.31.0'
 $gentle = 'github.com/gentleman-programming/gentle-ai/v5/cmd/gentle-ai@v5.2.0'
 $piezas = @(

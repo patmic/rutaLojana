@@ -56,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File herramientas\ver-en-mi-pc.ps1
 Repítelo después de traer cambios: `git pull` trae el código, pero la app sigue mostrando la versión anterior hasta
 que se vuelve a compilar. También carga las fotos de 360; sin ellas, la mesa se elige solo en una lista.
 
-Abre http://localhost:4100 con seis negocios de ejemplo. Otras formas de arrancar están en el [README](../../localidad-ecosystem/README.md#arranque). El archivo `.env` lo crea cada
+Abre http://localhost:4100 con seis negocios de ejemplo. Otras formas de arrancar están en el [README](../../webCore/README.md#arranque). El archivo `.env` lo crea cada
 persona en su PC y nunca se sube.
 
 ## 5. Trabajar con la IA

@@ -11,13 +11,15 @@
 #   bash herramientas/desplegar.sh --dominio app.ejemplo.com  # dirección de la app
 #   bash herramientas/desplegar.sh --google ID                # botón "Continuar con Google"
 #
-# La primera vez crea las claves en localidad-ecosystem/.env, solo legible por quien lo
+# La primera vez crea las claves en webCore/.env, solo legible por quien lo
 # corre, y no las muestra. Para guardarlas en otra parte: RUTA_ENV=/ruta/al/archivo.
 # Con el proxy propio, apúntalo a http://127.0.0.1:4100. Si ese proxy es un contenedor,
 # PROXY_NETWORK=su-red la primera vez, y apúntalo a http://ruta-lojana:80.
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")/../localidad-ecosystem"
+cd "$(dirname "$0")/../webCore"
+# La carpeta se llamaba localidad-ecosystem: el .env, que Git no mueve, se trae a la nueva.
+if [[ -f ../localidad-ecosystem/.env && ! -e .env ]]; then mv ../localidad-ecosystem/.env .env; fi
 
 env_file="${RUTA_ENV:-.env}"
 https='' change_accounts='' new_host='' google=''

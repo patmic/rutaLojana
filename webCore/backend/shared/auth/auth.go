@@ -79,7 +79,7 @@ func TokensFromEnv() *Tokens {
 	if len(secret) < 32 {
 		panic("JWT_SECRET debe tener al menos 32 caracteres")
 	}
-	return NewTokens(secret, config.String("JWT_ISSUER", "localidad-ecosystem"))
+	return NewTokens(secret, config.String("JWT_ISSUER", "webCore"))
 }
 
 func (t *Tokens) Issue(c Claims, ttl time.Duration) (string, error) {

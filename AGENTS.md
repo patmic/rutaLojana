@@ -4,7 +4,7 @@ Un solo proyecto con dos vistas:
 
 | Vista | Qué es | Dónde está |
 | --- | --- | --- |
-| Ruta Lojana | Una app que reúne a todos los negocios: mapa, carta, pedidos, reservas y premios | [`localidad-ecosystem/`](localidad-ecosystem/README.md) |
+| Ruta Lojana | Una app que reúne a todos los negocios: mapa, carta, pedidos, reservas y premios | [`webCore/`](webCore/README.md) |
 | Webs | Una web propia para cada negocio, con su diseño | [`webs/`](webs/README.md) |
 
 La desarrollan dos personas en dos computadoras, cada una con su IA. Ninguna IA ve los chats de la otra:
@@ -36,7 +36,7 @@ Esta tabla es de la app:
 | Compartido | `packages/`: diseño, temas, movimiento, sesión, API y telemetría |
 | Arranque | Docker Compose, con un perfil por módulo |
 
-- No muevas, renombres ni borres carpetas de `localidad-ecosystem/`.
+- No muevas, renombres ni borres carpetas de `webCore/`.
 - No agregues otro framework, otra base de datos ni otro lenguaje sin anotarlo antes en las decisiones.
 - Un módulo nuevo sigue la receta de [`docs/NUEVO-MODULO.md`](docs/NUEVO-MODULO.md).
 - Una migración aplicada no se edita: se crea la siguiente.
@@ -68,7 +68,7 @@ Se puede tocar la zona del otro. Avísalo en `ESTADO.md` y en el pull request.
 
 ## Comprobar antes de subir
 
-Desde `localidad-ecosystem/`:
+Desde `webCore/`:
 
 ```sh
 pnpm typecheck && pnpm test
@@ -79,7 +79,7 @@ node tests/smoke.mjs
 ```
 
 La segunda necesita el entorno levantado. Si cambiaste Go, corre también las pruebas de Go; si cambiaste
-SQL, las de aislamiento. Los comandos están en el [README](localidad-ecosystem/README.md#pruebas).
+SQL, las de aislamiento. Los comandos están en el [README](webCore/README.md#pruebas).
 Si cambiaste las webs, corre las de [`webs/`](webs/README.md#pruebas).
 Si algo no se pudo probar, dilo en `ESTADO.md`.
 

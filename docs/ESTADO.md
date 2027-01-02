@@ -8,6 +8,12 @@ Una página. Se actualiza al cerrar cada sesión de trabajo (`/cerrar`).
 
 ## En curso
 
+**Aviso para Micha (patmic, 2027-01-01):** `localidad-ecosystem/` ahora es `webCore/`. Después de `git pull`, corre
+`herramientas/ver-en-mi-pc.ps1`, que trae tu `.env` a la carpeta nueva, o muévelo a mano. Tu `.env` conserva
+`COMPOSE_PROJECT_NAME=localidad`: así sigues con los mismos datos. Para pasar a `webcore` hay que copiar antes los
+volúmenes. `node_modules` se vuelve a instalar (`pnpm install`). Cambió el emisor de las sesiones (`JWT_ISSUER`): si tu
+`.env` no lo fija, hay que volver a iniciar sesión.
+
 **Aviso para patmic (Micha, 2026-12-31):** se cambió `backend/` y el contrato, con las migraciones 028 y 029: cupones que se
 reclaman (`orders.coupons`), tandas impresas (`orders.coupon_batches`), cupones por plato, quién atendió cada pedido y la
 calificación del trato. `orders-service` ahora consulta a `promos-service`

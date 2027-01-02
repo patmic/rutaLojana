@@ -1,7 +1,7 @@
 # Cómo se agrega un módulo
 
 La carta, las promociones, las reservas y los pedidos se hicieron con estos pasos. Un módulo nuevo
-sigue los mismos y en este orden. Rutas dentro de `localidad-ecosystem/`; `x` es el nombre del módulo.
+sigue los mismos y en este orden. Rutas dentro de `webCore/`; `x` es el nombre del módulo.
 
 | Paso | Dónde | Qué |
 | --- | --- | --- |

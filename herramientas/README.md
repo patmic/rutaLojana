@@ -21,7 +21,7 @@ script otra vez. No cambia un negocio que ya está completo.
 Para cargarlos a mano:
 
 Con el entorno encendido, desde la raíz del repositorio y en PowerShell. La clave es la de
-`SUPERADMIN_PASSWORD` en `localidad-ecosystem/.env`:
+`SUPERADMIN_PASSWORD` en `webCore/.env`:
 
 ```powershell
 $env:RUTA_CORREO = "superadmin@rutalojana.test"

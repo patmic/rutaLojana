@@ -6,7 +6,7 @@ principales de 56 px e íconos siempre con su palabra.
 ## Marca Ruta Lojana
 
 La usan el portal, la administración y el monitoreo. Se cambia en
-[tokens.css](../localidad-ecosystem/packages/design-system/src/tokens.css).
+[tokens.css](../webCore/packages/design-system/src/tokens.css).
 
 | Uso              | Color     |
 | ---------------- | --------- |
@@ -20,16 +20,16 @@ La usan el portal, la administración y el monitoreo. Se cambia en
 
 ### Logo
 
-![Logo de Ruta Lojana](../localidad-ecosystem/packages/design-system/src/logo.svg)
+![Logo de Ruta Lojana](../webCore/packages/design-system/src/logo.svg)
 
 La Puerta de la Ciudad con su torre, las montañas, el sol y el camino, dentro de un aro. Es un SVG de trazos, con
 fondo transparente, dibujado a partir de la imagen que entregó patmic.
 
 | Archivo | Dónde se usa |
 | --- | --- |
-| [logo.svg](../localidad-ecosystem/packages/design-system/src/logo.svg) | Ingreso, panel del superAdmin, pie del sitio de cada negocio e ícono de esas pestañas |
-| [icono.svg](../localidad-ecosystem/apps/portal/public/icono.svg) | Portal e ícono de su pestaña. Es una copia: si cambia el logo, se cambian los dos |
-| `icono-180`, `icono-192`, `icono-512` y `icono-mascara-512` en [public](../localidad-ecosystem/apps/portal/public/) | App instalada en el celular. Se exportan del SVG |
+| [logo.svg](../webCore/packages/design-system/src/logo.svg) | Ingreso, panel del superAdmin, pie del sitio de cada negocio e ícono de esas pestañas |
+| [icono.svg](../webCore/apps/portal/public/icono.svg) | Portal e ícono de su pestaña. Es una copia: si cambia el logo, se cambian los dos |
+| `icono-180`, `icono-192`, `icono-512` y `icono-mascara-512` en [public](../webCore/apps/portal/public/) | App instalada en el celular. Se exportan del SVG |
 
 En las pantallas va junto al nombre escrito "Ruta Lojana" siempre que hay espacio. No se estira ni se le cambian los
 colores. El sitio de cada negocio conserva su propia marca: el logo de la plataforma solo sale en el pie.
@@ -39,7 +39,7 @@ Los títulos usan Bricolage Grotesque y los textos, la letra del sistema.
 ## Plantillas de los negocios
 
 Un negocio nuevo copia una plantilla y después cambia lo que quiera en **Apariencia**. Editar
-[una plantilla](../localidad-ecosystem/packages/theme-templates/templates/) no modifica los negocios que ya existen.
+[una plantilla](../webCore/packages/theme-templates/templates/) no modifica los negocios que ya existen.
 
 | | Gastronomía típica | Parrilla | Cafetería | Bar con vista | Dulces y postres | Mesa de autor |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ ancho, del borde del angosto. Son transiciones, así que a medio camino se puede
 equipo no las ve.
 
 Los tres estilos (`suave`, `energico`, `sutil`) están en
-[presets.ts](../localidad-ecosystem/packages/motion-kit/src/presets.ts).
+[presets.ts](../webCore/packages/motion-kit/src/presets.ts).
 
 ## Pantallas
 
@@ -98,14 +98,14 @@ base queda disponible. El marcador del mapa es siempre el número de la parada, 
 
 | Ruta | Sin visitar | Visitado |
 | --- | --- | --- |
-| Café: grano tostado | [cafe-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/cafe-base.svg) | [cafe-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/cafe-visitado.svg) |
-| Norte: aguja de brújula | [norte-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/norte-base.svg) | [norte-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/norte-visitado.svg) |
-| Sur: sol | [sur-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/sur-base.svg) | [sur-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/sur-visitado.svg) |
-| Miradores: cerros | [miradores-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/miradores-base.svg) | [miradores-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/miradores-visitado.svg) |
-| Centro: torre | [centro-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/centro-base.svg) | [centro-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/centro-visitado.svg) |
-| Brasa: llama | [brasa-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/brasa-base.svg) | [brasa-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/brasa-visitado.svg) |
-| Mi ruta: corazón | [mi-ruta-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/mi-ruta-base.svg) | [mi-ruta-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/mi-ruta-visitado.svg) |
-| Otra ruta: punto | [otra-base.svg](../localidad-ecosystem/packages/design-system/src/route-icons/otra-base.svg) | [otra-visitado.svg](../localidad-ecosystem/packages/design-system/src/route-icons/otra-visitado.svg) |
+| Café: grano tostado | [cafe-base.svg](../webCore/packages/design-system/src/route-icons/cafe-base.svg) | [cafe-visitado.svg](../webCore/packages/design-system/src/route-icons/cafe-visitado.svg) |
+| Norte: aguja de brújula | [norte-base.svg](../webCore/packages/design-system/src/route-icons/norte-base.svg) | [norte-visitado.svg](../webCore/packages/design-system/src/route-icons/norte-visitado.svg) |
+| Sur: sol | [sur-base.svg](../webCore/packages/design-system/src/route-icons/sur-base.svg) | [sur-visitado.svg](../webCore/packages/design-system/src/route-icons/sur-visitado.svg) |
+| Miradores: cerros | [miradores-base.svg](../webCore/packages/design-system/src/route-icons/miradores-base.svg) | [miradores-visitado.svg](../webCore/packages/design-system/src/route-icons/miradores-visitado.svg) |
+| Centro: torre | [centro-base.svg](../webCore/packages/design-system/src/route-icons/centro-base.svg) | [centro-visitado.svg](../webCore/packages/design-system/src/route-icons/centro-visitado.svg) |
+| Brasa: llama | [brasa-base.svg](../webCore/packages/design-system/src/route-icons/brasa-base.svg) | [brasa-visitado.svg](../webCore/packages/design-system/src/route-icons/brasa-visitado.svg) |
+| Mi ruta: corazón | [mi-ruta-base.svg](../webCore/packages/design-system/src/route-icons/mi-ruta-base.svg) | [mi-ruta-visitado.svg](../webCore/packages/design-system/src/route-icons/mi-ruta-visitado.svg) |
+| Otra ruta: punto | [otra-base.svg](../webCore/packages/design-system/src/route-icons/otra-base.svg) | [otra-visitado.svg](../webCore/packages/design-system/src/route-icons/otra-visitado.svg) |
 
 ## Componentes
 
@@ -113,5 +113,5 @@ Una ventana (`Sheet`) con algo escrito pregunta antes de cerrarse, por cualquier
 `autosave`. Los formularios de página completa los cuida `LeaveGuard`, sin agregar nada en cada uno.
 
 Botones, campos, tarjetas, avisos y paneles están en
-[design-system](../localidad-ecosystem/packages/design-system/src/). Las pantallas usan esos componentes y las variables
+[design-system](../webCore/packages/design-system/src/). Las pantallas usan esos componentes y las variables
 `--rl-*`, así que un cambio de color o de borde se hace en un solo lugar.

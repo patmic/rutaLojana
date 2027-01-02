@@ -49,7 +49,7 @@ El 27-12-2026 se unió en `main` el trabajo de las dos computadoras. Los pasos p
 
 ## 1. Visión y actores
 
-Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios clientes. Los ejemplos iniciales son `tamal-lojano` y `el-fogon`. El proyecto técnico se llama `localidad-ecosystem`.
+Los clientes de la plataforma son los negocios, y cada negocio tiene sus propios clientes. Los ejemplos iniciales son `tamal-lojano` y `el-fogon`. El proyecto técnico se llama `webCore`.
 
 | Actor                     | Qué puede hacer                                                                                     | Qué no puede hacer                                        |
 | ------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
