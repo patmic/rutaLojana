@@ -30,7 +30,7 @@ const out = join(root, "apps/portal/public");
 function flat(tone) {
   const style = mapStyle(tone);
   style.layers = style.layers
-    .filter((l) => l.source !== "walk")
+    .filter((l) => l.source !== "walk" && l.source !== "guide")
     .map((l) =>
       l.type === "fill-extrusion"
         ? {
@@ -47,6 +47,7 @@ function flat(tone) {
         : l,
     );
   delete style.sources.walk;
+  delete style.sources.guide;
   return style;
 }
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useImperativeHandle, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { FlatMap } from "./FlatMap";
 import type { MapHandle, MapProps } from "./pins";
 
@@ -35,6 +35,12 @@ export function CityMap({
     }),
     [],
   );
+  // Terminada la guía, la cámara vuelve a la parada.
+  const guided = useRef(false);
+  useEffect(() => {
+    if (guided.current && !props.guide && last.current) inner.current?.walk(...last.current);
+    guided.current = !!props.guide;
+  }, [!!props.guide]);
   const shared = {
     ...props,
     ref: inner,

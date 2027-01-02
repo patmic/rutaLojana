@@ -15,6 +15,8 @@ export const MAX_LEVEL = 17;
 export const TILE = 256;
 /** Cambia si se vuelven a dibujar: así nadie se queda con las anteriores. */
 export const EDITION = "1";
+/** Las calles con las que se calculan los caminos. Las prepara `herramientas/trazar-calles.mjs`. */
+export const STREETS = "1";
 
 /** Posición en el mapa completo a ese acercamiento, en píxeles. */
 export function project([lng, lat]: readonly [number, number], level: number) {

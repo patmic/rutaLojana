@@ -18,6 +18,7 @@ export const palettes = {
     label: "#3f4c63",
     halo: "#f6f7f7",
     walk: "#e2492a",
+    guide: "#1a73e8",
     walkEdge: "#ffffff",
   },
   night: {
@@ -33,6 +34,7 @@ export const palettes = {
     label: "#aeb9ce",
     halo: "#0d1526",
     walk: "#ff6b45",
+    guide: "#5b9dff",
     walkEdge: "#0a101e",
   },
 };
@@ -73,6 +75,7 @@ export function mapStyle(tone: MapTone): StyleSpecification {
         lineMetrics: true,
         data: { type: "FeatureCollection", features: [] },
       },
+      guide: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     light: { anchor: "map", position: [1.3, 220, 35], intensity: 0.28, color: "#ffffff" },
     layers: [
@@ -148,6 +151,20 @@ export function mapStyle(tone: MapTone): StyleSpecification {
           "line-dasharray": [0.1, 2],
           "line-opacity": 0,
         },
+      },
+      {
+        id: "guide-edge",
+        type: "line",
+        source: "guide",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": c.walkEdge, "line-width": width(5, 21) },
+      },
+      {
+        id: "guide",
+        type: "line",
+        source: "guide",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": c.guide, "line-width": width(3.4, 14) },
       },
       {
         id: "buildings",

@@ -93,7 +93,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fromNetwork(request));
   } else if (path.startsWith("/api/")) {
     return;
-  } else if (path.includes("/assets/")) {
+  } else if (path.includes("/assets/") || path.startsWith("/calles/")) {
     // Llevan un código en el nombre: si cambian, cambia la dirección.
     e.respondWith(fromCache(STATIC, request));
   } else if (request.mode === "navigate" && path === "/") {

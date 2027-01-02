@@ -9,7 +9,7 @@ import {
 import { stirred } from "./calm";
 import { pointAt, type LngLat } from "./line";
 import "./map.css";
-import { lineOf, Pin, type MapProps } from "./pins";
+import { lineOf, Pin, samePlaces, type MapProps, type MapRoute } from "./pins";
 import { palettes } from "./style";
 import { EDITION, LEVELS, MAX_LEVEL, MIN_LEVEL, project, rangeOf, TILE, tilePath } from "./tiles";
 
@@ -21,7 +21,7 @@ interface Point {
 interface Camera extends Point {
   zoom: number;
 }
-type Aim = "stop" | "all" | "free";
+type Aim = "stop" | "all" | "free" | "me";
 
 const ORIGIN = project([-79.2, -3.9965], MAX_LEVEL);
 const place = (p: LngLat): Point => {
@@ -34,6 +34,8 @@ const BOTTOM_RIGHT = place([EAST, SOUTH]);
 /** A qué distancia se ve una parada: cada imagen a su tamaño exacto. */
 const STOP_ZOOM = 17;
 const MAX_ZOOM = 18.5;
+/** Guiando, la cámara va un poco más cerca. */
+const GUIDE_ZOOM = 17.6;
 /** Lo que tarda la cámara en acortar dos tercios de la distancia a su meta. */
 const CHASE_MS = 150;
 /** Cuánto sigue el mapa después de soltarlo. */
@@ -44,6 +46,21 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const thick = (zoom: number, a: number, b: number) =>
   a + ((b - a) * (1.6 ** clamp(zoom - 13, 0, 6) - 1)) / (1.6 ** 6 - 1);
 
+/** Una línea lista para dibujarse sobre las calles. */
+function drawing(line: LngLat[]) {
+  const points = line.map(place);
+  if (points.length < 2) return;
+  const x = Math.min(...points.map((p) => p.x)) - 40;
+  const y = Math.min(...points.map((p) => p.y)) - 40;
+  return {
+    x,
+    y,
+    width: Math.max(...points.map((p) => p.x)) - x + 40,
+    height: Math.max(...points.map((p) => p.y)) - y + 40,
+    points: points.map((p) => `${(p.x - x).toFixed(1)},${(p.y - y).toFixed(1)}`).join(" "),
+  };
+}
+
 /**
  * El mapa en 2D. Las calles son imágenes ya dibujadas: moverlo es correr dos capas, sin pintar
  * nada, y por eso va fluido donde el 3D se traba. Se maneja igual que RouteMap.
@@ -52,6 +69,7 @@ export function FlatMap({
   ref,
   pins,
   route,
+  guide,
   selected,
   onSelect,
   tone,
@@ -68,7 +86,7 @@ export function FlatMap({
   const marks = useRef<HTMLDivElement>(null);
   const walker = useRef<HTMLDivElement>(null);
   const me = useRef<HTMLDivElement>(null);
-  const now = { pins, route, tone, padding, still, tiles, onOverview, onLocateError };
+  const now = { pins, route, guide, tone, padding, still, tiles, onOverview, onLocateError };
   const live = useRef(now);
   live.current = now;
 
@@ -259,12 +277,21 @@ export function FlatMap({
     follow(jump);
   };
 
+  /** La cámara va con la persona. */
+  const trackMe = () => {
+    const { guide: g } = live.current;
+    if (!g) return;
+    look("me");
+    go({ ...place(g.me), zoom: GUIDE_ZOOM });
+  };
+
   /** Encuadra la ruta, o todos los negocios si no hay una. */
   const showAll = (jump?: boolean) => {
     const { route: r, pins: all, padding } = live.current;
-    const spread = (
-      r ? [...r.points, ...lineOf(r)] : all.map((a): LngLat => [a.longitude, a.latitude])
-    ).map(place);
+    const spread = [
+      ...(r ? [...r.points, ...lineOf(r)] : all.map((a): LngLat => [a.longitude, a.latitude])),
+      ...(live.current.guide ? [live.current.guide.me] : []),
+    ].map(place);
     const { width, height } = size.current;
     if (!spread.length || !width) return;
     look("all");
@@ -295,7 +322,7 @@ export function FlatMap({
       if (aim.current === "all" && before.current) {
         const { aim: was, camera: to } = before.current;
         look(was);
-        return go(to);
+        return was === "me" ? trackMe() : go(to);
       }
       const { x, y, zoom } = camera.current;
       // Si la cámara iba en camino, se vuelve a su meta y no a la mitad.
@@ -303,6 +330,7 @@ export function FlatMap({
       showAll();
     },
     locate() {
+      if (live.current.guide) return trackMe();
       const fail = (why: "unknown" | "away") => live.current.onLocateError?.(why);
       if (!navigator.geolocation) return fail("unknown");
       if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current);
@@ -345,6 +373,12 @@ export function FlatMap({
       Object.assign(el.dataset, { x, y });
       el.hidden = false;
       put(el);
+      // Guiando, la cámara va con la persona y no con las fichas.
+      if (live.current.guide) {
+        if (aim.current === "all" && before.current) before.current.aim = "me";
+        else trackMe();
+        return;
+      }
       const to = { x, y, zoom: STOP_ZOOM };
       // En la vista general solo camina la bolita, hasta que se toque otra vez el botón.
       if (aim.current === "all" && before.current) {
@@ -516,8 +550,13 @@ export function FlatMap({
 
   // Al elegir una ruta, la cámara la lleva quien la eligió, con walk().
   const view = route ? route.id : pins.map((p) => p.id).join();
+  const drawnRoute = useRef<MapRoute>(undefined);
   useLayoutEffect(() => {
     if (!route && pins.length === 0) return;
+    // Las mismas paradas por otras calles: cambia la línea, y la cámara sigue donde estaba.
+    const same = samePlaces(drawnRoute.current, route);
+    drawnRoute.current = route;
+    if (same) return;
     walker.current!.hidden = true;
     // Los nombres dependen de si hay ruta: se vuelve a decidir aunque no cambie el acercamiento.
     scale.current = 0;
@@ -529,7 +568,7 @@ export function FlatMap({
   useEffect(() => {
     if (!size.current.width) return;
     if (aim.current === "all") showAll();
-    else if (aim.current === "stop") follow();
+    else if (aim.current !== "free") follow();
   }, [top, bottom, left, right]);
 
   useEffect(() => {
@@ -545,19 +584,28 @@ export function FlatMap({
 
   useEffect(() => onReady?.(), []);
 
-  const line = useMemo(() => {
-    const points = lineOf(route).map(place);
-    if (points.length < 2) return;
-    const x = Math.min(...points.map((p) => p.x)) - 40;
-    const y = Math.min(...points.map((p) => p.y)) - 40;
-    return {
-      x,
-      y,
-      width: Math.max(...points.map((p) => p.x)) - x + 40,
-      height: Math.max(...points.map((p) => p.y)) - y + 40,
-      points: points.map((p) => `${(p.x - x).toFixed(1)},${(p.y - y).toFixed(1)}`).join(" "),
-    };
-  }, [route]);
+  const wasGuiding = useRef(false);
+  useLayoutEffect(() => {
+    const el = me.current!;
+    if (guide) {
+      // La guía trae su propia ubicación.
+      if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current);
+      watch.current = undefined;
+      const { x, y } = place(guide.me);
+      Object.assign(el.dataset, { x, y });
+      el.hidden = false;
+      put(el);
+      if (aim.current === "me" || (!wasGuiding.current && aim.current !== "all")) trackMe();
+    } else if (wasGuiding.current) {
+      el.hidden = true;
+      if (before.current?.aim === "me") before.current.aim = "stop";
+      if (aim.current === "me") look("free");
+    }
+    wasGuiding.current = !!guide;
+  }, [guide]);
+
+  const line = useMemo(() => drawing(lineOf(route)), [route]);
+  const way = useMemo(() => drawing(guide?.line ?? []), [guide?.line]);
 
   return (
     <div
@@ -590,13 +638,31 @@ export function FlatMap({
             <polyline points={line.points} stroke={palettes[tone].walk} />
           </svg>
         )}
+        {way && (
+          <svg
+            aria-hidden="true"
+            className="rl-flat-walk rl-flat-guide"
+            width={way.width}
+            height={way.height}
+            style={{ left: way.x, top: way.y }}
+          >
+            <polyline points={way.points} stroke={palettes[tone].walkEdge} />
+            <polyline points={way.points} stroke={palettes[tone].guide} />
+          </svg>
+        )}
       </div>
       <div ref={marks} className="rl-flat-world">
         <div ref={walker} hidden className="rl-mark rl-mark-center">
           <div className="rl-walker" />
         </div>
         <div ref={me} hidden className="rl-mark rl-mark-center">
-          <div className="rl-me" role="img" aria-label="Estás aquí" />
+          <div
+            className="rl-me"
+            role="img"
+            aria-label="Estás aquí"
+            data-heading={guide?.heading !== undefined || undefined}
+            style={{ rotate: `${guide?.heading ?? 0}deg` }}
+          />
         </div>
         {pins.map((pin) => {
           const { x, y } = place([pin.longitude, pin.latitude]);

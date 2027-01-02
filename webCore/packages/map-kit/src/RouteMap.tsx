@@ -5,7 +5,15 @@ import { stirred } from "./calm";
 import { calm, createMap, maplibregl } from "./create";
 import { bearingOf, lengthOf, pointAt, turn, type LngLat } from "./line";
 import "./map.css";
-import { lineOf, Pin, type MapPin, type MapProps, type MapRoute, type Padding } from "./pins";
+import {
+  lineOf,
+  Pin,
+  samePlaces,
+  type MapPin,
+  type MapProps,
+  type MapRoute,
+  type Padding,
+} from "./pins";
 import { mapStyle, palettes, type MapTone } from "./style";
 
 interface Camera {
@@ -17,6 +25,9 @@ interface Camera {
   pad: Padding;
 }
 
+type Aim = "stop" | "all" | "free" | "me";
+/** Guiando, la cámara va más cerca que al ver las paradas. */
+const GUIDE_ZOOM = 17.2;
 const sides = ["top", "bottom", "left", "right"] as const;
 
 const DRAW_MS = 1700;
@@ -32,6 +43,7 @@ export default function RouteMap({
   ref,
   pins,
   route,
+  guide,
   selected,
   onSelect,
   tone,
@@ -50,6 +62,7 @@ export default function RouteMap({
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapInstance>(null);
   const walker = useRef<Marker>(null);
+  const me = useRef<Marker>(null);
   const [spots, setSpots] = useState<{ pin: MapPin; el: HTMLElement }[]>([]);
   const live = useRef({
     padding,
@@ -57,6 +70,7 @@ export default function RouteMap({
     onOverview,
     onLocateError,
     route,
+    guide,
     pins,
     tone,
     still,
@@ -68,16 +82,17 @@ export default function RouteMap({
     onOverview,
     onLocateError,
     route,
+    guide,
     pins,
     tone,
     still,
   });
   const gps = useRef<{ trigger(): boolean }>(null);
   // Lo que mira la cámara: si cambia el espacio libre, lo vuelve a encuadrar.
-  const aim = useRef<"stop" | "all" | "free">("free");
+  const aim = useRef<Aim>("free");
   /** Dónde estaba la cámara antes de ver la ruta completa. */
-  const before = useRef<{ aim: "stop" | "all" | "free"; camera: Camera }>(null);
-  const look = (next: "stop" | "all" | "free") => {
+  const before = useRef<{ aim: Aim; camera: Camera }>(null);
+  const look = (next: Aim) => {
     if ((aim.current === "all") !== (next === "all")) live.current.onOverview?.(next === "all");
     aim.current = next;
     if (next !== "all") before.current = null;
@@ -132,6 +147,19 @@ export default function RouteMap({
     paint();
   };
 
+  const setGuide = () => {
+    const points = live.current.guide?.line ?? [];
+    (map.current?.getSource("guide") as GeoJSONSource | undefined)?.setData(
+      points.length > 1
+        ? {
+            type: "Feature",
+            properties: {},
+            geometry: { type: "LineString", coordinates: points },
+          }
+        : { type: "FeatureCollection", features: [] },
+    );
+  };
+
   /** La cámara persigue su meta un poco en cada cuadro: un gesto rápido no la sacude. */
   const follow = () => {
     const c = chase.current;
@@ -178,6 +206,24 @@ export default function RouteMap({
     c.frame = requestAnimationFrame(step);
   };
 
+  /** La cámara va con la persona y mira hacia donde avanza. */
+  const trackMe = () => {
+    const m = map.current;
+    const { guide: g } = live.current;
+    if (!m || !g) return;
+    m.stop();
+    look("me");
+    const ahead = g.line.length > 1 ? bearingOf(g.me, pointAt(g.line, 0.2)) : m.getBearing();
+    chase.current.to = {
+      lng: g.me[0],
+      lat: g.me[1],
+      zoom: GUIDE_ZOOM,
+      bearing: g.heading ?? ahead,
+      pitch: 52,
+    };
+    follow();
+  };
+
   /** Encuadra la ruta, o todos los negocios si no hay una. */
   const showAll = () => {
     const m = map.current;
@@ -186,6 +232,7 @@ export default function RouteMap({
     const spread: LngLat[] = r
       ? [...r.points, ...lineOf(r)]
       : all.map((p) => [p.longitude, p.latitude]);
+    if (live.current.guide) spread.push(live.current.guide.me);
     if (spread.length === 0) return;
     stop();
     look("all");
@@ -212,6 +259,7 @@ export default function RouteMap({
       if (aim.current === "all" && before.current) {
         const { aim: was, camera } = before.current;
         look(was);
+        if (was === "me") return trackMe();
         chase.current.to = was === "stop" ? camera : null;
         m.easeTo({
           center: [camera.lng, camera.lat],
@@ -240,7 +288,7 @@ export default function RouteMap({
       };
       showAll();
     },
-    locate: () => void gps.current?.trigger(),
+    locate: () => (live.current.guide ? trackMe() : void gps.current?.trigger()),
     walk(a, b, f) {
       const m = map.current;
       const r = live.current.route;
@@ -248,7 +296,7 @@ export default function RouteMap({
       // En la vista general solo camina la bolita: la cámara se queda lejos hasta que
       // la persona toque otra vez el botón, y ahí se acerca a donde haya llegado.
       const far = aim.current === "all" ? before.current : null;
-      if (!far) {
+      if (!far && !live.current.guide) {
         m.stop();
         look("stop");
       }
@@ -271,6 +319,12 @@ export default function RouteMap({
       const start = arrival(a);
       const ease = f * f * (3 - 2 * f);
       walker.current?.setLngLat(here).addTo(m);
+      // Guiando, la cámara va con la persona y no con las fichas.
+      if (live.current.guide) {
+        if (far) far.aim = "me";
+        else trackMe();
+        return;
+      }
       const to = {
         lng: here[0],
         lat: here[1],
@@ -300,13 +354,15 @@ export default function RouteMap({
     const dot = document.createElement("div");
     dot.className = "rl-walker";
     walker.current = new maplibregl.Marker({ element: dot, pitchAlignment: "map" });
-    const finder = new maplibregl.GeolocateControl({
-      positionOptions: { enableHighAccuracy: true },
-      fitBoundsOptions: { maxZoom: 17 },
-      trackUserLocation: true,
+    const spot = document.createElement("div");
+    spot.className = "rl-me";
+    spot.setAttribute("role", "img");
+    spot.setAttribute("aria-label", "Estás aquí");
+    me.current = new maplibregl.Marker({
+      element: spot,
+      pitchAlignment: "map",
+      rotationAlignment: "map",
     });
-    m.addControl(finder, "top-right");
-    gps.current = finder;
     // Con el mapa lejos solo se ven los íconos; de cerca, también los nombres.
     const names = () => {
       const near = m.getZoom();
@@ -319,7 +375,10 @@ export default function RouteMap({
     m.on("move", stirred);
     m.on("zoom", names);
     names();
-    m.on("style.load", setLine);
+    m.on("style.load", () => {
+      setLine();
+      setGuide();
+    });
     // Quien tapa el mapa mientras carga ya puede apartarse.
     m.once("idle", () => {
       dispatchEvent(new Event("rl:mapa"));
@@ -336,17 +395,56 @@ export default function RouteMap({
     m.on("zoomstart", byHand);
     m.on("rotatestart", byHand);
     m.on("pitchstart", byHand);
-    finder.on("trackuserlocationstart", () => {
-      stop();
-      look("free");
-    });
-    finder.on("error", () => live.current.onLocateError?.("unknown"));
     return () => {
       stop();
       map.current = null;
       m.remove();
     };
   }, []);
+
+  // La guía trae su propia ubicación: el buscador del mapa se retira para no seguir a dos.
+  const guiding = !!guide;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || guiding) return;
+    const finder = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true },
+      fitBoundsOptions: { maxZoom: 17 },
+      trackUserLocation: true,
+    });
+    m.addControl(finder, "top-right");
+    gps.current = finder;
+    finder.on("trackuserlocationstart", () => {
+      stop();
+      look("free");
+    });
+    finder.on("error", () => live.current.onLocateError?.("unknown"));
+    return () => {
+      gps.current = null;
+      // Al cerrar el mapa ya se fue con él.
+      if (map.current) m.removeControl(finder);
+    };
+  }, [guiding]);
+  const wasGuiding = useRef(false);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    setGuide();
+    if (guide) {
+      const el = me
+        .current!.setLngLat(guide.me)
+        .setRotation(guide.heading ?? 0)
+        .getElement();
+      el.toggleAttribute("data-heading", guide.heading !== undefined);
+      me.current!.addTo(m);
+      if (aim.current === "me" || (!wasGuiding.current && aim.current !== "all")) trackMe();
+    } else {
+      me.current!.remove();
+      if (before.current?.aim === "me") before.current.aim = "stop";
+      if (aim.current === "me") look("free");
+    }
+    wasGuiding.current = !!guide;
+  }, [guide]);
 
   const firstTone = useRef(true);
   useEffect(() => {
@@ -374,11 +472,17 @@ export default function RouteMap({
   // Al elegir una ruta se dibuja; la cámara la lleva quien la eligió, con walk().
   const everyone = pins.map((p) => p.id).join();
   const view = route ? route.id : everyone;
+  const drawnRoute = useRef<MapRoute>(undefined);
   useEffect(() => {
     if (!map.current || (!route && pins.length === 0)) return;
-    stop();
-    walker.current?.remove();
-    if (!route || before.current) showAll();
+    // Las mismas paradas por otras calles: cambia la línea, y la cámara sigue donde estaba.
+    const same = samePlaces(drawnRoute.current, route);
+    drawnRoute.current = route;
+    if (!same) {
+      stop();
+      walker.current?.remove();
+    }
+    if (!route || (before.current && !same)) showAll();
     live.current.drawn = calm() || !route ? 1 : 0;
     setLine();
     if (!route || calm()) return;
@@ -397,7 +501,7 @@ export default function RouteMap({
   const { top, bottom, left, right } = padding;
   useEffect(() => {
     if (aim.current === "all") showAll();
-    else if (aim.current === "stop" && chase.current.to) follow();
+    else if (aim.current !== "free" && chase.current.to) follow();
   }, [top, bottom, left, right]);
 
   useEffect(() => {

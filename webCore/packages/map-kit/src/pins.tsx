@@ -21,10 +21,19 @@ export interface MapPin {
 export interface MapRoute {
   id: string;
   points: LngLat[];
-  /** legs[i] es el camino a pie desde la parada anterior. El primero está vacío. */
+  /** legs[i] es el camino desde la parada anterior. El primero está vacío. */
   legs: LngLat[][];
   /** El camino por las calles no se conoce: une las paradas con puntos. */
   direct?: boolean;
+}
+
+/** Hacia dónde se guía a la persona. Mientras exista, la cámara la sigue. */
+export interface MapGuide {
+  me: LngLat;
+  /** Hacia dónde se mueve, en grados desde el norte. */
+  heading?: number;
+  /** Lo que falta hasta la parada. Vacío mientras se busca. */
+  line: LngLat[];
 }
 
 export interface MapHandle {
@@ -32,7 +41,7 @@ export interface MapHandle {
   walk(a: number, b: number, f: number): void;
   /** Toda la ruta a la vista. Si ya se ve toda, regresa a donde estaba. */
   overview(): void;
-  /** Muestra dónde está la persona y la sigue. */
+  /** Muestra dónde está la persona y la sigue. Con guía, vuelve a centrarla. */
   locate(): void;
 }
 
@@ -44,6 +53,7 @@ export interface MapProps {
   pins: MapPin[];
   /** Ruta dibujada. Sin ella se ven todos los negocios. */
   route?: MapRoute;
+  guide?: MapGuide;
   selected?: string;
   onSelect: (id: string) => void;
   tone: MapTone;
@@ -66,6 +76,10 @@ export function inkOn(hex: string) {
   });
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.2 ? "#131f36" : "#ffffff";
 }
+
+/** Las mismas paradas en el mismo orden, aunque el camino entre ellas sea otro. */
+export const samePlaces = (a?: MapRoute, b?: MapRoute) =>
+  !!a && !!b && a.points.join() === b.points.join();
 
 export const lineOf = (route?: MapRoute) => route?.legs.flat() ?? [];
 
