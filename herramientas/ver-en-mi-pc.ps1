@@ -52,6 +52,11 @@ if (-not (Test-Path $Entorno)) {
     if ($viejos) { Write-Host 'Detengo la versión anterior. Sus datos se conservan.'; docker stop $viejos | Out-Null }
   }
 }
+# Sin nombre de proyecto, Compose usaba el de la carpeta antigua: se fija para seguir con esos datos.
+if (-not (Get-Valor 'COMPOSE_PROJECT_NAME')) {
+  docker volume inspect localidad-ecosystem_postgres-data *> $null
+  if ($LASTEXITCODE -eq 0) { Add-Valor 'COMPOSE_PROJECT_NAME' 'localidad-ecosystem' }
+}
 $claves = @('JWT_SECRET', 'POSTGRES_PASSWORD', 'GRAFANA_ADMIN_PASSWORD', 'SUPERADMIN_PASSWORD', 'DEMO_ADMIN_PASSWORD')
 $claves += 'TENANT_AUTH', 'CATALOG', 'PROMOS', 'RESERVATIONS', 'ORDERS', 'OBSERVABILITY', 'LOYALTY', 'MEDIA' | ForEach-Object { "DB_PASSWORD_$_" }
 if (-not (Get-Valor 'SUPERADMIN_EMAIL')) { Add-Valor 'SUPERADMIN_EMAIL' 'admin@ruta-lojana.test' }

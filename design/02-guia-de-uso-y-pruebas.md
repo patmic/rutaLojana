@@ -314,8 +314,8 @@ docker compose --profile all down
 docker compose --profile all up --build -d --wait
 ```
 
-La base corre en su propio contenedor, `postgres`, y guarda todo en el volumen `webcore_postgres-data`. Las fotos
-están en `webcore_media-data`. Bajar borra los contenedores, no los volúmenes. **No agregues `-v`:** eso sí los borra.
+La base corre en su propio contenedor, `postgres`, y guarda todo en el volumen `apprutalojana_postgres-data`. Las fotos
+están en `apprutalojana_media-data`. Bajar borra los contenedores, no los volúmenes. **No agregues `-v`:** eso sí los borra.
 
 Para guardar una copia de la base antes de un cambio grande:
 
@@ -344,7 +344,7 @@ Para borrar **todos** los datos y empezar de cero con los dos negocios de demost
 
 ```powershell
 docker compose --profile all down
-docker volume rm webcore_postgres-data
+docker volume rm apprutalojana_postgres-data
 docker compose --profile all up -d --wait
 ```
 

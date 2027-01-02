@@ -37,6 +37,11 @@ done
 
 docker info >/dev/null 2>&1 || { echo "Docker no responde. Revisa que esté encendido y que tengas permiso."; exit 1; }
 
+# Sin nombre de proyecto, Compose usaba el de la carpeta antigua: se fija para seguir con esos datos.
+if [[ -f "$env_file" ]] && ! grep -q '^COMPOSE_PROJECT_NAME=' "$env_file" && docker volume inspect localidad-ecosystem_postgres-data >/dev/null 2>&1; then
+  printf '\nCOMPOSE_PROJECT_NAME=localidad-ecosystem\n' >>"$env_file"
+fi
+
 secret() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 # Docker Compose reemplaza "$": entre comillas simples el valor queda tal cual.
 quote() { [[ "$1" != *"'"* ]] || { echo "No uses comillas simples en las respuestas." >&2; exit 1; }; printf "'%s'" "$1"; }

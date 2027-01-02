@@ -19,9 +19,12 @@
 # postgres y db-migrate están en cada profile que los necesita, porque Compose
 # rechaza un depends_on hacia un servicio cuyo profile no está activo.
 
+# Nombre con el que Docker muestra la app. Compose solo admite minúsculas.
+name: apprutalojana
+
 x-service: &service
   restart: unless-stopped
-  networks: [webcore]
+  networks: [apprutalojana]
 
 x-backend-env: &backend-env
   ENVIRONMENT: ${ENVIRONMENT:-development}
@@ -75,7 +78,7 @@ services:
   db-migrate:
     image: postgres:16-alpine
     profiles: [core, auth, catalog, promos, reservations, orders, loyalty, media, monitoring, all]
-    networks: [webcore]
+    networks: [apprutalojana]
     restart: "no"
     entrypoint: [/bin/sh]
     command: [/database/migrate.sh]
@@ -454,7 +457,7 @@ services:
     depends_on: [prometheus, loki]
 
 networks:
-  webcore:
+  apprutalojana:
 
 volumes:
   postgres-data:
