@@ -163,6 +163,30 @@ test.describe("desde TikTok", () => {
     await expect(map(page)).toBeVisible();
   });
 
+  test("toca Ver la carta antes de que cargue, y llega igual", async ({ page }) => {
+    await page.route(/\/mfe\/(catalog|promos)\/.*\.js/, async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue();
+    });
+    await page.goto("/#/n/tamal-lojano");
+    await door(page).getByRole("button", { name: "Seguir aquí" }).tap();
+    const site = page.frameLocator("iframe:not([inert])");
+    await site.getByRole("button", { name: /Ver la carta/ }).tap();
+    const menu = site.locator("#lo-nuestro");
+    const top = async () => Math.round((await menu.boundingBox())!.y);
+    // Llega aunque todavía no haya platos, y ahí sigue cuando aparecen.
+    await expect.poll(top).toBeLessThan(70);
+    await expect(menu.locator("h3").first()).not.toBeAttached();
+    await expect(menu.locator("h3").first()).toBeInViewport({ timeout: 20_000 });
+    await page.waitForTimeout(1000);
+    expect(Math.abs((await top()) - 56)).toBeLessThan(3);
+    // Si la persona baja, la página no la devuelve.
+    await page.mouse.move(195, 500);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(800);
+    expect(await top()).toBeLessThan(-300);
+  });
+
   test("pide en la versión ligera y el pedido se abre completo", async ({ page }) => {
     await page.goto("/#/n/tamal-lojano");
     await door(page).getByRole("button", { name: "Seguir aquí" }).tap();

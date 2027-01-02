@@ -11,6 +11,36 @@ import { Stars } from "./Stars";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Lo que dura la bajada, y cuánto se espera a una carta que tarda en cargar. */
+const GLIDE_MS = 900;
+const FOLLOW_MS = 15_000;
+
+/**
+ * Baja a la carta aunque todavía esté cargando: le guarda una pantalla de alto para llegar de
+ * una vez, y mientras aparece lo demás la mantiene arriba. Si la persona toca, manda ella.
+ */
+function toMenu() {
+  const menu = document.getElementById("lo-nuestro");
+  if (!menu) return;
+  const start = performance.now();
+  const go = () =>
+    menu.scrollIntoView({
+      behavior: calm() || performance.now() - start > GLIDE_MS ? "instant" : "smooth",
+    });
+  menu.style.minHeight = "100dvh";
+  const grown = new ResizeObserver(go);
+  grown.observe(document.body);
+  const moves = ["touchstart", "pointerdown", "wheel", "keydown", "hashchange"];
+  const stop = () => {
+    grown.disconnect();
+    clearTimeout(timer);
+    for (const m of moves) removeEventListener(m, stop);
+  };
+  const timer = setTimeout(stop, FOLLOW_MS);
+  for (const m of moves) addEventListener(m, stop, { passive: true });
+  go();
+}
+
 /**
  * La portada: una pantalla completa con todo lo importante. Un negocio de color
  * fuerte pone su color debajo de la foto; los demás escriben sobre ella.
@@ -105,11 +135,7 @@ export function Hero({ session, menu }: { session: SiteSession; menu: string }) 
         <div className="mt-1 flex gap-2.5">
           <button
             type="button"
-            onClick={() =>
-              document
-                .getElementById("lo-nuestro")
-                ?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" })
-            }
+            onClick={toMenu}
             className={cx(action, "bg-primary text-on-primary")}
           >
             {session.has("orders") ? "Ver la carta" : `Ver ${menu.toLowerCase()}`}
