@@ -148,10 +148,11 @@ function Charge({
   };
 
   // La cuenta se vació sin que esta pantalla la cobrara: o llegó el intento que se cortó, o la
-  // cobró otra persona. En los dos casos hay que decirlo, no enseñar un cero.
+  // cobró otra persona. En los dos casos hay que decirlo, no enseñar un cero. Mientras el cobro
+  // propio no tenga respuesta todavía no se sabe cuál fue.
   const vanished = !paid && all.length === 0;
   useEffect(() => {
-    if (!vanished) return;
+    if (!vanished || busy) return;
     let on = true;
     const ids = tried?.ids ?? before.current;
     asPaid(ids).then(
@@ -165,14 +166,14 @@ function Charge({
     return () => {
       on = false;
     };
-  }, [vanished]);
+  }, [vanished, busy]);
   if (vanished)
     return (
       <div className="grid gap-4">
         <Notice>
           {other
             ? `Otra persona ya cobró ${money(sum(other.map((o) => o.total)), other[0]?.currency)}, ${paidText(other[0]!)}.`
-            : tried
+            : busy || tried
               ? "Revisando si se cobró…"
               : "Esta cuenta ya no tiene nada por cobrar."}
         </Notice>

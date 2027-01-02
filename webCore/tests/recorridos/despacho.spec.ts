@@ -152,6 +152,23 @@ test("se corta el internet después de cobrar: ve el vuelto y no cobra dos veces
   expect(await server(name)).toMatchObject({ status: "paid", payment_method: "cash" });
 });
 
+test("el corte tarda en notarse: no le dice que cobró otra persona y ve el vuelto", async ({
+  page,
+}) => {
+  const name = `${who} lento`;
+  const o = await order(name);
+  await ready(o);
+  await counter(page);
+  await bill(page, name);
+  await way(page, "Efectivo");
+  await sheet(page).getByLabel("Otra cantidad").fill("20");
+  // El pedido llega pagado a la pantalla antes de saber qué pasó con el cobro.
+  await cutOnce(page, "POST", /\/api\/orders\/charge$/, "después", 4000);
+  await confirm(page);
+  await expect(sheet(page)).toContainText("Revisando si se cobró");
+  await expect(sheet(page).getByText("Dale de vuelto")).toContainText(money("16[,.]50"));
+});
+
 test("otra persona cobra la cuenta que tiene abierta y se lo dicen", async ({ page }) => {
   const name = `${who} ajeno`;
   const o = await order(name);

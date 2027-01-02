@@ -200,12 +200,20 @@ export async function phone(browser: Browser) {
  * Corta una petición. "antes": nunca llega al servidor. "después": el servidor la hizo, pero
  * la respuesta se pierde, que es cuando la gente repite y duplica.
  */
-export async function cutOnce(page: Page, method: string, path: RegExp, when: "antes" | "después") {
+export async function cutOnce(
+  page: Page,
+  method: string,
+  path: RegExp,
+  when: "antes" | "después",
+  /** Lo que tarda en notarse el corte, en milisegundos. */
+  wait = 0,
+) {
   let done = false;
   await page.route(path, async (route) => {
     if (done || route.request().method() !== method) return route.fallback();
     done = true;
     if (when === "después") await route.fetch();
+    await new Promise((r) => setTimeout(r, wait));
     await route.abort("internetdisconnected");
   });
   return () => done;
